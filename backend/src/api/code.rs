@@ -449,7 +449,8 @@ pub struct CheckRequest {
     kind: CheckKind,
 }
 
-/// Asks the sandbox whether a Rust snippet compiles, what clippy says, or whether rustfmt would change it.
+/// Asks the sandbox whether a Rust snippet compiles, what clippy says, whether rustfmt would change it, or whether Miri finds
+/// undefined behaviour when it runs.
 pub async fn check_snippet(
     _user: AuthUser,
     State(runner): State<Option<RunnerClient>>,

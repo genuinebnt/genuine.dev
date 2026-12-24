@@ -213,7 +213,7 @@ async fn answer(State(site): State<StandIn>, method: Method, uri: Uri) -> Json<V
     }
     Json(match uri.path() {
         "/api/admin/writing/goal" => json!({ "posts_per_month": 4 }),
-        "/api/admin/docs/wal" => {
+        "/api/admin/docs/wal/open" => {
             json!({ "slug": "wal", "title": "Write-ahead logs", "status": "draft", "kind": "post",
                 "version": "1", "metadata": {}, "body_markdown": "A log comes first." })
         }

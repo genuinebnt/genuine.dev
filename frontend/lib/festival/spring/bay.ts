@@ -266,17 +266,20 @@ export function bay(look: Look) {
       }),
     );
 
-    // a five-storey pagoda among them
+    // a five-storey pagoda among them, where the bough leaves the sky over it free
 
     {
-      const X = 1330,
-        B = hz - 12;
+      const X = 1288,
+        B = hz - 10;
       g.save();
       g.translate(X, B);
+      g.scale(0.9, 0.9);
       const wall = light ? tone(0.3, [214, 170, 140]) : tone(0.34, [206, 150, 120]),
         roof = light ? tone(0.72, [74, 82, 104]) : tone(0.42, [132, 146, 180]),
         red = light ? tone(0.72, VER) : tone(0.5, VER),
         dark = tone(light ? 0.42 : 0.2, [120, 110, 120]);
+      g.fillStyle = tone(light ? 0.3 : 0.2, [120, 110, 120]);
+      g.fillRect(-11, -0.4, 22, 4.6);
       let y = 0;
       for (let i = 0; i < 5; i++) {
         const w = 17 - i * 2,
@@ -327,8 +330,8 @@ export function bay(look: Look) {
       g.restore();
       const q = seeded(33);
       for (const [x, R] of [
-        [1296, 15],
-        [1312, 11],
+        [1330, 15],
+        [1314, 10],
         [1352, 13],
         [1374, 17],
         [1408, 15],
@@ -541,8 +544,10 @@ export function bay(look: Look) {
       g.stroke();
     }
     g.globalAlpha = 1;
+    // The red one comes on first: unlit beside the white ones it looks burnt out.
+    const turns = [1, 0, 2];
     hooks.forEach(([x, y], i) =>
-      lantern(g, x, y, [9, 13, 7][i], [0.86, 1.12, 1][i], Math.sin(q + i * 1.7) * 0.05, i === 1, isLit(i) ? 1 - 0.05 * (1 + Math.sin(q * 7 + i)) : 0),
+      lantern(g, x, y, [9, 13, 7][i], [0.86, 1.12, 1][i], Math.sin(q + i * 1.7) * 0.05, i === 1, isLit(turns[i]) ? 1 - 0.05 * (1 + Math.sin(q * 7 + i)) : 0),
     );
 
     // petals on the wind, a few at a time

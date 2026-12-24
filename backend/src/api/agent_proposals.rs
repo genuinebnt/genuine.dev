@@ -1,6 +1,7 @@
 //! Stored proposals (docs/AGENT-PLAN.md §7, §21): the routes a routine, an outside client and the inbox page use. A proposal
 //! changes nothing until the owner accepts it; accepting makes the same save the chat's Allow card makes.
 
+use agent_core::ToolErrorClass;
 use agent_ports::stores::ProposalId;
 use axum::Json;
 use axum::Router;
@@ -19,11 +20,13 @@ use crate::infra::agent::inbox_settings::{self, InboxSettings};
 use crate::infra::agent::proposals::{
     self, AcceptError, LeaveError, Proposal, ReplaceText, Source,
 };
+use crate::infra::agent::replace_pack::{self, Reworded};
 use crate::infra::agent::stores::Stores;
 
 const PROPOSALS: &str = "/admin/agent/proposals";
 const ACCEPT: &str = "/admin/agent/proposals/{id}/accept";
 const REJECT: &str = "/admin/agent/proposals/{id}/reject";
+const WORDING: &str = "/admin/agent/wording";
 const SETTINGS: &str = "/admin/agent/inbox/settings";
 
 /// The proposal routes.
@@ -32,6 +35,7 @@ pub fn routes() -> Router<AppState> {
         .route(PROPOSALS, get(waiting).post(submit))
         .route(ACCEPT, post(accept))
         .route(REJECT, post(reject))
+        .route(WORDING, post(reword))
         .route(SETTINGS, get(get_settings).put(put_settings))
 }
 
@@ -102,7 +106,7 @@ async fn submit(
 }
 
 /// Makes the change a proposal asks for: a draft is saved (with a journal row, so Undo works, and the revision recorded on
-/// the proposal), a live or scheduled post is staged in the editor as the chat's card does, and a passage that is no longer
+/// the proposal), a live or scheduled post gets it in its pending changes, and a passage that is no longer
 /// there makes the proposal stale and says why.
 async fn accept(
     user: AuthUser,
@@ -142,6 +146,37 @@ async fn reject(
         Err(ApiError::Conflict(
             "that proposal is not waiting".to_owned(),
         ))
+    }
+}
+
+#[derive(Deserialize)]
+struct RewordReq {
+    slug: String,
+    find: String,
+    replacement: String,
+}
+
+/// Changes one name for a thing in another post, from the editor of the part that calls it something else. A live post gets
+/// it in its pending changes.
+async fn reword(
+    user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<RewordReq>,
+) -> Result<Json<Reworded>, ApiError> {
+    let port = owner_port(&state, &user)?;
+    let run = Uuid::now_v7().to_string();
+    match replace_pack::reword(&*port, &req.slug, &req.find, &req.replacement, run).await {
+        Ok(Some(made)) => Ok(Json(made)),
+        Ok(None) => Err(ApiError::Conflict(
+            "it does not say that any more".to_owned(),
+        )),
+        Err(error) if error.class == ToolErrorClass::InvalidInput => {
+            Err(ApiError::BadRequest(error.message))
+        }
+        Err(error) => {
+            tracing::error!(reason = %error.message, "a name could not be changed in another part");
+            Err(ApiError::Internal)
+        }
     }
 }
 

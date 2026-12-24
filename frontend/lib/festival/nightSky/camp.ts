@@ -26,8 +26,9 @@ const SHOOTING = [
   { starts: 2.2, lasts: 1.4, off: -400, up: 92, far: 90 },
   { starts: 8.4, lasts: 1.2, off: 300, up: 90, far: 120 },
 ];
-/** How long one round of the smoke takes, in seconds. */
+/** Seconds one round of the smoke takes, and seconds the telescope on a phone takes to look up and down again. */
 const SMOKE = 12;
+const SWEEPS = 12;
 /** A figure that is on no chart: the stars of a question mark, the last of them apart from the rest. */
 const UNKNOWN = {
   stars: [
@@ -67,7 +68,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
   /** A tent 66 wide and 42 high, its flap tied back. After dark there is a lamp inside. */
   const tent = (g: Pen) => {
     if (!light) glow(g, -6, -14, 46, lamp, 0.2);
-    line(g, seam, 0.6, "M-30 -1 L-39 1 M26 -37 L44 1");
+    line(g, seam, 0.6, "M-30 -1 L-39 1 M20 -42.4 L41 1");
     fill(g, canvasDark, "M-8 -40 L20 -40 L36 0 H10 z");
     fill(g, canvas, "M-8 -40 L-31 0 H14 z");
     if (!light) {
@@ -84,16 +85,16 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     line(g, seam, 0.8, "M.4 -10 l5.4 -1.6");
     line(g, seam, 0.6, "M-8 -40 L-31 0 M-8 -40 L14 0 M-8 -40 H20 L36 0 M-4 -30 H24 M3 -15 H30 M-19.4 -20 L-13.6 -20");
     line(g, woodDark, 1.3, "M-8 -40 V-43.6 M20 -40 V-43");
-    line(g, woodDark, 1, "M-39 -1.6 V1.4 M44 -1.6 V1.4");
+    line(g, woodDark, 1, "M-39 -1.6 V1.4 M41 -1.6 V1.4");
   };
-  /** A brass and blue telescope on its tripod, 58 high, looking up to the left. */
-  const telescope = (g: Pen) => {
+  /** A brass and blue telescope on its tripod, 58 high, looking up to the left. `tilt` is how steeply. */
+  const telescope = (g: Pen, tilt = 0.62) => {
     line(g, woodDark, 2.6, "M1.6 -28 L15 0 M-1.6 -28 L-14 0");
     line(g, wood, 1.4, "M1.6 -28 L15 0 M-1.6 -28 L-14 0");
     line(g, wood, 2, "M0 -28 L1.4 -1.4");
     line(g, brassDark, 0.8, "M-8 -13 L.8 -12 L8.6 -13");
     fill(g, brassDark, "M-3.6 -31 h7.2 l-1.2 4.6 h-4.8 z");
-    at(g, 0, -33.6, 0.62, 1, () => {
+    at(g, 0, -33.6, tilt, 1, () => {
       fill(g, tube, "M-26 -5 H12 V5 H-26 z");
       fill(g, tubeLight, "M-26 -5 H12 V-2.6 H-26 z");
       fill(g, tubeDark, "M-26 2.4 H12 V5 H-26 z");
@@ -162,7 +163,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     line(g, woodDark, 2.4, "M-10.4 -1.4 L-14 -1.6");
     fill(g, cloth, "M3 -11.4 L9.6 -26.6 Q13 -28.4 15.4 -25.4 L11 -11.4 Q6.6 -9.4 3 -11.4 z");
     line(g, clothDark, 2.6, "M11 -23.4 L6 -17 L-.6 -19.4");
-    fill(g, pick("#ffffff", "#e8ecf6"), "M-3.6 -23 h4 v4.2 h-4 z");
+    fill(g, pick("#d3a044", "#ecd29a"), "M-3.6 -23 h4 v4.2 h-4 z");
     at(g, 11, -31, 0.42, 1, () => {
       fill(g, skin, "M-3.8 0 a3.8 3.8 0 1 0 7.6 0 a3.8 3.8 0 1 0 -7.6 0");
       fill(g, tone(light ? 0.8 : 0.72, blue), "M-4.4 -.8 Q-4 -5.6 .4 -5.4 Q4.8 -5 4.4 .4 z");
@@ -212,7 +213,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
     const fire = { x: put(0.44), y: y - 1 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: light ? { x: fire.x - 10, y: fire.y - 44, w: 40, h: 46 } : undefined,
+      movesIn: wide && light ? { x: fire.x - 10, y: fire.y - 44, w: 40, h: 46 } : undefined,
       still: (g) => {
         starry(g, sky.x, sky.w, y - 14, wide ? 78 : 44, 5);
         farRidge(g, sky.x, sky.w, y, wide ? 24 : 15);
@@ -220,7 +221,6 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
         g.fillRect(sky.x, y - 2, sky.w, 2.6);
         if (!wide) {
           pines(g, 5, put(0.62), put(0.9), () => y - 3, 16, 32, light ? 0.5 : 0.3);
-          at(g, put(0.36), y - 1, 0, 0.7, () => telescope(g));
           return;
         }
         figure(g, FIGURES.plough, put(0.2), y - 90, 0.62, 0.9);
@@ -239,7 +239,7 @@ export function camp(look: Look, moving: boolean, sky: ReturnType<typeof stars>,
             if (moving) for (const { x, up, starts, lasts, far } of spread(room, room.x, SHOOTING, 90)) meteor(g, (t - starts) / lasts, x, y - up, far, 0.3);
             at(g, fire.x, fire.y, 0, 1, () => flame(g, moving ? t : 0.3));
           }
-        : undefined,
+        : (g, t) => at(g, put(0.36), y - 1, 0, 0.7, () => telescope(g, 0.62 + Math.sin((t / SWEEPS) * TAU) * 0.09)),
     };
   };
 

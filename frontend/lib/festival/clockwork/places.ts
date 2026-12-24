@@ -1,9 +1,29 @@
+import { ownOf } from "../../themeOptions";
+import { timeNow } from "../clock";
 import { TAU, smooth, type Pen } from "../look";
-import { isCorner, type Stand, type WorldTools } from "../worldTools";
+import { THIN, isCorner, type Stand, type WorldTools } from "../worldTools";
 import type { ClockTown } from "./tools";
-import { BLUED, ENAMEL, IRON, ROSE, RUBY, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n } from "./things";
+import { BLUED, ENAMEL, IRON, ROSE, RUBY, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking } from "./things";
 
 const MONO = "700 {} ui-monospace, monospace";
+/** The tram beside the Articles title: where it waits at the stop, its left end there, and how large it is. */
+const TRAM = { at: -158, end: -213, size: 0.98 };
+/** It comes out from behind the wheelhouse, whose folded door ends at `door`, and from there it has `way` to go to the stop. */
+const COMES = { door: 30.6, way: 246 };
+/** The great clock, a long way behind the street. */
+const FAR_CLOCK = -500;
+
+/** How far the tram is past the stop at `t` of its minute. Below 0 it is still on its way in. */
+function pastTheStop(t: number) {
+  if (t > 40) return -COMES.way * Math.max(0, 1 - (t - 40) / 12) ** 1.5;
+  const since = Math.max(0, t - 8);
+  return since < 4 ? 3.5 * since ** 2 : 56 + 28 * (since - 4);
+}
+/** The small car rolls a little way along the street and back, four times a minute, with a rest at both ends. */
+const shunted = (t: number) => {
+  const u = t % 15;
+  return 10 * (smooth((u - 3) / 4.5) - smooth((u - 10.5) / 4.5));
+};
 
 /** Next leap day's year, for a calendar that has to know it. */
 function nextLeapYear(now: Date) {
@@ -14,7 +34,7 @@ function nextLeapYear(now: Date) {
 }
 
 /** The town beside the titles of pages, and where a page is missing. */
-export function clockPlaces({ things, people, buildings, trams, trifles, moving }: ClockTown): Pick<WorldTools, "land" | "onward" | "shelf" | "library" | "calendar" | "lost"> {
+export function clockPlaces({ look, things, people, buildings, trams, trifles, moving }: ClockTown): Pick<WorldTools, "land" | "onward" | "shelf" | "library" | "calendar" | "lost"> {
   const { light, pick, hue, near: k, mid, back, distant, metal, shine, wheel, jewel, screw, streetLamp, postClock, seedHead, mist } = things;
   const { wondering, holding, passenger, dog } = people;
   const { house, row, chimney, wheelhouse, greatWheel, farClock } = buildings;
@@ -72,7 +92,38 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
   const lamp = (g: Pen) => streetLamp(g, k, 0, 0, 0.86);
   const lampAway = (g: Pen) => streetLamp(g, mid, 0, 0, 0.62, { away: 0.42 });
   const waitingHere = (g: Pen) => (stop(g, k), k.at(g, -10, -7.4, 0.96, () => passenger(g)));
-  const FARTHER: readonly Stand[] = [[-500, (g) => k.at(g, 0, 4, 1, () => farClock(g))], [-592, lampAway], [-286, (g) => streetLamp(g, mid, 0, 0, 0.8, { away: 0.24 })]];
+  const FARTHER: readonly Stand[] = [[FAR_CLOCK, (g) => k.at(g, 0, 12.6, 1, () => farClock(g))], [-592, lampAway], [-286, (g) => streetLamp(g, mid, 0, 0, 0.8, { away: 0.24 })]];
+
+  // ── What moves in the street ──
+  const { tram: runs } = ownOf("clockwork", look);
+  /** What the tram leaves the street through on the left, where the street itself thins out. It is kept for as long as the street begins at `from`. */
+  let gate: { from: number; paint: CanvasGradient } | null = null;
+  const gateAt = (g: Pen, from: number) => {
+    if (gate?.from === from) return gate.paint;
+    const paint = g.createLinearGradient(from, 0, Math.min(from + THIN, TRAM.end), 0);
+    for (let i = 0; i <= 8; i++) paint.addColorStop(i / 8, `rgba(0,0,0,${1 - smooth(i / 8)})`);
+    gate = { from, paint };
+    return paint;
+  };
+  /** It waits at the stop, goes on down the street, and after a while the next one comes in. */
+  const passing = (g: Pen, t: number, from: number) => {
+    const past = runs ? pastTheStop(t) : 0;
+    g.save();
+    g.beginPath();
+    g.rect(from - 20, -64, COMES.door - from + 20, 70);
+    g.clip();
+    k.at(g, TRAM.at - past, 0, TRAM.size, () => tram(g, { k, paint: BLUED, name: "tock", to: "UTC", rolled: 14 + past / TRAM.size }));
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = gateAt(g, from);
+    g.fillRect(from - 20, -64, Math.min(from + THIN, TRAM.end) - from + 20, 70);
+    g.restore();
+  };
+  /** The hand that shows a dial is going, on one of radius `r`. */
+  const secondHand = (g: Pen, y: number, r: number, ink: string) =>
+    k.at(g, 0, y, r, () => {
+      k.draw(g, "M0 .22L0-.8", 0.045, ink);
+      k.disc(g, 0, 0, 0.05, ink, 0);
+    }, moving ? (ticking(timeNow().seconds) / 60) * TAU : 0);
 
   // ── Where the parts are kept ──
   /** From -76 to 66, 98 high. */
@@ -211,10 +262,19 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
     land,
     onward,
     shelf: {
-      stands: [[-158, (g) => tram(g, { k, paint: BLUED, name: "tock", to: "UTC", rolled: 14 }), 0.98], [-33, waitingHere], [97, wheelhouse]],
+      stands: [[-33, waitingHere], [97, wheelhouse]],
       farther: FARTHER,
-      few: [[-20, post, 0.86], [17, (g) => springCar(g, { k }), 0.62]],
-      moves: (_, put, __, from) => void (isCorner(from) || put(97, (pen) => greatWheel(pen, moving))),
+      few: [[-20, post, 0.86]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) {
+          put(-20, (pen) => secondHand(pen, -47, 11, metal.ruby), 0.86);
+          put(17 + shunted(t), (pen) => springCar(pen, { k, rolled: -shunted(t) / 0.62 }), 0.62);
+          return;
+        }
+        passing(g, t, from);
+        put(97, (pen) => greatWheel(pen, moving));
+        if (FAR_CLOCK > from + THIN) put(FAR_CLOCK, (pen) => secondHand(pen, -58, 21, pick(hue(RUBY, 0.3), metal.ruby)));
+      },
     },
     library: {
       stands: [[-142, post, 1], [-14, partsHouse, 1.06], [92, lamp], [116, dog, 1.1]],

@@ -12,7 +12,6 @@ const post = { status: "draft" };
 const sent: string[] = [];
 let journal: JournalEntry[] = [];
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: (to: string) => void sent.push(`go ${to}`) }) }));
 vi.mock("../../../../lib/admin/client", () => ({
   adminOpenDoc: async () => ({ slug: "wal", title: "Crash safety", summary: null, status: post.status, metadata: {}, body_markdown: BODY }),
   adminList: async () => [],
@@ -132,10 +131,13 @@ it("closing before Apply answers nothing and keeps what was ticked for the next 
   expect(foot()).toContain("1 to look at");
 });
 
-it("a live post's changes go to the editor, which is where the screen leads", async () => {
+it("a live post's changes go into its pending changes, and can all be undone from there", async () => {
   post.status = "published";
   await open("wal-4");
+  await press(/^Leave out$/);
+  await press(/^Leave out$/);
   await press(/^Apply 1$/);
-  expect(foot()).toContain("1 change in the editor");
-  expect(button(/^Undo all$/)).toBeUndefined();
+  await recorded();
+  expect(foot()).toBe("1 change appliedReaders see them when you publish the pending changes");
+  expect(button(/^Undo all$/)).toBeDefined();
 });

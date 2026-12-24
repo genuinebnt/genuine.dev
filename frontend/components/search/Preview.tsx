@@ -47,6 +47,8 @@ function shown(item: PaletteItem): Shown {
       return { title: item.command.label, body: item.command.sub, facts: item.command.keys ? [["Keys", item.command.keys]] : [] };
     case "card":
       return { title: item.card.title, body: item.card.sub, facts: [] };
+    case "kept":
+      return { title: item.title, body: item.sub, facts: [] };
     case "chat":
       return { title: item.chat.title, body: item.chat.preview, facts: [] };
   }

@@ -92,9 +92,11 @@ export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
   const { few } = tools.shelf;
   const up = tools.aloft?.by ?? 0;
   const land = tools.aloft?.land ?? tools.land;
-  const besideTitle = ({ room }: Part, { stands, farther = [], moves }: Place): Drawing | null => {
+  const besideTitle = ({ room }: Part, { stands, farther = [], moves: movesThere }: Place): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const wide = room.w >= WIDE;
+    // A phone shows the same corner on every page, and what moves in it is part of that corner.
+    const moves = wide ? movesThere : tools.shelf.moves;
     const across = wide ? WIDE_PLACE : SMALL_PLACE;
     // A low row, as in Analytics, has a smaller place: at full size its roofs would be cut off by the bar above.
     const size = Math.min(1, room.w / across, wide ? (room.tall + OVER_ROW) / HIGHEST : 1);

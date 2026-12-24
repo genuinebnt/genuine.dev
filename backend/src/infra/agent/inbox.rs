@@ -14,7 +14,7 @@ use uuid::Uuid;
 use super::based_on::Source;
 use super::proposals::{GLOSSARY_TERM, Proposal};
 use super::stores::Stores;
-use super::{docs_pack, glossary_pack};
+use super::{blocks_pack, docs_pack, glossary_pack, metadata_pack};
 use crate::error::AppError;
 
 /// Runs older than this are not read: a run still unanswered after a fortnight is not one anybody is waiting on.
@@ -42,9 +42,9 @@ pub struct Waiting {
     /// The saved routine whose run asked, when it was not a conversation the owner started.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub routine: Option<String>,
-    /// The change is an edit to a post that is live or scheduled: accepting it stages the edit in the editor instead of saving it.
+    /// The post is live or scheduled: accepting the change puts it into the pending changes, which the owner publishes.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub stages: bool,
+    pub live: bool,
     /// Set when this is a stored proposal (§21): answered through `/admin/agent/proposals/{id}`, not through a run's card.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proposal: Option<Proposed>,
@@ -121,7 +121,7 @@ pub async fn waiting(
                 args: call.args,
                 asked_at: last_step.unwrap_or_else(OffsetDateTime::now_utc),
                 routine: None,
-                stages: false,
+                live: false,
                 proposal: None,
                 out_of_date: None,
                 based_on: None,
@@ -129,7 +129,7 @@ pub async fn waiting(
         }
     }
     name_routines(pool, &mut found).await?;
-    mark_staging(pool, &mut found).await?;
+    mark_live(pool, &mut found).await?;
     Ok(found)
 }
 
@@ -171,7 +171,7 @@ pub async fn add_proposals(
             args,
             asked_at: proposal.created_at,
             routine: None,
-            stages: false,
+            live: false,
             proposal: Some(Proposed {
                 id: proposal.id,
                 source: proposal.source,
@@ -180,17 +180,29 @@ pub async fn add_proposals(
             based_on: None,
         });
     }
-    mark_staging(pool, found).await
+    mark_live(pool, found).await
 }
 
-/// Marks the edits to a post that is not a draft: the assistant never saves those, so accepting one stages it in the editor.
-async fn mark_staging(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppError> {
-    let slugs: Vec<String> = found
-        .iter()
-        .filter(|item| item.tool == docs_pack::TOOL_NAME)
-        .filter_map(|item| item.args.get("slug").and_then(Value::as_str))
-        .map(str::to_owned)
-        .collect();
+fn changes_text(tool: &str) -> bool {
+    [
+        docs_pack::TOOL_NAME,
+        docs_pack::APPEND_TOOL_NAME,
+        metadata_pack::SET,
+    ]
+    .contains(&tool)
+        || blocks_pack::edits(tool)
+}
+
+/// The document whose text the change is to, when it is one.
+fn changed_document(item: &Waiting) -> Option<&str> {
+    changes_text(&item.tool)
+        .then(|| item.args.get("slug").and_then(Value::as_str))
+        .flatten()
+}
+
+/// Marks the changes to a post that is not a draft: readers do not get those by the owner's yes alone.
+async fn mark_live(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppError> {
+    let slugs: Vec<&str> = found.iter().filter_map(changed_document).collect();
     if slugs.is_empty() {
         return Ok(());
     }
@@ -199,15 +211,9 @@ async fn mark_staging(pool: &PgPool, found: &mut [Waiting]) -> Result<(), AppErr
             .bind(&slugs)
             .fetch_all(pool)
             .await?;
-    for item in found
-        .iter_mut()
-        .filter(|item| item.tool == docs_pack::TOOL_NAME)
-    {
-        item.stages = item
-            .args
-            .get("slug")
-            .and_then(Value::as_str)
-            .is_some_and(|slug| live.iter().any(|candidate| candidate == slug));
+    for item in found.iter_mut() {
+        item.live =
+            changed_document(item).is_some_and(|slug| live.iter().any(|known| known == slug));
     }
     Ok(())
 }
@@ -394,7 +400,7 @@ mod tests {
             args: json!({}),
             asked_at: OffsetDateTime::now_utc(),
             routine: None,
-            stages: false,
+            live: false,
             proposal: None,
             out_of_date: None,
             based_on: None,

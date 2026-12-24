@@ -13,6 +13,8 @@ const DUST = ["rgb(120,140,214)", "rgb(170,130,210)", "rgb(210,170,190)", "rgb(1
 /** When a shooting star joins the usual three, from where, and how long its way is. */
 const SHOWER = [[1.6, 1080, 18, 130], [2.9, 1330, 34, 160], [4.2, 1190, 8, 150], [5.3, 1400, 22, 110], [7.8, 1290, 12, 170], [10.6, 1120, 40, 120]];
 
+const OBSERVATORY = { x: 1296, half: 27, high: 50 };
+
 /** The Milky Way over an observatory. By day, a pale moon and a chart of the same stars. */
 export function nightScene(look: Look) {
   const { light, tone, ground, hour } = look;
@@ -27,6 +29,9 @@ export function nightScene(look: Look) {
 
   const hilltop = (x: number) =>
     hz + 6 - 30 * Math.exp(-(((x - 1290) / 96) ** 2)) - 12 * Math.exp(-(((x - 1050) / 110) ** 2)) + Math.sin(x * 0.03) * 1.6;
+
+  /** Whether a bright star at x, y would shine in front of the hill, its trees or the dome. */
+  const isOverLand = (x: number, y: number) => y > hilltop(x) - (Math.abs(x - OBSERVATORY.x) < OBSERVATORY.half ? OBSERVATORY.high : 30);
 
   /** While the sky is still warm only the brightest stars are out. */
   const seen = 1 - 0.75 * hour.warm;
@@ -157,7 +162,7 @@ export function nightScene(look: Look) {
       for (let i = 0; i < 16; i++) {
         g.globalAlpha = 0.5;
         g.beginPath();
-        g.arc(X - 3 + q() * 24, Y - 20 + q() * 40, 0.6 + q() * 1.7, 3.4, 5.6);
+        g.arc(X - 3 + q() * 24, Y - 20 + q() * 40, 0.6 + q() * 1.2, 0, TAU);
         g.stroke();
       }
       g.restore();
@@ -194,7 +199,7 @@ export function nightScene(look: Look) {
         fadeLeft(g, 800, 980);
       }),
     );
-    observatory(g, 1296, hilltop(1296) + 3, 1.16);
+    observatory(g, OBSERVATORY.x, hilltop(OBSERVATORY.x) + 3, 1.16);
     watcher(g, 1076, hilltop(1076) + 1.6, 1.1, coat);
   };
 
@@ -206,7 +211,7 @@ export function nightScene(look: Look) {
         const x = 900 + s() * 530,
           y = 6 + s() * 124,
           a = 0.5 + 0.5 * Math.sin(q * (1 + (i % 3)) + i * 2.4);
-        if (y > hilltop(x) - 30) continue;
+        if (isOverLand(x, y)) continue;
         spark(g, x, y, 1.4 + a * 1.9, "#fff", 0.25 + a * 0.6);
       }
       if (!moving) return;
@@ -238,6 +243,7 @@ export function nightScene(look: Look) {
         const x = 900 + s() * 530,
           y = 6 + s() * 110,
           k = 0.5 + 0.5 * Math.sin(q * (1 + (i % 2)) + i * 2.4);
+        if (isOverLand(x, y)) continue;
         spark(g, x, y, 1.2 + k * 1.6, tone(0.62, BL), 0.2 + k * 0.6);
       }
     }

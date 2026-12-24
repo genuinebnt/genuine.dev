@@ -70,8 +70,8 @@ export function tinyThings(look: Look) {
   const ledLamp = (g: Pen, x: number, y: number, s: number, k = 1, on = 0) =>
     at(g, x, y, s, () => {
       const isOn = isLit(x);
-      if (isOn && light) (haze(g, 0, -58, 44, 40, 0, tone(1, EVENING_LAMP), 0.6 * k), haze(g, 0, 0, 40, 6, 0, tone(1, EVENING_LAMP), 0.3 * k));
-      else if (isOn) (haze(g, 0, -58, 54, 50, 0, tone(1, ink.lamp), (0.26 + 0.2 * on) * k), haze(g, 0, 0, 52, 8, 0, tone(0.7, ink.lamp), 0.28 * k));
+      if (isOn && light) (haze(g, 0, -58, 24, 22, 0, tone(1, EVENING_LAMP), 0.6 * k), haze(g, 0, 0, 30, 5, 0, tone(1, EVENING_LAMP), 0.3 * k));
+      else if (isOn) (haze(g, 0, -58, 38, 33, 0, tone(1, ink.lamp), (0.26 + 0.2 * on) * k), haze(g, 0, 0, 40, 7, 0, tone(0.7, ink.lamp), 0.28 * k));
       else if (on) haze(g, 0, -58, 22, 20, 0, tone(1, ink.yellow), 0.6 * on);
       for (const dx of [-3, 3]) {
         block(g, dx - 0.8, -48, 1.6, 48, 0, far(ink.tin, k, 0.95), k, 0.4);

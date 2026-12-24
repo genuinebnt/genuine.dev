@@ -5,7 +5,7 @@ import { halloweenIcon } from "./icon";
 import { halloweenInks } from "./inks";
 
 /** The washing line goes from the cottage's wall to a post. */
-const LINE = { from: 982, to: 1021, y: 150, sag: 2 };
+const LINE = { from: 982, to: 1032, y: 150, sag: 2.4 };
 /** From the 24th to the 31st. The line is empty on the first evening, and full before the last. */
 const DAYS = 8;
 const GHOSTS = 6;
@@ -21,7 +21,7 @@ export const halloweenAlive = (look: Look): Alive => {
   const ghosts: Alive["tale"]["draw"] = (g, chapter) => {
     const { from, to, y, sag } = LINE;
     const at = (u: number) => ({ x: from + (to - from) * u, y: y + sag * 4 * u * (1 - u) });
-    k.draw(g, `M${to} ${y - 2}V${y + 32}M${to - 3} ${y}H${to + 3}`, 1.2, k.wash([104, 88, 92], 0.8));
+    k.draw(g, `M${to} ${y - 2}V${y + 37}M${to - 3} ${y}H${to + 3}`, 1.2, k.wash([104, 88, 92], 0.8));
     g.beginPath();
     for (let i = 0; i <= 16; i++) g.lineTo(at(i / 16).x, at(i / 16).y);
     g.lineWidth = 0.7;
@@ -31,7 +31,6 @@ export const halloweenAlive = (look: Look): Alive => {
     for (let i = 0; i < Math.min(GHOSTS, chapter); i++) {
       const { x, y: top } = at((i + 0.7) / (GHOSTS + 0.3));
       const s = i % 3 === 1 ? 0.48 : 0.56;
-      if (awake && !light) glow(g, x, top + 6, 10, [220, 226, 255], 0.3);
       k.at(g, x, top - (awake ? 2 : 0), s, () => {
         k.form(g, "M-4.2 0Q-4.5-4.2 0-4.4T4.2 0L4.8 12L2.4 10.2L0 12.4L-2.4 10.2L-4.8 12Z", sheet, 0.5);
         if (!awake) for (const way of [-1, 1]) k.draw(g, `M${way * 3}-4.8v2.6`, 1.3, k.wash([190, 140, 90], 0.9));
@@ -41,26 +40,28 @@ export const halloweenAlive = (look: Look): Alive => {
     }
   };
 
-  const eyes = (g: Pen, y: number) => {
-    if (!light) glow(g, 0, y, 7, lamp as Rgb, 0.5);
-    for (const way of [-1, 1]) {
-      k.disc(g, way * 1.9, y, 1.25, light ? "#e8a43c" : "#ffd98a", 0, 1.4);
-      k.disc(g, way * 1.9, y, 0.4, "#17141f", 0, 1.2);
-    }
-  };
-  // On the roof's ridge.
+  const coat = light ? "#474059" : "#2c2738";
+  const head = (g: Pen, x: number, y: number, isAwake: boolean) =>
+    k.at(g, x, y, 1, () => {
+      k.form(g, "M-4.8 0L-5-7L-1.5-4.2H1.5L5-7L4.8 0Q3 3 0 3T-4.8 0Z", coat, 0.5);
+      if (!isAwake) return k.draw(g, "M-3-.6q1.1 .9 2.2 0M.8-.6q1.1 .9 2.2 0", 0.6, k.wash([176, 168, 196], 0.9));
+      if (!light) glow(g, 0, -0.5, 7, lamp as Rgb, 0.5);
+      for (const way of [-1, 1]) {
+        k.disc(g, way * 1.9, -0.5, 1.25, light ? "#e8a43c" : "#ffd98a", 0, 1.4);
+        k.disc(g, way * 1.9, -0.5, 0.4, "#17141f", 0, 1.2);
+      }
+    });
+  /** A cat on the roof's ridge: asleep, then with its head up, and from the next day on it sits. */
   const cat: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 959, 136.6, 0.62, () => {
-      const coat = light ? "#474059" : "#2c2738";
-      if (!found) return eyes(g, -2);
+    k.at(g, 957, 137.2, 0.62, () => {
       if (found === 2) {
         k.draw(g, "M5-1Q14-2 11-9Q9-14 13-16", 2.2, coat);
         k.form(g, "M-5 .5Q-5-9 0-11Q7-8 7 .5Z", coat, 0.5);
+        return head(g, 0, -13, true);
       }
-      k.at(g, 0, found === 2 ? -13 : -3, 1, () => {
-        k.form(g, "M-4.8 0L-5-7L-1.5-4.2H1.5L5-7L4.8 0Q3 3 0 3T-4.8 0Z", coat, 0.5);
-        eyes(g, -0.5);
-      });
+      k.form(g, "M-6 .6Q-7.5-5.6 0-6.4Q9-6.6 9 .6Z", coat, 0.5);
+      k.draw(g, "M8.4-.8Q3 1.4-1.5 .2", 2, coat);
+      head(g, -5.4, found ? -7.4 : -2.4, found > 0);
     });
 
   return {
@@ -79,6 +80,6 @@ export const halloweenAlive = (look: Look): Alive => {
       face: { up: 27, size: 1, ink: "#f4e4d0" },
     },
     tale: { chapters: DAYS, draw: ghosts },
-    secret: { spot: { x: 948, y: 122, w: 24, h: 18 }, draw: cat },
+    secret: { spot: { x: 945, y: 121, w: 24, h: 18 }, draw: cat },
   };
 };

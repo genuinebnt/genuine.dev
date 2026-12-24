@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { describeCall } from "../../../lib/agent/memory";
 import type { Asker } from "../../../lib/agent/basedOn";
 import type { Finding, ToolCall } from "../../../lib/agent/wire";
+import { pressed } from "../../../lib/search/rowActions";
+import { KeyHint } from "../../KeyHint";
 import RefusedNote from "../../ui/RefusedNote";
 import BasedOn from "./BasedOn";
 import OpenFindings from "./OpenFindings";
@@ -12,6 +15,9 @@ import WhatChanges from "./WhatChanges";
 
 /** Why an answer is asked for again when the server gave no reason. */
 export const NOT_SENT = "Your answer did not arrive";
+
+/** Where a change to a live or scheduled post goes. */
+export const LIVE_POST = "This post is live. Accepting puts the change in its pending changes; readers see it when you publish them.";
 
 /**
  * A change the assistant proposes, as the panel shows it (docs/redesign board 16): what it is, the words that go and the words that
@@ -23,8 +29,10 @@ export default function ProposalCard({
   asker,
   findings,
   unsent,
-  stages = false,
+  live = false,
   editable = true,
+  title,
+  byKey = false,
   onAllow,
   onRefuse,
   onTryAgain,
@@ -37,10 +45,14 @@ export default function ProposalCard({
   findings?: Finding[];
   /** The answer that did not go through, offered again. */
   unsent?: { answer: "accept" | "reject"; reason?: string };
-  /** An edit to a live post: accepting saves nothing, it leaves the edit in the editor. */
-  stages?: boolean;
+  /** The post is live or scheduled: the change goes into its pending changes. */
+  live?: boolean;
   /** False where the change is kept in a place that takes no other words. */
   editable?: boolean;
+  /** What it is, where the place can say it better than the call does. */
+  title?: string;
+  /** ⌘↵ accepts it, in a place where no other card waits and the keys mean nothing else. */
+  byKey?: boolean;
   /** `words` are the owner's, when they edited the change first. */
   onAllow: (words?: string) => void;
   onRefuse: () => void;
@@ -52,17 +64,39 @@ export default function ProposalCard({
   const said = describeCall(call);
   const reword = useReword(call, editable);
   const checks = useBrowserChecks([reword.call])(reword.call);
+  const blocked = checks.blocked || reword.empty;
+  const accept = useRef(() => undefined as void);
+  useEffect(() => {
+    accept.current = () => void (!blocked && onAllow(reword.words));
+  });
+  useEffect(() => {
+    if (!byKey) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!pressed("⌘↵", event) || event.repeat) return;
+      event.preventDefault();
+      accept.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [byKey]);
   return (
-    <div className="ag-pd" role="group" aria-label={said.title}>
-      <div className="h">{said.title}</div>
+    <div className="ag-pd" role="group" aria-label={title ?? said.title}>
+      <div className="h">{title ?? said.title}</div>
       {reword.field}
       {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
+      {live && <p className="note">{LIVE_POST}</p>}
       <BasedOn askers={[asker]} />
       <OpenFindings findings={checks.finding ? [...(findings ?? []), checks.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}
       <div className="k-ai-acts">
-        <button className="go" type="button" disabled={checks.blocked || reword.empty} data-tip={stages ? "Leave it in the editor for you to save" : said.allow} onClick={() => onAllow(reword.words)}>
-          {stages ? "Stage in editor" : (said.accept ?? "Accept")}
+        <button className="go" type="button" disabled={blocked} data-tip={said.allow} onClick={() => onAllow(reword.words)}>
+          {said.accept ?? "Accept"}
+          {byKey && (
+            <>
+              <KeyHint>⌘</KeyHint>
+              <KeyHint>↵</KeyHint>
+            </>
+          )}
         </button>
         {reword.button && (
           <button type="button" onClick={reword.button.press}>

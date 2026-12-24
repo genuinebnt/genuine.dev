@@ -2,15 +2,16 @@ import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { EVENING_LAMP, twilight, type Airs } from "../twilight";
+import { DIG } from "./alive";
 import { icons, type Icons } from "./icons";
 
 type P = readonly [number, number];
-/** Where each stop of the journey stands on the sheet, in the order of `STOPS`, and how large it is drawn. */
-const PLACES: readonly (readonly [x: number, y: number, size?: number])[] = [
+/** Where each stop of the journey stands on the sheet, in the order of `STOPS`, how large it is drawn, and how far below it the trail passes: over the bridge it goes behind the parapet. */
+const PLACES: readonly (readonly [x: number, y: number, size?: number, below?: number])[] = [
   [1002, 158],
   [1040, 128],
-  [1081, 152, 0.9],
-  [1112, 122],
+  [1104, 112],
+  [1081, 152, 0.9, -3],
   [1146, 164],
   [1186, 146],
   [1168, 108, 0.94],
@@ -25,7 +26,10 @@ const PLACES: readonly (readonly [x: number, y: number, size?: number])[] = [
   [1398, 124, 1.06],
 ];
 /** How the trail goes from each stop to the next: points between them that keep it off the drawings. */
-const VIA: readonly P[][] = [[[1022, 152]], [[1062, 138]], [[1096, 138]], [[1122, 140]], [[1166, 160]], [[1190, 126]], [[1192, 126], [1206, 150]], [[1240, 158]], [[1244, 118]], [[1238, 84]], [[1300, 68]], [[1340, 78]], [[1322, 136]], [[1322, 172]], [[1376, 156]]];
+const VIA: readonly P[][] = [[[1022, 152]], [[1062, 129], [1082, 120]], [[1122, 122], [1112, 133], [1084, 138], [1064, 143], [1065, 151]], [[1097, 152], [1112, 158], [1128, 166]], [[1166, 160]], [[1166, 138], [1156, 124]], [[1200, 119], [1213, 138], [1206, 162]], [[1240, 158]], [[1244, 118]], [[1238, 84]], [[1300, 68]], [[1340, 78]], [[1322, 136]], [[1322, 172]], [[1376, 156]]];
+
+/** The stops with a window or a fire: village, mill, inn, watchtower, mine, camp, wizard and castle. */
+const WITH_LIGHT = [0, 1, 5, 7, 9, 13, 14, 15];
 
 /** Points along a smooth line through `points`. */
 function through(points: readonly P[], steps = 12): P[] {
@@ -71,7 +75,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
   const reached = stopsReached(look.finished);
   const coast = through(COAST);
   /** One smooth line through every stop, cut into the stretch before each. It passes under the drawings. */
-  const legs = PLACES.map(([x, y], i): P[] => (i ? [...VIA[i - 1], [x, y + 4]] : [[x, y + 4]]));
+  const legs = PLACES.map(([x, y, , below = 4], i): P[] => (i ? [...VIA[i - 1], [x, y + below]] : [[x, y + below]]));
   const whole = through(legs.flat());
   const ends = legs.map((_, i) => (legs.slice(0, i + 1).flat().length - 1) * 12);
   const trail = legs.slice(1).map((_, i) => whole.slice(ends[i], ends[i + 1] + 1));
@@ -129,7 +133,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
 
   /** The river, from the mountains under the bridge to the sea. */
   const river = (g: Pen) => {
-    const course = through([[1226, 88], [1206, 102], [1192, 104]]).concat(through([[1146, 110], [1132, 134], [1106, 146], [1080, 160], [1050, 172], [1010, 184], [968, 188]]));
+    const course = through([[1194, 84], [1197, 96], [1188, 104]]).concat(through([[1150, 109], [1130, 134], [1106, 141], [1088, 148], [1079, 158], [1050, 172], [1010, 184], [968, 188]]));
     const split = 25;
     for (const part of [course.slice(0, split), course.slice(split)]) {
       for (const [width, colour] of [[4.6, tone(light ? 0.62 : 0.56, ink.line)], [3.4, tone(light ? 0.42 : 0.4, ink.sea)]] as const) {
@@ -149,15 +153,15 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
   /** Small marks that fill the country between the stops: tufts, dots of ploughed land, far hills. */
   const country = (g: Pen) => {
     const q = seeded(11);
-    const isFree = (x: number, y: number) => PLACES.every(([px, py, s = 1]) => Math.hypot((x - px) / 1.3, y - py + 8) > 20 * s) && trail.every((part) => part.every(([tx, ty]) => Math.hypot(x - tx, y - ty) > 7));
+    const marks: P[] = [[DIG.x, DIG.y], [DIG.x + 14, DIG.y]];
+    const isFree = (x: number, y: number) => marks.every(([mx, my]) => Math.hypot(x - mx, y - my) > 12) && PLACES.every(([px, py, s = 1]) => Math.hypot((x - px) / 1.3, y - py + 8) > 20 * s) && trail.every((part) => part.every(([tx, ty]) => Math.hypot(x - tx, y - ty) > 7));
     const shore = (y: number) => coast.reduce((best, p) => (Math.abs(p[1] - y) < Math.abs(best[1] - y) ? p : best))[0];
-    let placed = 0;
-    for (let i = 0; i < 700 && placed < 64; i++) {
+    for (let i = 0; i < 700 && marks.length < 66; i++) {
       const y = 12 + q() * 180;
       const x = shore(y) + 14 + q() * (W - shore(y) - 18);
       const inRange = (x > 1170 && y < 84) || (x > 1060 && x < 1144 && y > 34 && y < 90);
       if (!isFree(x, y) || inRange) continue;
-      placed++;
+      marks.push([x, y]);
       const kind = q();
       if (kind < 0.5) for (const d of [-2, 0, 2]) stroke(g, [[x + d, y], [x + d * 1.5, y - 2.6 - q()]], false, 0.55);
       else if (kind < 0.62) drawn.pineTree(g, x, y, 8 + q() * 3, false);
@@ -289,9 +293,9 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
     g.globalAlpha = 1;
   };
 
-  /** By night the map lies under a lamp, which stands where the reader is and lights the road behind them. On a light page it only shines on the places. */
+  /** By night the map lies under a lamp, which stands where the reader is and lights the road behind them. On a light page only the windows and the fires shine. */
   const lamplight = (g: Pen) => {
-    if (light) return PLACES.slice(0, reached).forEach(([x, y]) => glow(g, x, y - 6, 34, EVENING_LAMP, 0.3 * hour.lamps));
+    if (light) return WITH_LIGHT.filter((stop) => stop < reached).forEach((stop) => glow(g, PLACES[stop][0], PLACES[stop][1] - 6, 18, EVENING_LAMP, 0.3 * hour.lamps));
     g.save();
     g.globalCompositeOperation = "lighter";
     const pool = (x: number, y: number, r: number, alpha: number) => {

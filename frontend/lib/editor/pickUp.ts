@@ -22,8 +22,8 @@ export type PickUp = {
   waiting: WaitingSummary;
 };
 
-/** The proposals waiting for this post: how many, in what words, and how many of them are answered in the inbox. */
-export type WaitingSummary = { count: number; words: string; inInbox: number };
+/** The proposals waiting for this post: how many, and in what words. */
+export type WaitingSummary = { count: number; words: string };
 
 export const daysAway = (updatedAt: string, now: number): number => Math.floor((now - Date.parse(updatedAt)) / DAY_MS);
 
@@ -106,10 +106,10 @@ export function placeWords(place: Place): string {
 
 const REWRITES = ["docs.append_text", "docs.replace_text", "docs.propose_replace_text", "docs.wrap_in_directive", "docs.set_directive_args", "docs.move_block", "docs.split_section"];
 
-/** What the inbox holds for `slug`, and the `staged` edits the editor is already showing as cards, summed up as "2 rewrites, 1 alt text". */
-export function waitingFor(slug: string, inbox: Pick<Waiting, "tool" | "args">[], staged: number): WaitingSummary {
+/** What the inbox holds for `slug`, summed up as "2 rewrites, 1 alt text". */
+export function waitingFor(slug: string, inbox: Pick<Waiting, "tool" | "args">[]): WaitingSummary {
   const mine = inbox.filter((item) => (item.tool.startsWith("docs.") || item.tool.startsWith("reviews.")) && item.args.slug === slug);
-  const counts = { rewrite: staged, "alt text": 0, "other change": 0 };
+  const counts = { rewrite: 0, "alt text": 0, "other change": 0 };
   for (const item of mine) {
     if (REWRITES.includes(item.tool)) counts.rewrite += 1;
     else if (item.tool === "docs.set_metadata" && Array.isArray(item.args.alt_text) && item.args.alt_text.length > 0) counts["alt text"] += 1;
@@ -119,7 +119,7 @@ export function waitingFor(slug: string, inbox: Pick<Waiting, "tool" | "args">[]
     .filter(([, count]) => count > 0)
     .map(([kind, count]) => `${count} ${kind}${count > 1 && kind !== "alt text" ? "s" : ""}`)
     .join(", ");
-  return { count: mine.length + staged, words, inInbox: mine.length };
+  return { count: mine.length, words };
 }
 
 /** `null` when the draft was touched within a day, or is empty: there is nothing to welcome anyone back to. */

@@ -9,7 +9,9 @@ export function fireworks(look: Look) {
     const q = seeded(seed),
       n = 30,
       e = 1 - (1 - p) ** 2.6,
-      f = Math.min(1, (1 - p) * 1.7);
+      f = Math.min(1, (1 - p) * 1.7),
+      // Burnt out, a streak is only its ember: a pale line would hang in the sky like a spoke.
+      tail = 0.34 * Math.min(1, (1 - p) * 2) ** 1.6;
     for (let i = 0; i < n; i++) {
       const A = (i / n) * TAU + q() * 0.12,
         l = R * (i % 3 === 2 ? 0.6 : 1) * (0.86 + q() * 0.2),
@@ -17,7 +19,7 @@ export function fireworks(look: Look) {
       g.strokeStyle = `rgba(${i % 3 === 2 ? cream : k},${f * 0.8})`;
       g.lineWidth = 0.75;
       g.beginPath();
-      g.moveTo(...at(Math.max(0, e - 0.34)));
+      g.moveTo(...at(Math.max(0, e - tail)));
       g.lineTo(...at(e));
       g.stroke();
       const [X, Y] = at(e);

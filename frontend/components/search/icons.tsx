@@ -18,6 +18,7 @@ const PATHS = {
   pen: "m3 13 .7-3L10.8 2.9l2.3 2.3L6 12.3Z",
   tab: "M9.5 2.5h4v4M13.2 2.8 7.5 8.5M11.5 9v4.5h-9v-9H7",
   copy: "M7.3 5.5h4.4a1.8 1.8 0 0 1 1.8 1.8v4.4a1.8 1.8 0 0 1-1.8 1.8H7.3a1.8 1.8 0 0 1-1.8-1.8V7.3a1.8 1.8 0 0 1 1.8-1.8ZM10.5 3.2A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5a1.5 1.5 0 0 0 .7 1.3",
+  down: "M4.5 6.5 8 10l3.5-3.5",
   back: "M9.5 3.5 5 8l4.5 4.5",
   redo: "M13 8a5 5 0 1 1-1.6-3.7M13 2v3h-3",
   panel: "M4 3h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9.5 3v10",
@@ -73,6 +74,8 @@ export function iconOf(item: PaletteItem): PaletteIcon {
       return "tag";
     case "chat":
       return "chat";
+    case "kept":
+      return "spark";
     case "tool":
       return "copy";
     case "card":
@@ -96,7 +99,8 @@ export const ACTION_ICON: Record<RowActionId, PaletteIcon> = {
   draft: "pen",
   again: "redo",
   "again-small": "redo",
-  panel: "panel",
+  chat: "panel",
+  stop: "close",
   "new-chat": "chat",
   archive: "box",
   hide: "close",

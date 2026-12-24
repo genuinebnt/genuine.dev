@@ -153,7 +153,7 @@ pub async fn leave_replace_text(
     )
     .await
     {
-        Ok(docs_pack::Plan::Save { .. } | docs_pack::Plan::Stage) => {}
+        Ok(docs_pack::Plan::Save(_)) => {}
         Ok(docs_pack::Plan::AlreadyDone) => {
             return Err(LeaveError::Invalid(
                 "the document already has the replacement; there is nothing to change".to_owned(),
@@ -414,8 +414,9 @@ async fn replace(
                 note: None,
             }
         }
-        Applied::Staged => stores::Made {
-            note: Some("waiting in the editor for you to apply and save".to_owned()),
+        Applied::Pending(entry) => stores::Made {
+            record: entry,
+            note: Some("in the post's pending changes, for you to publish".to_owned()),
             ..stores::Made::default()
         },
         Applied::AlreadyDone => stores::Made {

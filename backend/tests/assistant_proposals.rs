@@ -42,14 +42,11 @@ impl AdminDispatch for Desk {
     fn write(
         &self,
         _verb: WriteVerb,
-        uri: String,
+        _uri: String,
         body: Option<Value>,
         run: String,
     ) -> BoxFuture<'_, Result<(u16, Value), String>> {
         Box::pin(async move {
-            if uri.ends_with("/staged") {
-                return Ok((200, json!({})));
-            }
             let run: Uuid = run
                 .parse()
                 .map_err(|_| "the run is not a uuid".to_owned())?;
@@ -216,7 +213,8 @@ async fn an_answer_sent_twice_is_one_answer_and_a_different_one_is_refused() {
 }
 
 #[tokio::test]
-async fn a_passage_that_moved_makes_the_proposal_stale_and_a_live_post_is_staged_not_saved() {
+async fn a_passage_that_moved_makes_the_proposal_stale_and_a_live_post_gets_it_as_a_pending_change()
+{
     let pool = fresh_database().await;
     let proposal = propose(&pool, "old words", "new words").await;
 
@@ -247,22 +245,20 @@ async fn a_passage_that_moved_makes_the_proposal_stale_and_a_live_post_is_staged
     );
 
     let live = propose(&pool, "the old words", "the new words").await;
-    let staged = proposals::accept(
+    let prepared = proposals::accept(
         &pool,
         &Stores::postgres(&pool),
         &desk(&pool, "published", "the old words stand"),
         live.id,
     )
     .await
-    .expect("staged");
-    assert_eq!(
-        (staged.state.as_str(), staged.journal_id),
-        ("accepted", None)
-    );
+    .expect("prepared");
+    assert_eq!(prepared.state, ProposalState::Accepted);
+    assert!(prepared.journal_id.is_some(), "it can be taken back");
     assert!(
-        staged
+        prepared
             .reason
-            .is_some_and(|reason| reason.contains("editor"))
+            .is_some_and(|reason| reason.contains("publish"))
     );
 }
 

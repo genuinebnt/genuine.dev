@@ -1,7 +1,7 @@
 import type { Part } from "../costume";
-import { countryBehind, farBuildings } from "../country";
+import { countryBehind, farBuildings, type Rise } from "../country";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
-import { dayOrNight, fill, line } from "../pen";
+import { at, dayOrNight, fill, line } from "../pen";
 import { easterInks } from "./inks";
 
 /** Round trees in groups, how far left of the garden, how high each is, and whether it is in flower. */
@@ -18,6 +18,8 @@ const TREES = [
   { off: 940, high: 20, flowers: true },
   { off: 954, high: 26, flowers: false },
 ];
+const HILLS: Rise[] = [[-330, 17, 150], [-90, 12, 120], [90, 15, 130], [380, 24, 150], [700, 32, 130], [1010, 20, 160]];
+const MILL = [{ off: 700 }];
 const SHEEP = [{ off: 334, size: 1 }, { off: 346, size: 0.62 }, { off: 372, size: 0.9 }, { off: 418, size: 0.8 }];
 
 /** The hills round the village on Easter morning: a church, sheep with a lamb, and a mill on the furthest rise. */
@@ -57,20 +59,22 @@ export function pasture(look: Look) {
     line(g, wood, 1.5, "M-10 1 V-10.4 M10 1 V-10.4");
     line(g, wood, 0.9, "M-10 -1.6 H10 M-10 -4.4 H10 M-10 -7.2 H10 M-10 -1.6 L10 -7.2");
   };
-  /** A windmill 34 high. */
+  /** A windmill 34 high, without its sails. */
   const mill = (g: Pen) => {
     fill(g, pick("#efe4d8", "#62646c"), "M-5 .6 L-3.2 -17 H3.2 L5 .6 Z");
     fill(g, pick("#b88a78", "#4a4650"), "M-3.8 -16.8 Q0 -24 3.8 -16.8 Z M-1.2 .6 v-4.4 h2.4 v4.4 z");
-    line(g, tone(light ? 0.6 : 0.5, [130, 110, 100]), 0.7, "M0 -18.4 L9.6 -26.4 M0 -18.4 L8 -8.8 M0 -18.4 L-9.6 -10.4 M0 -18.4 L-8 -28");
-    fill(g, pick("rgba(255,255,255,.9)", "rgba(190,196,206,.5)"), "M2 -20 L9.6 -26.4 L11.2 -24.4 L3.4 -18 Z M1.6 -16.4 L8 -8.8 L6 -7.2 L-.2 -14.8 Z M-2 -16.8 L-9.6 -10.4 L-11.2 -12.4 L-3.4 -18.8 Z M-1.6 -20.4 L-8 -28 L-6 -29.6 L.2 -22 Z");
+  };
+  const sails = (g: Pen) => {
+    line(g, tone(light ? 0.6 : 0.5, [130, 110, 100]), 0.7, "M0 0 L9.6 -8 M0 0 L8 9.6 M0 0 L-9.6 8 M0 0 L-8 -9.6");
+    fill(g, pick("rgba(255,255,255,.9)", "rgba(190,196,206,.5)"), "M2 -1.6 L9.6 -8 L11.2 -6 L3.4 .4 Z M1.6 2 L8 9.6 L6 11.2 L-.2 3.6 Z M-2 1.6 L-9.6 8 L-11.2 6 L-3.4 -.4 Z M-1.6 -2 L-8 -9.6 L-6 -11.2 L.2 -3.6 Z");
   };
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand } = countryBehind(look, room, y);
-    const back = ridge([[-330, 17, 150], [-90, 12, 120], [90, 15, 130], [380, 24, 150], [700, 32, 130], [1010, 20, 160]]);
+    const back = ridge(HILLS);
     const near = ridge([[236, 13, 110], [500, 7, 100], [800, 15, 140], [30, 4, 60]]);
     back.lies(g, hills, light ? 0.42 : 0.4);
-    stand(g, [{ off: 700 }], back.top, () => mill(g));
+    stand(g, MILL, back.top, () => mill(g));
     near.lies(g, field, light ? 0.72 : 0.7);
     stand(g, TREES, near.top, ({ high, flowers }, i) => roundTree(g, high, flowers, i + 5));
     stand(g, [{ off: 232 }], (x) => near.top(x) + 1, () => church(g));
@@ -81,4 +85,10 @@ export function pasture(look: Look) {
     });
     stand(g, [{ off: 90 }], (x) => near.top(x) + 1, () => gate(g));
   };
+  /** The mill's sails go round once in a `turn`. */
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) => {
+    const { ridge, stand } = countryBehind(look, room, y);
+    stand(g, MILL, ridge(HILLS).top, () => at(g, 0, -18.4, turn, 1, () => sails(g)));
+  };
+  return { lies, moves };
 }

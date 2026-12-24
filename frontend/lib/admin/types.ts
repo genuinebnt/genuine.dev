@@ -83,8 +83,17 @@ export type EditDoc = {
   version?: string;
   /** When the document was last saved. Absent on a new document. */
   updated_at?: string;
-  /** Which autosave of the owner's pending changes on this live post the text above is; absent when it is the live text. */
-  working_copy_version?: string;
+  /** The pending changes on this live post that the text above is; absent when it is the live text. */
+  pending?: PendingChanges | null;
+};
+
+/** A live post's pending changes on the server: which save of them this is, when it was made (Unix seconds), and by whom. */
+export type PendingChanges = {
+  version: string;
+  saved_at: number;
+  by_assistant: boolean;
+  /** The editor that wrote them; none for the assistant's. */
+  writer: string | null;
 };
 
 /** How a version came to be: the owner pressed Save, the editor saved a draft by itself, the owner restored an earlier version, or the assistant made it. */

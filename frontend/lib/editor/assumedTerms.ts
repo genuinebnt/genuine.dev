@@ -2,8 +2,11 @@ import type { Node } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import type { Linkable } from "./linkSuggestions";
 
-/** A term the post may lean on: from the glossary (with the author's own definition) or the lead words of another post's title. */
-export type TermSource = { term: string; definition?: string; page?: Linkable };
+/**
+ * A term the post may lean on: from the glossary (with the author's own definition), the lead words of another post's title, or
+ * the post's own words (`ownTerms`), which carry the ways they are explained there.
+ */
+export type TermSource = { term: string; definition?: string; page?: Linkable; explainedBy?: RegExp[]; /** Only in these capitals: `CAS` is not the word "cas". */ exact?: boolean };
 
 /** What the scan found about one term. `before`: defined, but after the first use. `never`: used more than once and never explained. */
 export type TermNote = {
@@ -71,7 +74,7 @@ export function termNotes(doc: Node, sources: TermSource[]): TermNote[] {
   const notes: TermNote[] = [];
   const candidates = sources
     .filter((source) => source.term.length >= MIN_TERM_CHARS)
-    .map((source) => ({ source, find: new RegExp(`(?<![\\p{L}\\p{N}])${escape(source.term)}(?:s|es)?(?![\\p{L}\\p{N}])`, "giu"), defines: definitionPatterns(source.term) }));
+    .map((source) => ({ source, find: new RegExp(`(?<![\\p{L}\\p{N}])${escape(source.term)}(?:s|es)?(?![\\p{L}\\p{N}])`, source.exact ? "gu" : "giu"), defines: [...definitionPatterns(source.term), ...(source.explainedBy ?? [])] }));
   if (candidates.length === 0) return notes;
   const uses = new Map<string, Use[]>();
   const headingDefines = new Map<string, number>();
@@ -125,6 +128,32 @@ export function termNotes(doc: Node, sources: TermSource[]): TermNote[] {
   return notes.sort((a, b) => a.from - b.from).slice(0, MAX_NOTES);
 }
 
+/** Short forms a reader of a technical blog knows, or meets daily. */
+const EVERYDAY = new Set("AI API APIS ASCII AWS CI CD CLI CPU CPUS CSS CSV CTO DB DNS EU FAQ GB GHZ GIT GPU HTML HTTP HTTPS ID IDE IDS IO IP IT JS JSON JWT KB LLM MB MHZ MIT ML NASA OK OS PC PDF PNG PR PRS QA RAM REST ROM SDK SQL SSD SSH SVG TB TCP TLS TODO TS TV UI UK URL URLS US USA USB UTC UTF UX UUID VM VMS VPS WIP XML YAML".split(" "));
+const SHORT_FORM = /(?<![\p{L}\p{N}_-])[A-Z][A-Z0-9]{1,5}(?![\p{L}\p{N}_-])/gu;
+
+/** `write-ahead log (WAL)`, `WAL (write-ahead log)` or `WAL, short for`: a short form with its words beside it. */
+const spelledOut = (term: string): RegExp[] => [new RegExp(`\\p{L}\\s*\\(${term}s?\\)`, "u"), new RegExp(`(?<![\\p{L}\\p{N}])${term}s?\\s*(?:\\(\\p{L}+[ -]\\p{L}|,? (?:short for|or (?:the |a |an )?\\p{Ll}+[ -]\\p{L}))`, "u")];
+
+/**
+ * Terms neither the glossary nor a title knows: the ones this draft explains itself (a bold phrase and its definition), which
+ * may come too late, and short forms such as `MVCC`, which may never be spelled out.
+ */
+export function ownTerms(doc: Node, known: TermSource[]): TermSource[] {
+  const names = new Set(known.map((source) => stem(source.term)));
+  const found: TermSource[] = definedTerms(doc, known, Infinity).map(({ term }) => ({ term }));
+  for (const { term } of found) names.add(stem(term));
+  doc.forEach((top) => {
+    if (top.type.name === "codeBlock" || top.type.name === "heading") return;
+    for (const [term] of top.textContent.matchAll(SHORT_FORM)) {
+      if (EVERYDAY.has(term) || names.has(stem(term))) continue;
+      names.add(stem(term));
+      found.push({ term, exact: true, explainedBy: spelledOut(term) });
+    }
+  });
+  return found;
+}
+
 /**
  * Moves the block at `pos` in front of the one at `to`. False, with nothing changed, when it is no longer the one that explains
  * `term` (the draft was edited since the check ran) or does not come later.
@@ -163,7 +192,7 @@ function sentenceAt(text: string, at: number): string {
  * Glossary suggestions: a short bold phrase the paragraph goes on to explain ("**epoch** is a …", "called **epoch**"). Only
  * bold text counts, so an ordinary "this is a problem" is never taken for a definition.
  */
-export function definedTerms(doc: Node, glossary: { term: string }[]): GlossaryCandidate[] {
+export function definedTerms(doc: Node, glossary: { term: string }[], most = MAX_CANDIDATES): GlossaryCandidate[] {
   const known = new Set(glossary.map((entry) => stem(entry.term.trim())));
   const found: GlossaryCandidate[] = [];
   let block = 0;
@@ -172,7 +201,7 @@ export function definedTerms(doc: Node, glossary: { term: string }[]): GlossaryC
     if (top.type.name !== "paragraph") return;
     const text = top.textContent;
     top.forEach((node, at) => {
-      if (found.length === MAX_CANDIDATES || !node.isText || !node.marks.some((mark) => ["bold", "strong"].includes(mark.type.name))) return;
+      if (found.length >= most || !node.isText || !node.marks.some((mark) => ["bold", "strong"].includes(mark.type.name))) return;
       const term = (node.text ?? "").replace(/^[\s"“'‘]+|[\s.,:;"”'’]+$/g, "");
       if (term.length < MIN_TERM_CHARS || term.length > MAX_TERM_CHARS || term.split(/\s+/).length > MAX_TERM_WORDS || known.has(stem(term))) return;
       const sentence = sentenceAt(text, at);

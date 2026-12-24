@@ -4,8 +4,9 @@
 //! same route the editor saves through, so validation, revisions and the change log are the ones every save gets, and the
 //! audit log names the assistant's run as the actor.
 //!
-//! Only drafts are saved. A passage of a live or scheduled post is staged for the owner to apply in the editor, and no
-//! text is appended to one.
+//! What readers have is never changed from here. A draft is saved; a change to a live or scheduled post goes into its pending
+//! changes (docs/AGENT-PLAN.md §39), which the owner compares and publishes. Both are read, planned, journaled and taken back
+//! the same way: [`read_doc`] says what the text is now, and [`Save`] knows where it goes.
 
 use std::sync::Arc;
 
@@ -17,7 +18,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::admin_ops::safe_segment;
-use super::admin_pack::AdminDispatch;
+use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::journal;
 use super::undo::Reversal;
 use super::verify::findings_of_change;
@@ -30,8 +31,9 @@ const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 2 * 1024;
 /// The longest passage or replacement the model may type in one call; a larger change is a rewrite for the editor's block diff.
 const MAX_TEXT_CHARS: usize = 4_000;
-/// The longest stretch one save may swap: what a staged edit holds, since a drawing compiled here is longer than anything typed.
-const MAX_EDIT_CHARS: usize = 20_000;
+/// The longest stretch one save may swap: a whole long post, because one name changed throughout it is one passage, from the
+/// first place to the last. What the model may type is [`MAX_TEXT_CHARS`].
+const MAX_EDIT_CHARS: usize = 200_000;
 /// The longest text one append adds. A section or two: a longer piece is written in several calls, so no single reply of a
 /// model has to hold a whole article.
 pub const MAX_APPEND_CHARS: usize = 16_000;
@@ -119,35 +121,99 @@ pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String
     }
 }
 
-/// The document as the save route takes it, with `body` as the new text. Everything else is carried over as it was, so a
-/// replacement can never change the title, the series place, the cover or the metadata.
-pub(super) fn save_request(doc: &Value, body: String) -> Value {
-    let series = doc
-        .get("series")
-        .filter(|series| !series.is_null())
-        .map(|series| {
-            json!({
-                "name": series.get("name"),
-                "part": series.get("part"),
-                "label": series.get("label"),
-            })
-        });
-    json!({
-        "slug": doc.get("slug"),
-        "kind": doc.get("kind"),
+/// The document at `slug` as it is written on: a draft, or a live post with its pending changes laid over it.
+pub(super) async fn read_doc(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Value, ToolError> {
+    if !safe_segment(slug) {
+        return Err(invalid("`slug` is not a document address"));
+    }
+    let (status, doc) = dispatch
+        .get(format!("/api/admin/docs/{slug}/open"))
+        .await
+        .map_err(failed)?;
+    match status {
+        200..=299 => Ok(doc),
+        404 => Err(invalid(format!("there is no document `{slug}`"))),
+        _ => Err(failed(format!(
+            "reading the document failed with status {status}"
+        ))),
+    }
+}
+
+/// The Markdown of a document [`read_doc`] read.
+pub(super) fn body_of(doc: &Value) -> Result<&str, ToolError> {
+    doc.get("body_markdown")
+        .and_then(Value::as_str)
+        .ok_or_else(|| failed("the document came back without its text"))
+}
+
+fn is_draft(doc: &Value) -> bool {
+    doc.get("status").and_then(Value::as_str) == Some("draft")
+}
+
+/// Why nothing is taken back in this post, when it went live since the change: an Undo that only starts pending changes would
+/// say the words are gone while readers still have them.
+pub(super) fn published_since(doc: &Value) -> Option<String> {
+    (!is_draft(doc) && doc.get("pending").is_none_or(Value::is_null)).then(|| {
+        format!(
+            "`{}` is live now with that change in it, so change it in the editor and publish. Nothing was changed.",
+            doc.get("slug").and_then(Value::as_str).unwrap_or_default()
+        )
+    })
+}
+
+/// A change to a document, ready to be written where its text is kept.
+pub struct Save {
+    /// The post is live or scheduled, so this goes into its pending changes and not to readers.
+    pending: bool,
+    slug: String,
+    /// `title`, `summary`, `body`, `cover_image` and `metadata`, and what the route needs around them.
+    pub(super) fields: Value,
+}
+
+/// The document with `body` as the new text. Everything else is carried over as it was, so a replacement can never change the
+/// title, the series place, the cover or the metadata.
+pub(super) fn save_of(doc: &Value, body: String) -> Save {
+    let mut fields = json!({
         "title": doc.get("title"),
         // A draft that has none yet reads as null, which the save route refuses.
         "summary": doc.get("summary").and_then(Value::as_str).unwrap_or_default(),
-        "status": doc.get("status"),
-        "scheduled_at": doc.get("scheduled_at"),
         "body": body,
         "cover_image": doc.get("cover_image"),
-        "series": series,
         "metadata": doc.get("metadata").cloned().unwrap_or_else(|| json!({})),
-        "author": "assistant",
         // The save is refused when the draft has moved past this, so a change never overwrites one made meanwhile.
         "base_version": doc.get("version"),
-    })
+    });
+    let pending = !is_draft(doc);
+    if pending {
+        fields["copy_version"] = json!(doc.pointer("/pending/version"));
+        // An editor may write over its own last text unseen. The assistant always has to have read what is there.
+        fields["writer"] = json!(uuid::Uuid::now_v7());
+    } else {
+        for carried in ["slug", "kind", "status", "scheduled_at"] {
+            fields[carried] = json!(doc.get(carried));
+        }
+        fields["author"] = "assistant".into();
+        fields["series"] = doc
+            .get("series")
+            .filter(|series| !series.is_null())
+            .map(|series| {
+                json!({
+                    "name": series.get("name"),
+                    "part": series.get("part"),
+                    "label": series.get("label"),
+                })
+            })
+            .into();
+    }
+    Save {
+        pending,
+        slug: doc
+            .get("slug")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        fields,
+    }
 }
 
 /// The tool's name, which the journal keeps so an undo knows how to reverse the change.
@@ -179,12 +245,9 @@ impl Args {
     }
 }
 
-/// What a change would do, worked out from the draft as it is now.
+/// What a change would do, worked out from the document as it is now.
 pub enum Plan {
-    /// Save this request.
-    Save { request: Value },
-    /// The post is live or scheduled: the edit is not saved, only staged for the editor.
-    Stage,
+    Save(Save),
     /// The draft already has the replacement.
     AlreadyDone,
 }
@@ -192,10 +255,12 @@ pub enum Plan {
 /// Who is changing the draft.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Writer {
-    /// A model's change: refused if it adds anything that runs or calls another site, and staged on a live post.
+    /// A model's change: refused if it adds anything that runs or calls another site.
     Assistant,
-    /// The owner taking a journaled change back: what was there is theirs, and a live post is left alone.
+    /// The owner taking a journaled change back: what was there is theirs.
     Undo,
+    /// The owner putting back a change they took back.
+    Redo,
 }
 
 /// Reads the draft and works out a model's change, without saving anything.
@@ -215,27 +280,13 @@ async fn plan(
     replacement: &str,
     writer: Writer,
 ) -> Result<Plan, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
+    let doc = read_doc(dispatch, slug).await?;
+    if writer == Writer::Undo
+        && let Some(reason) = published_since(&doc)
+    {
+        return Err(invalid(reason));
     }
-    let (status, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => {}
-        404 => return Err(invalid(format!("there is no document `{slug}`"))),
-        _ => {
-            return Err(failed(format!(
-                "reading the draft failed with status {status}"
-            )));
-        }
-    }
-    let lifecycle = doc.get("status").and_then(Value::as_str).unwrap_or("");
-    let body = doc
-        .get("body_markdown")
-        .and_then(Value::as_str)
-        .ok_or_else(|| failed("the draft came back without its text"))?;
+    let body = body_of(&doc)?;
     // A retry after the change was saved finds the new words, with the old ones gone or only there as part of them (text put
     // after a block keeps the block): that is done, not an error, and never a second copy.
     if !replacement.is_empty()
@@ -247,7 +298,7 @@ async fn plan(
     let changed = replace_once(body, quote, replacement).map_err(|refusal| {
         invalid(match writer {
             Writer::Assistant => refusal.to_string(),
-            Writer::Undo => refusal.on_undo(),
+            Writer::Undo | Writer::Redo => refusal.on_undo(),
         })
     })?;
     if writer == Writer::Assistant {
@@ -259,13 +310,7 @@ async fn plan(
             )));
         }
     }
-    // A live or scheduled post is never changed behind the owner's back: the edit waits in the editor until they press Save.
-    if lifecycle != "draft" {
-        return Ok(Plan::Stage);
-    }
-    Ok(Plan::Save {
-        request: save_request(&doc, changed),
-    })
+    Ok(Plan::Save(save_of(&doc, changed)))
 }
 
 /// Refuses a change that writes runnable code which does not pass in the sandbox, before the owner is asked about it
@@ -306,29 +351,12 @@ pub(super) async fn refuse_failing_demo(
     }
 }
 
-/// The document's text as it is saved now.
+/// The document's text as it is written on now.
 pub(super) async fn read_body(
     dispatch: &dyn AdminDispatch,
     slug: &str,
 ) -> Result<String, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
-    let (status, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => doc
-            .get("body_markdown")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| failed("the document came back without its text")),
-        404 => Err(invalid(format!("there is no document `{slug}`"))),
-        _ => Err(failed(format!(
-            "reading the document failed with status {status}"
-        ))),
-    }
+    body_of(&read_doc(dispatch, slug).await?).map(str::to_owned)
 }
 
 /// [`refuse_failing_demo`] for one replaced passage of the draft at `slug`.
@@ -338,25 +366,35 @@ pub(super) async fn check_demo_of_passage(
     quote: &str,
     replacement: &str,
 ) -> Result<(), ToolError> {
-    let (_, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    let Some(body) = doc.get("body_markdown").and_then(Value::as_str) else {
-        return Err(failed("the draft came back without its text"));
-    };
+    let body = &read_body(dispatch, slug).await?;
     refuse_failing_demo(dispatch, body, &body.replacen(quote, replacement, 1)).await
 }
 
 /// How a change ended.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Applied {
-    /// Saved. The journal row written with the save, when the call asked for one.
+    /// Saved in the draft. The journal row written with the save, when the call asked for one.
     Changed(Option<uuid::Uuid>),
-    /// The post is live, so the edit was staged for the editor and nothing was saved.
-    Staged,
-    /// The draft already had it, so nothing was saved.
+    /// Saved in the pending changes of a live post, so readers do not have it yet.
+    Pending(Option<uuid::Uuid>),
+    /// The document already had it, so nothing was saved.
     AlreadyDone,
+}
+
+impl Applied {
+    /// The answer of a tool that changed the document at `slug`.
+    pub(super) fn told(&self, slug: &str) -> Value {
+        match self {
+            Self::Changed(journal) => json!({ "changed": true, "slug": slug, "journal": journal }),
+            Self::Pending(journal) => json!({
+                "changed": true, "pending": true, "slug": slug, "journal": journal,
+                "note": "the post is live, so this is in its pending changes: readers see it when the owner presses Publish changes in the editor"
+            }),
+            Self::AlreadyDone => {
+                json!({ "changed": false, "note": "the document already reads that way" })
+            }
+        }
+    }
 }
 
 /// What appending `markdown` to `body` makes, and the exact text that was added (the separator included), so that taking
@@ -378,15 +416,11 @@ pub(super) fn appended(body: &str, markdown: &str) -> (String, String) {
 }
 
 /// What an append would save, or `None` when the draft already ends with the text (a retry after the save went through).
-/// Only a draft takes new text: a live or scheduled post is changed passage by passage, where each change can be staged.
 async fn plan_append(
     dispatch: &dyn AdminDispatch,
     slug: &str,
     markdown: &str,
-) -> Result<Option<(Value, String)>, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+) -> Result<Option<(Save, String)>, ToolError> {
     if markdown.trim().is_empty() {
         return Err(invalid("`markdown` is empty; give the text to add"));
     }
@@ -395,28 +429,8 @@ async fn plan_append(
             "that is more than {MAX_APPEND_CHARS} characters; add it in several calls, one section at a time"
         )));
     }
-    let (status, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => {}
-        404 => return Err(invalid(format!("there is no document `{slug}`"))),
-        _ => {
-            return Err(failed(format!(
-                "reading the draft failed with status {status}"
-            )));
-        }
-    }
-    if doc.get("status").and_then(Value::as_str) != Some("draft") {
-        return Err(invalid(format!(
-            "`{slug}` is not a draft, so no text is added to it; propose changes to its passages with docs.replace_text"
-        )));
-    }
-    let body = doc
-        .get("body_markdown")
-        .and_then(Value::as_str)
-        .ok_or_else(|| failed("the draft came back without its text"))?;
+    let doc = read_doc(dispatch, slug).await?;
+    let body = body_of(&doc)?;
     if body.trim_end().ends_with(markdown.trim()) {
         return Ok(None);
     }
@@ -441,35 +455,51 @@ async fn plan_append(
             titles.join("; ")
         )));
     }
-    Ok(Some((save_request(&doc, changed), added)))
+    Ok(Some((save_of(&doc, changed), added)))
 }
 
 /// How many times a change is worked out again when the draft was saved by someone else between the read and the write.
 pub(super) const SAVE_TRIES: usize = 8;
 
-/// What the save route said to a change.
+/// What the save said to a change.
 pub(super) enum Posted {
-    Saved(Value),
-    /// The draft was saved by someone else after it was read, so nothing was written: work the change out again.
+    Saved(Applied),
+    /// The document was saved by someone else after it was read, so nothing was written: work the change out again.
     Moved,
 }
 
-/// Saves `request` as the assistant's run, with the journal note in the same transaction.
+/// Writes `save` as the assistant's run, with the journal note in the same transaction.
 pub(super) async fn post_save(
     dispatch: &dyn AdminDispatch,
-    mut request: Value,
+    mut save: Save,
     run: String,
     note: Option<Value>,
 ) -> Result<Posted, ToolError> {
-    if let (Some(note), Some(fields)) = (note, request.as_object_mut()) {
-        fields.insert("journal".to_owned(), note);
+    if let Some(note) = note {
+        save.fields["journal"] = note;
     }
+    let (verb, uri) = if save.pending {
+        let uri = format!("/api/admin/docs/{}/working-copy", save.slug);
+        (WriteVerb::Put, uri)
+    } else {
+        (WriteVerb::Post, "/api/admin/docs".to_owned())
+    };
     let (status, answer) = dispatch
-        .post("/api/admin/docs".to_owned(), request, run)
+        .write(verb, uri, Some(save.fields), run)
         .await
         .map_err(failed)?;
     match status {
-        200..=299 => Ok(Posted::Saved(answer)),
+        200..=299 => {
+            let journal = answer
+                .get("journal")
+                .and_then(Value::as_str)
+                .and_then(|id| id.parse().ok());
+            Ok(Posted::Saved(if save.pending {
+                Applied::Pending(journal)
+            } else {
+                Applied::Changed(journal)
+            }))
+        }
         412 => Ok(Posted::Moved),
         400 | 409 | 422 => Err(invalid(format!(
             "the editor refused the change: {}",
@@ -482,15 +512,6 @@ pub(super) async fn post_save(
 /// What a tool says when every try found the draft saved by someone else.
 pub(super) fn kept_moving() -> ToolError {
     failed("the draft kept being saved while this change was made, so nothing was changed")
-}
-
-fn changed_by(answer: &Value) -> Applied {
-    Applied::Changed(
-        answer
-            .get("journal")
-            .and_then(Value::as_str)
-            .and_then(|id| id.parse().ok()),
-    )
 }
 
 fn put_references(metadata: &mut Value, listed: &[Reference]) {
@@ -553,11 +574,10 @@ pub async fn append_to_draft(
     run: String,
 ) -> Result<Applied, ToolError> {
     for _ in 0..SAVE_TRIES {
-        let Some((mut request, added)) = plan_append(dispatch, slug, addition.markdown).await?
-        else {
+        let Some((mut save, added)) = plan_append(dispatch, slug, addition.markdown).await? else {
             return Ok(Applied::AlreadyDone);
         };
-        let metadata = &mut request["metadata"];
+        let metadata = &mut save.fields["metadata"];
         let listed = add_references(metadata, addition.references.clone());
         if addition.from_outside {
             metadata[IMPORTED] = true.into();
@@ -570,15 +590,14 @@ pub async fn append_to_draft(
             "before": { "text": "" },
             "after": { "text": added, "references": listed, IMPORTED: addition.from_outside },
         } });
-        if let Posted::Saved(answer) = post_save(dispatch, request, run.clone(), Some(note)).await?
-        {
-            return Ok(changed_by(&answer));
+        if let Posted::Saved(applied) = post_save(dispatch, save, run.clone(), Some(note)).await? {
+            return Ok(applied);
         }
     }
     Err(kept_moving())
 }
 
-/// Replaces `quote` with `replacement` in a draft and saves it as the owner on behalf of the assistant. `run` is what the
+/// Replaces `quote` with `replacement` in a document and saves it as the owner on behalf of the assistant. `run` is what the
 /// audit log shows as the actor's run.
 ///
 /// `note` is what the journal says about the change; the save writes it in the same transaction as the document, so there is
@@ -592,44 +611,16 @@ pub async fn change_draft(
     note: Option<Value>,
 ) -> Result<Applied, ToolError> {
     for _ in 0..SAVE_TRIES {
-        let request = match plan(dispatch, slug, quote, replacement, Writer::Assistant).await? {
+        let save = match plan(dispatch, slug, quote, replacement, Writer::Assistant).await? {
             Plan::AlreadyDone => return Ok(Applied::AlreadyDone),
-            Plan::Stage => return stage(dispatch, slug, quote, replacement, run).await,
-            Plan::Save { request } => request,
+            Plan::Save(save) => save,
         };
-        if let Posted::Saved(answer) =
-            post_save(dispatch, request, run.clone(), note.clone()).await?
+        if let Posted::Saved(applied) = post_save(dispatch, save, run.clone(), note.clone()).await?
         {
-            return Ok(changed_by(&answer));
+            return Ok(applied);
         }
     }
     Err(kept_moving())
-}
-
-/// Leaves the edit for the editor to show when it opens the post.
-async fn stage(
-    dispatch: &dyn AdminDispatch,
-    slug: &str,
-    quote: &str,
-    replacement: &str,
-    run: String,
-) -> Result<Applied, ToolError> {
-    let (status, answer) = dispatch
-        .post(
-            format!("/api/admin/docs/{slug}/staged"),
-            json!({ "quote": quote, "replacement": replacement }),
-            run,
-        )
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => Ok(Applied::Staged),
-        400 | 404 | 409 | 422 => Err(invalid(format!(
-            "the edit could not be staged: {}",
-            super::admin_pack::fit(answer, 300)
-        ))),
-        _ => Err(failed(format!("staging failed with status {status}"))),
-    }
 }
 
 /// Swaps a journaled change's put-in words for the words that were there. It looks for the put-in words exactly once, so a
@@ -657,28 +648,27 @@ pub async fn reverse(
     }
     // The audit actor column is short: the run id alone fits, and the journal route's own audit row says it was an undo.
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
+    let writer = if entry.parent_id.is_some() {
+        Writer::Redo
+    } else {
+        Writer::Undo
+    };
     // The save takes the change back and writes its inverse row in one transaction (`SaveNote::Undo`).
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
     for _ in 0..SAVE_TRIES {
-        let planned = plan(dispatch, &entry.target_id, &put_in, &was, Writer::Undo).await;
-        let mut request = match planned {
-            Ok(Plan::Save { request }) => request,
+        let planned = plan(dispatch, &entry.target_id, &put_in, &was, writer).await;
+        let mut save = match planned {
+            Ok(Plan::Save(save)) => save,
             // The draft already reads as it did before: nothing to save, so only the journal needs to catch up.
             Ok(Plan::AlreadyDone) => return Ok(Reversal::Reversed { target: None }),
-            Ok(Plan::Stage) => {
-                return Ok(Reversal::Refused(format!(
-                    "`{}` is not a draft any more, so nothing is put back in it; change it in the editor. Nothing was changed.",
-                    entry.target_id
-                )));
-            }
             Err(error) => return refused(error),
         };
         // The journal keeps what an append listed the way a draft's metadata does.
         remove_references(
-            &mut request["metadata"],
+            &mut save.fields["metadata"],
             &references_from_metadata(&entry.after),
         );
-        match post_save(dispatch, request, run.clone(), Some(note.clone())).await {
+        match post_save(dispatch, save, run.clone(), Some(note.clone())).await {
             Ok(Posted::Saved(_)) => return Ok(Reversal::Noted),
             Ok(Posted::Moved) => {}
             Err(error) => return refused(error),
@@ -707,18 +697,17 @@ async fn redo_append(
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
     for _ in 0..SAVE_TRIES {
-        let mut request = match plan_append(dispatch, &entry.target_id, added).await {
-            Ok(Some((request, _))) => request,
+        let mut save = match plan_append(dispatch, &entry.target_id, added).await {
+            Ok(Some((save, _))) => save,
             Ok(None) => return Ok(Reversal::Reversed { target: None }),
             Err(error) => return refused(error),
         };
-        let metadata = &mut request["metadata"];
+        let metadata = &mut save.fields["metadata"];
         add_references(metadata, references_from_metadata(&entry.before));
         if entry.before[IMPORTED] == true {
             metadata[IMPORTED] = true.into();
         }
-        if let Posted::Saved(_) =
-            post_save(dispatch, request, run.clone(), Some(note.clone())).await?
+        if let Posted::Saved(_) = post_save(dispatch, save, run.clone(), Some(note.clone())).await?
         {
             return Ok(Reversal::Noted);
         }
@@ -791,12 +780,7 @@ impl Tool for AppendText {
                 context.run.0.to_string(),
             )
             .await?;
-            Ok(ToolOutput::content(match applied {
-                Applied::Changed(journal) => {
-                    json!({ "changed": true, "slug": args.slug, "journal": journal })
-                }
-                _ => json!({ "changed": false, "note": "the draft already ends with that text" }),
-            }))
+            Ok(ToolOutput::content(applied.told(&args.slug)))
         })
     }
 }
@@ -806,12 +790,12 @@ impl Tool for ReplaceText {
         &self.descriptor
     }
 
-    /// The owner is shown the change only when it can be made: the draft exists, is a draft, and has the words once.
+    /// The owner is shown the change only when it can be made: the document exists and has the words once.
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
             let args = Args::parse(args.clone())?;
             match plan_change(&*self.dispatch, &args.slug, &args.quote, &args.replacement).await? {
-                Plan::Save { .. } | Plan::Stage => {
+                Plan::Save(_) => {
                     check_demo_of_passage(
                         &*self.dispatch,
                         &args.slug,
@@ -821,7 +805,7 @@ impl Tool for ReplaceText {
                     .await
                 }
                 Plan::AlreadyDone => Err(invalid(
-                    "the draft already has the replacement; there is nothing to change",
+                    "the document already has the replacement; there is nothing to change",
                 )),
             }
         })
@@ -865,22 +849,7 @@ impl Tool for ReplaceText {
                 Some(note),
             )
             .await?;
-            if applied == Applied::Staged {
-                return Ok(ToolOutput::content(json!({
-                    "changed": false,
-                    "staged": true,
-                    "slug": args.slug,
-                    "note": "the post is live, so nothing was saved; the edit waits in the editor for the owner to apply and save"
-                })));
-            }
-            let Applied::Changed(journal) = applied else {
-                return Ok(ToolOutput::content(
-                    json!({ "changed": false, "note": "the draft already has the replacement" }),
-                ));
-            };
-            Ok(ToolOutput::content(
-                json!({ "changed": true, "slug": args.slug, "journal": journal }),
-            ))
+            Ok(ToolOutput::content(applied.told(&args.slug)))
         })
     }
 }
@@ -990,16 +959,16 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         descriptor: ToolDescriptor {
             name: ToolName::new(TOOL_NAME)?,
             description: "Proposes changing one passage: the exact words to replace and what to put there. The owner sees \
-                          both and must allow it. On a draft it is saved; on a live or scheduled post nothing is saved, the edit \
-                          waits in the editor as a card the owner applies and saves. Read the draft first (admin.read docs.get) and copy \
+                          both and must allow it. On a draft it is saved; on a live or scheduled post it goes into the post's \
+                          pending changes, which readers see only once the owner publishes them. Read the document first (admin.read docs.get) and copy \
                           `quote` exactly, with enough neighbouring words that it appears once. One small change per call, \
                           for a sentence or a short paragraph."
                 .to_owned(),
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "slug": { "type": "string", "description": "The draft's slug" },
-                    "quote": { "type": "string", "description": "The exact words in the draft to replace, copied character for character" },
+                    "slug": { "type": "string", "description": "The document's slug" },
+                    "quote": { "type": "string", "description": "The exact words in the document to replace, copied character for character" },
                     "replacement": { "type": "string", "description": "What to put in their place (empty to delete the passage)" },
                     "why": why_property()
                 },
@@ -1018,18 +987,18 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
     let append = AppendText {
         descriptor: ToolDescriptor {
             name: ToolName::new(APPEND_TOOL_NAME)?,
-            description: "Writes new Markdown at the end of a draft, and the first text of an empty one. Use it whenever \
+            description: "Writes new Markdown at the end of a document, and the first text of an empty draft. Use it whenever \
                           the owner asks you to write something into a draft that has no words to replace: an opening, a \
                           new section, a whole post. Headings, code fences and ::: blocks are fine (editor.describe_directive \
                           says what each block takes). Add one section per call, under about 1,200 words, and call it \
                           again for the next. Never invent the owner's own experiences, numbers or opinions: leave \
-                          `TODO: you` where one is needed. The owner sees the text and must allow it; it works only on \
-                          drafts that have an address."
+                          `TODO: you` where one is needed. The owner sees the text and must allow it. On a live or \
+                          scheduled post it goes into the pending changes, which the owner publishes."
                 .to_owned(),
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "slug": { "type": "string", "description": "The draft's slug" },
+                    "slug": { "type": "string", "description": "The document's slug" },
                     "markdown": { "type": "string", "description": "The Markdown to add at the end" },
                     "why": why_property()
                 },
@@ -1053,7 +1022,6 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use super::*;
-    use crate::infra::agent::admin_pack::WriteVerb;
     use agent_core::{CallId, RunId};
     use std::sync::Mutex;
 
@@ -1089,7 +1057,7 @@ mod tests {
     #[test]
     fn a_draft_with_no_summary_yet_is_saved_with_an_empty_one() {
         let doc = json!({ "slug": "wal", "kind": "post", "title": "WAL", "summary": null, "status": "draft" });
-        assert_eq!(save_request(&doc, "new".to_owned())["summary"], "");
+        assert_eq!(save_of(&doc, "new".to_owned()).fields["summary"], "");
     }
 
     #[test]
@@ -1100,7 +1068,7 @@ mod tests {
             "series": { "slug": "db", "name": "DB", "part": 2, "label": null },
             "metadata": { "tags": ["db"] }, "featured": true
         });
-        let request = save_request(&doc, "new".to_owned());
+        let request = save_of(&doc, "new".to_owned()).fields;
         assert_eq!(request["body"], "new");
         assert_eq!(request["title"], "WAL");
         assert_eq!(
@@ -1210,21 +1178,7 @@ mod tests {
     #[tokio::test]
     async fn a_refused_undo_says_in_the_owners_words_what_is_in_the_way() {
         let fake = draft("draft", "I rewrote this line myself.");
-        let entry = journal::Entry {
-            id: uuid::Uuid::nil(),
-            run_id: None,
-            call_id: None,
-            actor: "assistant".to_owned(),
-            tool: TOOL_NAME.to_owned(),
-            target_kind: "document".to_owned(),
-            target_id: "wal".to_owned(),
-            before: json!({ "text": "Then the page." }),
-            after: json!({ "text": "Then the data page." }),
-            state: "applied".to_owned(),
-            parent_id: None,
-            revision_id: None,
-            created_at: time::OffsetDateTime::UNIX_EPOCH,
-        };
+        let entry = change(None, "Then the page.", "Then the data page.");
         let Ok(Reversal::Refused(reason)) = reverse(&*fake, &entry, None).await else {
             panic!("an edited passage is not overwritten");
         };
@@ -1286,24 +1240,94 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_edit_to_a_live_post_is_staged_for_the_editor_and_never_saved() {
-        let fake = draft("published", "The log is written first. Then the page.");
-        let out = call(&fake, "Then the page.", "Then the data page.")
-            .await
-            .expect("staged");
-        assert_eq!(out.content["staged"], true);
-        assert_eq!(out.content["changed"], false);
-        let saved = fake.saved.lock().expect("lock");
-        assert_eq!(saved.len(), 1);
-        assert_eq!(saved[0].0, "/api/admin/docs/wal/staged");
+    async fn a_change_to_a_live_post_goes_into_its_pending_changes_and_never_to_readers() {
+        for (pending, held) in [
+            (Value::Null, Value::Null),
+            (json!({ "version": "9" }), json!("9")),
+        ] {
+            let mut fake = Arc::into_inner(draft("published", "Then the page.")).expect("one");
+            fake.doc["version"] = "4".into();
+            fake.doc["pending"] = pending;
+            let fake = Arc::new(fake);
+
+            let out = call(&fake, "Then the page.", "Then the data page.")
+                .await
+                .expect("prepared");
+
+            assert_eq!(
+                (&out.content["changed"], &out.content["pending"]),
+                (&json!(true), &json!(true))
+            );
+            let saved = fake.saved.lock().expect("lock");
+            assert_eq!(saved.len(), 1);
+            assert_eq!(saved[0].0, "/api/admin/docs/wal/working-copy");
+            let written = &saved[0].1;
+            assert_eq!(written["body"], "Then the data page.");
+            assert_eq!(written["base_version"], "4");
+            assert_eq!(written["copy_version"], held, "written over what was read");
+            assert_eq!(written["journal"]["made"]["target_id"], "wal");
+        }
+    }
+
+    fn change(parent: Option<uuid::Uuid>, before: &str, after: &str) -> journal::Entry {
+        journal::Entry {
+            id: uuid::Uuid::nil(),
+            run_id: None,
+            call_id: None,
+            actor: "assistant".to_owned(),
+            tool: TOOL_NAME.to_owned(),
+            target_kind: "document".to_owned(),
+            target_id: "wal".to_owned(),
+            before: json!({ "text": before }),
+            after: json!({ "text": after }),
+            state: "applied".to_owned(),
+            parent_id: parent,
+            revision_id: None,
+            created_at: time::OffsetDateTime::UNIX_EPOCH,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_change_readers_already_have_is_not_taken_back_but_one_still_pending_is() {
+        let entry = change(None, "Then the page.", "Then the data page.");
+        let live = draft("published", "Then the data page.");
+        let Ok(Reversal::Refused(reason)) = reverse(&*live, &entry, None).await else {
+            panic!("readers would keep the words");
+        };
+        assert!(reason.contains("is live now"), "{reason}");
+        assert!(live.saved.lock().expect("lock").is_empty());
+
+        let mut pending = Arc::into_inner(draft("published", "Then the data page.")).expect("one");
+        pending.doc["pending"] = json!({ "version": "9" });
+        let taken = reverse(&pending, &entry, None).await;
+        assert!(matches!(taken, Ok(Reversal::Noted)));
         assert_eq!(
-            saved[0].1,
-            json!({ "quote": "Then the page.", "replacement": "Then the data page." })
+            pending.saved.lock().expect("lock")[0].1["body"],
+            "Then the page."
         );
     }
 
     #[tokio::test]
-    async fn a_change_that_would_run_script_or_call_another_site_is_never_saved_or_staged() {
+    async fn a_change_taken_back_from_a_live_post_can_be_put_back() {
+        // Taking the only change back closed the pending changes, so the post has none now.
+        let redo = change(
+            Some(uuid::Uuid::nil()),
+            "Then the data page.",
+            "Then the page.",
+        );
+        let fake = draft("published", "Then the page.");
+        assert!(matches!(
+            reverse(&*fake, &redo, None).await,
+            Ok(Reversal::Noted)
+        ));
+        assert_eq!(
+            fake.saved.lock().expect("lock")[0].0,
+            "/api/admin/docs/wal/working-copy"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_change_that_would_run_script_or_call_another_site_is_never_saved() {
         for status in ["draft", "published"] {
             let fake = draft(status, "The log is written first.");
             for replacement in [
@@ -1325,7 +1349,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_live_post_edit_that_matches_nothing_is_refused_before_it_is_staged() {
+    async fn a_live_post_edit_that_matches_nothing_is_refused() {
         let fake = draft("published", "The log is written first.");
         let error = call(&fake, "no such words", "other")
             .await
@@ -1442,10 +1466,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn nothing_is_added_to_a_live_post_or_that_runs_script_or_breaks_a_block() {
+    async fn nothing_is_added_that_runs_script_or_breaks_a_block() {
         for (status, markdown) in [
-            ("published", "More."),
-            ("scheduled", "More."),
             ("draft", "<script>fetch('/x')</script>"),
             ("draft", ":::nosuchblock\ntext\n:::"),
             ("draft", "   "),

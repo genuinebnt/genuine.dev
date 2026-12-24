@@ -266,7 +266,7 @@ async fn document_text(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Strin
     if !safe_segment(slug) {
         return Err(DocumentError::NotAnAddress);
     }
-    match dispatch.get(format!("/api/admin/docs/{slug}")).await {
+    match dispatch.get(format!("/api/admin/docs/{slug}/open")).await {
         Ok((200..=299, doc)) => {
             let field = |key: &str| doc.get(key).and_then(Value::as_str).unwrap_or("");
             let mut body = field("body_markdown").to_owned();

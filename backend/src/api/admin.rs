@@ -35,6 +35,7 @@ use crate::infra::redirects::PgRedirectRepository;
 use crate::infra::repo::{self, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::{LocalDiskStorage, upload_file_name};
 use crate::infra::trash::{self, PutBack, Restored};
+use crate::infra::working_copies::{self, Closed, WorkingCopy};
 use render::uploads::UploadImage;
 use render::{Diagnostic, MarkdownRenderer, Renderer};
 
@@ -78,6 +79,31 @@ pub struct EditDoc {
     /// When the document was last saved, for "pick up where I left off".
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
+    /// The pending changes this text is, when it was opened with some.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pending: Option<PendingOut>,
+}
+
+/// The pending changes a live post has: which save of them this is, and whose.
+#[derive(Serialize)]
+pub struct PendingOut {
+    version: String,
+    /// Unix seconds, for "edited 2 min ago".
+    saved_at: i64,
+    by_assistant: bool,
+    /// The editor that wrote them, so it knows its own.
+    writer: Option<Uuid>,
+}
+
+impl PendingOut {
+    fn of(copy: &WorkingCopy) -> Self {
+        Self {
+            version: copy.version().to_string(),
+            saved_at: copy.updated_at.unix_timestamp(),
+            by_assistant: copy.source == "agent",
+            writer: copy.writer,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -179,34 +205,72 @@ pub async fn list(
     ))
 }
 
+/// The post as it was last saved: for a live one, what readers have.
 pub async fn get(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
     State(settings): State<SharedSiteSettingsRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
-    let slug = crate::api::parse_slug_or_404(&slug)?;
-    let doc = content_repo.get_by_slug(&slug).await?;
-    let featured = featured::load(&settings).await?;
-    doc.map(|d| {
-        Json(EditDoc {
-            featured: featured.slugs.contains(&d.slug),
-            version: DocumentVersion::of(d.updated_at).to_string(),
-            updated_at: d.updated_at,
-            slug: d.slug,
-            kind: d.kind.as_str().to_owned(),
-            title: d.title,
-            summary: d.summary,
-            status: d.lifecycle.status().as_str().to_owned(),
-            scheduled_at: d.lifecycle.scheduled_at(),
-            body_markdown: d.body_markdown,
-            reading_min: d.reading_min,
-            cover_image: d.cover_image,
-            series: d.series.map(SeriesPlacementOut::from),
-            metadata: d.metadata,
-        })
+    Ok(Json(edit_doc(&content_repo, &settings, &slug).await?))
+}
+
+/// The document as it is written on: a live post's pending changes laid over it when there are some, holding the live version
+/// they were started from, so a save is still refused when the live post moved on.
+pub async fn open(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<EditDoc>, ApiError> {
+    let doc = edit_doc(&content_repo, &settings, &slug).await?;
+    if doc.status == Status::Draft.as_str() {
+        return Ok(Json(doc));
+    }
+    let Some(copy) = working_copies::open_copy(&pool, &doc.slug).await? else {
+        return Ok(Json(doc));
+    };
+    Ok(Json(EditDoc {
+        pending: Some(PendingOut::of(&copy)),
+        title: copy.title,
+        summary: Some(copy.summary),
+        body_markdown: copy.body_markdown,
+        cover_image: copy.cover_image,
+        metadata: copy.metadata,
+        version: copy.base_version,
+        ..doc
+    }))
+}
+
+async fn edit_doc(
+    content_repo: &SharedContentRepo,
+    settings: &SharedSiteSettingsRepo,
+    slug: &str,
+) -> Result<EditDoc, ApiError> {
+    let slug = crate::api::parse_slug_or_404(slug)?;
+    let doc = content_repo
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let featured = featured::load(settings).await?;
+    Ok(EditDoc {
+        featured: featured.slugs.contains(&doc.slug),
+        version: DocumentVersion::of(doc.updated_at).to_string(),
+        updated_at: doc.updated_at,
+        slug: doc.slug,
+        kind: doc.kind.as_str().to_owned(),
+        title: doc.title,
+        summary: doc.summary,
+        status: doc.lifecycle.status().as_str().to_owned(),
+        scheduled_at: doc.lifecycle.scheduled_at(),
+        body_markdown: doc.body_markdown,
+        reading_min: doc.reading_min,
+        cover_image: doc.cover_image,
+        series: doc.series.map(SeriesPlacementOut::from),
+        metadata: doc.metadata,
+        pending: None,
     })
-    .ok_or(ApiError::NotFound)
 }
 
 #[derive(Serialize)]
@@ -324,12 +388,7 @@ pub async fn save(
     // The owner's save of a live post is what "Publish changes" does: the pending text is now the post. The assistant's
     // save is not the owner's text, so it leaves the pending copy alone.
     if origin.source != RevisionSource::Agent {
-        crate::infra::working_copies::close_copy(
-            &pool,
-            &saved.doc.slug,
-            crate::infra::working_copies::Closed::Published,
-        )
-        .await?;
+        working_copies::close_copy(&pool, &saved.doc.slug, Closed::Published).await?;
     }
 
     if let (Some(entry), Some(revision)) = (journal, saved.revision) {
@@ -355,12 +414,15 @@ pub struct VersionOut {
     version: String,
     /// Unix seconds, for "edited 2 min ago".
     saved_at: i64,
+    /// The live post's pending changes, when it has some.
+    pending: Option<PendingOut>,
 }
 
 /// Where a document stands now, a few bytes: the editor asks while it is open to find out whether
-/// another device saved the post since it loaded.
+/// another device, or the assistant, saved the post or its pending changes since it loaded.
 pub async fn version(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<VersionOut>, ApiError> {
@@ -369,9 +431,14 @@ pub async fn version(
         .get_by_slug(&slug)
         .await?
         .ok_or(ApiError::NotFound)?;
+    let pending = match doc.status() {
+        Status::Draft => None,
+        _ => working_copies::open_copy(&pool, &doc.slug).await?,
+    };
     Ok(Json(VersionOut {
         version: DocumentVersion::of(doc.updated_at).to_string(),
         saved_at: doc.updated_at.unix_timestamp(),
+        pending: pending.as_ref().map(PendingOut::of),
     }))
 }
 

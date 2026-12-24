@@ -40,7 +40,7 @@ impl AdminDispatch for Desk {
                 }
                 return Ok((200, json!({ "insights": cards })));
             }
-            if uri == "/api/admin/docs/nope" {
+            if uri == "/api/admin/docs/nope/open" {
                 return Ok((404, json!({})));
             }
             Ok((

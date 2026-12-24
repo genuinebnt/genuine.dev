@@ -8,7 +8,7 @@ import { moveInMenu } from "./menuKeys";
 /** An element, or a function that reads a rectangle afresh (the caret, which moves when the page scrolls). */
 type Anchor = HTMLElement | (() => DOMRect | null) | null;
 
-type Position = { left: number; top: number; maxHeight: number };
+type Position = { left: number; top: number; maxHeight: number; side: "below" | "above" };
 
 const GAP = 6;
 const EDGE = 12;
@@ -33,9 +33,9 @@ function naturalSize(panel: HTMLElement): { width: number; height: number } {
 
 /**
  * A menu or panel pinned below an anchor (a button, or the caret's rectangle), drawn in a
- * portal with fixed coordinates so no scrolling strip or pane can clip it. It opens above the
- * anchor when there's no room below, inside the visible viewport, and a scroll carries it along
- * with its anchor on the side it opened. It closes on Escape, a click outside it and its anchor, or Tab past
+ * portal with fixed coordinates so no scrolling strip or pane can clip it. It flips above the
+ * anchor when there's no room below, keeps inside the visible viewport and follows its anchor
+ * as the page scrolls. It closes on Escape, a click outside it and its anchor, or Tab past
  * its last control.
  */
 export function Popover({
@@ -59,8 +59,7 @@ export function Popover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
-  /** Where the anchor was when the panel was last put somewhere. */
-  const placedAt = useRef<DOMRect | null>(null);
+  const side = useRef<Position["side"]>("below");
   // Read on the first render, before anything inside takes the focus, so Escape can put it back.
   const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
 
@@ -68,7 +67,6 @@ export function Popover({
     const rect = rectOf(anchor);
     const panel = ref.current;
     if (!rect || !panel) return;
-    placedAt.current = rect;
     const { width, height } = naturalSize(panel);
     // The part of the window a phone's keyboard leaves showing.
     const view = window.visualViewport;
@@ -81,12 +79,14 @@ export function Popover({
     const clear = typeof keepClear === "function" ? keepClear() : keepClear;
     // Preferred edge to hang from: past the active block when it leaves room, else the anchor.
     const edges = clear && clear.height > 0 ? [clear, rect] : [rect];
-    let placement: { top: number; maxHeight: number } | null = null;
+    let placement: Omit<Position, "left"> | null = null;
     for (const edge of edges) {
       const belowTop = edge.bottom + GAP;
       const aboveBottom = edge.top - GAP;
-      if (roomBelow(belowTop) >= height) placement = { top: belowTop, maxHeight: height };
-      else if (roomAbove(aboveBottom) >= height) placement = { top: aboveBottom - height, maxHeight: height };
+      const fitsAbove = roomAbove(aboveBottom) >= height;
+      // An open menu stays on its side while it fits there: a page scrolling under it would make it jump across its anchor.
+      if (roomBelow(belowTop) >= height && !(fitsAbove && side.current === "above")) placement = { top: belowTop, maxHeight: height, side: "below" };
+      else if (fitsAbove) placement = { top: aboveBottom - height, maxHeight: height, side: "above" };
       if (placement) break;
     }
     if (!placement) {
@@ -94,9 +94,10 @@ export function Popover({
       const above = roomAbove(rect.top - GAP);
       placement =
         below >= above
-          ? { top: rect.bottom + GAP, maxHeight: Math.max(below, MIN_HEIGHT) }
-          : { top: viewTop + EDGE, maxHeight: Math.max(above, MIN_HEIGHT) };
+          ? { top: rect.bottom + GAP, maxHeight: Math.max(below, MIN_HEIGHT), side: "below" }
+          : { top: viewTop + EDGE, maxHeight: Math.max(above, MIN_HEIGHT), side: "above" };
     }
+    side.current = placement.side;
     const next = { left, ...placement };
     setPosition((current) => (current && current.left === next.left && current.top === next.top && current.maxHeight === next.maxHeight ? current : next));
   }, [anchor, align, keepClear]);
@@ -104,16 +105,9 @@ export function Popover({
   useLayoutEffect(place, [place, children]);
 
   useEffect(() => {
-    // Carried, not placed anew: another side may have more room now, and the menu would jump over its anchor under the reader's finger.
+    // Drawn at once: a frame later the menu would trail behind its anchor.
     const onScroll = (event: Event) => {
-      const was = placedAt.current;
-      const now = rectOf(anchor);
-      if (!was || !now || ref.current?.contains(event.target as Node)) return;
-      const [across, down] = [now.left - was.left, now.top - was.top];
-      if (across === 0 && down === 0) return;
-      placedAt.current = now;
-      // Drawn at once: a frame later the menu would trail behind its anchor.
-      flushSync(() => setPosition((current) => current && { ...current, left: current.left + across, top: current.top + down }));
+      if (!ref.current?.contains(event.target as Node)) flushSync(place);
     };
     const view = window.visualViewport;
     window.addEventListener("scroll", onScroll, true);
@@ -124,7 +118,7 @@ export function Popover({
       window.removeEventListener("resize", place);
       view?.removeEventListener("resize", place);
     };
-  }, [anchor, place]);
+  }, [place]);
 
   useEffect(() => {
     if (!menu) return;

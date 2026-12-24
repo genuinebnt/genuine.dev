@@ -48,7 +48,7 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
   const { gold, rose, blue, lamp } = partyInks(look);
   const { bit, curl, balloon } = partyPaper(look);
   const { burst } = fireworks(look);
-  const town = houses(look);
+  const { row: town } = houses(look);
   const boat = sailingBoat(look);
   const pick = dayOrNight(look);
   const water: Rgb = light ? [128, 162, 204] : [92, 124, 180];
@@ -103,6 +103,10 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
       balloon(g, x + Math.sin(q + lag) * 1.4, y - up + Math.sin(q + lag * 2) * 1.4, size, [rose, blue, gold][i % 3], Math.sin(q + lag) * 0.05);
   };
   const farShots = (room: Room, y: number): Shot[] => spread(room, room.x, FAR_SHOTS).map((shot, i) => ({ ...shot, y: y - shot.up, ink: [rose, gold, blue][i % 3] }));
+  /** Boats on the open water, which sail a little way and drift back in one round of `q`. */
+  const farBoats = (g: Pen, room: Room, y: number, q: number) => {
+    for (const [i, { x, size, dir }] of spread(room, room.x, FAR_BOATS).entries()) boat(g, { x: x + dir * Math.sin(q + i * 2) * 9, y: y - ACROSS + 5, size, hull: i % 2 ? gold : blue, dir }, false, false);
+  };
   /** What is over the town left of a scene in which nothing moves: balloons by day, and rockets that stand open after dark. */
   const overTown = (g: Pen, room: Room, y: number) => {
     if (light) farBalloons(g, room, y, 0);
@@ -120,15 +124,15 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const harbour = wholeStretch(room);
     const put = (share: number) => x + w * share;
     farSide(g, harbour.x, harbour.w, y, 34);
-    for (const [i, { x: sails, size, dir }] of spread(room, x, FAR_BOATS).entries()) boat(g, { x: sails, y: y - ACROSS + 5, size, hull: i % 2 ? gold : blue, dir }, false, false);
-    boat(g, { x: put(0.27), y: y - 5, size: 0.98, hull: rose, dir: 1 }, true, false);
+    boat(g, { x: put(0.298), y: y - 5, size: 0.98, hull: rose, dir: 1 }, true, false);
     boat(g, { x: put(0.76), y: y - 7, size: 0.8, hull: blue, dir: -1 }, false, false);
     stones(g, harbour.x, harbour.w, y);
     const posts = [put(0.2), put(0.4), put(0.6), put(0.8)];
     if (!light) for (const post of posts) haze(g, post, y - 1, 40, 4, 0, `rgb(${lamp})`, 0.34);
     // The left ones end under the line over the title.
     for (const [i, post] of posts.entries()) at(g, post, y - 1, 0, i === 0 ? 0.84 : 1, () => lampPost(g));
-    bunting(g, posts[1] + 1, y - 50, posts[2] - 1, y - 50, 6, 1);
+    // Tied to the tips of the lamps, over the paper hat.
+    bunting(g, posts[1], y - 68, posts[2], y - 68, 7, 1);
     at(g, put(0.5), y - 2, 0, 1.06, () => pair(g));
     at(g, put(0.26), y - 1.4, 0, 1, () => bollard(g));
     at(g, put(0.335), y - 1.4, 0, 1, () => bollard(g));
@@ -150,12 +154,13 @@ export function quay(look: Look, moving: boolean, { pair, child, lampPost, bunti
     const wide = w >= WIDE;
     const childAt = x + w * (wide ? 0.715 : 0.5);
     const shots: Shot[] = wide
-      ? [[0.5, 88, 25, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number })).concat(farShots(room, y))
+      ? [[0.5, 99, 22, gold, 0.4], [0.3, 82, 20, blue, 3.6], [0.68, 92, 22, rose, 6.4], [0.42, 96, 17, gold, 9]].map(([share, up, R, ink, starts]) => ({ x: x + w * (share as number), y: y - (up as number), R: R as number, ink: ink as Rgb, starts: starts as number })).concat(farShots(room, y))
       : [{ x: x + w * 0.66, y: y - 62, R: 13, ink: gold, starts: 0.4 }, { x: x + w * 0.4, y: y - 66, R: 10, ink: rose, starts: 6 }];
     return {
       area: stretchArea(room, TALLEST),
       still: (g) => (wide ? large : small)(g, room, y),
       move: (g, t) => {
+        if (wide) farBoats(g, room, y, (t / ROUND) * TAU);
         if (light && wide) drift(g, room, y, t);
         if (!light && moving) rounds(g, shots, t);
         // Without motion one stands still in the sky, wide open.

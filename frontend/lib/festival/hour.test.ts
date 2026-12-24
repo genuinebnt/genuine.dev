@@ -13,19 +13,26 @@ describe("the hour in a scene", () => {
     }
   });
 
-  it("turns the lamps on one by one at dusk and off at dawn", () => {
+  it("turns the lamps on one by one as the sun goes down, and off as it comes up", () => {
     const { rise, set } = sunOn(at(12));
-    const lampsFrom = (minutes: number) => Array.from({ length: 11 }, (_, i) => hourAt(at(0, minutes + i * 10), true).lamps);
-    const evening = lampsFrom(set - 60);
-    const morning = lampsFrom(rise - 40);
+    const from = (minutes: number, light: boolean) => Array.from({ length: 11 }, (_, i) => hourAt(at(0, minutes + i * 10), light)).filter(({ warm }) => warm > 0);
+    const [evening, morning] = [from(set - 60, false), from(rise - 40, false)].map((steps) => steps.map(({ lamps }) => lamps));
     expect(evening).toEqual(evening.toSorted((a, b) => a - b));
     expect(morning).toEqual(morning.toSorted((a, b) => b - a));
     expect(new Set(evening).size).toBeGreaterThan(5);
   });
 
-  it("is day in the light look and night in the dark one at noon", () => {
-    expect(hourAt(at(12), true)).toMatchObject({ warm: 0, lamps: 0, isEvening: false });
-    expect(hourAt(at(12), false)).toMatchObject({ warm: 0, lamps: 1, isEvening: true });
+  it("burns lamps in the light look only under a warm sky, all of them for a while", () => {
+    const hours = day(true);
+    expect(hours.filter(({ warm, lamps }) => lamps > 0 && warm < 0.4)).toEqual([]);
+    expect(hours.filter(({ lamps }) => lamps === 1).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("is day in the light look and night in the dark one, at noon and at midnight", () => {
+    for (const hour of [0, 12, 22]) {
+      expect(hourAt(at(hour), true)).toMatchObject({ warm: 0, lamps: 0, isEvening: false });
+      expect(hourAt(at(hour), false)).toMatchObject({ warm: 0, lamps: 1, isEvening: true });
+    }
   });
 
   it("changes on the ten minutes", () => {
@@ -35,7 +42,7 @@ describe("the hour in a scene", () => {
 
   it("lights every lamp at night and none by day", () => {
     const places = [3, 412.5, 1180, -20];
-    expect(places.every((place) => lampIsOn(hourAt(at(23), true), place))).toBe(true);
+    expect(places.every((place) => lampIsOn(hourAt(at(23), false), place))).toBe(true);
     expect(places.some((place) => lampIsOn(hourAt(at(12), true), place))).toBe(false);
   });
 });

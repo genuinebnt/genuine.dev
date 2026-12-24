@@ -26,7 +26,7 @@ import { FestivalLayer } from "../FestivalLayer";
 const FIXED_AT_ONCE: ReadonlySet<StyleKind> = new Set(["hedging"]);
 
 /** The style rows' buttons act on the document only, so they need none of the layout hooks a check's button can ask for. */
-const noUi = { focusField: () => {}, showLine: () => {} };
+const noUi = { focusField: () => {}, showLine: () => {}, compareRepeat: () => {} };
 
 /** The Checks tab: whether the document can go out, what was found, its numbers, and behind closed sections its style and code. */
 export function ChecksTab({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {

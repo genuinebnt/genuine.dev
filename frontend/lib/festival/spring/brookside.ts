@@ -72,7 +72,7 @@ export function brookside(look: Look, { pinks, bark }: Pick<ReturnType<typeof ch
     line(g, tiles, 0.9, "M0 -29 V-39 M-1.6 -33 h3.2 M-1.2 -35.4 h2.4");
   };
 
-  return (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
+  const lies = (g: Pen, room: NonNullable<Part["room"]>, y: number) => {
     const { ridge, stand, way } = countryBehind(look, room, y);
     const far = ridge([[340, 32, 130], [560, 21, 110], [830, 38, 150], [60, 14, 120], [-260, 12, 200]]);
     const near = ridge([[140, 9.4, 96], [300, 9, 70], [650, 13, 110], [960, 8, 110]]);
@@ -84,6 +84,8 @@ export function brookside(look: Look, { pinks, bark }: Pick<ReturnType<typeof ch
     stand(g, PINES, near.top, ({ high }) => pine(g, high));
     stand(g, [{ off: 158 }], (x) => near.top(x) + 1, () => thatched(g));
     stand(g, CHERRIES, (x) => near.top(x) + 1, ({ crown }, i) => farCherry(g, crown, i + 11));
-    stand(g, [{ off: 372 }], () => y - 66, () => farBirds(g, 0, 0, tone(light ? 0.46 : 0.42), [[0, 0, 0.72], [13, 5, 0.62], [21, -3, 0.56]]));
   };
+  const moves = (g: Pen, room: NonNullable<Part["room"]>, y: number, turn: number) =>
+    countryBehind(look, room, y).stand(g, [{ off: 372 }], () => y - 66, () => farBirds(g, 0, 0, tone(light ? 0.46 : 0.42), [[0, 0, 0.72], [13, 5, 0.62], [21, -3, 0.56]], turn));
+  return { lies, moves };
 }

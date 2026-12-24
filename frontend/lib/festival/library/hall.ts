@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { haze, smooth, type Look, type Pen } from "../look";
+import { TAU, haze, smooth, type Look, type Pen } from "../look";
 import { isCorner, THIN, type Place, type Stand, type WorldTools } from "../worldTools";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
@@ -15,6 +15,10 @@ const TABLE = 86;
 const PERIOD = 60;
 /** Where the archivist's round beside the Articles title begins and turns: clear of the catalogue, and of the end of the floor. */
 const ROUND = [-68, -196] as const;
+/** Where the globe stands, for the widest pages, and seconds from one push to the next: half a turn each, so that it is back after a round. */
+const GLOBE = { x: -262, every: 15 };
+/** Seconds from one page of the reader to the next, and how long a page takes to turn. */
+const PAGE = { every: 12, turns: 1.6 };
 /** The one bay on the far side that somebody is busy at, and how wide its light is. */
 const BUSY = { x: -596, reach: 66 } as const;
 /** The window needs this much of the hall to its left, or it would be cut in half. */
@@ -210,17 +214,58 @@ export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
   };
 
   /** Further along, for the widest pages. */
-  const FARTHER: readonly Stand[] = [[-262, (g) => at(g, 0, -13, 1, () => globe(g, 0.1)), 0.5]];
+  const FARTHER: readonly Stand[] = [[GLOBE.x, (g) => at(g, 0, -13, 1, () => globe(g, 0.1)), 0.5]];
+  /** The globe, and who looks for a place on it: a push of the hand, and it runs on by itself for a while. */
+  const globePushed = (g: Pen, t: number) => {
+    const since = t % GLOBE.every;
+    const ran = 1 - (1 - Math.min(1, since / 8)) ** 3;
+    at(g, 0, -13, 1, () => {
+      globe(g, 0.1 + (hasPeople ? (Math.floor(t / GLOBE.every) + ran) / 2 : 0));
+      at(g, -20, 0, 1.36, () => stander(g, ink.moss, [70, 62, 66], "M.4-18.6L4.4-19.4L7.6-22.4", [8.2, -23]), Math.sin(Math.PI * Math.min(1, since / 1.8)) * 0.07);
+    });
+  };
+  /** What moves at the reading table, over `reader`: now and then a page is turned, and the tea steams. */
+  const reading = (g: Pen, t: number) => {
+    if (!hasPeople) return;
+    g.fillStyle = tone(light ? 0.34 : 0.6, ink.air);
+    for (let i = 0; i < 4; i++) {
+      const u = (t / 5 + i / 4) % 1;
+      g.globalAlpha = Math.sin(u * Math.PI) * 0.5;
+      g.beginPath();
+      g.arc(19.8 + Math.sin(u * 5 + i) * 0.9, -14 - u * 9, 0.6 + u * 1.2, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    const u = smooth(((t % PAGE.every) - 4) / PAGE.turns);
+    if (!u || u === 1) return;
+    // Its outer edge goes over from one side of the book to the other. Traced by hand: an outline that changes in every frame must not be kept.
+    const [over, up] = [Math.cos(u * Math.PI), Math.sin(u * Math.PI) * 2.6];
+    g.beginPath();
+    g.moveTo(12.6, -12.4);
+    g.lineTo(12.6 + over * 3.4, -12.4 + Math.abs(over) * 1.1 - up);
+    g.lineTo(13 + over * 3.5, -16.4 + Math.abs(over) * 1.1 - up);
+    g.lineTo(13, -16.4);
+    g.closePath();
+    g.fillStyle = cream;
+    g.fill();
+    g.strokeStyle = line;
+    g.lineWidth = 0.4;
+    g.stroke();
+  };
   const lampPost = (g: Pen) => {
     post(g, 34);
     form(g, "M-3 0C-2.6-1.6-1.4-1.6-.8-3L.8-3C1.4-1.6 2.6-1.6 3 0Z", steel, 0.45);
   };
   const articles: Place & { few: readonly Stand[] } = {
     stands: [[0, shortShelf], [-22, (g) => at(g, 0, -7, 1, () => catalogue(g)), 0.86], [148, (g) => at(g, 0, -2, 1, () => unread(g)), 1.1], [TABLE, (g) => at(g, 0, -1, -1, () => reader(g)), 1.18]],
-    farther: FARTHER,
     few: [[34, (g) => at(g, 0, 0, -1, () => reader(g)), 1.2]],
-    // The books go back where they belong, one slow round after another, in the open floor before the catalogue.
-    moves: (g, _put, t, from) => { if (!isCorner(from)) pushTrolley(g, things, hasPeople ? thereAndBack(t / PERIOD, ...ROUND) : leftAt(ROUND[0]), -11, 0.72); },
+    moves: (g, put, t, from) => {
+      if (isCorner(from)) return put(34, (pen) => at(pen, 0, 0, -1, () => reading(pen, t)), 1.2);
+      put(TABLE, (pen) => at(pen, 0, -1, -1, () => reading(pen, t)), 1.18);
+      if (GLOBE.x > from + THIN) put(GLOBE.x, (pen) => globePushed(pen, t), 0.5);
+      // The books go back where they belong, one slow round after another, in the open floor before the catalogue.
+      pushTrolley(g, things, hasPeople ? thereAndBack(t / PERIOD, ...ROUND) : leftAt(ROUND[0]), -11, 0.72);
+    },
   };
   const workroom: Place = {
     stands: [[-160, (g) => at(g, 0, -13, 1, () => trolley(g)), 0.7], [-86, (g) => at(g, 0, -4, 1, () => catalogue(g)), 1], [-4, (g) => at(g, 0, -1, 1, () => binder(g)), 1.18], [44, bindery, 1.18], [120, (g) => at(g, 0, -3, 1, () => unread(g)), 1.1]],

@@ -6,6 +6,7 @@ import { existingLine, placesOf, readSeriesAnswer, reworded, seriesInstruction, 
 import { plural } from "../../lib/plural";
 import FillBar from "../ui/FillBar";
 import { insertBlocks } from "./aiTasks";
+import { rewordPart } from "./otherParts";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 
@@ -16,7 +17,7 @@ const LINE_NAMES = { recap: "recap", next: "next" } as const;
 
 /**
  * Series continuity (board A4, N8): the recap and next lines as diffs, and a thing two parts name differently. Nothing is
- * written until Accept or Unify, and only the open draft changes: a published part is never edited.
+ * written until a button is pressed. Another part changes only by its own button, and a published one only in its pending changes.
  */
 export function SeriesCard({ session, context }: { session: EditorSession; context: SeriesContext }) {
   const [state, setState] = useState<State>({ phase: "asking" });
@@ -77,6 +78,11 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
     for (const place of [...places].reverse()) tr.insertText(reworded(place, synonym.there), place.from, place.to);
     editor.view.dispatch(tr);
     settle(synonym.here, "accepted");
+  };
+
+  const unifyThere = async (synonym: Synonym) => {
+    const other = context.others.find((part) => part.part === synonym.part);
+    if (other && (await rewordPart(session, { slug: other.slug, part: synonym.part, find: synonym.there, with: synonym.here }))) settle(synonym.here, "accepted");
   };
 
   const tag = (key: string, name: string) => (
@@ -166,6 +172,9 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
                   <button className="go" type="button" onClick={() => unify(synonym)}>
                     Unify
                   </button>
+                  <button type="button" onClick={() => void unifyThere(synonym)}>
+                    Change part {synonym.part}
+                  </button>
                   <button type="button" onClick={() => settle(synonym.here, "skipped")}>
                     Skip
                   </button>
@@ -180,7 +189,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
           {reason} Left out.
         </p>
       ))}
-      <p className="cap">Only this draft changes; a published part is never edited.</p>
+      <p className="cap">Unify changes this draft. A published part gets a change in its pending changes, never on the page.</p>
     </div>
   );
 }

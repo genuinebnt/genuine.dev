@@ -171,7 +171,8 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
     return {
       area,
       still: (g) => {
-        site.beyond(g, room, room.floor);
+        site.beyond.lies(g, room, room.floor);
+        site.beyond.moves(g, room, room.floor, 0);
         lowMoon(g, along(moonAt), place(moonAt).y - 68, 17);
         farWood(g, along(0.05), along(0.95) - along(0.05), place(0.5).y + 2, 34, 7);
         ground(g, turf, 0.95);

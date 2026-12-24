@@ -23,8 +23,7 @@ interface FloatingOptions {
  */
 export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWidth = 0, measureKey }: FloatingOptions): MenuPlacement | null {
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
-  /** Where the trigger was when the menu was last put somewhere. */
-  const placedAt = useRef<DOMRect | null>(null);
+  const flipped = useRef(false);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -34,7 +33,6 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
     const trigger = triggerRef.current?.getBoundingClientRect();
     const menu = menuRef.current;
     if (!trigger || !menu) return;
-    placedAt.current = trigger;
     // Measured at the width it will have: words that wrap there make it taller than it is on its own.
     const heightAt = (width: number) => {
       const own = menu.style.width;
@@ -43,13 +41,17 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
       menu.style.width = own;
       return height;
     };
-    setPlacement(placeMenu({ trigger, viewport: { width: window.innerWidth, height: window.innerHeight }, heightAt, minWidth }));
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const next = placeMenu({ trigger, viewport, heightAt, minWidth, flippedNow: flipped.current });
+    flipped.current = next.flipped;
+    setPlacement(next);
   }, [triggerRef, menuRef, minWidth]);
 
   // Measure before paint so the popover never flashes at the wrong spot.
   useLayoutEffect(() => {
-    if (open) place();
-    else setPlacement(null);
+    if (open) return place();
+    flipped.current = false;
+    setPlacement(null);
   }, [open, place, measureKey]);
 
   useEffect(() => {
@@ -63,17 +65,8 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
       event.stopPropagation();
       onCloseRef.current(true);
     };
-    // Carried, not placed anew: the other side may have more room now, and the menu would jump over its button.
-    const follow = () => {
-      const was = placedAt.current;
-      const now = triggerRef.current?.getBoundingClientRect();
-      if (!was || !now) return;
-      const [across, down] = [now.left - was.left, now.top - was.top];
-      if (across === 0 && down === 0) return;
-      placedAt.current = now;
-      // Drawn at once: a frame later the menu would trail behind its button.
-      flushSync(() => setPlacement((current) => current && { ...current, left: current.left + across, top: current.top + down }));
-    };
+    // Drawn at once: a frame later the menu would trail behind its button.
+    const follow = () => flushSync(place);
     document.addEventListener("keydown", onEscape, true);
     window.addEventListener("resize", place);
     window.addEventListener("scroll", follow, true);

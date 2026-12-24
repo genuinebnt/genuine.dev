@@ -21,7 +21,7 @@ export const winterAlive = (look: Look): Alive => {
     const { x, y, half, rows } = IGLOO;
     const done = Math.min(rows, chapter);
     const lived = chapter > rows;
-    k.disc(g, x + 3, y + 0.6, half + 7, light ? "rgba(110,150,200,.24)" : "rgba(0,0,0,.28)", 0, 3);
+    if (done) k.disc(g, x + 3, y + 0.6, half + 7, light ? "rgba(110,150,200,.24)" : "rgba(0,0,0,.28)", 0, 3);
     // Blocks that wait for their turn, and the saw that cut them.
     if (!lived) for (const [dx, dy] of [[-42, 0], [-36, 0], [-39, -4.6]].slice(0, 3 - Math.floor((done / rows) * 2.5))) k.plate(g, x + dx, y - 4 + dy, 5.6, 4, 0.6, block, 0.5);
     const level = (i: number) => (Math.PI / 2) * (i / rows);
@@ -38,8 +38,8 @@ export const winterAlive = (look: Look): Alive => {
       k.draw(g, lines, 0.6, joint);
     }
     if (done < 2) return;
-    // The way in, which is lit once somebody lives there.
-    const lit = lived && look.hour.lamps > 0.3;
+    // The way in, which is lit once the walls are closed: somebody works on inside.
+    const lit = done === rows && look.hour.lamps > 0.3;
     if (lit) glow(g, x + 6, y - 5, 24, LAMP, light ? 0.4 : 0.55);
     k.form(g, `M${x - 3} ${y + 0.5}V${y - 8}A8.5 9 0 0 1 ${x + 14} ${y - 8}V${y + 0.5}Z`, block, 0.6);
     k.form(g, `M${x} ${y + 0.5}V${y - 6}A5.5 6 0 0 1 ${x + 11} ${y - 6}V${y + 0.5}Z`, lit ? `rgb(${LAMP})` : k.wash([62, 88, 132], light ? 0.8 : 0.5), 0.5);
@@ -51,15 +51,32 @@ export const winterAlive = (look: Look): Alive => {
 
   const cub: Alive["secret"]["draw"] = (g, found) => {
     const [x, y] = [1364, 173];
-    const mound = (w: number, h: number) => k.form(g, `M${x - w} ${y + 1}Q${x - w * 0.6} ${y - h} ${x} ${y - h}T${x + w} ${y + 1}Z`, light ? "#ffffff" : "rgb(190,202,226)", 0);
-    const ear = (dx: number, dy: number, way: number) => {
-      k.form(g, `M${x + dx} ${y + dy}l${way * 0.8}-5.4 ${way * 3.6} 3.6Z`, fur, 0.4);
-      k.form(g, `M${x + dx + way * 0.9} ${y + dy - 1.2}l${way * 0.2}-2.6 ${way * 1.8} 1.9Z`, dark, 0);
+    /** Snow blown up against it: as bright as the bank at its ridge, and running out into the bank at both ends and below. */
+    const drift = (h: number) => {
+      const [ridge, foot] = light ? ["255,255,255", "236,243,251"] : ["136,150,178", "92,104,130"];
+      const G = g.createLinearGradient(0, y - h, 0, y + 3);
+      G.addColorStop(0, `rgb(${ridge})`);
+      G.addColorStop(0.6, `rgb(${foot})`);
+      G.addColorStop(1, `rgba(${foot},0)`);
+      k.form(g, `M${x - 21} ${y + 0.6}C${x - 14} ${y} ${x - 12} ${y - h * 0.8} ${x - 5} ${y - h * 0.8}S${x + 4} ${y - h} ${x + 9} ${y - h * 0.9}S${x + 16} ${y} ${x + 24} ${y + 0.4}Q${x + 2} ${y + 6} ${x - 21} ${y + 0.6}Z`, G, 0);
+    };
+    const head = (isAwake: boolean) => {
+      for (const way of [-1, 1]) {
+        k.form(g, `M${way * 5.6} -1.5L${way * 6.2}-8.5L${way * 1.2}-4.5Z`, fur, 0.45);
+        k.form(g, `M${way * 5} -3.5L${way * 5.5}-7L${way * 2.8}-4.5Z`, dark, 0);
+      }
+      k.form(g, "M-6.6-2Q-6-5.6 0-5.6T6.6-2Q5 2 0 4.6Q-5 2-6.6-2Z", fur, 0.45);
+      k.form(g, "M-6.3-1.5Q-3-1.5-1 1.5L0 4.3Q-4.6 2-6.3-1.5ZM6.3-1.5Q3-1.5 1 1.5L0 4.3Q4.6 2 6.3-1.5Z", white, 0);
+      if (isAwake) for (const way of [-1, 1]) k.disc(g, way * 2.7, -1.2, 0.8, dark, 0);
+      else k.draw(g, "M-4-1.4q1.3 1.2 2.6 0M1.4-1.4q1.3 1.2 2.6 0", 0.6, dark);
+      k.disc(g, 0, 4, 0.9, dark, 0);
     };
     if (!found) {
-      ear(-4.5, -6.5, 1);
-      ear(5, -6.5, -1);
-      return mound(13, 8);
+      // Curled up: its back behind its head, and the tip of its tail by its nose.
+      k.form(g, `M${x - 2} ${y}Q${x} ${y - 10} ${x + 7} ${y - 9.6}Q${x + 14} ${y - 8.6} ${x + 14} ${y}Z`, fur, 0.45);
+      k.at(g, x - 3, y - 4.4, 0.84, () => head(false), -0.12);
+      k.form(g, `M${x + 3} ${y}Q${x + 4} ${y - 4.6} ${x - 1.4} ${y - 2.4}Q${x - 3} ${y - 1} ${x - 2} ${y + 1}Z`, white, 0.35);
+      return drift(4);
     }
     if (found === 2) {
       // It sits up now, with its tail round its feet.
@@ -68,18 +85,9 @@ export const winterAlive = (look: Look): Alive => {
       k.form(g, `M${x - 5} ${y + 0.5}Q${x - 6} ${y - 10} ${x} ${y - 12}Q${x + 7} ${y - 9} ${x + 6} ${y + 0.5}Z`, fur, 0.5);
       k.form(g, `M${x - 3} ${y + 0.3}Q${x - 4} ${y - 8} ${x - 0.5} ${y - 10}Q${x + 2.5} ${y - 6} ${x + 1} ${y + 0.3}Z`, white, 0);
     }
-    const up = found === 2 ? 14 : 5;
-    k.at(g, x, y - up, 1, () => {
-      for (const way of [-1, 1]) {
-        k.form(g, `M${way * 5.6} -1.5L${way * 6.2}-8.5L${way * 1.2}-4.5Z`, fur, 0.45);
-        k.form(g, `M${way * 5} -3.5L${way * 5.5}-7L${way * 2.8}-4.5Z`, dark, 0);
-      }
-      k.form(g, "M-6.6-2Q-6-5.6 0-5.6T6.6-2Q5 2 0 4.6Q-5 2-6.6-2Z", fur, 0.45);
-      k.form(g, "M-6.3-1.5Q-3-1.5-1 1.5L0 4.3Q-4.6 2-6.3-1.5ZM6.3-1.5Q3-1.5 1 1.5L0 4.3Q4.6 2 6.3-1.5Z", white, 0);
-      for (const way of [-1, 1]) k.disc(g, way * 2.7, -1.2, 0.8, dark, 0);
-      k.disc(g, 0, 4, 0.9, dark, 0);
-    });
-    if (found === 1) mound(14, 4.5);
+    if (found === 1) k.form(g, `M${x + 1} ${y}Q${x + 3} ${y - 8} ${x + 9} ${y - 7.6}Q${x + 14} ${y - 7} ${x + 14} ${y}Z`, fur, 0.45);
+    k.at(g, x, y - (found === 2 ? 14 : 7), 1, () => head(true));
+    if (found === 1) drift(4);
   };
 
   return {
