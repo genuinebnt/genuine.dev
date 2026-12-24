@@ -1,4 +1,5 @@
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { halloweenInks } from "./inks";
 
 /** Half its height, how many ribs on each side, how it leans, and how large a leaf it has. */
@@ -270,9 +271,9 @@ export function pumpkins(look: Look) {
     g.closePath();
   };
 
-  /** That smile on a pumpkin `S` large whose middle is at x, y. The light inside burns at `strength`. */
-  const face = (g: Pen, x: number, y: number, S: number, strength: number) => {
-    if (!light) glow(g, x, y + 3 * S, 17 * S, [255, 170, 80], 0.42 * strength);
+  /** That smile on a pumpkin `S` large whose middle is at x, y. The light inside, once it is `on`, burns at `strength`. */
+  const face = (g: Pen, x: number, y: number, S: number, strength: number, on = !light) => {
+    if (on) glow(g, x, y + 3 * S, 17 * S, light ? EVENING_LAMP : [255, 170, 80], (light ? 0.6 : 0.42) * strength);
     g.save();
     g.translate(x, y);
     g.scale(S, S);
@@ -281,8 +282,8 @@ export function pumpkins(look: Look) {
     g.fillStyle = O[0];
     g.fill();
     const lit = g.createRadialGradient(0, 5, 1, 0, 3, 15);
-    lit.addColorStop(0, light ? "rgb(150,80,40)" : `rgba(255,240,204,${strength})`);
-    lit.addColorStop(1, light ? "rgb(112,54,28)" : `rgba(240,158,78,${strength})`);
+    lit.addColorStop(0, on ? `rgba(255,240,${light ? 170 : 204},${strength})` : light ? "rgb(150,80,40)" : "rgb(52,26,16)");
+    lit.addColorStop(1, on ? `rgba(${light ? "255,190,84" : "240,158,78"},${strength})` : light ? "rgb(112,54,28)" : "rgb(38,19,13)");
     g.fillStyle = lit;
     g.fill();
     // The thickness of the shell, seen along one side of each opening.

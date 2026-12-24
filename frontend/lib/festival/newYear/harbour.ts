@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
-import { twilight } from "../twilight";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { boats } from "./boats";
 import { fireworks } from "./fireworks";
 import { partyInks } from "./inks";
@@ -13,10 +13,11 @@ const CLOCK = { x: 1146, y: 66, R: 10.5 };
 
 /** A harbour town at five to twelve: fireworks over it by night, balloons on the morning after by day. */
 export function harbour(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
-  const { wash: evening } = twilight(look, QUAY);
+  const { wash: evening, gleam } = twilight(look, QUAY);
   const { gold, rose, blue, mint, lamp } = partyInks(look);
+  const shed = light ? EVENING_LAMP : lamp;
   const { balloon, string } = partyPaper(look);
   const { burst } = fireworks(look);
   const town = houses(look);
@@ -56,8 +57,10 @@ export function harbour(look: Look) {
     g.lineTo(CLOCK.x + 12, CLOCK.y - 17);
     g.fill();
     g.fillRect(CLOCK.x - 5, CLOCK.y - 38, 10, 9);
-    g.fillStyle = light ? tone(0.3, [96, 122, 150]) : `rgba(${lamp},.8)`;
+    const pane = (place: number, dark: string, strength: number) => (isLit(place) ? `rgba(${shed},${strength})` : dark);
+    const glass = light ? tone(0.3, [96, 122, 150]) : D;
     for (const m of [-3, 0.6]) {
+      g.fillStyle = pane(m, glass, 0.8);
       g.beginPath();
       g.roundRect(CLOCK.x + m, CLOCK.y - 36.6, 2.4, 6, 1.2);
       g.fill();
@@ -75,15 +78,15 @@ export function harbour(look: Look) {
     g.fillStyle = D;
     for (let y = CLOCK.y + 24; y < QUAY - 6; y += 14)
       for (const m of [-6, 2.6]) {
-        g.fillStyle = !light && (y | 0) % 3 ? `rgba(${lamp},.7)` : D;
+        g.fillStyle = (y | 0) % 3 ? pane(y + m, D, 0.7) : D;
         g.beginPath();
         g.roundRect(CLOCK.x + m, y, 3.4, 7, 1.7);
         g.fill();
       }
-    if (!light) {
-      glow(g, CLOCK.x, CLOCK.y, 34, [252, 214, 150], 0.3);
-    }
-    g.fillStyle = light ? "#fffdf6" : "#ffe9bd";
+    // The clock is the first light in the town.
+    const isClockLit = isLit(0);
+    if (isClockLit) glow(g, CLOCK.x, CLOCK.y, 34, light ? EVENING_LAMP : [252, 214, 150], light ? 0.5 : 0.3);
+    g.fillStyle = isClockLit ? (light ? "#fff0c4" : "#ffe9bd") : light ? "#fffdf6" : tone(0.56);
     g.strokeStyle = B;
     g.lineWidth = 1.6;
     g.beginPath();
@@ -110,10 +113,9 @@ export function harbour(look: Look) {
       g.moveTo(x, QUAY - 1);
       g.lineTo(x, QUAY - 10);
       g.stroke();
-      if (!light) {
-        glow(g, x, QUAY - 11, 8, lamp, 0.6);
-      }
-      g.fillStyle = light ? "#fff6de" : "#ffe9bd";
+      const on = isLit(x);
+      if (on) glow(g, x, QUAY - 11, light ? 11 : 8, shed, light ? 0.75 : 0.6);
+      g.fillStyle = light ? "#fff6de" : on ? "#ffe9bd" : tone(0.5);
       g.beginPath();
       g.arc(x, QUAY - 11, 1.5, 0, TAU);
       g.fill();
@@ -133,10 +135,10 @@ export function harbour(look: Look) {
       stars(c, 44);
     }
     const shore = aside((g) => {
-      town(g, 31, 790, 1450, QUAY + 1, 22, 58, 0.13, light ? 0.1 : 0.2, (x) => 0.62 + 0.38 * Math.exp(-(((x - 1200) / 190) ** 2)));
+      town(g, 31, 790, 1450, QUAY + 1, 22, 58, 0.13, [0.1, 0.2], (x) => 0.62 + 0.38 * Math.exp(-(((x - 1200) / 190) ** 2)));
       clockTower(g);
-      town(g, 12, 930, 1118, QUAY + 1, 14, 40, light ? 0.24 : 0.2, light ? 0.12 : 0.34);
-      town(g, 45, 1172, 1452, QUAY + 1, 18, 54, light ? 0.24 : 0.2, light ? 0.12 : 0.34, (x) => 0.7 + 0.3 * Math.sin((x - 1172) / 70));
+      town(g, 12, 930, 1118, QUAY + 1, 14, 40, light ? 0.24 : 0.2, [0.12, 0.34]);
+      town(g, 45, 1172, 1452, QUAY + 1, 18, 54, light ? 0.24 : 0.2, [0.12, 0.34], (x) => 0.7 + 0.3 * Math.sin((x - 1172) / 70));
       quay(g);
       fadeLeft(g, 790, 985);
     });
@@ -152,6 +154,7 @@ export function harbour(look: Look) {
       G.addColorStop(1, ground);
       g.fillStyle = G;
       g.fillRect(760, QUAY + 1.6, W, 112);
+      gleam(g, SCENE.left, QUAY + 1.6, SCENE.width, 60);
       const d = look.dpr;
       for (let y = 0; y < 70; y += 1) {
         const w = Math.sin(y * 0.9) * (0.6 + y * 0.05) + Math.sin(y * 0.37) * 1.2;
@@ -221,7 +224,7 @@ export function harbour(look: Look) {
         y = QUAY + 5 + e() * 30,
         a = 0.5 + 0.5 * Math.sin(q * 2 + i * 2.1);
       g.globalAlpha = a * (light ? 0.9 : 0.55);
-      g.strokeStyle = light ? "#fff" : `rgb(${i % 3 ? lamp : blue})`;
+      g.strokeStyle = i % 3 && isLit(i) ? `rgb(${light ? [255, 200, 120] : lamp})` : light ? "#fff" : `rgb(${blue})`;
       g.lineWidth = 0.6;
       g.beginPath();
       g.moveTo(x - 3 - a * 4, y);

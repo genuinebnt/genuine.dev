@@ -1,9 +1,10 @@
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { nightInks } from "./inks";
 
 /** What stands on the hill. */
 export function standing(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { lamp: LAMP } = nightInks(look);
 
   /** Pines from `x0` to `x1` along the ground line `y`. */
@@ -63,8 +64,9 @@ export function standing(look: Look) {
       g.ellipse(0, -19.6, w, 18.4, 0, Math.PI, TAU);
       g.stroke();
     }
-    // the slit
-    g.fillStyle = light ? tone(0.78, st) : `rgba(${LAMP},.92)`;
+    // the slit: the dome is the first to have its lamp on
+    const isOpen = isLit(0);
+    g.fillStyle = isOpen ? (light ? "#ffcf60" : `rgba(${LAMP},.92)`) : tone(light ? 0.78 : 0.14, st);
     g.beginPath();
     g.moveTo(-9.6, -22);
     g.quadraticCurveTo(-8, -33, -2.6, -39);
@@ -83,8 +85,10 @@ export function standing(look: Look) {
     g.moveTo(-9, -30.6);
     g.lineTo(-10.8, -34.2);
     g.stroke();
-    g.fillStyle = light ? tone(0.5, st) : `rgba(${LAMP},.95)`;
     for (const X of [-13, -4]) {
+      const on = isLit(X);
+      if (on && light) glow(g, X + 2, -9, 8, EVENING_LAMP, 0.5);
+      g.fillStyle = on ? (light ? "#ffcf60" : `rgba(${LAMP},.95)`) : tone(light ? 0.5 : 0.16, st);
       g.beginPath();
       g.roundRect(X, -12, 4, 6, 0.8);
       g.fill();
@@ -93,9 +97,7 @@ export function standing(look: Look) {
     g.beginPath();
     g.roundRect(8, -10, 6, 12, [3, 3, 0, 0]);
     g.fill();
-    if (!light) {
-      glow(g, -8, -32, 26, LAMP, 0.3);
-    }
+    if (isOpen) glow(g, -8, -32, 26, light ? EVENING_LAMP : LAMP, light ? 0.55 : 0.3);
     g.restore();
   };
 

@@ -8,9 +8,9 @@ import { shore } from "./shore";
 
 /** A frozen lake under mountains, skaters far out, a fox on the bank; northern lights at night. */
 export function lake(look: Look) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
-  const { wash: evening } = twilight(look, 136);
+  const { wash: evening, gleam } = twilight(look, 136);
   const { ice: ICE, snow: SN } = winterInks(look);
   const { birch, fox, skater, reeds } = shore(look);
   const W = SCENE.sheet;
@@ -127,6 +127,7 @@ export function lake(look: Look) {
         G.addColorStop(1, ground);
         g.fillStyle = G;
         g.fillRect(760, hz, W, 122);
+        gleam(g, SCENE.left, hz, SCENE.width, 64);
         g.save();
         g.scale(1, -0.55);
         g.globalAlpha = light ? 0.16 : 0.12;
@@ -268,7 +269,8 @@ export function lake(look: Look) {
       g.beginPath();
       g.rect(0, 0, W, 96);
       g.clip();
-      aurora(g, t, 86, 82, 850, W + 20, ribbons.length > 1 ? 0.5 : 0.62);
+      // They are faint while there is still sun in the sky.
+      aurora(g, t, 86, 82, 850, W + 20, (ribbons.length > 1 ? 0.5 : 0.62) * (1 - 0.8 * hour.warm));
       g.restore();
     }
     lanterns.behindSkaters(g);
