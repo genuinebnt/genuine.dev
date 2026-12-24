@@ -6,8 +6,8 @@ import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
-import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
-import { trifleOn, withStanding } from "../standing";
+import { driftDown, gather, onBar, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleAt, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { valentineAlive } from "./alive";
 import { birds } from "./birds";
@@ -21,6 +21,9 @@ import { tools } from "./tools";
 import { water } from "./water";
 
 const PERIOD = 12;
+
+/** The room a cut rose takes on a card's end at its full size, and how far it keeps from words over it. */
+const ROSE = { wide: 66, tall: 13, air: 6 };
 
 /** Swans, roses, and petals on everything. Point at a card and a letter looks out from behind it. */
 export const valentine: MakeCostume = (look, moving) => {
@@ -40,7 +43,15 @@ export const valentine: MakeCostume = (look, moving) => {
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 890, y: 0, w: 550, h: 220 }, move: (g, t) => near(g, t, moving) }];
 
   // ── The parts of the page ──
-  const lying: Place = (g, x, y, q) => petal(g, x, y - 1.2, (q() - 0.5) * 0.5 + (q() < 0.5 ? Math.PI : 0), 5.4 + q() * 2.6, 0.5);
+  /** No two alike: small and large ones, flat or tipped up on others. */
+  const lying: Place = (g, x, y, q) => {
+    const [size, face, isTurned] = [5 + q() ** 1.6 * 5, 0.5 + q() * 0.4, q() < 0.5];
+    const tilt = (q() - 0.5) * 1.1;
+    at(g, x, y - size * (0.2 * face + 0.26 * Math.abs(Math.sin(tilt))), 0, 1, () => {
+      if (isTurned) g.scale(-1, 1);
+      petal(g, 0, 0, tilt, size, face, Math.floor(q() * 3));
+    });
+  };
   /** A cut rose laid over an edge, its stem to the left, or to the right when `dir` is -1. */
   const cutRose = (g: Pen, x: number, s: number, dir: number) => {
     g.save();
@@ -86,18 +97,22 @@ export const valentine: MakeCostume = (look, moving) => {
     g.fill();
     g.restore();
   };
-  /** A cut rose lies on some cards that have nothing standing `at` a place on them. */
-  const card = ({ box, index }: Part, at: number | null): Drawing => {
+  /** A cut rose lies on some cards that have nothing standing `at` a place on them, and is no taller than the room between two cards. */
+  const card = ({ box, index, roomOver, isClearOver }: Part, at: number | null): Drawing => {
+    const isAtLeft = index % 4 === 2;
+    const room = roomOver();
+    const size = Math.min(1, room / ROSE.tall);
+    const high = Math.min(room, ROSE.tall * size + ROSE.air);
+    const hasRose = at === null && index % 4 > 1 && isClearOver({ x: isAtLeft ? 0 : box.w - ROSE.wide, y: -high, w: ROSE.wide, h: high });
     const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
-    const area = edge(box, 32, 10);
+    // Down to where the light of the jar ends.
+    const area = edge(box, 32, 18);
     const letterAt = box.w * 0.6;
     // The letter stays in where it would come up behind what stands there.
     const isLetterClear = at === null || Math.abs(at - letterAt) > 52;
     const still = (g: Pen) => {
-      scatter(g, box, count, index + 7, lying);
-      if (at !== null) return;
-      if (index % 4 === 2) cutRose(g, 24, 0.9, -1);
-      if (index % 4 === 3) cutRose(g, box.w - 22, 1, 1);
+      gather(g, box, at, count, index, lying);
+      if (hasRose) cutRose(g, isAtLeft ? 24 : box.w - 22, size, isAtLeft ? -1 : 1);
     };
     return {
       area,
@@ -268,7 +283,7 @@ export const valentine: MakeCostume = (look, moving) => {
         area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
         still: (g) => {
           if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
-          scatter(g, box, 5, index + 27, lying);
+          scatter(g, box, 5, index + 27, lying, { clearOf: trifleAt.tile(box, index) });
           trifleOn.tile(g, box, index, trifle);
         },
       };
@@ -276,20 +291,11 @@ export const valentine: MakeCostume = (look, moving) => {
     button: ({ box, index }) => ({
       area: edge(box, 12, 4),
       still: (g) => {
-        scatter(g, box, 1 + (index % 2), index + 40, lying);
+        scatter(g, box, 1 + (index % 2), index + 40, lying, { clearOf: trifleAt.button(box, index) });
         trifleOn.button(g, box, index, trifle);
       },
     }),
-    bar: (part) => {
-      const { box, index } = part;
-      return {
-        area: edge(box, 12, 4),
-        still: (g) => {
-          scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-          trifleOn.bar(g, part, trifle);
-        },
-      };
-    },
+    bar: (part) => onBar(part, [1, 3], lying, trifle),
     avatar: lace,
     rule: stitches,
     ring: roseRing,
@@ -341,17 +347,16 @@ export const valentine: MakeCostume = (look, moving) => {
       }
       g.restore();
     };
-    const fallen: Place = (g, x, y, q) => petal(g, x, y - 1.2, (q() - 0.5) * 0.5, 5.4 + q() * 2.4, 0.5);
     return [
       {
         area: { x: 0, y: -60, w, h: 60 + Math.max(8, base) },
         still: (g) => {
           hedge(g, fromRight(1120), w + 6, 44, rightTop, 15);
           hedge(g, -8, 108, 30, leftTop, 23);
-          scatter(g, { x: 0, y: 0, w: w - 340, h: 0, r: 0 }, 16, 96, fallen, { pile: 0.2, run: 240 });
+          scatter(g, { x: 0, y: 0, w: w - 340, h: 0, r: 0 }, 16, 96, lying, { pile: 0.2, run: 240 });
           at(g, fromRight(1086), 0, 0, 0.84, () => garden.letterBox(g));
           if (field) {
-            scatter(g, field, 5, 97, fallen);
+            scatter(g, field, 5, 97, lying, { clearOf: field.w - 26 });
             trifle(g, field.x + field.w - 26, 0, { y: field.y });
           }
           // Some of the timeline's bars are stems with a rose on top.
@@ -396,7 +401,7 @@ export const valentine: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 8 * HOW_MANY[own.petals], seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i)) };
+  const falling: Falling = { count: 8 * HOW_MANY[own.petals], seconds: PERIOD, half: 6, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i), i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

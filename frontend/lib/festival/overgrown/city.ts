@@ -263,22 +263,19 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
         disc(g, 0, 4, 0.8, dark, 0);
       }, -0.1);
     });
-  /** A hedgehog on its way somewhere, to the right. 15 wide, 9 high. */
+  /** A hedgehog on its way somewhere, to the right. 17 wide, 10 high. */
   const hedgehog = (g: Pen, x: number, y: number, s: number) =>
     hasAnimals &&
     at(g, x, y, s, () => {
-      const q = seeded(6);
-      const spine = close([122, 100, 82], 0.9);
-      for (const dx of [-3.4, 0.6, 3.6]) draw(g, `M${dx}-1.4L${dx} 0`, 1.2, dark);
-      form(g, "M2-6C5-6.4 7-4 9.4-2.4C8.6-.8 6-.6 2-.6Z", close([214, 184, 150], 0.9), 0.4);
-      form(g, "M-7-1C-8.4-5.4-4-9-.4-9C3.4-9 4.8-5.4 4-1Z", spine, 0.45);
-      for (let i = 0; i < 26; i++) {
-        const [u, v] = [q(), q()];
-        const [sx, sy] = [-6.4 + u * 9.6, -1.6 - v * 6 * Math.sin((0.15 + u * 0.75) * Math.PI)];
-        stem(g, i % 2 ? dark : c(ink.cream, 0.8), 0.4, sx, sy, sx - 1.5, sy - 1);
-      }
-      disc(g, 9.2, -2.4, 0.7, dark, 0);
-      disc(g, 6, -3.7, 0.5, dark, 0);
+      const spine = close(light ? [122, 100, 82] : [176, 150, 126], 0.92);
+      const cream = close([240, 214, 178], 0.95);
+      for (const dx of [-3.6, 3.4]) plate(g, dx - 1.3, -1.8, 2.8, 1.8, 0.8, cream, 0.4);
+      form(g, "M1.4-6.4C4.4-6.6 6-4.6 8.4-3.4C8.6-1.8 6.4-1 2-1Z", cream, 0.45);
+      // Its back is all points.
+      form(g, "M2.6-1L-7-1L-8.6-2.4L-7.2-3.2L-8.4-5L-6.6-5.2L-7-7.4L-5-6.8L-4.6-9.2L-2.8-7.8L-1.6-10L-.2-8L1.6-9.6L2-7.4L4-7.8L3.4-5.6C2-4.4 2-2.4 2.6-1Z", spine, 0.5);
+      draw(g, "M-4.6-4.4L-5.6-5.6M-1.8-5L-2.6-6.4M-3.2-2.6L-4.4-3.6M.2-3.4L-.8-4.6M-5.6-2.2L-6.6-3", 0.6, light ? cream : dark);
+      disc(g, 8.4, -3, 1, dark, 0);
+      disc(g, 4.8, -4.2, 0.8, dark, 0);
     });
   /** Two mushrooms. */
   const mushrooms = (g: Pen, x: number, y: number, s: number, q: Rand) => {

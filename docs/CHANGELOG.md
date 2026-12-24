@@ -3359,8 +3359,8 @@ Every public and admin route was screenshotted at 1440, 820, 390 and 360 px in b
   anneal's progress-safety check: an applied migration can't be edited, renamed or deleted (sqlx would refuse
   to start), and a new one that can destroy data (DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE,
   UPDATE without WHERE) fails unless it says `-- allow-data-loss: <why>`, which shows as a warning on the run.
-- **`docs/DEPLOY.md` describes production as it is**, in anneal's shape: the VM shared with anneal
-  (`46.224.108.227`), the checkout at `~/genuine.dev`, how CI, the forced-command key, the gateway and backups
+- **`docs/DEPLOY.md` describes production as it is**, in anneal's shape: the VM shared with anneal,
+  the checkout at `~/genuine.dev`, how CI, the forced-command key, the gateway and backups
   fit together, the destructive migrations already on master (0016, 0017, 0020), and the owner-only one-time
   setup as exact commands. The runbook had a wrong IP and the `/srv/folio` path, and `ssh-deploy.sh` named
   `genuine-folio`; the README's migration guide now uses `genuine.dev` too.

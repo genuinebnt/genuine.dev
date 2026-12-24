@@ -62,6 +62,16 @@ export function holly(look: Look) {
     g.restore();
   };
 
+  /** The same, lying: its leaves flat to both sides with their lowest points at y, and its berries on top. About 20 wide and 9 high at size 1. */
+  const lyingSprig = (g: Pen, x: number, y: number, size: number) =>
+    at(g, x, y - 4.1 * size, 0, size, () => {
+      leaf(g, 0.2, light ? 0.82 : 0.72);
+      leaf(g, Math.PI - 0.2, light ? 0.7 : 0.6);
+      berry(g, -1.8, -0.3, 2);
+      berry(g, 1.9, 0, 2);
+      berry(g, 0.1, -2.9, 2);
+    });
+
   /** A ribbon tied in a bow, its knot at x, y. `open` from 0 to 1 while it is being tied. */
   const bow = (g: Pen, x: number, y: number, open: number) => {
     if (open <= 0) return;
@@ -137,5 +147,5 @@ export function holly(look: Look) {
     bow(g, x, y + R + 0.5, smooth((p - 0.6) / 0.4));
   };
 
-  return { berry, bow, sprig, ribbonDown, finishWreath };
+  return { berry, bow, sprig, lyingSprig, ribbonDown, finishWreath };
 }
