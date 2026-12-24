@@ -1,0 +1,4 @@
+## Every framed block of an article wears the theme
+- With a theme on, only code, asides and service cards had something of it on them; callouts, charts, step drawings, tables, timelines and the other `:::` blocks were plain. All of them wear it now, in all 22 themes. They were named one by one in a list; now a block is found by its frame (`lib/festival/blocks.ts`), so a new kind is included by itself (ADR 2026-12-24-themes-on-every-framed-block).
+- Where a card's own thing has no room (right under words, or in a stack of cards), the block has the small thing that theme puts on a bar, not nothing. In Fantasy quest, Space opera, Retro arcade and Neon city things no longer reach into the card above.
+- What is inside a framed block is part of it: no snow on a Run button in a code project, or on code in a callout.

@@ -14,6 +14,9 @@ const OVERLAP = 0.35;
 /** Cards that follow each other closely have no room for something as tall as that. */
 export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
 
+/** Where something `half` to each side and `tall` stands on a card, or nowhere. A block of an article keeps off the one above it. */
+export const placeFor = (part: Part, x: number, half: number, tall: number) => (part.isBlock && isTooClose(part, tall) ? null : standingRoom(part, x, half, tall));
+
 /** Never on all of them: the same on every one reads as a pattern. */
 export const trifleOn = {
   tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {

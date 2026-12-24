@@ -1,6 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
+import { framedBlocks } from "./blocks";
 import { twoDigits } from "../dates";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
@@ -14,13 +15,15 @@ const CHARTS = ".sn-weeks";
 const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
 /** An error in place of a page keeps that page's address, Home's too. */
 export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
+/** What an author wrote. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
+const ARTICLE = ".px-body";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
+  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)"],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
   ["card", "main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .sq-part, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)"],
-  ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
+  ["button", `main .k-btn:not(.k-kbar *, ${ARTICLE} *)`],
   ["numeral", "main :is(.ft-num, .pa-no)"],
   ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
@@ -152,13 +155,14 @@ const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
 
-function find(kinds: [PartKind, string][]): Found[] {
+function find(kinds: [PartKind, string | HTMLElement[]][]): Found[] {
   const onPhone = window.matchMedia(PHONE_QUERY).matches;
-  const beside = kinds.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, selector]) => Array.from(document.querySelectorAll<HTMLElement>(selector)));
+  const elements = kinds.map(([kind, where]) => [kind, typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where] as const);
+  const beside = elements.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, rows]) => rows);
   const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
   const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
-  return kinds.flatMap(([kind, selector]) =>
-    Array.from(document.querySelectorAll<HTMLElement>(selector), (element, index) => {
+  return elements.flatMap(([kind, those]) =>
+    those.map((element, index) => {
       const place = placeOf(element);
       const { width: w, height: h } = place;
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
@@ -167,7 +171,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: element.closest(ARTICLE) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -179,11 +183,12 @@ const dateToday = () => {
 };
 /** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. */
 export function partsHere(admin: boolean, days: readonly string[]): Found[] {
-  const page: [PartKind, string][] = admin ? ADMIN_PARTS : PARTS;
+  const page = admin ? ADMIN_PARTS : PARTS;
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  const blocks = Array.from(document.querySelectorAll(`main ${ARTICLE}`), framedBlocks).flat();
+  return find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
 }
 
 /**
