@@ -100,7 +100,7 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
   // comrak's own anchor inside each heading carries the id; the visible `#` is the copy button.
   :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
   .heading-anchor {
-    position: absolute; left: -28px; right: auto; top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
+    position: absolute; inset-inline: -28px auto; top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
     font: 500 15px var(--mono); color: var(--dim); opacity: 0; transform: translateX(6px); transition: opacity 0.15s, transform 0.18s var(--ease), color 0.15s;
     &:hover, &:focus-visible { color: var(--acc); opacity: 1; transform: none; }
   }
