@@ -972,6 +972,7 @@ mod tests {
             scheduled_at: None,
             notifies: true,
             words: 900,
+            reading_min: 4,
             cover_lost: false,
             has_summary: false,
             images_without_alt: 0,

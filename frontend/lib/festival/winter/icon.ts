@@ -1,6 +1,9 @@
-import { round, type Icon, type Shape } from "../icon";
+import type { Icon, Shape } from "../icon";
 
-export const winterIcon: Icon = [
-  ...[0, 60, 120, 180, 240, 300].map((turn): Shape => ({ d: "M20 18V4M20 9.5L16.4 6.2M20 9.5L23.6 6.2M20 14L17.4 11.6M20 14L22.6 11.6", line: "#7fa8dc", width: 1.9, turn })),
-  { d: round(20, 18, 2), fill: "#c4dbf6" },
-];
+export const winterIcon: Icon = {
+  colours: { light: ["#2c62a8", "#1f8f96", "#8a5fb8", "#3f7d4f"], dark: ["#639fee", "#86dbe6", "#c4a0ee", "#93d09a"] },
+  foot: 33.2,
+  shapes: [
+    ...[0, 60, 120, 180, 240, 300].map((turn): Shape => ({ d: "M20 18V4M20 10.5L16 7M20 10.5L24 7", line: "#5b93d8", width: 2.4, turn })),
+  ],
+};

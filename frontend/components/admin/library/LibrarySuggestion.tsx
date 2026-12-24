@@ -3,18 +3,19 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import IconButton from "../../ui/IconButton";
-import { detectorLabel, leadsHere, seenInsight, type AgentInsight } from "../../../lib/admin/insights";
+import { detectorLabel, GOOD_TO_KNOW, leadsHere, seenInsight, type AgentInsight } from "../../../lib/admin/insights";
 import { useAgentInsights } from "../../../lib/admin/useAgentInsights";
 
 /** How long the old suggestion fades out before the next one fades in (board 23: swap at the same height). */
 const SWAP_MS = 180;
 
-const SEVERITY_COLOR: Record<AgentInsight["severity"], string> = { note: "var(--grn)", warn: "var(--warn)", act: "var(--bad)" };
+const SEVERITY_COLOR: Record<AgentInsight["severity"], string> = { calm: "var(--vio)", note: "var(--grn)", warn: "var(--warn)", act: "var(--bad)" };
 
 /**
  * The Library's suggestion card (docs/redesign `Refresh23` M141, fed by the insights engine on board 38): one card
- * at a time from the `library` surface. The sentences come from rules over your own documents, so the card works with
- * the assistant off. ↻ shows the next one, "Not now" dismisses it for as long as it stays true.
+ * at a time from the `library` surface, round and round. The sentences come from rules over your own documents, so the
+ * card works with the assistant off. ↻ shows the next one. "Not now" sets one aside while another waits to take its place;
+ * the last ones only make way for the next, so the card is always there.
  */
 export default function LibrarySuggestion() {
   const router = useRouter();
@@ -25,57 +26,51 @@ export default function LibrarySuggestion() {
   const [fading, setFading] = useState(false);
   const swapTimer = useRef<number>(0);
   const deck = state.mode === "agent" ? state.data.insights : [];
+  const place = deck.length > 0 ? position % deck.length : 0;
+  const card = deck.at(place);
 
   useEffect(() => () => window.clearTimeout(swapTimer.current), []);
 
   // A card counts as shown when it is the one on screen.
-  const shownKey = deck[position]?.state === "new" ? deck[position].key : null;
+  const shownKey = card?.state === "new" ? card.key : null;
   useEffect(() => {
     if (shownKey) void seenInsight(shownKey).catch(() => undefined);
   }, [shownKey]);
 
   /** Fades the current text out, runs `change` at the dip, then fades the next text in at the same height. */
-  const swap = useCallback((change: () => void) => {
+  const swap = useCallback((change: () => void | Promise<void>) => {
     setFading(true);
     window.clearTimeout(swapTimer.current);
-    swapTimer.current = window.setTimeout(() => {
-      change();
+    swapTimer.current = window.setTimeout(async () => {
+      await change();
       setFading(false);
     }, SWAP_MS);
   }, []);
 
-  if (state.mode !== "agent" || deck.length === 0) return null;
+  if (state.mode === "checking") return <PlaceKept />;
+  if (state.mode === "reader" || !card) return null;
+  const { spare } = state.data;
 
-  const done = position >= deck.length;
-  const card = done ? null : deck[position];
-  const color = card ? SEVERITY_COLOR[card.severity] : "var(--vio)";
+  const next = () => setPosition(place + 1);
 
   function showNext() {
     setTurns((n) => n + 1);
-    swap(() => setPosition((p) => p + 1));
+    swap(next);
   }
 
-  function open() {
-    if (!card?.action) return;
-    void answer(card, "acted");
-    router.push(card.action.href);
-  }
-
-  function notNow() {
-    if (!card) return;
-    // The next card slides into the same place, so the deck is not reloaded under the reader's eyes.
-    swap(() => setPosition((p) => p + 1));
-    void answer(card, "dismiss", { reload: false });
+  function open(action: NonNullable<AgentInsight["action"]>) {
+    void answer(card!, "acted");
+    router.push(action.href);
   }
 
   return (
-    <section className="lb-sug" data-tile="library-suggestion" style={{ "--c": color } as CSSProperties} aria-label="Suggestion">
+    <section className="lb-sug" data-tile="library-suggestion" style={{ "--c": SEVERITY_COLOR[card.severity] } as CSSProperties} aria-label="Suggestion">
       <div className="lb-sug-hd">
-        <span>✦ Suggestion</span>
-        {card && <span className="lb-sug-k">· {detectorLabel(card.detector).toUpperCase()}</span>}
+        <span>✦ {card.severity === "calm" ? GOOD_TO_KNOW : "Suggestion"}</span>
+        <span className="lb-sug-k">· {detectorLabel(card.detector).toUpperCase()}</span>
         <span className="lb-sug-sp" />
-        {card && <span className="lb-sug-n">{position + 1} of {deck.length}</span>}
-        {card && (
+        <span className="lb-sug-n">{place + 1} of {deck.length}</span>
+        {deck.length > 1 && (
           <IconButton size="md" label="Show another suggestion" onClick={showNext}>
             <svg
               width="15"
@@ -93,27 +88,39 @@ export default function LibrarySuggestion() {
         )}
       </div>
       <div className={`lb-sug-sw${fading ? " out" : ""}`} aria-live="polite">
-        {card ? (
-          <>
-            <h4>{card.headline}</h4>
-            <p>{card.body}</p>
-          </>
-        ) : (
-          <p>That’s all for now.</p>
-        )}
+        <h4>{card.headline}</h4>
+        <p>{card.body}</p>
       </div>
-      {card && (
-        <div className="lb-sug-acts">
-          {card.action && !leadsHere(card.action.href, pathname) && (
-            <button type="button" className="lb-sug-btn go" onClick={open}>
-              {card.action.label}
-            </button>
-          )}
-          <button type="button" className="lb-sug-btn" onClick={notNow}>
+      <div className="lb-sug-acts">
+        {card.action && !leadsHere(card.action.href, pathname) && (
+          <button type="button" className="lb-sug-btn go" onClick={() => open(card.action!)}>
+            {card.action.label}
+          </button>
+        )}
+        {deck.length > 1 && (
+          <button type="button" className="lb-sug-btn" disabled={fading} onClick={() => swap(spare > 0 ? () => answer(card, "dismiss") : next)}>
             Not now
           </button>
-        </div>
-      )}
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The card's own lines with nothing in them yet, so the list below does not move when the suggestion arrives. */
+function PlaceKept() {
+  return (
+    <section className="lb-sug" aria-hidden="true">
+      <div className="lb-sug-hd">
+        <span>✦ Suggestion</span>
+      </div>
+      <div className="lb-sug-sw">
+        <h4>&nbsp;</h4>
+        <p>&nbsp;</p>
+      </div>
+      <div className="lb-sug-acts">
+        <span className="lb-sug-btn out">&nbsp;</span>
+      </div>
     </section>
   );
 }

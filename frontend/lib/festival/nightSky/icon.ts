@@ -1,8 +1,10 @@
-import { round, type Icon } from "../icon";
+import type { Icon } from "../icon";
 
-export const nightSkyIcon: Icon = [
-  { d: "M24.5 6A11.5 11.5 0 1 0 31.5 23.5A10 10 0 0 1 24.5 6Z", fill: "#e0c878" },
-  { d: round(15.5, 20, 2) + round(19.5, 26, 1.3), fill: "#c4aa5c" },
-  { d: "M31 7l1.3 3.2 3.2 1.3-3.2 1.3L31 16l-1.3-3.2-3.2-1.3 3.2-1.3Z", fill: "#9db4e8" },
-  { d: round(6.5, 8, 1.2) + round(34, 20, 1.1), fill: "#9db4e8" },
-];
+export const nightSkyIcon: Icon = {
+  colours: { light: ["#34408c", "#b8890c", "#8a58b6", "#1f8a72"], dark: ["#8694e4", "#e8cf7c", "#d2a0ea", "#74d6b8"] },
+  foot: 29.6,
+  shapes: [
+    { d: "M23.5 5A12 12 0 1 0 31.5 23.8A10.4 10.4 0 0 1 23.5 5Z", fill: "#ecc95e", line: "#b98a24", width: 1.6 },
+    { d: "M31.5 5l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8Z", fill: "#6480d8" },
+  ],
+};
