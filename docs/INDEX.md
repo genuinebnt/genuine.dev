@@ -122,10 +122,10 @@ Full runbook: [DEPLOY.md](DEPLOY.md). Deploying from Settings → Deploy (host a
    `ADMIN_PASSWORD` (required: no prod default). Mount `./uploads` (chowned to 65532) so uploads survive
    redeploys.
 3. **`deploy/deploy.sh <sha|latest>`** (`just prod-deploy`) is the only deploy path:
-   - Checks out the commit, backs up Postgres, pulls the images and starts the stack with healthchecks
-     (`--wait`).
-   - If the Caddyfile changed, validates it and recreates the gateway (which also fronts anneal, cv and
-     the landing pages).
+   - Checks out the commit, backs up Postgres, pulls the images and replaces the services one after another so
+     that the site keeps answering (DEPLOY.md, "What a reader notices").
+   - If `gateway/Caddyfile` changed, validates it and has the running gateway read it (it also fronts anneal, cv
+     and the landing pages).
    - Rolls back automatically when the new version is unhealthy and the release added no migration.
 4. **DNS:** Cloudflare A record at the VPS (proxied). Caddy provisions TLS.
 5. **Backups:** `scripts/backup.sh` writes `backups/` (newest 14 kept). Every deploy runs it first; add

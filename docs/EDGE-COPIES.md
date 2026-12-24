@@ -19,7 +19,7 @@ after 152 ms instead of 508.
 - The mark is the header `Cloudflare-CDN-Cache-Control`: an hour, then a day in which the old copy is given while a new one is fetched.
   Browsers never see it and are told to ask each time.
 - **Cloudflare keeps by address alone.** The page server answers one address with a page or with only its data, by what the request's
-  headers say. So `Caddyfile` takes the mark off every request with such a header, and off redirects and failures. Without that, one
+  headers say. So `gateway/Caddyfile` takes the mark off every request with such a header, and off redirects and failures. Without that, one
   crafted request could put something else in place of a page for everyone.
 
 ## When the copies go

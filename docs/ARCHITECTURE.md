@@ -23,7 +23,7 @@ flowchart TD
     backend -->|clears the copies when something public changes| cloudflare
     caddy[Caddy: TLS + security headers] --> frontend
     caddy -->|/api · feeds| backend
-    frontend[Next.js / React SSR] -->|/api SSR fetch| backend
+    frontend[Next.js / React SSR] -->|/api for a page being made| caddy
     backend[Rust axum JSON API] --> pg[(Postgres)]
     backend -->|new-post emails| email[Email provider]
     backend <-->|comments: GraphQL, reader sign-in| github[GitHub Discussions]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentSection, minutesLeft, sectionStates, stepSection } from "./postOutline";
+import { currentSection, minutesLeft, sectionStates, stepSection, timeLeft } from "./postOutline";
 
 describe("currentSection", () => {
   it("is none before the first heading reaches the reading line", () => {
@@ -34,5 +34,10 @@ describe("minutesLeft", () => {
     expect(minutesLeft(18, 38)).toBe(11);
     expect(minutesLeft(18, 99.5)).toBe(1);
     expect(minutesLeft(18, 100)).toBe(0);
+  });
+
+  it("says a finished post is done, not that no minutes are left", () => {
+    expect(timeLeft(18, 38)).toBe("11 min left");
+    expect(timeLeft(18, 100)).toBe("Done");
   });
 });

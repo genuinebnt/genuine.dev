@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { outfitName, previewAddress, type Outfit } from "../../../../lib/festivals";
-import { useLightMode } from "../../../../lib/useLightMode";
+import { ModePicture } from "../../../appearance/ModePicture";
 import { Segmented } from "../controls";
 import { DOES, PLACES, type Place } from "./does";
 import { OutfitPicture } from "./OutfitPicture";
@@ -14,7 +14,6 @@ const VIEW_LABEL: Record<View, string> = { home: "Home", article: "Article", foo
 /** One festival, or scenery for the whole year, up close: how it looks on three pages, what it does, and a festival's dates (`children`). */
 export function FestivalDetail({ outfit, children }: { outfit: Outfit; children?: ReactNode }) {
   const [view, setView] = useState<View>("home");
-  const light = useLightMode();
   const name = outfitName(outfit);
   return (
     <section className="ly-pn set-pn fst-det" aria-label={name}>
@@ -26,8 +25,7 @@ export function FestivalDetail({ outfit, children }: { outfit: Outfit; children?
         <Segmented label="Page shown" value={view} options={VIEWS.map((value) => ({ value, label: VIEW_LABEL[value] }))} onChange={setView} />
       </h5>
       <div className="fst-view">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/festivals/${outfit}-${view}-${light ? "light" : "dark"}.webp`} width={960} height={600} alt={`${VIEW_LABEL[view]}: ${name}`} />
+        <ModePicture name={`/festivals/${outfit}-${view}`} width={960} height={600} alt={`${VIEW_LABEL[view]}: ${name}`} />
       </div>
       <dl className="fst-does">
         {(Object.keys(PLACES) as Place[]).map((place) => (

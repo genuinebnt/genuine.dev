@@ -16,6 +16,12 @@
 # laid out to mirror these URLs. Caddy reads them per request, so publishing a
 # page change is `git pull` in that repo — no reload.
 
+# A deploy replaces the API's container, which takes a second or two (docs/DEPLOY.md, "What a reader notices"). A request that
+# cannot connect meanwhile waits for the new one instead of failing; nothing that already reached the app is sent twice.
+(wait_for_deploy) {
+	lb_try_duration 15s
+}
+
 (hardening) {
 	encode gzip zstd
 	header {
@@ -121,10 +127,30 @@ blog.{$DOMAIN} {
 	@run path /api/run
 	reverse_proxy @run backend:3001 {
 		flush_interval -1
+		import wait_for_deploy
 	}
 
 	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
-	reverse_proxy @backend backend:3001
+	reverse_proxy @backend backend:3001 {
+		import wait_for_deploy
+	}
+
+	# The scripts and stylesheets of this version and of those of the last week, for pages that were open before a deploy. Every version
+	# leaves its own here when it starts (frontend/scripts/serve.mjs); one that is missing is asked of the page server below.
+	@buildfile {
+		path /_next/static/*
+		file {
+			root /kept-build-files
+			try_files {path}
+		}
+	}
+	handle @buildfile {
+		root * /kept-build-files
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br
+		}
+	}
 
 	# Cloudflare may keep public pages (docs/EDGE-COPIES.md), by their address alone. The page server answers one address with
 	# the page or with only its data, by what the request's headers say, and so data kept in place of a page would reach
@@ -138,7 +164,21 @@ blog.{$DOMAIN} {
 	}
 
 	# Everything else → Next.js frontend.
-	reverse_proxy frontend:3000
+	reverse_proxy frontend:3000 {
+		import wait_for_deploy
+	}
+}
+
+# The page server's own requests to the API (API_INTERNAL_URL in docker-compose.prod.yml) come through here for the same wait. Not
+# published by the container, so only the stacks on this server reach it, and they get what the public gets.
+http://:3001 {
+	reverse_proxy /api/* backend:3001 {
+		import wait_for_deploy
+	}
+	# An API that stays away looks to the page server like what it is, one that cannot be reached.
+	handle_errors {
+		abort
+	}
 }
 
 # Shut down 2026-09-28; point old links at the project page. 302 in case it comes back.

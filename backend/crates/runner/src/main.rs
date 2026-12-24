@@ -80,8 +80,19 @@ async fn main() -> std::process::ExitCode {
     std::process::ExitCode::SUCCESS
 }
 
+/// Ctrl-C, or SIGTERM: what Docker sends when a deploy replaces the container. As the container's first process the runner has
+/// no default handling of it, and ignoring it made every deploy wait ten seconds.
 async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
+    let Ok(mut terminate) =
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+    else {
+        let _ = tokio::signal::ctrl_c().await;
+        return;
+    };
+    tokio::select! {
+        _ = tokio::signal::ctrl_c() => {}
+        _ = terminate.recv() => {}
+    }
 }
 
 /// Exit 0 when this container's own server answers `/healthz`. The runtime image has no curl.
