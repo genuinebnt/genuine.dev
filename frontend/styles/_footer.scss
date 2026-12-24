@@ -74,12 +74,13 @@ body:has(.fo-form) .ft2 .ft2-nl-wrap { display: none; }
   position: absolute; inset-inline-start: calc(var(--x) * 100% - var(--w) / 2); inset-block-end: calc(var(--b) * 100%);
   width: var(--w); height: max(2px, var(--h) * 100% - 2px); border-radius: 2px; pointer-events: none; transform-origin: bottom;
   background: var(--c); opacity: 0.55; transition: opacity var(--dur-fast), box-shadow var(--dur-fast);
-  // What a theme puts on the bars would hang in the air until they have grown, so there they stand from the start.
-  .waiting:not([data-worn]) > & { transform: scaleY(0); }
-  .growing:not([data-worn]) > & { animation: k-grow-up var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--x) * 2 * var(--dur-slow)); }
+  .waiting > & { transform: scaleY(0); }
+  .growing > & { animation: k-grow-up var(--dur-slow) var(--ease) backwards; animation-delay: calc(var(--x) * 2 * var(--dur-slow)); }
   &.on, &.lit { opacity: 1; box-shadow: 0 0 12px -2px var(--c); }
   .sifted &:not(.lit) { opacity: 0.12; box-shadow: none; }
 }
+// What a theme puts on the bars would hang in the air until they have grown, so there they stand from the start.
+html[data-festival]:not([data-festival-off~="footer"]) .ft2-bar { animation: none; transform: none; }
 // Today: a cursor at the end of the track.
 .ft2-now {
   position: absolute; inset-inline-end: -10px; inset-block-end: -1px; width: 2px; height: 20px; background: var(--fg);

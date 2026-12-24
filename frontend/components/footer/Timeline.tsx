@@ -33,6 +33,12 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
+  // Under a theme they do not grow (`_footer.scss`). Done either way, or they would grow again when the theme is taken off.
+  useEffect(() => {
+    if (growth !== "growing") return;
+    const animations = Array.from(track.current!.querySelectorAll(".ft2-bar"), (bar) => bar.getAnimations()).flat();
+    void Promise.allSettled(animations.map(({ finished }) => finished)).then(() => setGrowth("grown"));
+  }, [growth]);
 
   function pick(e: React.PointerEvent | React.MouseEvent) {
     const box = track.current!.getBoundingClientRect();

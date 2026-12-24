@@ -102,17 +102,24 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
    */
   let waiting = new Set<Piece>();
   let making = 0;
+  /** The footer's, drawn when nothing else waits and kept: at the end of a fast scroll it would be seen bare before its canvas is there. */
+  const ahead = new Set<Piece>();
   const makeSome = () => {
     const until = performance.now() + MAKE_MS;
     try {
       for (const piece of waiting) {
         waiting.delete(piece);
         piece.setNear(true);
-        if (performance.now() > until) break;
+        if (performance.now() > until) return;
+      }
+      for (const piece of ahead) {
+        ahead.delete(piece);
+        piece.keep();
+        if (performance.now() > until) return;
       }
     } finally {
       // A drawing that fails is reported like any error, and the others still come.
-      making = waiting.size ? requestAnimationFrame(makeSome) : 0;
+      making = waiting.size || ahead.size ? requestAnimationFrame(makeSome) : 0;
     }
   };
   const watcher = new IntersectionObserver(
@@ -139,6 +146,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   const drop = (piece: Piece) => {
     waiting.delete(piece);
+    ahead.delete(piece);
     pieces.delete(piece.element);
     piece.remove();
   };
@@ -276,8 +284,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     answer.setNear(true);
   };
   let foot: { pieces: Piece[]; signature: string } | null = null;
-  /** Says that things stand on the timeline's bars, so the stylesheet leaves the bars standing. */
-  const markTimeline = (isWorn: boolean) => document.querySelector(".ft2-track")?.toggleAttribute("data-worn", isWorn);
   const dressFooter = () => {
     if (off.has("footer")) return;
     const footer = document.querySelector("footer.ft2");
@@ -290,9 +296,12 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     if (!footer || !measured) return;
     const at = placeOf(footer);
     const from = placeOf(front);
-    foot ??= { pieces: costume.footer(measured).map((drawing) => put(front, drawing)), signature };
+    if (!foot) {
+      foot = { pieces: costume.footer(measured).map((drawing) => put(front, drawing)), signature };
+      // The watcher tells of each new drawing, wherever it is, and the making begins with that.
+      foot.pieces.forEach((piece) => ahead.add(piece));
+    }
     foot.pieces.forEach((piece) => piece.moveTo(at.left - from.left, at.top - from.top));
-    markTimeline(true);
   };
   let air: { size: string; stop: () => void } | null = null;
   let airPlace: PageAir | null = null;
@@ -467,7 +476,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       cancelAnimationFrame(making);
       time.stop();
       hideSpot();
-      markTimeline(false);
       air?.stop();
       for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);
