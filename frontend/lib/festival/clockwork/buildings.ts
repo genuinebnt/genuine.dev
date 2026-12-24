@@ -4,26 +4,59 @@ import type { ClockPeople } from "./people";
 import { BLUED, BRASS, ENAMEL, IRON, ROSE, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, timeNow, type ClockThings } from "./things";
 
 /** A house: how large, how far away (`s` is how many pixels a metre is there), and what it is built of. */
-export type House = { w: number; h: number; roof: number; wall?: Rgb; tile?: Rgb; rows?: number; cols?: number; gable?: boolean; seed: number; away: number; k: Kit; s: number };
+export type House = { w: number; h: number; roof: number; wall?: Rgb; tile?: Rgb; rows?: number; cols?: number; gable?: boolean; seed: number; away: number; k: Kit; s: number; smoke?: boolean };
+
+/** Where the chimney of a house at x, y stands: on the ridge, or on one slope of a gable, and never at the same place in two that are side by side. */
+export function chimneyOf(x: number, y: number, { w, h, roof, gable, seed, s }: House) {
+  const q = seeded(seed + 526);
+  const [ridge, wide] = [y - h - roof, s * 0.8];
+  const [place, rise] = [q(), s * (0.75 + q() * 0.5)];
+  if (gable) {
+    const middle = x + (place < 0.5 ? -1 : 1) * w * (0.17 + (place % 0.5) * 0.2);
+    return { middle, wide, top: ridge - rise * 0.6, foot: (at: number) => ridge + (Math.abs(at - x) / (w / 2)) * roof };
+  }
+  const room = Math.max(0, w / 2 - leanOf(w, roof) - s * 0.9);
+  return { middle: x + (place * 2 - 1) * room, wide, top: ridge - rise, foot: () => ridge + s * 0.4 };
+}
+/** How far the ends of a hipped roof lean in. */
+const leanOf = (w: number, roof: number) => Math.min(roof * 0.5, w * 0.2);
 
 /** The houses of the town, the workshop on the corner and the house of the great wheel. */
 export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, finished: number) {
   const { light, pick, hue, near, distant, lit, metal, shine, wheel, meshed, jewel, screw, smallClock, barDial, hands } = things;
 
+  /** A thread of smoke that goes up from x, y and is gone after `high`. */
+  const smoke = (g: Pen, x: number, y: number, high: number) => {
+    const thread = g.createLinearGradient(0, y, 0, y - high);
+    for (const [share, alpha] of [[0, 0.6], [0.5, 0.3], [1, 0]]) thread.addColorStop(share, `rgba(${pick("150,160,178", "150,158,182")},${alpha})`);
+    near.draw(g, `M${n(x)} ${n(y)}c${n(high * 0.16)} ${n(-high * 0.24)} ${n(-high * 0.12)} ${n(-high * 0.4)} ${n(high * 0.05)} ${n(-high * 0.62)}q${n(high * 0.12)} ${n(-high * 0.18)} ${n(high * 0.04)} ${n(-high * 0.38)}`, high * 0.09, thread);
+  };
+  /** A chimney of brick. `foot` says how high the roof is at a place: the foot is cut to it. Far off only its stub is left. */
+  const chimney = (g: Pen, k: Kit, { middle, wide, top, foot }: ReturnType<typeof chimneyOf>, away: number, width: number) => {
+    const [l, r] = [middle - wide / 2, middle + wide / 2];
+    k.form(g, `M${n(l)} ${n(foot(l))}L${n(l)} ${n(top)}L${n(r)} ${n(top)}L${n(r)} ${n(foot(r))}Z`, hue(ROSE, away, 0.2), width);
+    if (wide < 2) return;
+    k.plate(g, middle - wide * 0.24, top - wide * 0.5, wide * 0.48, wide * 0.5, 0, hue(ROSE, away, 0.02), width * 0.8);
+    k.plate(g, l - wide * 0.14, top - wide * 0.1, wide * 1.28, wide * 0.26, 0, hue(STONE, away, 0.06), width * 0.8);
+    if (wide > 7) for (let y = top + 3.4, v = 0; y < Math.min(foot(l), foot(r)); y += 2.6, v++) k.draw(g, `M${n(l)} ${n(y)}L${n(r)} ${n(y)}M${n(l + wide * (v % 2 ? 0.3 : 0.62))} ${n(y)}l0-2.4`, 0.22);
+  };
+
   /** A house with its foot at x, y. */
-  const house = (g: Pen, x: number, y: number, { w, h, roof, wall = ENAMEL, tile = SLATE, rows = 2, cols = 3, gable, seed, away, k, s }: House) => {
+  const house = (g: Pen, x: number, y: number, it: House) => {
+    const { w, h, roof, wall = ENAMEL, tile = SLATE, rows = 2, cols = 3, gable, seed, away, k, s } = it;
+    const onRoof = chimneyOf(x, y, it);
     const q = seeded(seed);
     const [l, t] = [x - w / 2, y - h];
     const fine = Math.min(0.5, 0.24 + s * 0.05);
     const finial = (cx: number, foot: number) => (k.draw(g, `M${n(cx)} ${n(foot)}l0 ${n(-s * 0.7)}`, s * 0.16, hue(BRASS, away)), k.disc(g, cx, foot - s * 0.8, s * 0.24, hue(BRASS, away), 0));
     if (gable) {
-      finial(x, t - roof);
+      if (s > 2.4) finial(x, t - roof);
       k.form(g, `M${n(l)} ${n(y)}L${n(l)} ${n(t)}L${n(x)} ${n(t - roof)}L${n(l + w)} ${n(t)}L${n(l + w)} ${n(y)}Z`, hue(wall, away), fine);
       k.form(g, `M${n(l - s * 0.4)} ${n(t + s * 0.3)}L${n(x)} ${n(t - roof - s * 0.3)}L${n(l + w + s * 0.4)} ${n(t + s * 0.3)}L${n(l + w + s * 0.1)} ${n(t + s * 0.6)}L${n(x)} ${n(t - roof + s * 0.35)}L${n(l - s * 0.1)} ${n(t + s * 0.6)}Z`, hue(tile, away, 0.04), fine);
       k.disc(g, x, t - roof * 0.3, s * 0.46, hue(SLATE, away, 0.3), fine);
     } else {
-      const lean = Math.min(roof * 0.5, w * 0.2);
-      for (const cx of [l + lean, l + w - lean]) finial(cx, t - roof);
+      const lean = leanOf(w, roof);
+      if (s > 2.4) finial(onRoof.middle > x ? l + lean : l + w - lean, t - roof);
       k.plate(g, l, t, w, h, 0, hue(wall, away), fine);
       k.form(g, `M${n(l - s * 0.35)} ${n(t)}L${n(l + lean)} ${n(t - roof)}L${n(l + w - lean)} ${n(t - roof)}L${n(l + w + s * 0.35)} ${n(t)}Z`, hue(tile, away), fine);
       if (s > 3) for (let v = 1; v < roof / (s * 0.5); v++) {
@@ -33,6 +66,8 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
       k.plate(g, l - s * 0.4, t - s * 0.1, w + s * 0.8, s * 0.26, s * 0.1, hue(BRASS, away, 0.06), fine * 0.8);
       if (s > 2.4) k.draw(g, `M${n(l + w - s * 0.3)} ${n(t + s * 0.1)}L${n(l + w - s * 0.3)} ${n(y)}`, s * 0.13, hue(BRASS, away, 0.14));
     }
+    chimney(g, k, onRoof, away, fine);
+    if (it.smoke) smoke(g, onRoof.middle, onRoof.top - s * 0.5, s * 3);
     // One door in each: a person is 1.75 metres, and it is 2.2.
     const door = s > 1.8 ? Math.floor(q() * cols) : -1;
     const [ww, wh] = [s * 0.95, s * 1.45];
@@ -52,13 +87,18 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
       }
     }
   };
-  /** Houses side by side from `from` to `to`, none like its neighbour, with their feet at `y`. */
-  const row = (g: Pen, seed: number, from: number, to: number, y: (x: number) => number, { s, away, k, gap = 0.3 }: { s: number; away: number; k: Kit; gap?: number }) => {
+  /** Houses side by side from `from` to `to`, none like its neighbour, with their feet at `y`. In `groups` a few keep close together, and then there is open land. */
+  const row = (g: Pen, seed: number, from: number, to: number, y: (x: number) => number, { s, away, k, gap = 0.3, groups }: { s: number; away: number; k: Kit; gap?: number; groups?: boolean }) => {
     const q = seeded(seed);
+    let together = 2;
     for (let x = from; x < to; ) {
       const [w, h] = [s * (6 + q() * 5), s * (3.6 + q() * 2.6)];
       house(g, x + w / 2, y(x), { w, h, roof: s * (2 + q() * 1.2), wall: q() < 0.72 ? ENAMEL : ROSE, tile: q() < 0.76 ? SLATE : ROSE, rows: h > s * 4.4 ? 2 : 1, cols: Math.max(2, Math.round(w / (s * 2.4))), gable: q() < 0.34, seed: Math.round(x + 2000), away, k, s });
       x += w * (0.9 + q() * gap);
+      if (groups && !--together) {
+        x += s * (5 + q() ** 2 * 34);
+        together = 1 + Math.floor(q() * 5);
+      }
     }
   };
 
@@ -75,7 +115,7 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
     [36.2, -17.2, 2.4, 2], [27, -38.6, 2, 3], [21.6, -17, 2.2, 0], [27.6, -29.4, 2.4, 1], [14, -39.2, 1.8, 2], [27, -33.6, 1.7, 0], [14.6, -30.8, 1.8, 3], [36.8, -39.4, 1.6, 4],
   ] as const;
   /** The workshop on the corner, 160 high and at least 86 wide: its left wall is at x 0, and the street at y 0. */
-  const workshop = (g: Pen, wide: number) => {
+  const workshop = (g: Pen, wide: number, fire = true) => {
     const k = near;
     const wall = hue(ENAMEL, 0, 0.03);
     const wood = hue(VERDIGRIS, 0, 0.22);
@@ -88,6 +128,8 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
       }
     });
     k.plate(g, 9, -143.6, wide - 18, 2.4, 0.6, metal.brass, 0.45);
+    chimney(g, k, { middle: 17.4, wide: 8.4, top: -155, foot: () => -137.6 }, 0, 0.5);
+    if (fire) smoke(g, 17.4, -160, 20);
     // The bell on the ridge and the hammer that strikes it on the hour.
     for (const x of [59, 77]) k.plate(g, x, -158, 1.8, 15, 0.2, hue(IRON), 0.35);
     k.form(g, "M56-157.6L68.9-166L81.8-157.6Z", hue(SLATE, 0, 0.1), 0.45);
@@ -162,6 +204,7 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
     k.form(g, front, hue(ENAMEL, 0, 0.03), 0.55);
     for (const side of [-1, 1]) for (let v = 0; v < 15; v++) k.plate(g, side * 52 - (side > 0 ? (v % 2 ? 4 : 6) : 0), -5 - v * 5.2, v % 2 ? 4 : 6, 5, 0.3, hue(ROSE, 0, 0.02), 0.3);
     k.form(g, "M-57-76.4L0-110.6L57-76.4L55-73.4L0-106.4L-55-73.4Z", hue(SLATE), 0.5);
+    chimney(g, k, { middle: 27, wide: 7.6, top: -109, foot: (x) => -110 + x * 0.6 }, 0, 0.5);
     for (const x of [-53, 40]) k.plate(g, x, -77.2, 13, 2.2, 0.4, hue(STONE), 0.4);
     for (const x of [-34, 34]) screw(g, k, x, -80, 2.1, x);
     k.form(g, OPEN, pick("rgb(202,211,220)", "rgb(110,84,56)"), 0);
@@ -233,6 +276,7 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
     wheel(g, k, 42 + Math.cos(-0.8) * 14.4, -42 + Math.sin(-0.8) * 14.4, { teeth: 12, m: 0.9, arms: 4, turn: meshed(0.1, 20, -0.8, 12), colour: brass, width: 0.25 });
     k.plate(g, -44, -50, 22, 36, 0, wall, 0.35);
     k.form(g, "M-46-50L-42-56L-22-56L-22-50Z", roof, 0.35);
+    chimney(g, k, { middle: -35, wide: 1.9, top: -59.6, foot: () => -55.4 }, 0.5, 0.3);
     for (let v = 0; v < 3; v++) for (let i = 0; i < 5; i++) k.plate(g, -42 + i * 4, -46 + v * 6, 1, 1.7, 0, light ? hue(SLATE, 0.5) : (i + v * 2) % 3 ? hue(SLATE, 0.6, 0.4) : lit(0.6), 0);
     k.form(g, "M-27-14L-27-62A27 27 0 0 1 27-62L27-14Z", wall, 0.35);
     k.draw(g, "M-26-61A26 26 0 0 1 26-61", 2, roof);
@@ -240,6 +284,6 @@ export function clockBuildings(things: ClockThings, { oiling }: ClockPeople, fin
     barDial(g, k, 0, -62, 21, hue(BRASS, 0.5));
     hands(g, k, 0, -62, 21, pick(hue(BLUED, 0.2), "rgb(62,60,88)"));
   };
-  return { house, row, workshop, wheelhouse, greatWheel, farClock };
+  return { house, row, chimney, workshop, wheelhouse, greatWheel, farClock };
 }
 export type ClockBuildings = ReturnType<typeof clockBuildings>;

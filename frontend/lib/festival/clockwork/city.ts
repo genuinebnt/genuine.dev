@@ -1,7 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { fadeScene } from "../world";
-import type { ClockBuildings } from "./buildings";
+import { chimneyOf, type ClockBuildings, type House } from "./buildings";
 import type { ClockPeople } from "./people";
 import { BLUED, BRASS, ENAMEL, IRON, ROSE, RUBY, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, timeNow, type ClockThings } from "./things";
 import type { ClockTrams } from "./tram";
@@ -20,7 +20,7 @@ const ROUTE = [1400, 860] as const;
 export function clockCity(look: Look, things: ClockThings, people: ClockPeople, buildings: ClockBuildings, { tram }: ClockTrams) {
   const { light, pick, hue, near, mid, back, distant, lit, metal, shine, wheel, meshed, jewel, screw, hands, streetLamp, seedHead, mist } = things;
   const { lamplighter, dog, passerBy } = people;
-  const { house, row, workshop } = buildings;
+  const { house, row, chimney, workshop } = buildings;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
 
   // ── The great clock ──
@@ -84,6 +84,7 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     for (const y of [102.2, 118.2]) k.draw(g, `M1046 ${y}L1092 ${y}`, 0.3);
     k.draw(g, "M1050 80L1050 73", 0.7, gilt);
     k.disc(g, 1050, 72, 1.3, gilt, 0);
+    chimney(g, k, { middle: 1077, wide: 2.6, top: 74.6, foot: () => 80.8 }, 0.5, 0.35);
     // The hall of the works, open to the street: people come to look.
     k.form(g, "M1206 38L1334 38L1334 142L1206 142Z", wall, 0.4);
     k.form(g, "M1206 38L1206 25L1324 25L1338 38Z", roof, 0.4);
@@ -180,11 +181,12 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
   })();
 
   // ── The viaduct and the lower town ──
-  const FRONT = [
-    [948, 38, { cols: 4, seed: 934 }],
-    [1246, 46, { cols: 5, seed: 1206, tile: ROSE }],
-    [1287, 28, { cols: 3, seed: 1250, wall: ROSE, gable: true }],
-  ] as const;
+  const inFront = { h: 24, roof: 11, away: 0.24, k: mid, s: LOW_METRE };
+  const FRONT: readonly [x: number, house: House][] = [
+    [948, { ...inFront, w: 38, cols: 4, seed: 934 }],
+    [1246, { ...inFront, w: 46, cols: 5, seed: 1206, tile: ROSE }],
+    [1287, { ...inFront, w: 28, cols: 3, seed: 1250, wall: ROSE, gable: true }],
+  ];
   const viaduct = (g: Pen) => {
     mid.plate(g, 700, LOW - 14, 660, 60, 0, hue(SLATE, 0.62), 0);
     mid.plate(g, 700, LOW - 5, 660, 40, 0, hue(STONE, 0.42), 0);
@@ -202,11 +204,16 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     let rack = `M836 ${DECK - 0.6}`;
     for (let x = 836; x < 1366; x += 2) rack += `L${x} ${DECK - 0.8}L${x + 0.5} ${DECK - 2}L${x + 1} ${DECK - 2}L${n(x + 1.5)} ${DECK - 0.8}`;
     mid.draw(g, rack, 0.45, hue(BRASS, 0.2, 0.1));
-    for (const [x, w, how] of FRONT) house(g, x, LOW + 3, { w, h: 24, roof: 11, ...how, away: 0.24, k: mid, s: LOW_METRE });
+    for (const [x, it] of FRONT) house(g, x, LOW + 3, it);
     for (const [x, coat, way] of [[1078, ROSE, 1], [1083.4, SLATE, 1], [1131, VERDIGRIS, -1], [1192, SLATE, -1]] as const) passerBy(g, x, LOW + 1.4, LOW_METRE, coat, way, 0.06);
   };
-  /** What stands in front of the tram, cut out of its way: the lamp, the roofs and the workshop. */
-  const CLEAR = new Path2D(`M860 100L1351 100L1351 ${DECK}L860 ${DECK}ZM994 121L1006 121L1003 138.6L1001 139L1001 ${DECK}L999 ${DECK}L999 139L997 138.6Z` + FRONT.map(([x, w]) => `M${x - w / 2 - 2} ${DECK}L${x - w / 2 + 3} 144L${x + w / 2 - 3} 144L${x + w / 2 + 2} ${DECK}Z`).join(""));
+  const roofline = ([x, it]: (typeof FRONT)[number]) => {
+    const { middle, wide, top } = chimneyOf(x, LOW + 3, it);
+    const [l, r, up] = [middle - wide / 2, middle + wide / 2, top - wide * 0.4].map(n);
+    return `M${x - it.w / 2 - 2} ${DECK}L${x - it.w / 2 + 3} 144L${l} 144L${l} ${up}L${r} ${up}L${r} 144L${x + it.w / 2 - 3} 144L${x + it.w / 2 + 2} ${DECK}Z`;
+  };
+  /** What stands in front of the tram, cut out of its way: the lamp, the roofs with their chimneys and the workshop. */
+  const CLEAR = new Path2D(`M860 100L1351 100L1351 ${DECK}L860 ${DECK}ZM994 121L1006 121L1003 138.6L1001 139L1001 ${DECK}L999 ${DECK}L999 139L997 138.6Z` + FRONT.map(roofline).join(""));
 
   const still = (g: Pen) => {
     if (light) stamp(g, sky([150, 172, 196], 0.5));

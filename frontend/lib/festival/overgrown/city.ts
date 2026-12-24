@@ -4,10 +4,10 @@ import type { OvergrownPlants } from "./plants";
 
 /** What the people of the city left in its streets, and who lives in it now. All of it stands with its foot at y; a person would be 40 tall beside it. */
 export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) {
-  const { look, ink, pens, c, white, dark, stem, greens, leaf, tuft, flower, fern, ivy, trail, bird, board } = plants;
+  const { look, ink, pens, c, close, white, dark, lit, stem, greens, leaf, tuft, flower, fern, ivy, trail, bird, board } = plants;
   const { paper, inkOnPaper, pot } = garden;
   const { light, tone } = look;
-  const { line, form, draw, disc, plate, at, label } = pens;
+  const { line, form, draw, inside, disc, plate, at, label } = pens;
   const signGreen = c([72, 122, 112], 0.9, 0.7);
 
   /** The name of a street, on a plate of enamel. */
@@ -46,12 +46,18 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
       tuft(g, -2, 1, 8, 12, q, 0.8, 7);
     });
 
+  /** Where the shelter's lamp hangs, over its bench. */
+  const LAMP = -10;
   /** The bus shelter. Nobody waits here, so it keeps what the garden needs. 106 wide, 58 high. */
   const shelter = (g: Pen, x: number, y: number, s: number) =>
     at(g, x, y, s, () => {
       const steel = c(ink.steel, 0.72);
       const q = seeded(31);
       form(g, "M-46-50L46-50L46-5L-46-5Z", light ? "rgba(214,234,234,.55)" : "rgba(120,160,176,.16)", 0.5);
+      if (!light) inside(g, "M-46-50L46-50L46 0L-46 0Z", () => {
+        glow(g, LAMP, -47, 62, ink.lamp, 0.4);
+        haze(g, LAMP, 0, 28, 5, 0, tone(0.7, ink.lamp), 0.4);
+      });
       for (const dx of [-15.4, 15.4]) plate(g, dx - 0.7, -50, 1.4, 46, 0, steel, 0.4);
       for (const d of ["M-38-14L-24-42M-34-14L-22-38", "M20-30L28-46"]) draw(g, d, 0.8, light ? "rgba(255,255,255,.95)" : "rgba(200,226,240,.2)");
       draw(g, "M4-48l3 7l-3 5l5 6M7-41l6-2", 0.4);
@@ -67,6 +73,11 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
       form(g, "M20.6-5.6L21.4-11.6L26.8-10.8L25.6-3.6L22.6-2.4Z", c(ink.steel, 0.8), 0.45);
       draw(g, "M27.4-37.6L30.8-37", 1.4);
       draw(g, "M29.6-7L38.4-7M30-7L30-3.4M32.8-7L32.8-3.4M35.4-7L35.4-3.4M38-7L38-3.4", 0.9, c(ink.steel, 1));
+      if (!light) {
+        // Its lamp, under the roof, falls on the bench and what stands on it.
+        lit(g, LAMP, -13, 34, 0.5, 0.36);
+        form(g, `M${LAMP - 7}-52L${LAMP + 7}-52L${LAMP + 5.6}-49.4L${LAMP - 5.6}-49.4Z`, "#ffeec4", 0.4);
+      }
       ivy(g, 36, 0, 14, 56, 6, 3.8, 44, { edge: 0.25 });
       const tints = greens(0.8);
       for (let u = -50; u < 52; u += 2.6 + q() * 2) {
@@ -252,9 +263,9 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
   const hedgehog = (g: Pen, x: number, y: number, s: number) =>
     at(g, x, y, s, () => {
       const q = seeded(6);
-      const spine = c([122, 100, 82], 0.9, 0.56);
+      const spine = close([122, 100, 82], 0.9);
       for (const dx of [-3.4, 0.6, 3.6]) draw(g, `M${dx}-1.4L${dx} 0`, 1.2, dark);
-      form(g, "M2-6C5-6.4 7-4 9.4-2.4C8.6-.8 6-.6 2-.6Z", c([214, 184, 150], 0.9, 0.62), 0.4);
+      form(g, "M2-6C5-6.4 7-4 9.4-2.4C8.6-.8 6-.6 2-.6Z", close([214, 184, 150], 0.9), 0.4);
       form(g, "M-7-1C-8.4-5.4-4-9-.4-9C3.4-9 4.8-5.4 4-1Z", spine, 0.45);
       for (let i = 0; i < 26; i++) {
         const [u, v] = [q(), q()];
@@ -267,9 +278,9 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
   /** Two mushrooms. */
   const mushrooms = (g: Pen, x: number, y: number, s: number, q: Rand) => {
     for (const [dx, h] of [[-3, 9], [3.4, 6 + q()]]) {
-      plate(g, x + (dx - 1.1) * s, y - h * 0.7 * s, 2.2 * s, h * 0.7 * s, 0.6, c(ink.cream, 0.9), 0.4);
+      plate(g, x + (dx - 1.1) * s, y - h * 0.7 * s, 2.2 * s, h * 0.7 * s, 0.6, close(ink.cream, 0.9), 0.4);
       at(g, x + dx * s, y - h * 0.62 * s, (s * h) / 9, () => {
-        form(g, "M-5 0C-5-5.4 5-5.4 5 0C2 1-2 1-5 0Z", c(ink.brick, 0.86), 0.5);
+        form(g, "M-5 0C-5-5.4 5-5.4 5 0C2 1-2 1-5 0Z", light ? c(ink.brick, 0.86) : close(ink.red, 1), 0.5);
         for (const [a, b] of [[-2.2, -1.8], [1, -2.8], [2.8, -1]]) disc(g, a, b, 0.7, white, 0);
       });
     }

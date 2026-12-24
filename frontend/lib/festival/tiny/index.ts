@@ -147,7 +147,7 @@ export const tiny: MakeCostume = (look, moving) => {
       }
       // Right: the houses at the other end of the board, and somebody who waits.
       const on = (x: number, draw: (at: number) => void) => draw(right(x));
-      on(1404, (x) => tower(g, x, board(x), 17 * s, (isLow ? 62 : 78) * s, ink.blue, 0.94, 8.6 * s, "1000µF 16V", 12));
+      on(1404, (x) => tower(g, x, board(x), 17 * s, (isLow ? 54 : 78) * s, ink.blue, 0.94, 8.6 * s, "1000µF 16V", 12));
       if (!isLow) on(1364, (x) => tower(g, x, board(x), 12, 46, ink.plum, 0.86, 8.6, "", 3));
       if (!isLow) on(1276, (x) => terraces(g, x, board(x + 30), 1.9, [[4, 26], [5, 42], [3, 30]], 0.8, 7));
       on(isLow ? 1340 : 1206, (x) => at(g, x, board(x) + 1, 0.98 * s, () => kiosk(g)));

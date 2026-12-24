@@ -132,7 +132,7 @@ export const clockwork: MakeCostume = (look, moving) => {
       g.stroke();
     },
     footer: (g, { w, right, field, isLow }) => {
-      const s = isLow ? 0.25 : 0.6;
+      const s = isLow ? 0.235 : 0.6;
       const bank = banks([80, 210, 4], [right(1330), 230, 5]);
       // The great clock, a long way behind the last houses.
       if (!isLow) {
@@ -148,7 +148,7 @@ export const clockwork: MakeCostume = (look, moving) => {
       g.lineTo(w, 8);
       g.fill();
       // Left: the workshop on its corner, and the lamplighter at the first lamp.
-      k.at(g, 8, bank(40), s, () => workshop(g, 86));
+      k.at(g, 8, bank(40), s, () => workshop(g, 86, !isLow));
       streetLamp(g, k, 8 + 150 * s, bank(8 + 150 * s), s, { wide: isLow ? 30 : 44 });
       k.at(g, 8 + 170 * s, bank(8 + 170 * s), s * 1.06, () => lamplighter(g, -15.2, -44));
       if (!isLow) {

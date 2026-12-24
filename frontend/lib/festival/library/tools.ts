@@ -8,6 +8,10 @@ import type { LibraryThings, Volume } from "./things";
 
 /** Seconds in which the assistant turns a page. */
 const PAGE = 1.7;
+/** From the middle of the assistant's sign to where the hall may begin. */
+const BESIDE_SIGN = 34;
+/** How many of the places along the top of the page stay empty: a shelf in use has gaps. */
+const GAPS = 0.36;
 
 /** The endless library on the pages beyond Home and on the site's own tools. */
 export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryStacks, rooms: Hall): WorldTools {
@@ -58,11 +62,14 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
 
   // ── The assistant ──
   const welcome = (g: Pen) => {
-    land(g, -WELCOME / 2, WELCOME, 0, 17);
+    // Two halves of a hall: nothing may lie over the sign in the middle.
+    const half = WELCOME / 2 - BESIDE_SIGN;
+    land(g, -WELCOME / 2, half, 0, 17);
+    land(g, BESIDE_SIGN, half, 0, 17);
     at(g, -80, -1, 0.72, () => catalogue(g));
     pile(g, -50, -1, [[2.4, 15, 0], [2, 13, 1], [2.6, 14, 2]]);
-    at(g, 48, -1, 0.86, () => deskLamp(g));
-    at(g, 86, -1, 0.8, () => globe(g, 0.1));
+    at(g, 63, -1, 0.8, () => deskLamp(g));
+    at(g, 97, -1, 0.76, () => globe(g, 0.1));
   };
   /** An open book, and a page that turns for as long as the assistant reads. */
   const working = (g: Pen, t: number) => {
@@ -117,11 +124,12 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
     plate(g, 0, 0, tip, 2, 0, wash(ink.wood, 0.94), 0);
     places(9, w, 30, (x, q, i) => {
       const up = passed(x, tip - 32, 22);
-      if (!up || x > w - 62) return;
+      const isLamp = i % 9 === 4;
+      if (!up || x > w - 62 || (q() < GAPS && !isLamp)) return;
       at(g, x, 0.2, up, () => {
-        if (i % 9 === 4) return at(g, 0, 0, 0.3, () => deskLamp(g));
+        if (isLamp) return at(g, 0, 0, 0.3, () => deskLamp(g));
         if (i % 6 === 2) return void pile(g, 0, 0, [[1.8, 9, i], [1.6, 8, i + 3], [1.5, 8.6, i + 5]], 0.3);
-        const [n, set, high] = [3 + Math.floor(q() * 4), q() < 0.5, 6 + q() * 3];
+        const [n, set, high] = [2 + Math.floor(q() ** 1.4 * 7), q() < 0.5, 6 + q() * 3];
         row(g, -5, 0, Array.from({ length: n }, (_, k): Volume => [1.6 + q() * (set ? 0 : 1), set ? high : 5 + q() * 4, set ? i : i + k]), 0.3);
       });
     });

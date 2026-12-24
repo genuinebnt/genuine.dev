@@ -16,7 +16,7 @@ export const overgrown: MakeCostume = (look) => {
   const plants = overgrownPlants(look);
   const garden = overgrownGarden(plants);
   const city = overgrownCity(plants, garden);
-  const { ink, pens, c, white, stem, greens, leaf, tuft, flower, fern, umbel, tree, seedling, bird } = plants;
+  const { ink, pens, c, close, white, stem, greens, leaf, tuft, flower, fern, umbel, tree, seedling, bird } = plants;
   const { robot, barrow, bench, pumpkin, sunflower } = garden;
   const { meter, screen, hydrant, shelter, lampPost, deer, fox, hedgehog, mushrooms } = city;
   const { line, form, draw, disc, plate, at } = pens;
@@ -82,10 +82,10 @@ export const overgrown: MakeCostume = (look) => {
     },
     avatar: (g) => {
       // A straw hat, for whoever is out in the garden.
-      const [straw, shade] = [c([232, 204, 136], 0.94, 0.72), c([206, 170, 104], 0.94, 0.6)];
-      at(g, 0, -11.6, 1, () => {
+      const [straw, shade] = [close([232, 204, 136], 0.94), close([190, 154, 92], 0.94)];
+      at(g, 0, -14.2, 0.92, () => {
         form(g, "M-10.4 0C-10.4-9-7-12.6 0-12.6C7-12.6 10.4-9 10.4 0Z", straw, 0.6);
-        form(g, "M-10.6-.6C-10.6-2.6-10.4-3.6-10-5C-4-3 4-3 10-5C10.4-3.6 10.6-2.6 10.6-.6C4 1.4-4 1.4-10.6-.6Z", c(ink.coral, 0.86, 0.7), 0.45);
+        form(g, "M-10.6-.6C-10.6-2.6-10.4-3.6-10-5C-4-3 4-3 10-5C10.4-3.6 10.6-2.6 10.6-.6C4 1.4-4 1.4-10.6-.6Z", close(ink.coral, 0.86), 0.45);
         form(g, "M-21 1.6C-17-1.6-13-2.2-10.4-1.4C-4 1-1 1 0 1C1 1 4 1 10.4-1.4C13-2.2 17-1.6 21 1.6C14 5.4 7 5.8 0 5.8C-7 5.8-14 5.4-21 1.6Z", straw, 0.65);
         draw(g, "M-17 2C-9 4.2 9 4.2 17 2M-6-11.4C-7.6-9-8.2-7-8.4-5M0-12.2L0-4M6-11.4C7.6-9 8.2-7 8.4-5", 0.45, shade);
         face(g, 8.6, -2.6, 4, white, 7);

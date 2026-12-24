@@ -178,7 +178,7 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       at(g, mid, (back + near) / 2, s, () => label(g, "U404", 0, 0, 7.4, print, "700 {} ui-sans-serif, sans-serif"));
       at(g, mid + 30 * s, back - 1 * s, s, () => {
         draw(g, "M0 0L0-20", 1.5, wash(ink.tin, 1));
-        if (!light) haze(g, 0, -26, 44, 24, 0, tone(1, ink.lamp), 0.24);
+        if (!light && phone) haze(g, 0, -26, 44, 24, 0, tone(1, ink.lamp), 0.24);
         plate(g, -21, -34, 42, 15, 1.4, light ? "#fffaf0" : tone(0.86, ink.lamp), 0.6);
         label(g, "not fitted", 0, -26.4, 6, light ? "#4a5160" : "#2a2420", "700 {} ui-monospace, monospace");
       });
@@ -347,14 +347,12 @@ export function tinyTools(look: Look, things: TinyThings, buildings: TinyBuildin
       at(g, -50, 0.4, 1.14, () => sweeping(g));
       lowChip(g, -108, 0.4, 44, 20, 4, 1, "U1");
     },
-    panel: (g, { w, r }) => {
+    panel: (g, { r }) => {
       // Tracks along the edge, and what is soldered to them.
       track(g, `M${r + 4} .2L${r + 60} .2`, 1.7);
       track(g, `M${r + 12}-3.4L${r + 42}-3.4L${r + 45.6} .2`, 1.2);
       for (const [x, y, size] of [[r + 3, 0.2, 2.3], [r + 11, -3.4, 1.7], [r + 61, 0.2, 2.3]]) via(g, x, y, size);
-      at(g, w - r - 50, 0.4, 0.62, () => bench(g, -13, 0, 26, "10k"));
-      ledLamp(g, w - r - 26, 0.4, 0.2);
-      at(g, w - r - 12, 0.4, 0.44, () => bench(g, -13, 0, 26, "0"));
+      at(g, r + 82, 0.4, 0.62, () => bench(g, -13, 0, 26, "10k"));
     },
     key: (g, w, index) => (index % 2 ? at(g, w - 11, 0.4, 0.46, () => bench(g, -13, 0, 26, "1k")) : (via(g, 6, 0.2, 1.8), track(g, "M8 .2L17 .2", 1))),
     lost,

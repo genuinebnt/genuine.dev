@@ -17,7 +17,7 @@ function nextLeapYear(now: Date) {
 export function clockPlaces({ things, people, buildings, trams, trifles, moving }: ClockTown): Pick<WorldTools, "land" | "onward" | "shelf" | "library" | "calendar" | "lost"> {
   const { light, pick, hue, near: k, mid, back, distant, metal, shine, wheel, jewel, screw, streetLamp, postClock, seedHead, mist } = things;
   const { wondering, holding, passenger, dog } = people;
-  const { house, row, wheelhouse, greatWheel, farClock } = buildings;
+  const { house, row, chimney, wheelhouse, greatWheel, farClock } = buildings;
   const { tram, stop, springCar } = trams;
   const { drawers, wood } = trifles;
 
@@ -80,6 +80,7 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
     k.form(g, "M-76-74L-64-92L54-92L66-74Z", hue(SLATE), 0.55);
     for (let v = 1; v < 4; v++) k.draw(g, `M${-76 + v * 3} ${-74 - v * 4.5}L${66 - v * 3} ${-74 - v * 4.5}`, 0.28);
     k.plate(g, -65, -93.4, 120, 2.2, 0.6, metal.brass, 0.4);
+    chimney(g, k, { middle: 38, wide: 7.6, top: -103, foot: () => -88.4 }, 0, 0.5);
     k.plate(g, -72, -72, 134, 72, 0, hue(ENAMEL, 0, 0.03), 0.55);
     k.plate(g, -77, -75, 144, 3, 1.4, metal.brass, 0.45);
     k.plate(g, -60, -70, 110, 9.6, 0.4, hue(VERDIGRIS, 0, 0.18), 0.45);
@@ -152,7 +153,7 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
       const from = phone ? 0 : w * 0.1;
       const y = (top + h) / 2 + (phone ? 6 : 12);
       hill(g, from, w, y, 62 * s, 5, hue(SLATE, 0.85));
-      row(g, 9, from + 10, w, (u) => y - 14 * s * slope(u, 1), { s: 2.2 * s, away: 0.64, k: distant, gap: 1.1 });
+      row(g, 9, from + 10, w, (u) => y - 14 * s * slope(u, 1), { s: 2.2 * s, away: 0.64, k: distant, gap: 0.2, groups: true });
       hill(g, from, w, y, 16 * s, 1, hue(SLATE, 0.76));
       k.plate(g, from, y - 1.4, w, h - y + 6, 0, hue(STONE, 0.3), 0);
       k.draw(g, `M${from} ${n(y - 1.4)}L${w} ${n(y - 1.4)}`, 0.7, hue(IRON, 0.3));
@@ -220,7 +221,7 @@ export function clockPlaces({ things, people, buildings, trams, trifles, moving 
       farther: FARTHER,
     },
     calendar: {
-      stands: [[-168, (g) => house(g, 0, 0, { w: 40, h: 34, roof: 16, cols: 3, seed: 6, away: 0.2, k: mid, s: 7, wall: ROSE })], [-112, lamp], [0, calendarHouse], [130, (g) => (seedHead(g, 0, 0, 12, 2), seedHead(g, 6, 0, 8, 1))]],
+      stands: [[-168, (g) => house(g, 0, 0, { w: 40, h: 34, roof: 16, cols: 3, seed: 6, away: 0.2, k: mid, s: 7, wall: ROSE, smoke: true })], [-112, lamp], [0, calendarHouse], [130, (g) => (seedHead(g, 0, 0, 12, 2), seedHead(g, 6, 0, 8, 1))]],
       farther: FARTHER,
     },
     lost,

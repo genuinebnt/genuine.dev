@@ -24,6 +24,8 @@ export function overgrownPlants(look: Look) {
 
   /** A colour of this place, `k` strong. By night everything leans to the blue of the moonlight. */
   const c = (colour: Rgb, k = 0.8, night = k * 0.7) => (light ? tone(k, colour) : tone(night, colour.map((v, i) => v * 0.6 + [84, 126, 166][i] * 0.4)));
+  /** For the smallest things close by: at night they keep their own colour, or nobody could tell what they are. */
+  const close = (colour: Rgb, k: number) => tone(light ? k : k * 0.84, colour);
   const white = light ? "#fffdf6" : tone(0.62, [214, 222, 226]);
   const dark = light ? tone(0.82, ink.line) : tone(0.16, ink.sky);
   /** Lamplight falls on what is there: it lifts the colours and leaves the dark ones dark. */
@@ -215,11 +217,11 @@ export function overgrownPlants(look: Look) {
     at(g, x, y, s, () => {
       draw(g, "M-.8-1.6L-1 0M.9-1.6L1 0", 0.5);
       at(g, 0, -1.4, 1, () => {
-        form(g, "M-3.4-2L-7.4-1L-7-.1L-3-.4Z", c([150, 128, 104], 0.95, 0.66), 0.35);
-        form(g, "M-4-1.6C-4-4.6-1.6-5-.4-6.4C.6-8.2 4-8 4.2-5.4C4.4-2 2.6 .4-.4 .4C-2.4 .4-3.8-.4-4-1.6Z", c([172, 148, 122], 0.9, 0.62), 0.45);
-        form(g, "M.6 .3C2.6 0 4.2-2.4 4-4.6C2.6-4.4 .8-2.4 .6 .3Z", c(ink.coral, 0.7, 0.56), 0);
-        form(g, "M-3.4-2.4C-2-4-.2-3.6 .6-2.4C-.6-.8-2.4-.8-3.4-2.4Z", c([126, 106, 86], 0.95, 0.56), 0.3);
-        form(g, "M4-6L6-5.4L4-4.8Z", c(ink.sun, 0.95, 0.7), 0.3);
+        form(g, "M-3.4-2L-7.4-1L-7-.1L-3-.4Z", close([150, 128, 104], 0.95), 0.35);
+        form(g, "M-4-1.6C-4-4.6-1.6-5-.4-6.4C.6-8.2 4-8 4.2-5.4C4.4-2 2.6 .4-.4 .4C-2.4 .4-3.8-.4-4-1.6Z", close([172, 148, 122], 0.9), 0.45);
+        form(g, "M.6 .3C2.6 0 4.2-2.4 4-4.6C2.6-4.4 .8-2.4 .6 .3Z", light ? c(ink.coral, 0.7) : close(ink.coral, 1), 0);
+        form(g, "M-3.4-2.4C-2-4-.2-3.6 .6-2.4C-.6-.8-2.4-.8-3.4-2.4Z", close([126, 106, 86], 0.95), 0.3);
+        form(g, "M4-6L6-5.4L4-4.8Z", close(ink.sun, 0.95), 0.3);
         disc(g, 2.6, -6, 0.5, dark, 0);
       }, turn);
     });
@@ -247,6 +249,6 @@ export function overgrownPlants(look: Look) {
   /** Boards on posts are held by the same wood everywhere. */
   const board = (g: Pen, x: number, y: number, w: number, h: number, k = 0.7) => plate(g, x, y, w, h, 0.4, c(ink.wood, k), 0.45);
 
-  return { look, ink, pens, c, white, dark, lit, stem, greens, leaf, blade, tuft, flower, fern, frond, umbel, ivy, trail, tree, seedling, bird, farBird, fireflies, board };
+  return { look, ink, pens, c, close, white, dark, lit, stem, greens, leaf, blade, tuft, flower, fern, frond, umbel, ivy, trail, tree, seedling, bird, farBird, fireflies, board };
 }
 export type OvergrownPlants = ReturnType<typeof overgrownPlants>;
