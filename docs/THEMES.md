@@ -94,6 +94,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The ice lanterns come on one by one across the lake, and the igloo lights up
 - **Cards and buttons:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Blocks in articles:** Ice along the top, with a lantern, a hare or a sledge on it
+- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
 - **Progress line:** A skater, with frost growing behind

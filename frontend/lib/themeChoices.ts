@@ -27,7 +27,7 @@ export const PLACES = {
 export type Place = keyof typeof PLACES;
 const PLACE_NAMES = Object.keys(PLACES) as Place[];
 /** What lies on their cards is so heavy that a page reads calmer with less of it. In the others the two look alike, so every card is dressed and there is no switch. */
-const CAN_BE_CALM: readonly Outfit[] = ["christmas"];
+const CAN_BE_CALM: readonly Outfit[] = ["christmas", "winter"];
 /** The places a theme has a switch for. */
 export const placesOf = (outfit: Outfit) => PLACE_NAMES.filter((place) => place !== "calm" || CAN_BE_CALM.includes(outfit));
 /** Taken out by the owner (24 Dec 2026), and kept as a drawing to switch on. */
