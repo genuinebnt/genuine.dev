@@ -6,6 +6,8 @@ mod support;
 
 use genuine_dev::infra::agent::eval_cases::{self, Decision};
 use genuine_dev::infra::agent::run_index::{self, Audience};
+use genuine_dev::infra::agent::stores::Stores;
+use genuine_dev::infra::agent::threads;
 use genuine_dev::infra::insights::assistant;
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -131,5 +133,58 @@ async fn a_dismissed_case_is_not_drafted_again_and_a_guests_failed_run_never_bec
             .failure_clusters
             .iter()
             .all(|cluster| cluster.cause != "gave_up")
+    );
+}
+
+#[tokio::test]
+async fn an_answer_said_to_be_wrong_is_a_case_until_the_owner_takes_that_back() {
+    let pool = fresh_database().await;
+    let chat = thread(&pool).await;
+    let run = failed_run(&pool, chat, "gave_up", "Which post is about Raft?").await;
+    for note in ["It named the wrong post.", "It named a draft."] {
+        threads::flag_wrong(&Stores::postgres(&pool), run, Some(note))
+            .await
+            .expect("flag");
+        eval_cases::propose_said_wrong(&pool, run)
+            .await
+            .expect("propose");
+    }
+
+    let cases = eval_cases::list(&pool).await.expect("list");
+    assert_eq!(cases.len(), 1);
+    assert!(cases[0].said_wrong);
+    assert_eq!(cases[0].prompt, "Which post is about Raft?");
+    assert!(cases[0].expectation.ends_with("It named a draft."));
+
+    eval_cases::withdraw_said_wrong(&pool, run)
+        .await
+        .expect("withdraw");
+    assert!(eval_cases::list(&pool).await.expect("list").is_empty());
+}
+
+#[tokio::test]
+async fn a_kept_case_stays_when_the_mark_is_taken_back() {
+    let pool = fresh_database().await;
+    let chat = thread(&pool).await;
+    let run = failed_run(&pool, chat, "gave_up", "Which post is about Raft?").await;
+    threads::flag_wrong(&Stores::postgres(&pool), run, Some(""))
+        .await
+        .expect("flag");
+    eval_cases::propose_said_wrong(&pool, run)
+        .await
+        .expect("propose");
+    let case = eval_cases::list(&pool).await.expect("list").remove(0);
+    assert_eq!(case.expectation, "The answer is right this time.");
+    eval_cases::decide(&pool, case.id, Decision::Keep)
+        .await
+        .expect("keep");
+
+    eval_cases::withdraw_said_wrong(&pool, run)
+        .await
+        .expect("withdraw");
+
+    assert_eq!(
+        eval_cases::list(&pool).await.expect("list")[0].state,
+        "kept"
     );
 }
