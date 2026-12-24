@@ -31,6 +31,7 @@ import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
 import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
+import Speaker from "./Speaker";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import CoverOffers from "./covers/CoverOffers";
@@ -291,6 +292,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                 return (
                   <Fragment key={turn.id}>
                     {separator && <span className="day">{separator}</span>}
+                    <Speaker role={turn.role} />
                     {turn.role === "me" ? (
                       <div className={state === "waiting" ? "me wait" : "me"}>
                         <SentWith files={turn.files} posts={turn.posts} />

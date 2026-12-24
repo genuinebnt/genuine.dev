@@ -184,7 +184,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   };
 
   return (
-    <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
+    <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : beside ? "region" : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
       <div className="top">
         <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" listsMatches />
         <button type="button" className="new" onClick={newChat} disabled={busy}>
@@ -253,7 +253,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                         }}
                       />
                     ) : (
-                      <button type="button" className="open" disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
+                      <button type="button" className="open" aria-current={thread?.id === row.id || undefined} disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
                         <b>
                           {running && <i className="live" aria-label="Answering now" />}
                           <span>{row.title}</span>

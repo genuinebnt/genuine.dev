@@ -129,13 +129,14 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
 
   return (
     <>
-      <div className="acts">
+      <div className="acts" role="group" aria-label="What to do with this answer">
         {versions.length > 1 && at >= 0 && (
           <span className="ver" role="group" aria-label="Versions of this question">
             <button type="button" aria-label="Earlier version" disabled={busy || at === 0} onClick={() => goTo(versions[at - 1])}>
               ‹
             </button>
-            <span>
+            <span className="k-spoken" role="status">{`Version ${at + 1} of ${versions.length}`}</span>
+            <span aria-hidden="true">
               {at + 1} / {versions.length}
             </span>
             <button type="button" aria-label="Later version" disabled={busy || at === versions.length - 1} onClick={() => goTo(versions[at + 1])}>
