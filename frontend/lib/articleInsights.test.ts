@@ -41,8 +41,42 @@ describe("articleInsights", () => {
   });
 
   it("names a topic part way through by its label", () => {
-    const topic = articleInsights(posts, [], { a: { percent: 100, updatedAt: NOW } }, () => "Rust language").find((i) => i.kind === "topic");
+    const topic = articleInsights(posts, [], { a: { percent: 100, updatedAt: NOW } }, { labelOf: () => "Rust language" }).find((i) => i.kind === "topic");
     expect(topic?.headline).toBe("1 post left in Rust language");
+  });
+
+  it("always shows three, however much was read and however few posts there are", () => {
+    const today = new Date(NOW);
+    const readAll = Object.fromEntries(posts.map(({ slug }) => [slug, { percent: 100, updatedAt: NOW }]));
+    for (const [list, history] of [[posts, {}], [posts, readAll], [[posts[0]], {}], [[posts[0]], readAll], [[], {}]] as const) {
+      expect(articleInsights([...list], [], history, { today }).length).toBe(list.length === 0 ? 2 : 3);
+    }
+  });
+
+  it("puts what is only good to know after what follows from the reading, and says which it is", () => {
+    const cards = articleInsights(posts, [], { a: { percent: 40, updatedAt: NOW } }, { today: new Date(NOW) });
+    expect(cards.map((card) => Boolean(card.calm))).toEqual([...cards.map((card) => Boolean(card.calm))].sort());
+    expect(cards[0].kind).toBe("resume");
+  });
+
+  it("never leads to the same page twice", () => {
+    for (let day = 0; day < 7; day += 1) {
+      const hrefs = articleInsights(posts, [series(["a", "b"])], {}, { today: new Date(NOW + day * 86_400_000) }).map((card) => card.action.href);
+      expect(new Set(hrefs).size).toBe(3);
+    }
+  });
+
+  it("changes what fills the free places from day to day", () => {
+    const history = Object.fromEntries(posts.map(({ slug }) => [slug, { percent: 100, updatedAt: NOW - 40 * 86_400_000 }]));
+    const onDay = (day: number) => articleInsights(posts, [], history, { today: new Date(NOW + day * 86_400_000) }).map((card) => card.key).join();
+    expect(new Set([0, 1, 2, 3].map(onDay)).size).toBeGreaterThan(1);
+  });
+
+  it("offers a finished post again only after two weeks", () => {
+    const read = (days: number) => ({ a: { percent: 100, updatedAt: NOW - days * 86_400_000 } });
+    const kinds = (days: number) => articleInsights([posts[0]], [], read(days), { today: new Date(NOW) }).map((card) => card.kind);
+    expect(kinds(3)).not.toContain("again");
+    expect(kinds(20)).toContain("again");
   });
 
   it("shows at most three, best first", () => {

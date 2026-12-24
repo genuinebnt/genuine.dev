@@ -7,7 +7,7 @@ mod support;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, Subject};
+use agent_insights::{Action, Ask, Fact, Finding, Plan, Severity, State, Subject};
 use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::insights::owner_clock::{self, KeptClock, OwnerClock};
@@ -306,4 +306,53 @@ async fn a_newly_reported_zone_marks_the_stored_findings_as_outdated() {
     assert_eq!(read_again.browser_zone_in_use(), Some("Asia/Kolkata"));
     let clock = owner_clock::load(&pool).await.expect("clock");
     assert_eq!(clock.zone_name(), "Asia/Kolkata");
+}
+
+#[tokio::test]
+async fn calm_cards_set_aside_come_back_and_dismissed_findings_do_not() {
+    let pool = fresh_database().await;
+    let store = PgInsightStore::new(pool.clone());
+    let now = OffsetDateTime::now_utc();
+    let calm = |detector: &str| Finding {
+        severity: Severity::Calm,
+        ..finding(detector, Subject::new("site", detector), "articles")
+    };
+    let raised = [
+        calm("first_post"),
+        calm("longest_post"),
+        calm("reading_in_all"),
+        finding("orphan_post", Subject::new("site", "orphans"), "articles"),
+    ];
+    let plan = Plan {
+        insert: raised.to_vec(),
+        ..Plan::default()
+    };
+    store.apply(&plan, now).await.expect("apply");
+    let id = |of: &Finding| agent_insights::key(&of.detector, &of.subject);
+
+    let days = |days: i64| now + Duration::days(days);
+    store
+        .dismiss(&id(&raised[3]), days(30))
+        .await
+        .expect("finding");
+    store
+        .dismiss(&id(&raised[0]), days(30))
+        .await
+        .expect("calm card");
+    store
+        .set_state(&id(&raised[1]), State::Snoozed, Some(days(14)))
+        .await
+        .expect("snoozed");
+
+    let back = store
+        .calm_set_aside("articles", now, 3)
+        .await
+        .expect("set aside");
+    let order: Vec<&str> = back.iter().map(|row| row.detector.as_str()).collect();
+    assert_eq!(order, ["longest_post", "first_post"]);
+
+    let live = async |at| store.live("articles", None, at).await.expect("live").len();
+    assert_eq!(live(now).await, 1);
+    // A month on the calm ones are back, and the dismissed finding is not.
+    assert_eq!(live(days(31)).await, 3);
 }
