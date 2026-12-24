@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { PART, msText } from "../../lib/admin/speed";
 import { leaveMotion } from "../../lib/leaveMotion";
-import { onOutsidePress } from "../../lib/outsidePress";
+import { useDismiss } from "../../hooks/useDismiss";
 import { usePhone } from "../../lib/phone";
 import { slowHalf, useRightNow } from "../../lib/speed/rightNow";
 import { PartsBar } from "../admin/analytics/speed/PartsBar";
@@ -18,16 +18,7 @@ export default function SpeedPill() {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    const stop = onOutsidePress((target) => Boolean(wrap.current?.contains(target)), () => setOpen(false));
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      stop();
-    };
-  }, [open]);
+  useDismiss(open, wrap, () => setOpen(false));
 
   if (!now) return null;
   const slow = slowHalf(right);

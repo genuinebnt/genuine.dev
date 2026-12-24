@@ -38,6 +38,7 @@ import CloseGlyph from "./notifications/CloseGlyph";
 import NeedsYouItem from "./notifications/NeedsYouItem";
 import Reading from "./notifications/Reading";
 import TimelineRow from "./notifications/TimelineRow";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 /** The socket pushes changes; this only covers the time it is down. */
 const FALLBACK_POLL_MS = 120_000;
@@ -148,19 +149,12 @@ export default function Notifications() {
       close();
       wrapRef.current?.querySelector("button")?.focus();
     };
-    // Pointer down, not click: a button that swaps itself out on click is no longer inside the panel afterwards.
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Element;
-      if (wrapRef.current?.contains(target) || popRef.current?.contains(target)) return;
-      // Undo in a toast, and a drawing opened from a body, belong to the panel.
-      if (target.closest(".k-toasts, .lbx")) return;
-      close();
-    };
+    // Undo in a toast, and a drawing opened from a body, belong to the panel.
+    const stop = onOutsidePress((target) => Boolean(wrapRef.current?.contains(target) || popRef.current?.contains(target) || target.closest(".k-toasts, .lbx")), close);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("pointerdown", onPointer);
     return () => {
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("pointerdown", onPointer);
+      stop();
     };
   }, [open, phone, refresh, close]);
 

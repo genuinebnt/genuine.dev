@@ -201,6 +201,39 @@ async fn a_tool_call_then_a_final_answer_ends_done_with_the_whole_conversation()
 }
 
 #[tokio::test]
+async fn a_model_that_says_it_made_a_change_and_did_not_is_asked_to_make_it() {
+    let propose: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("insert_block", EffectClass::Propose, Site::Server),
+        |_| Ok(ToolOutput::content(json!({"stored": true}))),
+    ));
+    let tools = tools(vec![propose]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("I have proposed changing the section into steps.", vec![]),
+        answer("", vec![call("c1", "insert_block", json!({}))]),
+        answer("I have replaced the section with steps.", vec![]),
+    ]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store, ScriptedAdmission::default());
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    let finished = runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(finished.run.state, RunState::Done);
+    let requests = runtime.model.requests();
+    assert_eq!(requests.len(), 3, "the claim after the call is a true one");
+    let last = requests[1].messages.last().expect("a note to the model");
+    assert_eq!(last.role, Role::System);
+    assert!(
+        matches!(&last.parts[..], [Part::Text { text, .. }] if text.contains("no tool was called"))
+    );
+}
+
+#[tokio::test]
 async fn a_rate_limit_that_resets_hours_from_now_ends_the_run_at_once() {
     // What a free Gemini key answers once its day's requests are spent: 429 with a retry delay of hours.
     let store = Arc::new(InMemoryRunStore::new());

@@ -5,6 +5,7 @@
 //! (docs/AGENT-PLAN.md §34 W9, W14, W15).
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use agent_ports::ToolError;
 use render::diagram::{self, Severity, StepSpec};
@@ -24,9 +25,37 @@ fn parse<T: DeserializeOwned>(args: &Value) -> Result<T, ToolError> {
     T::deserialize(args).map_err(|error| invalid(error.to_string()))
 }
 
+/// Where a new block goes.
+#[derive(Deserialize)]
+struct Place {
+    after: String,
+    /// It takes the place of the block that holds `after`, whose words it says again.
+    #[serde(default)]
+    in_place: bool,
+}
+
+impl Place {
+    fn put(&self, body: &str, block: &str) -> Result<Edit, ToolError> {
+        if !self.in_place {
+            return block_ops::insert_after(body, &self.after, block).map_err(refusal);
+        }
+        let (_, _, held) = block_ops::block_with(body, &self.after).map_err(refusal)?;
+        if held.starts_with('#') {
+            return Err(invalid(
+                "`after` quotes a heading, and `in_place` would take it out: quote the text under it that the new block says again",
+            ));
+        }
+        Ok(Edit {
+            quote: held.to_owned(),
+            replacement: block.to_owned(),
+        })
+    }
+}
+
 #[derive(Deserialize)]
 struct BlockArgs {
-    after: String,
+    #[serde(flatten)]
+    place: Place,
     directive: String,
     #[serde(default)]
     args: Map<String, Value>,
@@ -38,8 +67,7 @@ pub(super) fn block(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: BlockArgs = parse(args)?;
     let block = render::catalogue::block_markdown(&args.directive, &args.args, &args.body)
         .map_err(invalid)?;
-    let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
-    Ok((edit, Vec::new()))
+    Ok((args.place.put(body, &block)?, Vec::new()))
 }
 
 /// The languages the sandbox runs, as a fence names them.
@@ -87,13 +115,80 @@ pub(super) fn demo(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     Ok((edit, Vec::new()))
 }
 
+/// With fewer there is nothing to scroll through: the drawing and a paragraph say it better.
+const LEAST_FOLLOWED_STEPS: usize = 3;
+
 #[derive(Deserialize)]
 struct DiagramArgs {
-    after: String,
+    #[serde(flatten)]
+    place: Place,
     #[serde(default)]
     caption: String,
     #[serde(flatten)]
     spec: diagram::Spec,
+}
+
+/// How much of a paragraph's own words the steps must hold to be saying it again.
+const SAID_AGAIN: f64 = 0.6;
+/// A shorter paragraph is a lead-in, whose words turn up in any steps about the same thing.
+const LEAST_WORDS_SAID: usize = 12;
+
+/// The words of `text` that carry its meaning, near enough: each once, without the short ones.
+fn telling_words(text: &str) -> BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| word.chars().count() >= 4)
+        .map(str::to_lowercase)
+        .collect()
+}
+
+/// The first words of the paragraph of `body` that the steps say again.
+fn said_already(body: &str, steps: &[StepSpec]) -> Option<String> {
+    let told: Vec<&str> = steps.iter().map(|step| step.text.as_str()).collect();
+    let told = telling_words(&told.join(" "));
+    block_ops::blocks(body)
+        .into_iter()
+        .filter_map(|span| body.get(span.start..span.end))
+        .filter(|block| !block.starts_with([':', '`', '#']))
+        .find(|block| {
+            let words = telling_words(block);
+            let again = words.intersection(&told).count();
+            words.len() >= LEAST_WORDS_SAID && again as f64 >= words.len() as f64 * SAID_AGAIN
+        })
+        .map(|block| {
+            let opening: Vec<&str> = block.split_whitespace().take(8).collect();
+            opening.join(" ")
+        })
+}
+
+/// A step that names boxes and no arrow means the arrows between them too, and one that names an arrow means its ends: a
+/// lit box beside a dim arrow, or the other way round, says they have nothing to do with each other.
+fn light_what_belongs(spec: &mut diagram::Spec) {
+    for step in &mut spec.steps {
+        let ends: Vec<String> = step
+            .parts
+            .iter()
+            .filter_map(|part| part.split_once("->"))
+            .flat_map(|(from, to)| [from.trim_end_matches('-').trim(), to.trim()])
+            .map(str::to_owned)
+            .collect();
+        if !ends.is_empty() {
+            for end in ends {
+                if !step.parts.iter().any(|part| part.trim() == end) {
+                    step.parts.push(end);
+                }
+            }
+            continue;
+        }
+        let is_lit = |id: &str| step.parts.iter().any(|part| part.trim() == id);
+        let mut between: Vec<String> = spec
+            .edges
+            .iter()
+            .filter(|edge| is_lit(&edge.from) && is_lit(&edge.to))
+            .map(|edge| format!("{} -> {}", edge.from, edge.to))
+            .collect();
+        between.dedup();
+        step.parts.extend(between);
+    }
 }
 
 /// A `:::flow` of the nodes and edges, after the block that holds `after`. It is drawn once here to find what is wrong with it.
@@ -113,6 +208,22 @@ pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
             "give the diagram a `caption` that says what it shows, for a reader who cannot see it",
         ));
     }
+    if args.spec.follow && args.spec.steps.len() < LEAST_FOLLOWED_STEPS {
+        return Err(invalid(format!(
+            "a drawing that follows the text is read instead of it, so it needs a step for each thing the text says happens, at least {LEAST_FOLLOWED_STEPS}, \
+             with a box or an arrow for each to light. Write them all, or leave `follow` out"
+        )));
+    }
+    if args.spec.follow
+        && !args.place.in_place
+        && let Some(opening) = said_already(body, &args.spec.steps)
+    {
+        return Err(invalid(format!(
+            "the steps say again what the paragraph starting \"{opening}\" says, and a drawing that follows the text stands in its place: \
+             quote that paragraph as `after` and set `in_place`"
+        )));
+    }
+    light_what_belongs(&mut args.spec);
     let compiled = diagram::compile(&args.spec).map_err(|error| invalid(error.to_string()))?;
     let (errors, warnings): (Vec<_>, Vec<_>) = compiled
         .problems
@@ -123,9 +234,8 @@ pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
         return Err(invalid(messages.join("; ")));
     }
     let block = diagram::recipe::block(&args.spec);
-    let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
     Ok((
-        edit,
+        args.place.put(body, &block)?,
         warnings
             .into_iter()
             .map(|problem| problem.message)
@@ -270,6 +380,10 @@ fn drawn_svg(block: &str) -> Result<Cow<'_, str>, ToolError> {
 }
 
 /// The tools' argument schemas, beside the types that read them.
+fn in_place_property() -> Value {
+    json!({ "type": "boolean", "description": "True when the new block says what the block at `after` says (text turned into steps, a list into a table): it takes that block's place. Left out, everything stays and the new block comes after it" })
+}
+
 pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
     let block = render::catalogue::block_schema();
     let names: Vec<&Value> = block["oneOf"]
@@ -279,7 +393,7 @@ pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
         .map(|case| &case["properties"]["directive"]["const"])
         .collect();
     json!({
-        "slug": slug, "after": after,
+        "slug": slug, "after": after, "in_place": in_place_property(),
         "directive": { "type": "string", "enum": names },
         "args": { "type": "object", "description": "The directive's arguments by name, such as {\"tone\": \"warn\", \"title\": \"Heads up\"}; editor.describe_directive lists them" },
         "body": { "type": "string", "description": "The block's inner text, as editor.describe_directive shows it" }
@@ -297,7 +411,7 @@ pub(super) fn demo_properties(slug: &Value, after: &Value) -> Value {
 
 pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
     json!({
-        "slug": slug, "after": after,
+        "slug": slug, "after": after, "in_place": in_place_property(),
         "caption": { "type": "string", "description": "What the drawing shows; it stands under it and is read to a reader who cannot see it" },
         "desc": { "type": "string", "description": "What it shows, in a sentence, for a screen reader" },
         "direction": { "type": "string", "enum": ["right", "down"], "description": "Leave out unless it must run top to bottom: a phone gets its own layout" },
@@ -313,7 +427,7 @@ pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
             "name": { "type": "string" }, "around": { "type": "array", "items": { "type": "string" }, "description": "Node ids" }
         }, "required": ["name", "around"] } },
         "steps": steps_property("Makes it an animation the reader plays or steps through: give these whenever the drawing shows something happening in an order. Up to 12, in order"),
-        "follow": { "type": "boolean", "description": "True when the steps are the explanation itself: they become paragraphs, and the drawing stays in view and lights the part being read. Left out, the reader plays them" }
+        "follow": { "type": "boolean", "description": "True when the steps are the explanation itself: they become paragraphs, and the drawing stays in view and lights the part being read. Give a step for each thing the text says happens (3 to 8, two or three sentences each), and `in_place` when they say again what a paragraph said. Left out, the reader plays them" }
     })
 }
 

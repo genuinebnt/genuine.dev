@@ -3,11 +3,12 @@
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { checkInboxPath, followSeries, slowDownPath, subscribeProblem } from "../../lib/newsletter";
 import { usePhone } from "../../lib/phone";
 import type { SeriesRecord } from "../../lib/series";
 import Sheet from "../ui/Sheet";
+import { useDismiss } from "../../hooks/useDismiss";
 
 /**
  * A follow button that asks for an email in a small panel under itself. New addresses go through the
@@ -31,21 +32,7 @@ export function FollowSeries({
   // A phone asks in a sheet: a panel hanging off the button would be cut by the card it sits in.
   const phone = usePhone();
 
-  useEffect(() => {
-    if (!open || phone) return;
-    const closeOutside = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOutside);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open, phone]);
+  useDismiss(open && !phone, root, () => setOpen(false));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

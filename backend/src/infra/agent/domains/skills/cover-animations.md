@@ -11,7 +11,7 @@ A post's cover is `metadata.cover = { motif, seed }`. `motif` is an id from the 
 ## When to use
 - The owner asks for a cover idea for a post, or whether the current one fits.
 - Adding a new animation to the catalogue (read the catalogue document first).
-- You cannot set a cover yourself today: there is no cover tool. Recommend an id and a seed in your answer and the owner picks it in the editor's cover control.
+- To give a post a cover, call `docs.offer_covers`: it puts three drawings that fit the post in front of the owner, who picks one. You choose none yourself and set none. For a judgement, name an id and a seed in your answer.
 
 ## Process
 1. Read the post's title, headings, tags and summary. The catalogue ranks by those words: each entry has concept keywords, and any one appearing in the article makes it a candidate. The topic is only a 0.6 hint.

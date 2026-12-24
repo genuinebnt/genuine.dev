@@ -130,6 +130,9 @@ pub enum Event {
         /// were counted.
         #[serde(default, skip_serializing_if = "is_zero")]
         attempts: u32,
+        /// The answer says a change was made, and no tool was called to make one.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        unmade_change: bool,
     },
     /// The model call failed and retrying has been given up on.
     ModelFailed {

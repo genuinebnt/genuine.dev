@@ -79,6 +79,7 @@ import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
 import Sheet from "../ui/Sheet";
+import { Scrim } from "../ui/Scrim";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
@@ -981,8 +982,8 @@ export default function SearchPalette({
     );
   }
   return (
-    <div ref={leaveMotion} className="sp-veil" onMouseDown={close}>
-      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+    <Scrim ref={leaveMotion} className="sp-veil" onClose={close}>
+      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search">
         {form || (
           <>
             {field}
@@ -1000,6 +1001,7 @@ export default function SearchPalette({
             onSelect={(index) => dispatch({ type: "select", index })}
             onKeyDown={onActionsKeyDown}
             onPick={perform}
+            onClose={() => dispatch({ type: "back" })}
           />
         )}
         {(["w", "e", "s", "sw", "se"] as const).map((edge) => (
@@ -1008,6 +1010,6 @@ export default function SearchPalette({
         <span ref={sizeChipRef} className="sp-size" aria-hidden="true" />
       </div>
       <FestivalLayer />
-    </div>
+    </Scrim>
   );
 }
