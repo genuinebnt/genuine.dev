@@ -2,7 +2,7 @@ import { authed } from "./client";
 
 export type EvalCaseState = "proposed" | "kept" | "dismissed";
 
-/** A regression test drafted from runs that ended the same way (plan §63 H3). */
+/** A question to test again, from runs that ended the same way (plan §63 H3) or an answer the owner said was wrong (§41). */
 export interface EvalCase {
   id: string;
   cause: string;
@@ -12,6 +12,8 @@ export interface EvalCase {
   prompt: string;
   expectation: string;
   state: EvalCaseState;
+  /** Its answer was marked "This was wrong"; otherwise it was drafted from runs that ended the same way. */
+  said_wrong: boolean;
   created_at: string;
 }
 

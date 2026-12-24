@@ -34,6 +34,7 @@ use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
 use crate::infra::agent::dials::{self, Standing};
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::eval_cases;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
 use crate::infra::agent::finished;
@@ -1841,22 +1842,30 @@ pub struct FlagReq {
     note: String,
 }
 
-/// "This was wrong": keeps the mark and the owner's words on the turn, so the conversation shows it after a reload.
+/// "This was wrong": keeps the mark and the owner's words on the turn, so the conversation shows it after a reload, and
+/// proposes the question as a test case.
 pub async fn flag_answer(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(stores): State<Stores>,
     Path(run): Path<Uuid>,
     Json(req): Json<FlagReq>,
 ) -> Result<StatusCode, ApiError> {
-    flagged(threads::flag_wrong(&stores, run, Some(&req.note)).await?)
+    let found = threads::flag_wrong(&stores, run, Some(&req.note)).await?;
+    if found {
+        eval_cases::propose_said_wrong(&pool, run).await?;
+    }
+    flagged(found)
 }
 
-/// Takes the mark back.
+/// Takes the mark back, and with it the test case nobody kept.
 pub async fn unflag_answer(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(stores): State<Stores>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
+    eval_cases::withdraw_said_wrong(&pool, run).await?;
     flagged(threads::flag_wrong(&stores, run, None).await?)
 }
 

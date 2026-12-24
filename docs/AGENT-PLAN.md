@@ -637,7 +637,7 @@ omission is a decision and not an oversight.
 Tick items here as threads finish them; the sections above are the detail.
 Some lines below still name work the owner dropped on 2026-12-22; where a section item is marked dropped, the section wins.
 
-**Status, 2026-12-22:** the sections hold 381 checkboxes, 325 ticked and 56 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 27 ticked and 81 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
+**Status, 2026-12-24:** the sections hold 392 checkboxes, 387 ticked and 5 open, without §71, which came later and is still being built (dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". Of the 5 open ones, three wait for real questions and notes to measure with (§5 recall; §5 past-run search, which also leaves out the step logs, deleted after 30 days; §9 the hybrid search eval), one for a picture provider's key (§68 pictures), and one is on hold with the owner (§61 Search Console). This master list has 99 lines, 98 ticked and 1 open; they roll up the section items and are not counted again. A line is ticked when nothing is left to build in its sections; what the owner dropped from it is a plain bullet there.
 
 **P0 Spike**
 - [x] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
@@ -676,8 +676,8 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - [x] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
 - [x] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
 - [x] Insights: `agent-insights` crate, three tables, eight detectors on today's data, Library card and admin home as surfaces, templates with AI off, board approved (§38) (2026-12-23: the board was the last open item)
-- [ ] Data model: `documents.version` with conflict on save, revision `source` and `run_id`, `domain_events` and cursors, text-quote anchors (§39)
-- [ ] Chat as threads of runs: new columns, send, resumable stream, queue and stop, editor tab view; old chat replaced (§41)
+- [x] Data model: `documents.version` with conflict on save, revision `source` and `run_id`, `domain_events` and cursors, text-quote anchors (§39)
+- [x] Chat as threads of runs: new columns, send, resumable stream, queue and stop, editor tab view; old chat replaced (§41)
 - [x] Registry entry validator usable on its own (§43)
 - [x] Workflows: `agent-workflow` crate (definition, validation, schedule maths with DST tests), schedule board approved (§45)
 - [x] Safety and operations: adversarial suite and the threat-model tests T5, T6, T10 to T13, PR-template checklist; switches off by default, shadow harness, `just agent-gate`; first-run flow, defaults and sample draft; retention and compaction; `AGENT-GUIDE.md` skeleton and generated reference (§46 to §50)
@@ -696,17 +696,17 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - [x] Single-flight, cache hierarchy, `blake3`, `aho-corasick` scrubber, vectorised re-rank gated by B13, prompt segments (§37)
 - [x] Hash-chained log, cost attribution per feature (§35)
 - [x] Insights in context: analytics, editor list, graph, calendar, settings banners, ⌘K; analytics, graph, overlap and gap detectors; `list_insights` tool (§38)
-- [ ] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
-- [ ] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42) (2026-12-18: first slice at `/admin/assistant`: centred column, run line, streaming caret, Stop and esc, retry on error, "needs your yes" card, ↓ Latest, empty state with two starters, phone layout; checked in a browser against a mock API, 1280 and 390 px. Not built: history, modes, attachments, mentions, queue, proposals, markdown rendering of answers, light/dark and reduced-motion checks. 2026-12-19: answers render through the site renderer in safe mode (`lib/agent/answer.ts`: DOMPurify drops images, media, frames, forms, styles and SVG references; code highlighted with lowlight, Copy kept, Run removed; tests in `answer.test.ts`), transcript is `role="log"` with `aria-live="polite"` and `aria-busy` while streaming, caret stops under reduced motion; checked live against Gemini at 1440 dark and light and 390. History shipped earlier (board 38). Still not built: modes, attachments, mentions, queue, branches, context drawer, ⌘K promotion. 2026-12-21: modes (Ask / Edit / Auto, ADR 2026-12-21-chat-modes-flag-and-delete), attachments (text, CSV, images uploaded as media), `@` posts, `/` commands, queue, meter, Pin, "This was wrong", delete with Undo and the rest of board 30 are built in one composer shared with the floating pane; branches and the context drawer are not) (2026-12-22: branches and the context drawer are built, §41 P2)
+- [x] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
+- [x] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42) (2026-12-18: first slice at `/admin/assistant`: centred column, run line, streaming caret, Stop and esc, retry on error, "needs your yes" card, ↓ Latest, empty state with two starters, phone layout; checked in a browser against a mock API, 1280 and 390 px. Not built: history, modes, attachments, mentions, queue, proposals, markdown rendering of answers, light/dark and reduced-motion checks. 2026-12-19: answers render through the site renderer in safe mode (`lib/agent/answer.ts`: DOMPurify drops images, media, frames, forms, styles and SVG references; code highlighted with lowlight, Copy kept, Run removed; tests in `answer.test.ts`), transcript is `role="log"` with `aria-live="polite"` and `aria-busy` while streaming, caret stops under reduced motion; checked live against Gemini at 1440 dark and light and 390. History shipped earlier (board 38). Still not built: modes, attachments, mentions, queue, branches, context drawer, ⌘K promotion. 2026-12-21: modes (Ask / Edit / Auto, ADR 2026-12-21-chat-modes-flag-and-delete), attachments (text, CSV, images uploaded as media), `@` posts, `/` commands, queue, meter, Pin, "This was wrong", delete with Undo and the rest of board 30 are built in one composer shared with the floating pane; branches and the context drawer are not) (2026-12-22: branches and the context drawer are built, §41 P2)
 - [x] (2026-12-24: N1 to N14 are ticked in §68.4) Start a post flow (interview, raw material to draft, post-kind recipes, promise check), prose-versus-code check, cut to N, pick-up brief, assumed knowledge, research notes from pasted text (§68 N2 to N7, N9 to N14; N1 interview mode is P1)
 
 **P3 Design language and assets**
-- [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
+- [x] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
 - [x] Design skills (§3)
 - [x] SVG sanitizer, directive allowlist, new SVG directive (§25)
 - [x] Cover, block, SVG and setting proposals with handles (§2, §12)
 - [x] Deterministic verifier set (§16) (2026-12-22)
-- [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
+- [x] Explorer, code-project, references, reader and preset actions; action lint (§31)
 - [x] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32) (partial 2026-12-22: all but the B7 case, see §32)
 - [x] B6 and B7 gates; streamed-argument proposal cards (§8)
 - [x] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
@@ -729,7 +729,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - *Dropped by the owner 2026-12-22:* Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
 - [x] Insights learning from dismissals; contradiction, outdated and dead-link detectors (§38)
 - [x] Error explainer, performance insights, newsletter co-pilot, quality trends, link rot proposals; taint tracking corpus (§46, §51)
-- [ ] Evals page, policy dry-run preview, Capacity page, thread-to-draft (§41, §42) (2026-12-22: a draft from a chat answer is built, §41 P4)
+- [x] Evals page, policy dry-run preview, Capacity page, thread-to-draft (§41, §42) (2026-12-22: a draft from a chat answer is built, §41 P4)
 - [x] Workflows: event, state and idle triggers, branch, map, retry, failure policy, page, runs calendar, starter library, prepare step (§45) (partial 2026-12-21: all built; the canvas is in the editor, see P3)
 - [x] Review-link triage, reader feedback insights, text capture to the idea garden (§51 X1, X3, X7); T7 tests and the CSP decision; "How it works" page; kill-criteria report (§46 to §48)
 - [x] Custom blocks from data (`custom_directives`, pre-expansion, limits, "Create a block" recipe), custom skills, recipes and specs as data (§43)
@@ -743,7 +743,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 - [x] Events, background triggers, inbox (§21)
 - [x] Tool discovery and recipes (§27)
 - *Dropped by the owner 2026-12-22:* WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
-- [ ] T3 "prepare" actions: the owner presses the final button (§31, §60)
+- [x] T3 "prepare" actions: the owner presses the final button (§31, §60)
 - [x] Pack `web`; MCP mount with pinned schemas and expose of chosen packs; owner approval screen for changed schemas (§36)
 - [x] Live claim verification and GitHub read-only diff import with repo allowlist (§34: W3, W13)
 - [x] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
@@ -756,7 +756,7 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 
 **P6 Optional, each with an ADR**
 - [x] Sandboxed iframe widgets (§12) (2026-12-23: `:::toy`, ADR 2026-12-23-toys-in-a-sealed-frame)
-- [ ] Runner jobs: screenshots, code checks, Run on a code project (§12, §16, §31)
+- [x] Runner jobs: screenshots, code checks, Run on a code project (§12, §16, §31)
 - [x] Sandboxed code tools (§27)
 - [x] Preview service with headless browser, signed preview link, screenshot critique, axe pass (§34: W20, W21)
 - *Dropped by the owner 2026-12-22:* Agent-opened pull requests through a development agent for new primitives (§43)
@@ -1547,7 +1547,7 @@ uses an index, not a scan.
 - [x] P2 Assistant page: history list, search, pin, archive, rename, delete with undo, export — partial, not ticked (2026-12-18): history list with search (title, question or answer, `ilike`, not full-text), pin, rename, archive with Undo and an Archived tab, built on the page and in the panel (board section 38); a follow-up remembers the thread's finished turns (last 12, ≤24 000 characters). NOT built: delete (Trash, §54), export, filter by post or series, paging past 200, full-text index *Checked against master 2026-12-22: delete with Undo and export were added after the note above; `tests/agent_threads.rs`.*
 - [x] P2 Edit and resend, regenerate, branch navigator; context drawer with removable items and token meter (2026-12-22, the meter counts exact characters instead of tokens: owner's rule, no estimates; ADR 2026-12-22-conversation-branches: both keep what they replace, "‹ 2 / 3 ›" goes between the versions; the drawer lists style sheet, memories, earlier turns, tool results, files and the page with sizes, and the first four can be taken out; `tests/agent_threads.rs`)
 - [x] P2 ⌘K quick ask promoted to a thread; legacy conversations shown read-only in the list (2026-12-21: ⌘K Ask runs as an assistant turn and returns its thread (`InlineAnswer`, "Open in panel →"); the old conversations were copied into threads by migration 0086 and are listed with the rest (as ordinary threads, not read-only))
-- [ ] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate (2026-12-21: slash commands from a fixed list, attachments, `@` posts and "This was wrong" stored on the turn are built; the eval candidate is not; 2026-12-24: every action has a name or says why not (`lib/actions/editorNames.ts`, `chat.ts`), and the `/` menu lists the same as ⌘K; 2026-12-22: the model sees attached pictures and PDFs, ADR 2026-12-22-assistant-files-and-voice)
+- [x] P3 Slash commands from the action registry; attachments (image); handle chips; "this was wrong" to eval candidate (2026-12-21: slash commands from a fixed list, attachments, `@` posts and "This was wrong" stored on the turn are built; 2026-12-24: every action has a name or says why not (`lib/actions/editorNames.ts`, `chat.ts`), and the `/` menu lists the same as ⌘K; 2026-12-22: the model sees attached pictures and PDFs, ADR 2026-12-22-assistant-files-and-voice) (2026-12-24: done. "This was wrong" proposes the question as a test case with what the owner said, in Settings → AI, with "Ask it again")
 - *Dropped by the owner 2026-12-22:* P3 Virtualised transcript benchmark; announcements and keyboard map checked with the keyboard and reduced-motion audits
 - [x] P4 Start a draft from a thread; add to ideas; branches compared side by side (2026-12-22: the first two are under "More" on an answer; 2026-12-24: Compare beside `‹ 1 / 2 ›` puts two ways side by side with what differs marked, one at a time where there is no room for two, board `docs/redesign/UndoAndCompare.html`)
 

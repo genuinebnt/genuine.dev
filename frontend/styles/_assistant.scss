@@ -204,7 +204,9 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-again { justify-self: end; }
 :is(.ag-dk-main, .ag-tr) .msg.ai { background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg); border-end-start-radius: 4px; }
 :is(.ag-dk-main, .ag-tr) .msg.ai .ag-ans { color: var(--fg); }
-.ag-tr { display: grid; gap: 12px; }
+// The headings only a screen reader hears are placed on it: on a box further out they lie below the scrolled conversation,
+// and the whole phone editor could slide up under its own top bar.
+.ag-tr { position: relative; display: grid; gap: 12px; }
 :is(.ag-dk-main, .ag-tr) .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
 :is(.ag-dk-main, .ag-tr) .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
 .ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }

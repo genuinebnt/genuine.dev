@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countByState, verdictOf, type EvalCase, type RunTest } from "./evalCases";
 
-const make = (state: EvalCase["state"]): EvalCase => ({ id: state, cause: "gave_up", words: "", prompt: "", expectation: "", state, created_at: "" });
+const make = (state: EvalCase["state"]): EvalCase => ({ id: state, cause: "gave_up", words: "", prompt: "", expectation: "", state, said_wrong: false, created_at: "" });
 
 describe("countByState", () => {
   it("counts proposed and kept cases and leaves dismissed ones out of both", () => {
