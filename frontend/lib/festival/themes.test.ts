@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DOES } from "../../components/admin/settings/festivals/does";
-import { PLACES, PLACE_NAMES } from "../themeChoices";
+import { doesAt } from "../../components/admin/settings/festivals/does";
+import { PLACES, placesOf } from "../themeChoices";
 import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
@@ -192,7 +192,7 @@ function guide(): string {
   const optionWords = (option: ThemeOption) => `${option.label} (${option.kind === "switch" ? (option.usual ? "on" : "off") : Object.entries(option.from).map(([value, label]) => (value === option.usual ? `**${label}**` : label)).join(", ")})`;
   const code = (names: string[]) => names.map((name) => `\`${name}\``).join(", ");
   const { parts: pageParts, ...whole } = costumes.get("christmas")!(true);
-  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...PLACE_NAMES.map((place) => `- **${PLACES[place]}:** ${DOES[theme][place]}`), `- **Its own options:** ${Object.values<ThemeOption>(THEME_OPTIONS[theme]).map(optionWords).join("; ")}.`, ""];
+  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...placesOf(theme).map((place) => `- **${PLACES[place]}:** ${doesAt(theme, place)}`), `- **Its own options:** ${Object.values<ThemeOption>(THEME_OPTIONS[theme]).map(optionWords).join("; ")}.`, ""];
   const reasons = new Map<string, string[]>();
   for (const theme of THEMES) {
     const { parts, ...rest } = costumes.get(theme)!(true);

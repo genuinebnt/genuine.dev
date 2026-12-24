@@ -71,7 +71,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats
 - **Cards and buttons:** Confetti that jumps when you point at it, and a calendar, a clock or rockets on top
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
 - **Progress line:** A sparkler burns along it, and fireworks end it
@@ -95,7 +94,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The ice lanterns come on one by one across the lake, and the igloo lights up
 - **Cards and buttons:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Blocks in articles:** Ice along the top, with a lantern, a hare or a sledge on it
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
 - **Progress line:** A skater, with frost growing behind
@@ -119,7 +117,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water
 - **Cards and buttons:** Gilt corners and petals, and a lion’s head, a rabbit lantern or dumplings on top
 - **Blocks in articles:** Gilt corners and petals, with a drum, red envelopes or a lion’s head
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Red lacquer and gilt, with a plum twig
 - **Articles:** A dragon dance in front of an old town
 - **Progress line:** A small dragon flies along a red cord to a lantern
@@ -143,7 +140,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily
 - **Cards and buttons:** Petals, and a rose, two cups or a pair of birds on top; a letter looks out
 - **Blocks in articles:** Rose petals, with a box of chocolates, two birds or a jar of hearts
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath of roses
 - **Articles:** A flower cart and a letter box beside the title
 - **Progress line:** A paper plane flies to a heart
@@ -167,7 +163,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The lanterns on the bough come on, and the pagoda lights up floor by floor
 - **Cards and buttons:** Petals that lift when you point, and tea, a lantern or a paper crane on top
 - **Blocks in articles:** Petals, with a bonsai, a paper crane or a teapot
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A branch bent round, partly in flower
 - **Articles:** A garden with a tea bench beside the title
 - **Progress line:** A cherry branch that opens its flowers
@@ -191,7 +186,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The windmill lights up, and fireflies take over from the butterflies
 - **Cards and buttons:** Grass with a basket, a lamb or a bird box in it; a chick looks over the edge
 - **Blocks in articles:** Grass along the corner, with a bird house, a chick or a watering can
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A nest with eggs
 - **Articles:** An egg hunt beside the title
 - **Progress line:** An egg that is painted as it rolls
@@ -215,7 +209,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The dome lights up first, then its windows and the tent
 - **Cards and buttons:** Stars that join up when you point, and a telescope, a fox or a tent on top
 - **Blocks in articles:** A little grass, with a tent, a campfire or a star chart
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** An orbit with planets
 - **Articles:** A stargazers’ camp beside the title
 - **Progress line:** A figure of stars, joined one by one
@@ -239,7 +232,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The two lamps on the bridge come on, and the stream turns pink
 - **Cards and buttons:** Leaves a gust takes when you point, and a squirrel, boots or a mug on top
 - **Blocks in articles:** Leaves, with boots, a lantern or a hedgehog
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath of leaves
 - **Articles:** An orchard at harvest beside the title
 - **Progress line:** A maple leaf that turns from green to red
@@ -263,7 +255,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The big pumpkin, the cottage and the small pumpkins light up one by one
 - **Cards and buttons:** Webs, leaves, and a pumpkin, candles or a hat on top; point at the hat
 - **Blocks in articles:** Webs and leaves, with a hat, a cauldron or bottles of potion
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** The moon, which fills as you read
 - **Articles:** A pumpkin patch with an owl beside the title
 - **Progress line:** A bat over a vine of small pumpkins
@@ -289,7 +280,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The towns, the camp and the castle on the map light up
 - **Cards and buttons:** Signposts, a chest, books; a trail when you point
 - **Blocks in articles:** A signpost, a chest or a pile of books
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A brass compass
 - **Articles:** Two travellers at rest beside the title, a castle far behind them
 - **Progress line:** Somebody with a pack walks along it, and the country is drawn behind them
@@ -313,7 +303,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The sun sinks behind the planet and the instruments come on
 - **Cards and buttons:** A shuttle, a rover; they wake when you point
 - **Blocks in articles:** A shuttle, a rover or a small dome
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A docking ring; its lamps light as you read
 - **Articles:** A small base on a quiet moon beside the title
 - **Progress line:** A ship flies along it, and stars come out behind it
@@ -337,7 +326,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** A sun made of cells sets in the valley and the houses light up
 - **Cards and buttons:** Grass, gems and a snail; they hop when you point
 - **Blocks in articles:** A strip of grass with a snail, a bush and gems
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Pixel blocks that fill as you read
 - **Articles:** The same level further along, beside the title
 - **Progress line:** The fox runs along it; there is grass where it has been and gems where it has not
@@ -361,7 +349,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The signs come on one by one and the wet street shines
 - **Cards and buttons:** A food stall, a drone; they wake when you point
 - **Blocks in articles:** A lit tube along the top, with a food stall, a drone or a vending machine
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A neon tube, lit as far as you have read
 - **Articles:** A tea house between tall houses beside the title
 - **Progress line:** A train goes along it, and the city stands up behind it
@@ -385,7 +372,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The sun sinks into the clouds and the towers light up floor by floor
 - **Cards and buttons:** A robot gardener, a pod; they wake when you point
 - **Blocks in articles:** A landing pad with a balloon, a pod or a wind turbine
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A ring of panels that light as you read
 - **Articles:** A quay with gardens beside the title
 - **Progress line:** A pod flies along it, and gardens grow behind it
@@ -409,7 +395,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The light from above turns gold and the domes light up from inside
 - **Cards and buttons:** Shells, an octopus; they wake when you point
 - **Blocks in articles:** A submarine, a hermit crab or a diver, among coral
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A porthole whose rim shines as you read
 - **Articles:** The town’s port, with a diver, beside the title
 - **Progress line:** A fish swims along it to a clam that opens over its pearl
@@ -433,7 +418,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The lanterns on the steps and the paper windows come on
 - **Cards and buttons:** A log, a target, a scroll; they move when you point
 - **Blocks in articles:** Grass, with somebody in it who should not be seen, a target or a badger
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** One stroke of a brush, as long as you have read
 - **Articles:** A yard under an old pine beside the title, and somebody so quiet that they leave the ground
 - **Progress line:** Somebody runs along it, and at the end there is only a log
@@ -457,7 +441,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The station, the crossing and the shops light up
 - **Cards and buttons:** Cats, a bicycle, noodles; they wake when you point
 - **Blocks in articles:** Instant noodles, a vending machine or a bicycle, among daisies
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A station clock whose hand is where you are
 - **Articles:** The last bus stop and the house behind it, beside the title
 - **Progress line:** A small train goes along it
@@ -481,7 +464,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** Low sun falls in through the vents and the windows in the chips come on
 - **Cards and buttons:** A street sweeper, a fan; they wake when you point
 - **Blocks in articles:** A clock, a lit shop or somebody sweeping, no bigger than a thumb
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A coil, its copper wound as far as you have read
 - **Articles:** The town further along the board, beside the title
 - **Progress line:** The track is laid as you read
@@ -505,7 +487,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The street lamps come on and the great dial slowly brightens
 - **Cards and buttons:** A tin mouse, an alarm clock; they wake when you point
 - **Blocks in articles:** A metronome, a wind-up mouse or a glass clock
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A dial whose hand is where you are
 - **Articles:** The town beside the title
 - **Progress line:** A rack is laid as you read, and the tram comes with it
@@ -529,7 +510,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** Low sun falls through the great window and the lamps come on along the shelves
 - **Cards and buttons:** A lamp, a globe, a trolley; they wake when you point
 - **Blocks in articles:** A card catalogue, a book trolley or a globe
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Books in a circle, a new one with every part
 - **Articles:** The great hall beside the title, and a trolley of books going back to their shelves
 - **Progress line:** What has been read is put on the shelf
@@ -553,7 +533,6 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Dawn and dusk:** The greenhouse, the robot and a few empty houses light up
 - **Cards and buttons:** A bird on a parking meter, flowers; they wake when you point
 - **Blocks in articles:** A hydrant, a letter box or an old screen, taken over by grass
-- **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath whose leaves come out as you read
 - **Articles:** Meadows and a broken motorway bridge beside the title
 - **Progress line:** What you have read is green, and the robot goes home at the end of it
