@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { eel } from "./eel";
+import { fish } from "./fish";
 import { hologram } from "./hologram";
 import { shows } from "./shows";
 import type { Sign, Signs } from "./signs";
@@ -44,7 +44,7 @@ export function city(look: Look, neon: Signs) {
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { projector, billboards, flying } = shows(look, neon);
   const show = hologram(look, neon);
-  const swimmer = eel(look, neon);
+  const swimmer = fish(look, neon);
   const lit = (i: number) => (i < finished + ALWAYS_LIT ? 1 : 0);
   const line = (k: number) => tone(k, ink.line);
 
@@ -502,9 +502,8 @@ export function city(look: Look, neon: Signs) {
       train(g, x);
       g.restore();
     }
-    // Where nothing moves it is on its way past us.
     const swum = moving ? t : 0;
-    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period + 0.42, (swum / period) * 15));
+    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period));
     g.save();
     g.translate(TELEVISION.x, TELEVISION.y);
     billboards(g, moving ? (t / period) % 1 : 0);
