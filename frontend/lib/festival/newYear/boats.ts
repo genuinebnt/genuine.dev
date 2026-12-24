@@ -6,7 +6,7 @@ type Boat = { x: number; y: number; size: number; hull: Rgb; dir: 1 | -1 };
 /** Where each boat lies, in the order their lamps are lit: x, how far out from the quay, and its size. */
 const MOORINGS = [
   [1018, 11, 0.72], [1212, 20, 0.98], [1104, 15, 0.84], [1306, 12, 0.76], [962, 17, 0.86], [1264, 13, 0.76], [1062, 24, 1.06],
-  [1390, 19, 0.96], [1168, 27, 1.1], [1344, 25, 1.08], [990, 28, 1.1], [1424, 13, 0.78], [1236, 29, 1.12], [1130, 23, 1.02],
+  [1390, 19, 0.96], [1168, 27, 1.1], [1344, 25, 1.08], [990, 22, 1.06], [1424, 13, 0.78], [1236, 29, 1.12], [1130, 23, 1.02],
 ];
 
 /** One sailing boat: `read` ones have their sail up by day and their lamp lit by night, and `strung` ones have lights along their rigging. */
@@ -116,8 +116,12 @@ export function sailingBoat(look: Look) {
         }
     if (on) {
       if (burns) {
-        glow(g, 1, -24, 11, shed, light ? 0.4 : 0.7);
-        glow(g, -4.6, -6, 8, shed, light ? 0.25 : 0.4);
+        // Fourteen boats dressed in lights need no bright mastheads, or they melt into one yellow band with the quay's lamps.
+        if (strung) glow(g, 1, -24, 5, shed, light ? 0.2 : 0.35);
+        else {
+          glow(g, 1, -24, 11, shed, light ? 0.4 : 0.7);
+          glow(g, -4.6, -6, 8, shed, light ? 0.25 : 0.4);
+        }
       }
       g.fillStyle = burns ? "#ffe9bd" : tone(0.9, gold);
       g.beginPath();

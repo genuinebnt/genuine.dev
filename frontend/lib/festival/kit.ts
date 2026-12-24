@@ -2,9 +2,13 @@ import { TAU, glow, type Look, type Pen, type Rgb } from "./look";
 
 /** Outlines are written as SVG path strings, which are far shorter than the same calls. The same string gives the same path every time. */
 const paths = new Map<string, Path2D>();
+/** What moves is a new string in every frame, so a page left open would keep paths without end. */
+const PATHS_KEPT = 4000;
 function pathOf(d: string): Path2D {
   let path = paths.get(d);
-  if (!path) paths.set(d, (path = new Path2D(d)));
+  if (path) return path;
+  if (paths.size >= PATHS_KEPT) paths.clear();
+  paths.set(d, (path = new Path2D(d)));
   return path;
 }
 

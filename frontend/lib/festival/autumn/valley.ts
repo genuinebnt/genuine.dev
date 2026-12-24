@@ -6,21 +6,22 @@ import { autumnInks } from "./inks";
 import { litter } from "./litter";
 import { wood } from "./wood";
 
-/** Maples in the mist round an old stone bridge, an oak bough overhead, and a hedgehog on the near bank. */
+/** Maples in the mist round an old stone bridge, and an oak bough overhead. */
 export function valley(look: Look) {
   const { light, tone, ground, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
   const { wash: evening, gleam } = twilight(look, 150);
   const { leaves, bark, moss, lamp } = autumnInks(look);
   const { leafInk, maple, oak, acorn, mushroom } = litter(look);
-  const { hedgehog, tree, blade, goose } = wood(look);
+  const { tree, blade, goose } = wood(look);
   const { limb, twigs } = branches(look);
   const W = SCENE.sheet;
   /** Where the far bank meets the water. */
   const hz = 150;
 
-  /** The top of the near bank. */
-  const bank = (x: number) => 186 - 20 * Math.min(1, Math.max(0, (x - 1216) / 110)) ** 1.5 + Math.sin(x * 0.05) * 1.1;
+  /** The top of the near bank. It goes down to the water at its left end, and is gone at `BANK_FROM`. */
+  const bank = (x: number) => 186 - 20 * Math.min(1, Math.max(0, (x - 1216) / 110)) ** 1.5 + 80 * (Math.max(0, 1222 - x) / 76) ** 1.8 + Math.sin(x * 0.05) * 1.1;
+  const BANK_FROM = 1146;
 
   const far = (g: Pen) => {
     if (light) {
@@ -122,7 +123,7 @@ export function valley(look: Look) {
           g.restore();
         }
         const near = (x: number) =>
-          hz - 2 - 6 * Math.sin((x - 880) * 0.011) + (Math.abs(x - 1154) < 60 ? 7 * (1 - Math.abs(x - 1154) / 60) : 0);
+          hz - 2 - 6 * Math.sin((x - 880) * 0.011) - 4 * Math.max(0, 1 - Math.abs(x - 1154) / 60);
         /** The last number is how many posts it takes until a tree has turned; the first six turn one each. */
         for (const [x, h, k, s, turnsAt] of [
           [912, 44, 1, 1, 0],
@@ -149,21 +150,23 @@ export function valley(look: Look) {
         blade(g, 860, 1112, near, 0.6, 3);
         blade(g, 1196, 1440, near, 0.6, 4);
 
-        // the stream, and the bridge over it
-        const wt = g.createLinearGradient(0, hz, 0, 236);
+        // the stream comes from between the hills, and the bridge goes over it
+        const wt = g.createLinearGradient(0, hz - 8, 0, 256);
         wt.addColorStop(0, light ? tone(0.36, [120, 150, 170]) : tone(0.3, [130, 150, 180]));
         wt.addColorStop(1, ground);
+        const stream = new Path2D("M1184 143.6C1168 146 1136 148 1134 156C1131 168 1100 172 1090 186C1076 206 1066 226 1036 264H1200C1196 236 1168 216 1174 194C1179 178 1177 168 1174 156C1173 150 1172 147 1184 143.6Z");
         g.fillStyle = wt;
-        g.beginPath();
-        g.moveTo(1134, hz + 3);
-        g.bezierCurveTo(1130, hz + 20, 1090, hz + 34, 1050, hz + 70);
-        g.lineTo(1190, hz + 70);
-        g.bezierCurveTo(1186, hz + 34, 1178, hz + 18, 1174, hz + 3);
-        g.fill();
+        g.fill(stream);
         g.save();
-        g.clip();
-        gleam(g, 1050, hz + 3, 140, 58);
+        g.clip(stream);
+        gleam(g, 1030, hz - 6, 180, 70);
         g.restore();
+        const shore = g.createLinearGradient(0, hz, 0, 230);
+        shore.addColorStop(0, tone(light ? 0.36 : 0.3, moss));
+        shore.addColorStop(1, ground);
+        g.strokeStyle = shore;
+        g.lineWidth = 0.8;
+        g.stroke(stream);
         g.strokeStyle = light ? "#fff" : tone(0.5, [200, 210, 230]);
         g.lineWidth = 0.7;
         const q = seeded(12);
@@ -222,20 +225,22 @@ export function valley(look: Look) {
         g.stroke();
         for (const x of [1090, 1218]) {
           g.fillStyle = B;
-          g.fillRect(x - 2.6, deck(x) - 7, 5.2, 12);
+          g.fillRect(x - 2.6, deck(x) - 7, 5.2, hz + 13 - deck(x));
           g.fillRect(x - 3.4, deck(x) - 8.4, 6.8, 2);
         }
-        // By day there are no lanterns on the bridge: somebody sets them out in the evening.
+        blade(g, 1084, 1132, () => hz + 6.4, 0.5, 9);
+        blade(g, 1178, 1226, () => hz + 6.4, 0.5, 10);
         for (const x of [1090, 1218]) {
           const on = isLit(x);
-          if (light && !on) continue;
           const y = deck(x) - 13;
-          if (on) glow(g, x, y, light ? 20 : 15, light ? EVENING_LAMP : lamp, light ? 0.75 : 0.6);
-          g.fillStyle = on ? "#ffe3a6" : tone(0.3, lamp);
+          if (on) glow(g, x, y, 15, light ? EVENING_LAMP : lamp, 0.6);
+          g.fillStyle = on ? "#ffe3a6" : tone(light ? 0.16 : 0.3, lamp);
           g.beginPath();
           g.roundRect(x - 1.7, y - 2.4, 3.4, 5, 1);
           g.fill();
-          g.fillStyle = B;
+          g.strokeStyle = g.fillStyle = B;
+          g.lineWidth = 0.5;
+          g.stroke();
           g.fillRect(x - 2.4, y - 3.6, 4.8, 1.4);
         }
         fadeLeft(g, 790, 985);
@@ -286,8 +291,8 @@ export function valley(look: Look) {
     G.addColorStop(1, ground);
     g.fillStyle = G;
     g.beginPath();
-    g.moveTo(1206, 264);
-    for (let x = 1206; x <= W + 6; x += 3) g.lineTo(x, bank(x));
+    g.moveTo(BANK_FROM, 264);
+    for (let x = BANK_FROM; x <= W + 6; x += 3) g.lineTo(x, bank(x));
     g.lineTo(W + 6, 264);
     g.fill();
     blade(g, 1216, W, bank, 1.1, 8);
@@ -306,7 +311,6 @@ export function valley(look: Look) {
 
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 6) * TAU;
-    hedgehog(g, 1338, bank(1338) + 3, 1.12, q);
     if (!moving) return;
     const p = t / 12;
     for (let i = 0; i < 9; i++) {

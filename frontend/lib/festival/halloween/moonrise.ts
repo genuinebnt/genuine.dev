@@ -322,9 +322,11 @@ export function moonrise(look: Look) {
     });
   };
 
-  /** The ground at the foot of the tree. */
+  /** The ground at the foot of the tree. It sinks towards the cottage's hill, under the moon. */
   const earth = (x: number) =>
-    191 - 20 * Math.min(1, Math.max(0, (x - 1150) / 110)) ** 1.6 * (1 - 0.25 * Math.sin((x - 1150) / 60)) + Math.sin(x * 0.05) * 0.8;
+    191 + 60 * (Math.max(0, 1150 - x) / 230) ** 2 - 20 * Math.min(1, Math.max(0, (x - 1150) / 110)) ** 1.6 * (1 - 0.25 * Math.sin((x - 1150) / 60)) + Math.sin(x * 0.05) * 0.8;
+  /** Where that ground has sunk into the page's own colour. */
+  const HILL_FROM = 900;
   const grass = (g: Pen, a: number, b: number, dy: number, k: number) => {
     const q = seeded(Math.floor(a));
     for (let x = a; x < b; x += 1.7 + q() * 2.6) {
@@ -360,14 +362,17 @@ export function moonrise(look: Look) {
     f.addColorStop(1, ground);
     g.fillStyle = f;
     g.beginPath();
-    g.moveTo(1150, 264);
-    for (let x = 1150; x <= W + 6; x += 3) g.lineTo(x, earth(x));
+    g.moveTo(HILL_FROM, 264);
+    for (let x = HILL_FROM; x <= W + 6; x += 3) g.lineTo(x, earth(x));
     g.lineTo(W + 6, 264);
     g.fill();
-    g.strokeStyle = tone(light ? 0.34 : 0.34);
+    const crest = g.createLinearGradient(1080, 0, 1220, 0);
+    crest.addColorStop(0, "transparent");
+    crest.addColorStop(1, tone(0.34));
+    g.strokeStyle = crest;
     g.lineWidth = 0.7;
     g.beginPath();
-    for (let x = 1180; x <= W + 6; x += 3) g.lineTo(x, earth(x));
+    for (let x = 1080; x <= W + 6; x += 3) g.lineTo(x, earth(x));
     g.stroke();
     grass(g, 1186, W, 0.6, 0.9);
     grass(g, 1200, W, 7, 0.7);
@@ -417,9 +422,9 @@ export function moonrise(look: Look) {
         tone(light ? 0.52 : 0.5),
       );
     if (flock.length) {
-      flyer(g, 1098 + Math.sin(q) * 20, 92 + Math.sin(q * 2 + 0.6) * 8, 45, Math.sin(q * 10 + 0.5), -0.12 + Math.sin(q) * 0.06);
+      flyer(g, 1077 + Math.sin(q) * 12, 104 + Math.sin(q * 2 + 0.6) * 5, 45, Math.sin(q * 10 + 0.5), -0.12 + Math.sin(q) * 0.06);
       flyer(g, 1158 + Math.sin(q + 2) * 13, 146 + Math.sin(q * 2 + 2) * 6, 24, Math.sin(q * 13 + 2.6), 0.16 + Math.sin(q + 1) * 0.06);
-      flyer(g, 1092 + Math.sin(q + 4) * 11, 150 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
+      flyer(g, 1084 + Math.sin(q + 4) * 11, 160 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
     }
     if (!moving) return;
     const u = (t / 6 + 0.15) % 1;
@@ -466,14 +471,31 @@ export function moonrise(look: Look) {
     }
     return at(from, 1);
   };
-  /** The small pumpkins that stand nearer to the reader. */
-  const FORWARD = new Set([1380, 1003, 1400, 1030, 914, 1420, 1218]);
-  /** Small pumpkins in the grass and along the cottage's hill, in the order they are carved: one for each finished post. */
-  const small = [1368, 996, 1390, 922, 1226, 1410, 1014, 1428, 906, 1380, 1208, 1003, 1400, 1030, 914, 1420, 892, 1218].map((x) => ({ x, forward: FORWARD.has(x) })).map(({ x, forward }, place) => ({
-    x,
-    place,
-    ...(x < 1100 ? { base: cottageHill(x) + (forward ? 6 : 3), size: forward ? 0.36 : 0.3 } : { base: earth(x) + (forward ? 13 : 6), size: forward ? 0.52 : 0.42 }),
-  }));
+  /**
+   * Small pumpkins in the grass and along the cottage's hill, in the order they are carved: one for each finished post. Where each stands,
+   * how far below the top of its hill, and its size. None may cover another one's face.
+   */
+  const SMALL = [
+    [1400, 24, 0.54],
+    [999, 5, 0.34],
+    [1373, 16, 0.5],
+    [922, 4, 0.34],
+    [1214, 6, 0.48],
+    [1425, 20, 0.52],
+    [1026, 5, 0.36],
+    [899, 7, 0.36],
+    [1386, 5, 0.42],
+    [1232, 3, 0.42],
+    [1013, 3, 0.3],
+    [1430, 5, 0.42],
+    [911, 3, 0.3],
+    [1362, 3, 0.42],
+    [1197, 3, 0.42],
+    [884, 4, 0.32],
+    [1408, 3, 0.42],
+    [987, 2, 0.3],
+  ];
+  const small = SMALL.map(([x, below, size], place) => ({ x, place, size, base: (x < 1100 ? cottageHill(x) : earth(x)) + below }));
   const smallPumpkins = (g: Pen) => {
     for (const { x, base, size, place } of [...small].sort((a, b) => a.base - b.base)) {
       const carved = place < look.finished;
@@ -491,7 +513,7 @@ export function moonrise(look: Look) {
         g.restore();
       }
       pumpkin(g, x, base, size, { H: height, n: 3, seed: 20 + place, lean: ((place % 5) - 2) * 0.03 });
-      if (carved) face(g, x, base - height * size, size, 1, on);
+      if (carved) face(g, x, base - height * size, size, 1, on, place);
     }
   };
   const patch = (g: Pen) => {

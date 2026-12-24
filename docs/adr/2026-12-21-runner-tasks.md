@@ -28,7 +28,7 @@ range). The sandbox (ADR-080) only ran a block: one fixed command per language, 
   not as a broken tool.
 
 ## Why
-A task on the existing request reuses every sandbox limit and the daily budget instead of a second execution path. Not done: `miri`
+(Miri, and an image with all three tools, came later: ADR 2026-12-24-a-pinned-image-of-rust-tools.) A task on the existing request reuses every sandbox limit and the daily budget instead of a second execution path. Not done: `miri`
 (its sysroot has to be built or shipped in the image, which a thirty-second budget cannot do on first use, and no image here has
 it), checking a whole code project, and any use from the editor UI. The commands were run by hand against a local toolchain;
 the Docker path itself is not exercised here (no Docker in the sandbox).

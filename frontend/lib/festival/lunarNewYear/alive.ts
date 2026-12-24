@@ -7,8 +7,10 @@ import { lanterns } from "./lantern";
 
 /** New Year's Eve and the fifteen days up to the Lantern Festival. */
 const DAYS = 16;
-/** The cord goes from the pagoda to the pavilion's roof, and sags this much in the middle. */
-const CORD = { from: 1052, to: 1188, y: 104, sag: 15 };
+/** The cord goes from the tip of one of the pagoda's eaves to the corner of the hall's upper roof, and sags this much in the middle. */
+const CORD = { from: { x: 1065, y: 97 }, to: { x: 1191, y: 99 }, sag: 19 };
+/** The part of it the lanterns hang on: clear of the pagoda's walls and of the hall's tiles. */
+const HUNG = { from: 0.07, to: 0.97 };
 
 /** Every day one more lantern hangs between the pagoda and the hall, until the Lantern Festival. Something golden lives in the lake. */
 export const lunarNewYearAlive = (look: Look): Alive => {
@@ -17,7 +19,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
   const { hang } = lanterns(look);
   const k = kit(look, light ? [84, 66, 64] : [206, 196, 196]);
 
-  const cordAt = (u: number) => ({ x: CORD.from + (CORD.to - CORD.from) * u, y: CORD.y + CORD.sag * 4 * u * (1 - u) + 4 * u });
+  const cordAt = (u: number) => ({ x: CORD.from.x + (CORD.to.x - CORD.from.x) * u, y: CORD.from.y + (CORD.to.y - CORD.from.y) * u + CORD.sag * 4 * u * (1 - u) });
   const row: Alive["tale"]["draw"] = (g, day) => {
     g.beginPath();
     for (let i = 0; i <= 24; i++) g.lineTo(cordAt(i / 24).x, cordAt(i / 24).y);
@@ -27,7 +29,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
     for (let i = 0; i <= day; i++) {
       // From the middle outwards, so the row is even on every day.
       const place = i % 2 ? DAYS / 2 - 1 - (i - 1) / 2 : DAYS / 2 + i / 2;
-      const { x, y } = cordAt((place + 0.5) / DAYS);
+      const { x, y } = cordAt(HUNG.from + ((HUNG.to - HUNG.from) * (place + 0.5)) / DAYS);
       hang(g, x, y, 0.8, 0.33, 0);
     }
   };
@@ -41,7 +43,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       for (const way of [-1, 1]) k.disc(g, 7.2, way * 1.7, 0.55, light ? "#2b2020" : "#120c0c", 0);
     }, turn);
   const koi: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1050, 170, 0.52, () => {
+    k.at(g, 1050, 170, 0.42, () => {
       const ring = (a: number, alpha: number) => k.draw(g, `M${-a} 0A${a} ${a * 0.32} 0 1 0 ${a} 0A${a} ${a * 0.32} 0 1 0 ${-a} 0Z`, 1.3, light ? `rgba(255,255,255,${alpha})` : `rgba(190,212,240,${alpha * 0.6})`);
       const white: Rgb = [250, 244, 238];
       ring(24, 0.6);
@@ -57,8 +59,8 @@ export const lunarNewYearAlive = (look: Look): Alive => {
         ring(13, 0.8);
         return fish(g, 0, -1, -0.12, 1.05, white, red);
       }
-      fish(g, -10, 2, 0.24, 1.1, white, red);
-      fish(g, 13, -4, Math.PI + 0.2, 1, gold, red);
+      fish(g, -16, 4, 0.24, 1.1, white, red);
+      fish(g, 17, -6, Math.PI + 0.2, 1, gold, red);
     });
 
   return {

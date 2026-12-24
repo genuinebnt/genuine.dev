@@ -209,7 +209,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
     const put = (share: number) => x + w * share;
     const still = (g: Pen) => {
       const land = wholeStretch(room);
-      if (wide) beyond(g, room, y - 1);
+      if (wide) beyond.lies(g, room, y - 1);
       else farHills(g, x, w, y, 14);
       g.fillStyle = thinningOut(g, land.x, land.w, lawn, light ? 0.95 : 0.9, 0.08);
       g.fillRect(land.x, y - 2, land.w, 2.6);
@@ -237,6 +237,7 @@ export function orchard(look: Look, moving: boolean, { shells: { egg, cane }, gr
       move: (g, t) => {
         const sway = (t / 6) % 1;
         if (!wide) return at(g, put(0.7), y - 1, 0, 0.72, () => hungEggs(g, sway));
+        beyond.moves(g, room, y - 1, (t / 12) * TAU);
         at(g, put(TREE), y - 1, 0, 1.12, () => hungEggs(g, sway));
         rabbit(g, put(RABBIT), y, 1.02, t);
         blades(g, put(RABBIT) - 4, y + 0.5, 12, 5, seeded(3));

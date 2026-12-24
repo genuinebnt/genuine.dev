@@ -275,11 +275,15 @@ export function pumpkins(look: Look) {
   /** Slanted eyes and a wide mouth with teeth like a saw's. */
   const SCARY =
     "M-11.4 -7.4 L-2.2 -2.2 Q-5.6 0.6 -9 -1.4 Z M11.4 -7.4 L2.2 -2.2 Q5.6 0.6 9 -1.4 Z M0 -1.4 L-1.7 2 L0 1.2 L1.7 2 Z M-12 1.6 L-9.2 4.4 L-7.4 2.8 L-5.2 6 L-3 3.8 L0 6.8 L3 3.8 L5.2 6 L7.4 2.8 L9.2 4.4 L12 1.6 Q9.6 9 5.6 11 L4.4 8.4 L2 11.6 L0 9 L-2 11.6 L-4.4 8.4 L-5.6 11 Q-9.6 9 -12 1.6 Z";
-  const cut = new Path2D();
-  if (ownOf("halloween", look).mood === "scary") cut.addPath(new Path2D(SCARY));
-  else smile(cut);
+  /** Two more friendly ones, for pumpkins that stand together: round eyes over a laugh, and eyes shut with glee. */
+  const LAUGH = "M-7.8-3.8a2.3 2.6 0 1 0 4.6 0a2.3 2.6 0 1 0-4.6 0M3.2-3.8a2.3 2.6 0 1 0 4.6 0a2.3 2.6 0 1 0-4.6 0M-10 1.6Q-5 3.8-2 4V6.4H1.6V4Q5 3.8 10 1.6Q8 10.4 0 10.4T-10 1.6Z";
+  const GLEE = "M-9-1.6Q-5.8-7.6-2.6-1.6Q-5.8-4.2-9-1.6ZM2.6-1.6Q5.8-7.6 9-1.6Q5.8-4.2 2.6-1.6ZM-1.4 1.4L0-.8L1.4 1.4ZM-10.6 2Q0 7 10.6 2Q8.6 8 3.6 9.2V7H-.2V9.8Q-8 9.4-10.6 2Z";
+  const usual = new Path2D();
+  smile(usual);
+  const cuts = ownOf("halloween", look).mood === "scary" ? [new Path2D(SCARY)] : [usual, new Path2D(LAUGH), new Path2D(GLEE)];
   /** That face on a pumpkin `S` large whose middle is at x, y. The light inside, once it is `on`, burns at `strength`. */
-  const face = (g: Pen, x: number, y: number, S: number, strength: number, on = !light) => {
+  const face = (g: Pen, x: number, y: number, S: number, strength: number, on = !light, kind = 0) => {
+    const cut = cuts[kind % cuts.length];
     if (on) glow(g, x, y + 3 * S, 17 * S, light ? EVENING_LAMP : [255, 170, 80], (light ? 0.6 : 0.42) * strength);
     g.save();
     g.translate(x, y);

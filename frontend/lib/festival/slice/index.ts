@@ -67,7 +67,9 @@ export const slice: MakeCostume = (look, moving) => {
     }
     c.restore();
   };
-  const POLES = [[934, 24], [1086, 34], [1232, 28], [1392, 36]] as const;
+  /** The one pole on the far side of the line, behind the platform. */
+  const STATION_POLE = 1086;
+  const POLES = [[934, 24], [STATION_POLE, 34], [1232, 28], [1392, 36]] as const;
   const pole = (c: Pen, x: number, top: number, foot: number, s = 1) => {
     plate(c, x - 1.8 * s, top, 3.6 * s, foot - top, 0.6, tone(light ? 0.5 : 0.44, ink.stone), 0.5);
     for (const [dy, w] of [[7, 13], [15, 10]]) {
@@ -83,7 +85,7 @@ export const slice: MakeCostume = (look, moving) => {
     return [a + (b - a) * u, y1 + 6 + (y2 - y1) * u + (side > 0 ? 10 : 8) * 4 * u * (1 - u) + (side > 0 ? 0 : 8)];
   };
   const PERCH: readonly (readonly [span: number, side: number, u: number])[] = [
-    [1, 1, 0.3], [1, 1, 0.36], [1, 1, 0.54], [2, 1, 0.24], [1, -1, 0.44], [2, 1, 0.3], [0, 1, 0.8], [2, 1, 0.52], [1, 1, 0.6], [1, 1, 0.66], [2, -1, 0.4], [2, 1, 0.72], [0, 1, 0.72], [1, -1, 0.74], [2, -1, 0.47], [2, 1, 0.78],
+    [1, 1, 0.3], [1, 1, 0.39], [1, 1, 0.56], [2, 1, 0.22], [1, -1, 0.46], [2, 1, 0.3], [0, 1, 0.82], [2, 1, 0.52], [1, 1, 0.65], [1, 1, 0.74], [2, -1, 0.38], [2, 1, 0.72], [0, 1, 0.73], [1, -1, 0.2], [2, -1, 0.46], [2, 1, 0.8],
   ];
   const train = (g: Pen, x: number, cars: number) => {
     for (let i = 0; i < cars; i++) at(g, x + i * 63, RAIL, 1, () => {
@@ -102,6 +104,14 @@ export const slice: MakeCostume = (look, moving) => {
     });
   };
   const CROSS = 1290;
+  /** What stands on this side of the line. The train passes behind it. */
+  const nearSide = (c: Pen) => {
+    for (const [x, top] of POLES) if (x !== STATION_POLE) pole(c, x, top, STREET + 6);
+    signalPost(c, CROSS - 26, STREET + 7, 0.94, 0);
+    signalPost(c, CROSS + 30, STREET + 7, 0.94, 0);
+  };
+  let inFront: HTMLCanvasElement | null = null;
+  let flowers: HTMLCanvasElement | null = null;
   const still = (g: Pen) =>
     stamp(
       g,
@@ -148,6 +158,7 @@ export const slice: MakeCostume = (look, moving) => {
         plate(c, 700, RAIL - 1, 744, 5, 0, tone(light ? 0.4 : 0.36, ink.stone), 0);
         for (let x = 860; x < 1444; x += 7) plate(c, x, RAIL, 3, 2.4, 0.2, tone(light ? 0.7 : 0.5, ink.wood), 0);
         draw(c, `M700 ${RAIL}L1444 ${RAIL}`, 1.1);
+        pole(c, STATION_POLE, 34, RAIL - 1);
         // The station. Everybody has been here.
         at(c, 1040, RAIL - 1, 1, () => {
           plate(c, -40, -5, 84, 6, 0.4, tone(light ? 0.36 : 0.36, ink.stone), 0.5);
@@ -178,11 +189,12 @@ export const slice: MakeCostume = (look, moving) => {
         }
         cat(c, 1160, STREET - 11, 0.48, ink.ginger);
         vending(c, 1364, STREET + 7, 0.86);
+        inFront = aside(nearSide);
+        stamp(c, inFront);
         // Two on the way home, and one who is late.
         person(c, 1196, STREET + 12, 1.04, ink.wall, ink.roof, light ? "#5b4438" : "#7a6460", ink.red);
         person(c, 1208, STREET + 12, 0.98, ink.wall, ink.roof, light ? "#2f3344" : "#4a5070", ink.teal);
         rider(c, 1410, STREET + 13, 0.66, ink.pink, ink.roof, light ? "#7a4c34" : "#8f6a56");
-        for (const [x, top] of POLES) pole(c, x, top, x === 1086 ? RAIL - 1 : STREET + 6);
         c.strokeStyle = light ? tone(0.72, ink.line) : tone(0.56, ink.line);
         c.lineWidth = 0.7;
         for (let s = 0; s < 3; s++) for (const side of [1, -1]) {
@@ -191,8 +203,6 @@ export const slice: MakeCostume = (look, moving) => {
           c.stroke();
         }
         haze(c, 1180, 160, 120, 8, 0, tone(light ? 0.1 : 0.36, light ? ink.dusk : ink.lamp), 0.24);
-        signalPost(c, CROSS - 26, STREET + 7, 0.94, 0);
-        signalPost(c, CROSS + 30, STREET + 7, 0.94, 0);
         fadeScene(c, fadeLeft, 192);
       }),
     );
@@ -203,17 +213,14 @@ export const slice: MakeCostume = (look, moving) => {
     const ease = (u: number) => 1 - (1 - u) ** 3;
     const x = v < 0.25 ? 780 + ease(v / 0.25) * 232 : v < 0.5 ? 1012 : v < 0.86 ? 1012 + ((v - 0.5) / 0.36) ** 2.2 * 500 : 1600;
     const near = own.train && moving && v > 0.42 && v < 0.84;
-    g.save();
-    g.beginPath();
-    g.rect(880, 120, 560, 46);
-    g.clip();
     if (own.train && v < 0.86) {
-      const away = Math.max(0, Math.min(1, (x - 860) / 110));
-      g.globalAlpha = away;
       train(g, x - 4, 2);
-      g.globalAlpha = 1;
+      // It comes out of the scene's soft edge, and what stands on this side of the line is seen in front of it.
+      fadeLeft(g, 884, 950);
+      g.globalCompositeOperation = "destination-out";
+      for (const nearer of [inFront, flowers]) if (nearer) stamp(g, nearer);
+      g.globalCompositeOperation = "source-over";
     }
-    g.restore();
     // Both gates of the crossing.
     const down = near ? Math.min(1, (v - 0.42) / 0.05, (0.84 - v) / 0.04) : 0;
     for (const side of [-1, 1]) {
@@ -275,6 +282,13 @@ export const slice: MakeCostume = (look, moving) => {
 
   return worldCostume(look, {
     ...alive,
+    tale: {
+      ...alive.tale,
+      draw: (g, chapter) => {
+        flowers = aside((c) => alive.tale.draw(c, chapter));
+        stamp(g, flowers);
+      },
+    },
     period: PERIOD,
     beyond: sliceTools(look, things),
     avatarMargin: "8px 10px 0 8px",

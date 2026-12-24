@@ -3,9 +3,13 @@ import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
 import type { Pt } from "../branches";
 import { twilight } from "../twilight";
-import { iceLanterns } from "./iceLanterns";
+import { LANTERNS, iceLanterns } from "./iceLanterns";
 import { winterInks } from "./inks";
 import { shore } from "./shore";
+
+/** The round the skaters go, and how many arcs at most their skates have left on it. */
+const ROUND = { x: 1090, y: 158, rx: 96, ry: 7 };
+const ARCS = 24;
 
 /** A frozen lake under mountains, skaters far out, a fox on the bank; northern lights at night. */
 export function lake(look: Look) {
@@ -74,6 +78,21 @@ export function lake(look: Look) {
   /** The near bank, rising to the right. */
   const bank = (x: number) =>
     184 - 24 * Math.min(1, Math.max(0, (x - 1206) / 130)) ** 1.5 + Math.sin(x * 0.04) * 1.4 + Math.max(0, (1240 - x) / 50) * 9;
+
+  /** Once the lanterns are out, each further post leaves one arc along the skaters' round. */
+  const skateArcs = (g: Pen) => {
+    const q = seeded(29);
+    g.strokeStyle = light ? "#fff" : tone(0.5, SN);
+    g.lineWidth = 0.6;
+    g.globalAlpha = light ? 0.8 : 0.5;
+    for (let i = 0; i < Math.min(ARCS, look.finished - LANTERNS); i++) {
+      const [from, long, wide] = [i * 2.4 + q() * 0.6, 0.35 + q() * 0.7, q()];
+      g.beginPath();
+      g.ellipse(ROUND.x + (q() - 0.5) * 16, ROUND.y + 0.8 + (q() - 0.5) * 3, ROUND.rx * (0.6 + wide * 0.38), ROUND.ry * (0.5 + wide * 0.7), (q() - 0.5) * 0.05, from, from + long);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([164, 196, 230], 0.72));
@@ -166,6 +185,7 @@ export function lake(look: Look) {
           g.stroke();
         }
         g.globalAlpha = 1;
+        skateArcs(g);
         fadeLeft(g, 790, 990);
       }),
     );
@@ -262,7 +282,7 @@ export function lake(look: Look) {
     g.globalAlpha = 1;
   };
 
-  const lanterns = iceLanterns(look, 1090, hz + 23, bank);
+  const lanterns = iceLanterns(look, ROUND);
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 6) * TAU;
     if (!light) {
@@ -274,11 +294,11 @@ export function lake(look: Look) {
       aurora(g, t, 86, 82, 850, W + 20, (ribbons.length > 1 ? 0.5 : 0.62) * (1 - 0.8 * hour.warm));
       g.restore();
     }
-    lanterns.behindSkaters(g);
+    lanterns.beyond(g);
     const u = q / 2;
     for (const [cx, cy, rx, ry, s, k, o] of [
-      [1090, hz + 22, 96, 7, 0.95, light ? [190, 74, 82] : [220, 116, 122], 0],
-      [1090, hz + 22, 96, 7, 0.95, light ? [58, 112, 176] : [140, 184, 236], 0.32],
+      [ROUND.x, ROUND.y, ROUND.rx, ROUND.ry, 0.95, light ? [190, 74, 82] : [220, 116, 122], 0],
+      [ROUND.x, ROUND.y, ROUND.rx, ROUND.ry, 0.95, light ? [58, 112, 176] : [140, 184, 236], 0.32],
       [1190, hz + 9, 40, 3, 0.62, light ? [92, 140, 112] : [150, 206, 170], 2.4],
     ] as [number, number, number, number, number, Rgb, number][]) {
       const a = u + o,
@@ -294,7 +314,7 @@ export function lake(look: Look) {
       g.globalAlpha = 1;
       skater(g, x, y, s * (1 + Math.sin(a) * 0.1), d, k, Math.sin(q * 4 + o) * 1.4);
     }
-    lanterns.beforeSkaters(g);
+    lanterns.before(g);
     fox(g, 1318, bank(1318) + 4, 0.92, q);
     if (!moving) return;
     const s = seeded(3);

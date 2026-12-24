@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 mod generated;
 
 use super::admin_pack::AdminDispatch;
-use super::docs_pack::{self, Applied, Plan, failed, invalid, read_body};
+use super::docs_pack::{self, Plan, failed, invalid, read_body};
 use super::verify::findings_of_change;
 use crate::cpu;
 use crate::domain::block_ops::{self, BlockError, Edit};
@@ -149,9 +149,8 @@ async fn propose(
         .map_err(|error| failed(error.to_string()))?
 }
 
-/// What the block tool named `tool` would change in `body`, or `None` when no block tool has that name.
-pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edit, ToolError>> {
-    let operation = match tool {
+fn operation_of(tool: &str) -> Option<Operation> {
+    Some(match tool {
         WRAP => Operation::Wrap,
         SET_ARGS => Operation::SetArgs,
         MOVE => Operation::Move,
@@ -162,7 +161,17 @@ pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edi
         CHANGE_DIAGRAM => Operation::ChangeDiagram,
         ANIMATE => Operation::Animate,
         _ => return None,
-    };
+    })
+}
+
+/// Whether `tool` is one of the pack's that changes a document.
+pub(super) fn edits(tool: &str) -> bool {
+    operation_of(tool).is_some()
+}
+
+/// What the block tool named `tool` would change in `body`, or `None` when no block tool has that name.
+pub(super) fn edit_of(tool: &str, body: &str, args: &Value) -> Option<Result<Edit, ToolError>> {
+    let operation = operation_of(tool)?;
     Some(proposed(operation, body, args).map(|(edit, _)| edit))
 }
 
@@ -192,7 +201,7 @@ impl Tool for BlockTool {
             match docs_pack::plan_change(&*self.dispatch, &slug, &edit.quote, &edit.replacement)
                 .await?
             {
-                Plan::Save { .. } | Plan::Stage => {
+                Plan::Save(_) => {
                     let after = body.replacen(&edit.quote, &edit.replacement, 1);
                     docs_pack::refuse_failing_demo(&*self.dispatch, &body, &after).await
                 }
@@ -245,18 +254,7 @@ impl Tool for BlockTool {
                 Some(note),
             )
             .await?;
-            let mut answer = match applied {
-                Applied::Changed(journal) => {
-                    json!({ "changed": true, "slug": slug, "journal": journal })
-                }
-                Applied::Staged => json!({
-                    "changed": false, "staged": true, "slug": slug,
-                    "note": "the post is live, so nothing was saved; the edit waits in the editor for the owner to apply and save"
-                }),
-                Applied::AlreadyDone => {
-                    json!({ "changed": false, "note": "the document already reads that way" })
-                }
-            };
+            let mut answer = applied.told(&slug);
             if let (false, Some(fields)) = (warnings.is_empty(), answer.as_object_mut()) {
                 fields.insert("warnings".to_owned(), json!(warnings));
             }
@@ -328,10 +326,10 @@ fn descriptor(
 
 /// The pack's tools, ready to register.
 pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
-    let slug = json!({ "type": "string", "description": "The draft's slug" });
-    let quote = json!({ "type": "string", "description": "A few exact words from inside the block, copied character for character; it must appear once in the draft" });
+    let slug = json!({ "type": "string", "description": "The document's slug" });
+    let quote = json!({ "type": "string", "description": "A few exact words from inside the block, copied character for character; it must appear once in the document" });
     let after = json!({ "type": "string", "description": "A few exact words from inside the block it goes after, copied character for character" });
-    let shared = "The owner sees the change and must allow it; it works only on drafts. Read the draft first (admin.read docs.get, or docs.outline for its headings).";
+    let shared = "The owner sees the change and must allow it; on a live post it goes into the pending changes, which the owner publishes. Read the document first (admin.read docs.get, or docs.outline for its headings).";
     let operation =
         |name: &str, text: &str, mut properties: Value, required: &[&str], operation| {
             properties["why"] = docs_pack::why_property();

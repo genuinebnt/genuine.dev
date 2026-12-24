@@ -1,8 +1,7 @@
 /**
  * Series continuity (AGENT-PLAN N8), the parts that need a model: the "previously" and "next" lines of this part, and a thing
  * this part names one way and an earlier part another (`retire list` / `limbo list`). The model proposes; everything it says is
- * checked here before it is shown (the words really are where it says, a figure really is in the part it came from), and only
- * the open draft is ever changed: another part, published or not, is never edited.
+ * checked here before it is shown (the words really are where it says, a figure really is in the part it came from).
  */
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import type { SeriesRecord } from "../series";

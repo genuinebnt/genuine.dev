@@ -37,6 +37,8 @@ export function rowText(item: PaletteItem): RowText {
       return { color: "var(--acc)", title: item.tool.title, sub: item.tool.sub, end: "Copy" };
     case "card":
       return { color: "var(--mut)", title: item.card.title, sub: item.card.sub, end: "" };
+    case "kept":
+      return { color: "var(--vio)", title: item.title, sub: item.sub, end: "" };
     case "chat":
       return { color: "var(--mut)", title: item.chat.title, sub: "", end: timeAgo(item.chat.updated_at, new Date()) };
   }

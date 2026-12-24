@@ -22,7 +22,7 @@ const nameOf = (change: Change) => `${change.slug} ${change.at}`;
 /**
  * What the assistant changed in the owner's drafts, with Undo and Redo (docs/AGENT-PLAN.md §56, board section 34). The list lives in
  * the database, so it is the same after a reload. Undo is refused, with the reason, when the passage was edited since.
- * `heading` names the run where the card does not stand under its answer (the history of changes).
+ * `heading` names the run where the card does not stand under its answer (the history of changes); `null` leaves the head out.
  */
 export default function Changes({
   runs,
@@ -120,12 +120,14 @@ export default function Changes({
       <span className="k-spoken" role="status">
         {spoken}
       </span>
-      {heading ?? (
+      {heading === undefined ? (
         <div className="g">
           <span>What changed</span>
           <span className="sp" />
           <span>kept in the database</span>
         </div>
+      ) : (
+        heading
       )}
       {inEffect.length > 1 && (
         <div className="g run">

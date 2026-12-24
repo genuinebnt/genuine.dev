@@ -32,6 +32,8 @@ pub enum Task {
     Clippy,
     /// `rustfmt --check`: prints the differences, exit 1 when the code is not formatted.
     Format,
+    /// Runs the program in Miri, an interpreter that stops at undefined behaviour, a data race or a leak.
+    Miri,
     /// An optimised build run several times with the clock around each run.
     Bench,
     /// The tests the source holds, by the language's own runner: `rustc --test`, `unittest`, `node --test`.

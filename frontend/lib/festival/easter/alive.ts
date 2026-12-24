@@ -71,7 +71,7 @@ export const easterAlive = (look: Look): Alive => {
       k.draw(g, "M-3 3h3M1 5.5h2M-2.5 8h2.5", 0.5, k.wash([176, 92, 36], 0.8));
     }, turn);
   const visitor: Alive["secret"]["draw"] = (g, found) => {
-    const [x, y] = [1018, 178];
+    const [x, y] = [984, 178];
     if (!found) {
       // Only its green shows.
       k.draw(g, `M${x} ${y}Q${x - 4} ${y - 8} ${x - 8} ${y - 10}M${x} ${y}Q${x - 1} ${y - 11} ${x - 2} ${y - 15}M${x} ${y}Q${x + 3} ${y - 9} ${x + 7} ${y - 12}M${x} ${y}Q${x + 2} ${y - 6} ${x + 8} ${y - 6}`, 1.6, green);
@@ -112,6 +112,6 @@ export const easterAlive = (look: Look): Alive => {
       face: { up: 26, size: 0.95, ink: "#5d4326" },
     },
     tale: { chapters: 4, draw: egg },
-    secret: { spot: { x: 1000, y: 146, w: 38, h: 30 }, draw: visitor },
+    secret: { spot: { x: 966, y: 146, w: 38, h: 30 }, draw: visitor },
   };
 };

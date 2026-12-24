@@ -59,15 +59,18 @@ interface PlaceInput {
   flippedNow?: boolean;
 }
 
+const MOST_HEIGHT = 320;
+
 /** Opens below the trigger unless that would cut the menu short and there is more room above. */
 export function placeMenu({ trigger, viewport, heightAt, gap = 6, margin = 8, minWidth = 0, flippedNow = false }: PlaceInput): MenuPlacement {
   const width = Math.max(trigger.width, minWidth);
-  const naturalHeight = heightAt(width);
+  // A longer list scrolls inside this height, so this is all the room it needs.
+  const height = Math.min(heightAt(width), MOST_HEIGHT);
   const below = viewport.height - trigger.bottom - gap - margin;
   const above = trigger.top - gap - margin;
-  const flipped = (flippedNow && naturalHeight <= above) || (naturalHeight > below && above > below);
+  const flipped = (flippedNow && height <= above) || (height > below && above > below);
   const room = flipped ? above : below;
-  const maxHeight = Math.max(96, Math.min(naturalHeight, room, 320));
+  const maxHeight = Math.max(96, Math.min(height, room));
   const left = Math.min(Math.max(margin, trigger.left), Math.max(margin, viewport.width - width - margin));
   const top = flipped ? trigger.top - gap - maxHeight : trigger.bottom + gap;
   return { top, left, width, maxHeight, flipped };

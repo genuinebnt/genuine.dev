@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use super::admin_pack::AdminDispatch;
 use super::browser_support;
 use super::docs_lookup;
+use super::npm_types;
 use crate::app::ports::SourceUnavailable;
 use crate::infra::reference_lookup::{valid_arxiv_id, valid_crate_name, valid_doi, valid_npm_name};
 use crate::infra::reference_sources::RegistryClient;
@@ -442,6 +443,40 @@ impl<F: Fetch> Lookups<F> {
     }
 }
 
+/// The type definition files `npm_types` asks for, over the pack's own client.
+struct TypeFiles<'a, F: Fetch>(&'a F);
+
+impl<F: Fetch> npm_types::Files for TypeFiles<'_, F> {
+    fn file<'a>(
+        &'a self,
+        url: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, SourceUnavailable>> {
+        self.0.page(url)
+    }
+}
+
+impl<F: Fetch> Lookups<F> {
+    async fn npm_docs(
+        &self,
+        package: &str,
+        path: &str,
+        version: Option<&str>,
+    ) -> Result<Value, ToolError> {
+        let asked = npm_types::Asked::read(package, path, version).map_err(invalid)?;
+        let key = format!("types:{package}:{path}:{}", version.unwrap_or(""));
+        if let Some(answer) = self.remembered(&key, DOCS_KEPT) {
+            return Ok(answer);
+        }
+        let mut answer = npm_types::look_up(&TypeFiles(&self.fetch), &asked)
+            .await
+            .map_err(|SourceUnavailable| unavailable())?;
+        answer["package"] = json!(package);
+        answer["path"] = json!(path);
+        self.remember(key, answer.clone());
+        Ok(answer)
+    }
+}
+
 /// The advisories of an OSV answer, each with its id, its aliases (CVE and GHSA numbers), the first line of what it says,
 /// the releases that fix it and where to read it. Cut to the first few; says how many there were.
 fn advisories_of(name: &str, version: &str, document: &Value) -> Value {
@@ -609,7 +644,7 @@ impl Tool for BrowserSupport {
     }
 }
 
-/// `lookup.docs`: what rustdoc says about one API item.
+/// `lookup.docs`: what rustdoc, or an npm package's type definitions, say about one API item.
 struct Docs<F: Fetch> {
     descriptor: ToolDescriptor,
     lookups: Arc<Lookups<F>>,
@@ -636,9 +671,13 @@ impl<F: Fetch> Tool for Docs<F> {
             {
                 return Err(invalid(format!("`{version}` is not a version number")));
             }
+            let answer = match args.get("package").and_then(Value::as_str) {
+                Some(package) => self.lookups.npm_docs(package, path, version).await?,
+                None => self.lookups.docs(path, version).await?,
+            };
             Ok(ToolOutput {
                 outside_text: true,
-                ..ToolOutput::content(self.lookups.docs(path, version).await?)
+                ..ToolOutput::content(answer)
             })
         })
     }
@@ -744,16 +783,18 @@ pub fn tools<F: Fetch>(
         Arc::new(Docs {
             descriptor: descriptor(
                 DOCS,
-                "Looks up a Rust API item in its rustdoc page, at doc.rust-lang.org for std, core and alloc and at docs.rs for a \
-                 crate: its declaration, the release it became stable in, and whether it is deprecated or nightly-only. Use it to \
-                 check a snippet's API calls (`std::collections::HashMap::entry`, `serde::Serialize`) before a post relies on \
-                 them. When a member is not on its type's page it says so plainly; a trait method may be on the trait's page. \
-                 Quote the declaration it returns, never recall one.",
+                "Looks up one API item in its own documentation: how it is declared, and whether it is deprecated. A Rust item \
+                 (leave `package` out) is read in its rustdoc page, at doc.rust-lang.org for std, core and alloc and at docs.rs \
+                 for a crate, with the release it became stable in. An npm package's or a Node module's item (give `package`) is \
+                 read in its type definitions. Use it to check a snippet's API calls before a post relies on them. When a name \
+                 is not there it says so plainly; a Rust trait method may be on the trait's page. Quote the declaration it \
+                 returns, never recall one.",
                 json!({
                     "type": "object",
                     "properties": {
-                        "path": { "type": "string", "description": "The item's Rust path, e.g. std::collections::HashMap::entry" },
-                        "version": { "type": "string", "description": "For a crate other than std: the release to read; the newest when left out" }
+                        "path": { "type": "string", "description": "Rust: the item's path, e.g. std::collections::HashMap::entry. npm: the exported name and its members, e.g. useState or Component.setState" },
+                        "package": { "type": "string", "description": "Only for npm or Node: what the code imports from, e.g. react, react-dom/client, @tanstack/react-query, node:fs/promises" },
+                        "version": { "type": "string", "description": "The release the post is about, e.g. 18.3.1; the newest when left out" }
                     },
                     "required": ["path"]
                 }),

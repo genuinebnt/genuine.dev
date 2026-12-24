@@ -236,10 +236,10 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
     const smiles = wide ? { x: home - 78, size: 1 } : { x: put(0.34), size: 0.86 };
     return {
       area: stretchArea(room, TALLEST),
-      movesIn: wide ? { x: home - 176, y: floor - TALLEST, w: 266, h: TALLEST + 2 } : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
+      movesIn: wide ? stretchArea(room, TALLEST) : { x: smiles.x - 26, y: floor - 60, w: w * 0.6, h: 62 },
       still: (g) => {
         const land = wholeStretch(room);
-        if (wide) beyond(g, room, y - 1);
+        if (wide) beyond.lies(g, room, y - 1);
         if (wide) fullMoon(g, home + 26, floor - 62, 25);
         farWood(g, x, w, y - 1, wide ? 40 : 26, 7);
         g.fillStyle = thinningOut(g, land.x, land.w, soil, 0.95, 0.08);
@@ -260,6 +260,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
       },
       move: (g, t) => {
         if (wide) {
+          beyond.moves(g, room, y - 1, (t / PERIOD) * TAU);
           at(g, home - 112, floor - 88, 0, 1, () => flock(g, 78, 5, 4, t));
           at(g, home - 130, y - 17, 0, 0.92, () => owl(g, blinks(t)));
         }

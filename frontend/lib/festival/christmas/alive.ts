@@ -2,9 +2,10 @@ import type { Alive } from "../alive";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { christmasIcon } from "./icon";
+import { TREE } from "./valley";
 
-/** The big tree on the scene's sheet: its tip, its foot and half its width there. */
-const TREE = { x: 1060, tip: 44, foot: 156, half: 33 };
+/** From the big tree's star to its lowest twigs, on the scene's sheet. */
+const TWIGS = { from: 26, to: 156 };
 /** The last days bring parcels, once the tree is full. */
 const PARCELS = 3;
 const DAYS = 26;
@@ -24,16 +25,17 @@ export const christmasAlive = (look: Look): Alive => {
     const q = seeded(day * 53 + 11);
     // Evenly down the tree, though every other day hangs in its upper half.
     const u = 0.14 + 0.8 * Math.sqrt((((day * 7) % 24) + 0.5) / 24);
-    const x = TREE.x + (((day * 0.618) % 1) * 2 - 1) * TREE.half * u * 0.86;
-    const y = TREE.tip + (TREE.foot - TREE.tip) * u;
+    const half = TREE.height * 0.27 * u ** 0.84;
+    const x = TREE.x + (((day * 0.618 + 0.9) % 1) * 2 - 1) * half * 0.86;
+    const y = TWIGS.from + (TWIGS.to - TWIGS.from) * u;
     const r = 1.7 + u * 1.1 + q() * 0.3;
     if (!light) glow(g, x, y, r * 3, [RED, GOLD, BLUE, PLUM][day % 4], 0.4);
     k.disc(g, x, y, r, k.wash([RED, GOLD, BLUE, PLUM][day % 4], 0.94), 0.35);
     k.disc(g, x - r * 0.32, y - r * 0.34, r * 0.28, "rgba(255,255,255,.8)", 0);
   };
   const parcel = (g: Pen, i: number) => {
-    const [x, w, h, paper, bow] = ([[1032, 13, 10, RED, GOLD], [1080, 15, 8, BLUE, [240, 240, 246]], [1092, 9, 12, PLUM, GOLD]] as const)[i];
-    k.at(g, x, 166, 0.74, () => {
+    const [x, w, h, paper, bow] = ([[1051, 13, 10, RED, GOLD], [1072, 15, 8, BLUE, [240, 240, 246]], [1081, 9, 12, PLUM, GOLD]] as const)[i];
+    k.at(g, x, 166, 0.62, () => {
       k.plate(g, 0, -h, w, h, 0.8, k.wash(paper, 0.92), 0.6);
       k.form(g, `M${w / 2 - 1} ${-h}h2v${h}h-2Z`, k.wash(bow, 0.95), 0);
       k.draw(g, `M${w / 2} ${-h}q-5-4-3.4 0q-1.6 0 3.4 0q5-4 3.4 0`, 1.1, k.wash(bow, 0.95));

@@ -1,10 +1,12 @@
 import { TAU, seeded, smooth, type Look, type Pen } from "../look";
 import { WELCOME } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import { isCorner, type WorldTools } from "../worldTools";
+import { THIN, isCorner, type WorldTools } from "../worldTools";
 import { CELL, ROOM_FOR_BUSH, cell, dithered, sprite, type Art, type Sprite } from "./pixels";
 
 const DAYS = 7;
+/** Seconds in which everything beside a title is back where it was. */
+const PERIOD = 12;
 /** Where the gap in the long level begins, from the middle of what stands at its end. */
 const GAP_AT = -390;
 /** How wide the piece of ground is that somebody forgot to build, in cells. */
@@ -76,13 +78,12 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
   };
 
   const row = (g: Pen, x: number, y: number, ...what: Sprite[]) => what.forEach((one, i) => sprite(g, one, x + i * 11, y));
-  /** A ledge in the air with something to fetch on it. */
-  const ledge = (g: Pen) =>
-    inCells(g, () => {
-      island(g, -15, -25, 30, seeded(8));
-      row(g, -14, -26, gems[0], gems[1]);
-      sprite(g, gems[0], 8, -26);
-    });
+  /** A ledge in the air. What there is to fetch on it is drawn by `floating`. */
+  const ledge = (g: Pen) => inCells(g, () => island(g, -15, -25, 30, seeded(8)));
+  /** Gems go up and down by whole cells, one after the other, four times a round. */
+  const floating = (t: number, which: 0 | 1, x: number, y: number, later = 0) => (g: Pen) => inCells(g, () => sprite(g, gems[which], x, y - [0, 1, 2, 1][Math.floor((t / PERIOD) * 16 + later) % 4]));
+  /** How many cells a cloud has gone with the wind. It turns once a round. */
+  const blown = (t: number) => Math.round(3 * (1 - Math.cos((t / PERIOD) * TAU)));
   const stack = (g: Pen) =>
     inCells(g, () => {
       row(g, -17, -1, crate, crate, crate);
@@ -247,17 +248,29 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
     onward,
     shelf: {
       // One level: over the gap in the wood, past the gems, up the crates, and there is the flag.
-      stands: [[-160, wood], [-110, (g) => inCells(g, () => sprite(g, sign, -6, -1))], [-18, ledge], [74, stack], [132, end(1.4)]],
+      stands: [[-160, wood], [-110, (g) => inCells(g, () => sprite(g, sign, -6, -1))], [-18, ledge], [74, stack]],
       farther: [
-        [-214, (g) => inCells(g, () => sprite(g, cloud, -8, -46), 1.6)],
-        [-486, (g) => inCells(g, () => sprite(g, smallCloud, -6, -40))],
-        [-276, (g) => inCells(g, () => (row(g, -16, -13, brick, gemBlock, brick), sprite(g, gems[1], -3, -27)))],
+        [-276, (g) => inCells(g, () => row(g, -16, -13, brick, gemBlock, brick))],
         [-600, (g) => inCells(g, () => island(g, -11, -24, 22, seeded(12)))],
-        [-664, (g) => inCells(g, () => (sprite(g, crate, -12, -1), sprite(g, crate, -1, -1), sprite(g, gems[0], -8, -13)))],
+        [-664, (g) => inCells(g, () => (sprite(g, crate, -12, -1), sprite(g, crate, -1, -1)))],
         [-722, (g) => inCells(g, () => (sprite(g, tree, -14, -1), sprite(g, bush, 0, -1)))],
       ],
-      few: [[22, (g) => inCells(g, () => goal(g, -8, -1, 1.4), 1.5)]],
+      few: [],
       moves: (g, put, t, from) => {
+        // The flag's folds run away from its pole.
+        const wave = 1.4 - (t / PERIOD) * TAU * 5;
+        if (isCorner(from)) put(22, (g) => inCells(g, () => goal(g, -8, -1, wave), 1.5));
+        else {
+          put(132, end(wave));
+          for (const [i, which] of ([0, 1, 0] as const).entries()) put(-18, floating(t, which, -14 + i * 11, -26, i));
+          const above: readonly (readonly [x: number, draw: (g: Pen) => void])[] = [
+            [-214, (g) => inCells(g, () => sprite(g, cloud, -8 + blown(t), -46), 1.6)],
+            [-486, (g) => inCells(g, () => sprite(g, smallCloud, -6 - blown(t), -40))],
+            [-276, floating(t, 1, -3, -27, 2)],
+            [-664, floating(t, 0, -8, -13, 1)],
+          ];
+          for (const [x, draw] of above) if (x > from + THIN) put(x, draw);
+        }
         const there = (t / 12) * 2;
         const back = there > 1;
         const u = back ? 2 - there : there;

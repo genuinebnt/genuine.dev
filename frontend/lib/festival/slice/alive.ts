@@ -4,8 +4,8 @@ import type { Look, Pen } from "../look";
 import { sliceIcon } from "./icon";
 import { sliceThings } from "./things";
 
-/** Where each sunflower stands along the line, and how high it gets. */
-const ROW: readonly (readonly [x: number, full: number])[] = [[952, 19], [966, 23], [981, 20], [995, 25], [1010, 21], [1024, 24], [1039, 20], [1053, 23], [1068, 19], [1082, 22]];
+/** Where each sunflower stands along the line, and how high it gets: two groups, with the way to the platform between them. */
+const ROW: readonly (readonly [x: number, full: number])[] = [[943, 16], [951, 24], [961, 18], [969, 28], [979, 21], [987, 14], [1064, 18], [1072, 26], [1082, 21], [1090, 14]];
 
 /** Along the railway somebody has sown sunflowers, and they come up over the weeks. By the wall there is a box with a note on it. */
 export const sliceAlive = (look: Look): Alive => {
@@ -19,12 +19,14 @@ export const sliceAlive = (look: Look): Alive => {
       const age = chapter - ((i * 3) % 4);
       if (age < 1) return k.form(g, `M${x - 2.6} 180Q${x} 177.6 ${x + 2.6} 180Z`, k.wash(ink.wood, 0.8), 0.35);
       const h = full * Math.min(1, age / 7);
-      if (age > 5) return sunflower(g, x, 180, h, (i % 3) - 1);
+      // They stand close: with leaves as large as those of one that stands alone they would be a hedge.
+      if (age > 5) return sunflower(g, x, 180, h, (i % 3) - 1, h / 5);
       const top = 180 - h;
       k.draw(g, `M${x} 180V${top}`, 1.2, k.wash(ink.leaf, 0.9));
-      leafy(g, x, top + 1, 4.6, 1);
-      leafy(g, x, top + 1, 4.6, -1);
-      if (age > 2) leafy(g, x, top + h * 0.4, 5.4, i % 2 ? 1 : -1);
+      const leaf = Math.min(4.6, h / 4);
+      leafy(g, x, top + 1, leaf, 1);
+      leafy(g, x, top + 1, leaf, -1);
+      if (age > 2) leafy(g, x, top + h * 0.4, leaf, i % 2 ? 1 : -1);
       if (age > 3) k.disc(g, x, top - 1, 2.2, k.wash(ink.leaf, 1), 0.4);
       if (age > 4) k.form(g, `M${x - 2} ${top - 1.6}Q${x} ${top - 6} ${x + 2} ${top - 1.6}Z`, k.wash(ink.yellow, 0.95), 0.35);
     });

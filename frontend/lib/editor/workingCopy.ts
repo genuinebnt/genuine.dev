@@ -6,12 +6,12 @@ import { splitBlocks } from "./merge3";
 import { diffWords } from "./wordDiff";
 import { plural } from "../plural";
 
-/** Pending changes the server holds for a live post: when the last autosave of them landed (epoch milliseconds). */
-export type Pending = { at: number };
+/** Pending changes the server holds for a live post: when the last save of them landed (epoch milliseconds), and whether the assistant made it. */
+export type Pending = { at: number; byAssistant: boolean };
 
 /** The doc bar's words, e.g. "Pending changes · autosaved 12 s ago". */
-export function describePending(pending: Pending, now: number): string {
-  return `Pending changes · autosaved ${ago(now - pending.at)}`;
+export function describePending({ at, byAssistant }: Pending, now: number): string {
+  return `Pending changes · ${byAssistant ? "by the assistant" : "autosaved"} ${ago(now - at)}`;
 }
 
 /**

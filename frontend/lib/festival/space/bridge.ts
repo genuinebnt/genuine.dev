@@ -12,14 +12,19 @@ const WORLDS: readonly (readonly [World, x: number, y: number, R: number])[] = [
   ["moon", 966, 112, 11],
   ["ocean", 1052, 62, 19],
   ["desert", 1150, 108, 15],
-  ["ringed", 1240, 58, 25],
-  ["garden", 1336, 110, 16],
+  ["ringed", 1236, 58, 25],
+  ["garden", 1348, 110, 16],
   ["ice", 1396, 46, 19],
 ];
 /** Stops between two worlds. */
 const STOPS = 3;
 /** Where the window ends and the desk begins. */
 const DESK = 160;
+/** The posts of the window: where each is at the top, and at the desk. */
+const STRUTS = [[1112, 1088], [1281, 1293]] as const;
+/** How far a stop is from the middle of a post and from the edge of a world, so that it is on the open glass and outside the brackets round that world. */
+const CLEAR = { post: 15, world: 13 };
+const isClearOfStruts = ([x, y]: P) => STRUTS.every(([top, foot]) => Math.abs(x - top - ((foot - top) * y) / DESK) > CLEAR.post);
 /** Seen from above, a sunrise is a thin line of light along the edge of the world below, and the dark over it stays dark. */
 const ORBIT: Airs = {
   dusk: {
@@ -59,19 +64,21 @@ export function bridge(look: Look, ship: Craft) {
       return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * (3 * u * u - 2 * u ** 3) + Math.sin(u * Math.PI) * lift];
     });
   });
-  const outside = (i: number, [x, y]: P) => [WORLDS[i], WORLDS[i + 1]].every(([kind, wx, wy, R]) => Math.hypot(x - wx, y - wy) > R * (kind === "ringed" ? 1.5 : 1) + 4);
-  /** The part of each way that shows between its two worlds, and where the stops are on it. */
-  const seen = way.map((points, i) => {
-    const free = points.map((_, k) => k).filter((k) => outside(i, points[k]));
-    return [free[0], free[free.length - 1]] as const;
+  /** Whether a point of a way is not on one of its two worlds, with `room` to spare. */
+  const outside = (i: number, [x, y]: P, room = 4) => [WORLDS[i], WORLDS[i + 1]].every(([kind, wx, wy, R]) => Math.hypot(x - wx, y - wy) > R * (kind === "ringed" ? 1.5 : 1) + room);
+  /** Which points of each way are its stops: spread over what shows of it, clear of its two worlds and the window's posts. */
+  const stops = way.map((points, i) => {
+    const free = points.map((_, k) => k).filter((k) => outside(i, points[k], CLEAR.world) && isClearOfStruts(points[k]));
+    return Array.from({ length: STOPS }, (_, n) => free[Math.round((n / (STOPS - 1)) * (free.length - 1))]);
   });
-  const stopAt = (leg: number, n: number) => way[leg][Math.round(seen[leg][0] + ((seen[leg][1] - seen[leg][0]) * n) / (STOPS + 1))];
+  const stopAt = (leg: number, n: number) => way[leg][stops[leg][n - 1]];
   const course = (g: Pen) => {
     way.forEach((points, i) => {
-      const [from, to] = seen[i];
+      const come = done - i * (STOPS + 1);
+      const reached = come > STOPS ? points.length : come > 0 ? stops[i][come - 1] : 0;
       points.forEach((p, k) => {
         if (!k || !outside(i, p) || !outside(i, points[k - 1])) return;
-        const flown = i * (STOPS + 1) + ((k - from) / (to - from)) * (STOPS + 1) <= done + 0.2;
+        const flown = k <= reached;
         if (!flown && k % 2) return;
         stroke(g, [points[k - 1], p], flown ? 1.2 : 0.7, flown ? wash(ink.teal, 0.9) : outline);
       });
@@ -118,7 +125,7 @@ export function bridge(look: Look, ship: Craft) {
     const SUN = 1222;
     const sunlight: Rgb = hour.rising ? [214, 236, 255] : [255, 206, 140];
     if (hour.warm) {
-      const y = cy - R - 5 + 11 * hour.lamps;
+      const y = cy - R - 5 + 11 * hour.down;
       g.save();
       g.globalAlpha = hour.warm;
       glow(g, SUN, y, 92, light ? (hour.rising ? [255, 214, 160] : [255, 150, 84]) : sunlight, light ? 0.62 : 0.5);
@@ -187,7 +194,7 @@ export function bridge(look: Look, ship: Craft) {
   const glass = (g: Pen, x: number, y: number, half: number) => {
     if (!light) return tone(0.05, ink.hull);
     if (!isLit(x)) return "#fff";
-    for (let dx = -half; dx <= half; dx += 7) glow(g, x + dx, y, 13, ink.behind, half ? 0.3 : 0.6);
+    for (let dx = -half; dx <= half; dx += 7) glow(g, x + dx, y, 13, ink.behind, half ? 0.2 : 0.5);
     return `rgb(${ink.glass})`;
   };
   /** A light on the desk that by night is still off. */
@@ -330,9 +337,9 @@ export function bridge(look: Look, ship: Craft) {
         }
         course(g);
         WORLDS.forEach(([kind, x, y, R], i) => world(g, kind, x, y, R, isReached(i), i + 2));
-        // Two moons of the garden world.
-        world(g, "moon", 1361, 92, 3, isReached(4), 9);
-        world(g, "ice", 1314, 130, 2.2, isReached(4), 10);
+        // Two moons of the garden world, outside the brackets that stand round it.
+        world(g, "moon", 1376, 100, 3, isReached(4), 9);
+        world(g, "ice", 1316, 134, 2.2, isReached(4), 10);
         below(g);
         fadeLeft(g, 820, 960);
       }),
@@ -340,8 +347,7 @@ export function bridge(look: Look, ship: Craft) {
     stamp(
       c,
       aside((g) => {
-        strut(g, 1112, 1088, 9);
-        strut(g, 1286, 1298, 9);
+        for (const [top, foot] of STRUTS) strut(g, top, foot, 9);
         // The top of the window.
         g.beginPath();
         g.moveTo(780, -2);
@@ -363,14 +369,10 @@ export function bridge(look: Look, ship: Craft) {
     );
   };
 
-  /** Brackets round the stop the reader is at. */
-  const here = (g: Pen, q: number) => {
-    const leg = Math.min(way.length - 1, Math.floor(done / (STOPS + 1)));
-    const at = done / (STOPS + 1) - leg;
-    const isWorld = done % (STOPS + 1) === 0;
-    const [kind, wx, wy, wR] = WORLDS[leg + (at === 1 ? 1 : 0)];
-    const [x, y] = isWorld ? [wx, wy] : stopAt(leg, done % (STOPS + 1));
-    const R = (isWorld ? wR * (kind === "ringed" ? 1.9 : 1) + 5 : 8) + Math.sin(q * 2) * 0.8;
+  /** Brackets round the world the reader is flying to, or round the one just reached. */
+  const target = (g: Pen, q: number) => {
+    const [kind, x, y, r] = WORLDS[Math.ceil(done / (STOPS + 1))];
+    const R = r * (kind === "ringed" ? 1.45 : 1) + 2.4 + Math.sin(q * 2) * 0.8;
     g.strokeStyle = wash(ink.warn, 0.96);
     g.lineWidth = 1.2;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
@@ -412,7 +414,7 @@ export function bridge(look: Look, ship: Craft) {
 
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 12) * TAU;
-    here(g, q);
+    target(g, q);
     ship.station(g, 1200, 24, 0.74, q / 4);
     if (!own.traffic) {
       // Nobody passes.
@@ -422,7 +424,7 @@ export function bridge(look: Look, ship: Craft) {
       // It passes behind the struts and the frame.
       g.beginPath();
       g.rect(880, 7, 560, 140);
-      for (const [a, b] of [[1112, 1088], [1286, 1298]]) {
+      for (const [a, b] of STRUTS) {
         g.moveTo(a - 5, 0);
         g.lineTo(b - 7, DESK);
         g.lineTo(b + 7, DESK);
