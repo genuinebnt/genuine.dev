@@ -4,6 +4,7 @@
 //! with plain JSON), to clients of the current version and of the ones before it (`mcp_wire`). It never changes a document: a
 //! proposal waits for the owner like any other.
 
+use agent_ports::stores::{ProposalId, ProposalState, ProposalStore};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -15,6 +16,7 @@ use super::mcp_wire::{
     self, Answer, Era, INTERNAL, INVALID_PARAMS, INVALID_REQUEST, Mirrored, Refusal,
 };
 use super::proposals::{self, LeaveError, ReplaceText, Source};
+use super::stores::Stores;
 
 /// The most a document read returns, in bytes, so a very long post cannot fill the client's window.
 const READ_CAP_BYTES: usize = 60_000;
@@ -83,6 +85,7 @@ fn text_result(text: impl Into<String>, is_error: bool) -> Value {
 /// Answers one JSON-RPC message, whose HTTP headers said `mirrored`.
 pub async fn handle(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     scope: Scope,
     mirrored: &Mirrored<'_>,
@@ -101,7 +104,7 @@ pub async fn handle(
         Err(refusal) => return Answer::to(id, Era::PerRequest, method, Err(refusal)),
     };
     let params = message.get("params").cloned().unwrap_or(Value::Null);
-    let outcome = result_of(pool, dispatch, scope, era, method, &params).await;
+    let outcome = result_of(pool, stores, dispatch, scope, era, method, &params).await;
     Answer::to(id, era, method, outcome)
 }
 
@@ -111,6 +114,7 @@ fn capabilities() -> Value {
 
 async fn result_of(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     scope: Scope,
     era: Era,
@@ -134,7 +138,7 @@ async fn result_of(
         })),
         ("ping", Era::Handshake) => Ok(json!({})),
         ("tools/list", _) => Ok(json!({ "tools": tool_list(scope) })),
-        ("tools/call", _) => call(pool, dispatch, scope, word("name"), arguments)
+        ("tools/call", _) => call(pool, stores, dispatch, scope, word("name"), arguments)
             .await
             .ok_or_else(|| Refusal::new(INVALID_PARAMS, "unknown tool")),
         ("resources/list", _) => Ok(resource_list(dispatch).await),
@@ -165,6 +169,7 @@ fn handshake_version(asked: &str) -> &'static str {
 /// `None` when this token has no tool of that name.
 async fn call(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     scope: Scope,
     name: &str,
@@ -178,6 +183,7 @@ async fn call(
             let why = Some(text("why").trim()).filter(|why| !why.is_empty());
             propose(
                 pool,
+                stores,
                 dispatch,
                 text("slug"),
                 text("quote"),
@@ -186,7 +192,7 @@ async fn call(
             )
             .await
         }
-        FOLLOW if scope == Scope::Propose => follow(pool, text("proposal")).await,
+        FOLLOW if scope == Scope::Propose => follow(&*stores.proposals, text("proposal")).await,
         _ => return None,
     })
 }
@@ -451,6 +457,7 @@ fn prompt_get(scope: Scope, name: &str, arguments: &Value) -> Result<Value, Stri
 
 async fn propose(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     slug: &str,
     quote: &str,
@@ -462,6 +469,7 @@ async fn propose(
     }
     let stored = proposals::leave_replace_text(
         pool,
+        stores,
         dispatch,
         None,
         Source::Mcp,
@@ -506,13 +514,13 @@ async fn propose(
 }
 
 /// What became of a proposal an outside client left. One of the owner's own is not told apart from one that never was.
-async fn follow(pool: &PgPool, id: &str) -> Value {
+async fn follow(proposals: &dyn ProposalStore, id: &str) -> Value {
     let found = match Uuid::parse_str(id) {
-        Ok(id) => proposals::get(pool, id).await,
+        Ok(id) => proposals.get(ProposalId(id)).await,
         Err(_) => Ok(None),
     };
     let proposal = match found {
-        Ok(found) => found.filter(|proposal| proposal.source == Source::Mcp.as_str()),
+        Ok(found) => found.filter(|proposal| proposal.asked.source == Source::Mcp.as_str()),
         Err(error) => {
             tracing::error!(%error, "the state of an MCP proposal could not be read");
             return text_result("The proposal could not be read just now. Try again.", true);
@@ -521,17 +529,18 @@ async fn follow(pool: &PgPool, id: &str) -> Value {
     let Some(proposal) = proposal else {
         return text_result("There is no such proposal.", true);
     };
-    let state = match proposal.state.as_str() {
-        "pending" => "waiting for the owner",
-        "accepted" => "accepted",
-        "rejected" => "turned down",
-        _ => "out of date",
+    let state = match proposal.state {
+        ProposalState::Pending => "waiting for the owner",
+        ProposalState::Accepted => "accepted",
+        ProposalState::Rejected => "turned down",
+        ProposalState::Stale => "out of date",
     };
-    let words = match &proposal.reason {
+    let reason = &proposal.made.note;
+    let words = match reason {
         Some(reason) => format!("{state}: {reason}"),
         None => state.to_owned(),
     };
     let mut answer = text_result(words, false);
-    answer["structuredContent"] = json!({ "state": proposal.state, "reason": proposal.reason });
+    answer["structuredContent"] = json!({ "state": proposal.state, "reason": reason });
     answer
 }

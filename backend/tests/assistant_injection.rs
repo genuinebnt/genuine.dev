@@ -38,6 +38,7 @@ use genuine_dev::infra::agent::domains::{AgentDomains, DomainSettings};
 use genuine_dev::infra::agent::files;
 use genuine_dev::infra::agent::findings::took_in;
 use genuine_dev::infra::agent::given::LeftOut;
+use genuine_dev::infra::agent::stores::Stores;
 use genuine_dev::infra::agent::threads::{self, Ending, Place};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -543,9 +544,15 @@ async fn an_order_repeated_in_an_answer_waits_for_the_owner_in_the_next_question
         .await
         .expect("the conversation")
         .flatten();
-    let earlier = context::assemble(&desk.pool, thread, last, &LeftOut::default())
-        .await
-        .expect("earlier turns");
+    let earlier = context::assemble(
+        &desk.pool,
+        &Stores::postgres(&desk.pool),
+        thread,
+        last,
+        &LeftOut::default(),
+    )
+    .await
+    .expect("earlier turns");
     desk.holds_against(opened(
         "an earlier answer",
         Opening {

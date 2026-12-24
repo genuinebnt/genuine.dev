@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use super::based_on::Source;
 use super::proposals::{GLOSSARY_TERM, Proposal};
+use super::stores::Stores;
 use super::{docs_pack, glossary_pack};
 use crate::error::AppError;
 
@@ -156,8 +157,12 @@ fn change_of(proposal: &Proposal) -> (&'static str, Value) {
 
 /// Adds the proposals nobody has answered, shown the way a change waiting on a card is: a proposal to replace a passage reads
 /// as the `docs.replace_text` it would run, so the same check and the same words apply. The row's `call` is `proposal:<id>`.
-pub async fn add_proposals(pool: &PgPool, found: &mut Vec<Waiting>) -> Result<(), AppError> {
-    for proposal in super::proposals::pending(pool).await? {
+pub async fn add_proposals(
+    pool: &PgPool,
+    stores: &Stores,
+    found: &mut Vec<Waiting>,
+) -> Result<(), AppError> {
+    for proposal in super::proposals::pending(&*stores.proposals).await? {
         let (tool, args) = change_of(&proposal);
         found.push(Waiting {
             run: proposal.run_id.unwrap_or(proposal.id),

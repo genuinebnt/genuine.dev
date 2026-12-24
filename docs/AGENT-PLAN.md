@@ -3013,7 +3013,7 @@ owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector
 - [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
 - [ ] P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
 - [ ] P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
-- [ ] P1 Proposals: leave, list, decide once, go stale
+- [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale
 - [ ] P1 Usage: what a call cost, and what a day or month holds for each audience
 - [ ] P1 The host reaches these five stores only through the interfaces; a check fails when SQL on their tables turns up elsewhere
 - [ ] P2 Start-up says which stores keep nothing across a restart, and `require_durable` refuses to start with one

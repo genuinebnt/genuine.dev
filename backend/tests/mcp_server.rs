@@ -6,11 +6,13 @@
 mod support;
 
 use agent_ports::BoxFuture;
+use agent_ports::stores::ProposalId;
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::mcp_server;
 use genuine_dev::infra::agent::mcp_tokens::{self, Scope};
 use genuine_dev::infra::agent::mcp_wire::Mirrored;
 use genuine_dev::infra::agent::proposals;
+use genuine_dev::infra::agent::stores::Stores;
 use serde_json::{Value, json};
 
 use support::fresh_database;
@@ -72,10 +74,17 @@ fn call(tool: &str, arguments: Value) -> Value {
 }
 
 async fn answer(pool: &sqlx::PgPool, scope: Scope, message: Value) -> Value {
-    mcp_server::handle(pool, &Desk, scope, &Mirrored::default(), &message)
-        .await
-        .body
-        .expect("an answer")
+    mcp_server::handle(
+        pool,
+        &Stores::postgres(pool),
+        &Desk,
+        scope,
+        &Mirrored::default(),
+        &message,
+    )
+    .await
+    .body
+    .expect("an answer")
 }
 
 /// The same question as a client of the current version puts it: nothing went before it, and the headers repeat the body.
@@ -94,7 +103,15 @@ async fn answer_now(pool: &sqlx::PgPool, scope: Scope, mut message: Value) -> (u
         method: Some(&method),
         name: named.as_deref(),
     };
-    let answer = mcp_server::handle(pool, &Desk, scope, &mirrored, &message).await;
+    let answer = mcp_server::handle(
+        pool,
+        &Stores::postgres(pool),
+        &Desk,
+        scope,
+        &mirrored,
+        &message,
+    )
+    .await;
     (answer.status, answer.body.expect("an answer"))
 }
 
@@ -237,7 +254,9 @@ async fn a_suggestion_is_kept_for_the_owner_as_coming_from_outside_and_changes_n
         missing["result"]["isError"], true,
         "a passage that is not there is said so, not stored"
     );
-    let waiting = proposals::pending(&pool).await.unwrap();
+    let waiting = proposals::pending(&*Stores::postgres(&pool).proposals)
+        .await
+        .unwrap();
     assert_eq!(waiting.len(), 1);
     assert_eq!(waiting[0].source, "mcp");
     assert_eq!(waiting[0].payload["why"], "reads better");
@@ -255,6 +274,7 @@ async fn the_handshake_is_answered_and_a_notification_is_not() {
     .await;
     let note = mcp_server::handle(
         &pool,
+        &Stores::postgres(&pool),
         &Desk,
         Scope::Read,
         &Mirrored::default(),
@@ -326,6 +346,7 @@ async fn an_outside_client_can_follow_its_own_suggestion_and_no_other() {
         .to_owned();
     let of_a_routine = proposals::submit_replace_text(
         &pool,
+        &Stores::postgres(&pool),
         None,
         proposals::Source::Background,
         &proposals::ReplaceText {
@@ -340,7 +361,9 @@ async fn an_outside_client_can_follow_its_own_suggestion_and_no_other() {
 
     let waiting = state(id.clone()).await;
     assert!(
-        proposals::reject(&pool, id.parse().unwrap())
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(id.parse().unwrap()))
             .await
             .expect("asked")
     );

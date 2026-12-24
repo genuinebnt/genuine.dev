@@ -91,7 +91,7 @@ async fn endpoint(
         method: said("mcp-method"),
         name: said("mcp-name"),
     };
-    let answer = mcp_server::handle(&pool, &*port, scope, &mirrored, &message).await;
+    let answer = mcp_server::handle(&pool, &state.stores, &*port, scope, &mirrored, &message).await;
     let status = StatusCode::from_u16(answer.status).map_err(|_| ApiError::Internal)?;
     Ok(match answer.body {
         Some(body) => (status, Json(body)).into_response(),

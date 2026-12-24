@@ -4,8 +4,11 @@
 //! outside client such as Claude Desktop, cannot wait, so it leaves a proposal here and goes on. The owner answers from the
 //! inbox; accepting makes the same save the chat's card makes and records the revision it created.
 
-use agent_core::ToolErrorClass;
+use agent_core::{RunId, ToolErrorClass};
 use agent_ports::ToolError;
+use agent_ports::stores::{
+    self, NewProposal, ProposalFilter, ProposalId, ProposalState, ProposalStore, StoreFailed,
+};
 use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -16,12 +19,13 @@ use super::admin_pack::AdminDispatch;
 use super::docs_pack::{self, Applied};
 use super::glossary_pack;
 use super::journal;
+use super::stores::Stores;
 use crate::cpu;
 use crate::domain::term_harvest::TermSuggestion;
 use crate::error::AppError;
 
 /// The most proposals waiting at once unless the owner set another number, so a routine that loops cannot bury the inbox.
-pub const MAX_PENDING: i64 = 50;
+pub const MAX_PENDING: u32 = 50;
 
 /// Where a proposal came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -48,8 +52,8 @@ impl Source {
     }
 }
 
-/// One proposal.
-#[derive(Debug, Clone, Serialize, sqlx::FromRow)]
+/// One proposal, as the inbox reads it.
+#[derive(Debug, Clone, Serialize)]
 pub struct Proposal {
     pub id: Uuid,
     pub run_id: Option<Uuid>,
@@ -58,7 +62,7 @@ pub struct Proposal {
     pub slug: String,
     pub payload: Value,
     pub base_revision_id: Option<Uuid>,
-    pub state: String,
+    pub state: ProposalState,
     pub reason: Option<String>,
     pub journal_id: Option<Uuid>,
     pub applied_revision_id: Option<Uuid>,
@@ -68,23 +72,40 @@ pub struct Proposal {
     pub decided_at: Option<OffsetDateTime>,
 }
 
-impl Proposal {
-    /// Whether accepting it is over and done: it names what it saved, or says why there was nothing to save.
-    fn was_applied(&self) -> bool {
-        self.state == "accepted"
-            && (self.journal_id.is_some()
-                || self.applied_revision_id.is_some()
-                || self.reason.is_some())
+impl From<stores::Proposal> for Proposal {
+    fn from(stored: stores::Proposal) -> Self {
+        let stores::Proposal {
+            id,
+            asked,
+            state,
+            made,
+            created_at_ms,
+            decided_at_ms,
+        } = stored;
+        Self {
+            id: id.0,
+            run_id: asked.run.map(|run| run.0),
+            source: asked.source,
+            kind: asked.kind,
+            slug: asked.target,
+            payload: asked.payload,
+            base_revision_id: asked.base_version,
+            state,
+            reason: made.note,
+            journal_id: made.record,
+            applied_revision_id: made.version,
+            created_at: at(created_at_ms),
+            decided_at: decided_at_ms.map(at),
+        }
     }
 }
 
-/// The columns of a [`Proposal`]; a macro because sqlx only takes SQL that is known at compile time.
-macro_rules! columns {
-    () => {
-        "id, run_id, source, kind, slug, payload, base_revision_id, state, reason, journal_id, \
-         applied_revision_id, created_at, decided_at"
-    };
+fn at(ms: u64) -> OffsetDateTime {
+    OffsetDateTime::UNIX_EPOCH + std::time::Duration::from_millis(ms)
 }
+
+/// The kind of a proposal to replace one passage.
+const REPLACE_TEXT: &str = "replace_text";
 
 /// What a replace-text proposal says.
 pub struct ReplaceText<'a> {
@@ -118,6 +139,7 @@ impl From<AppError> for LeaveError {
 /// The caller says who is asking: a run, or an outside client with none.
 pub async fn leave_replace_text(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     run: Option<Uuid>,
     source: Source,
@@ -157,7 +179,7 @@ pub async fn leave_replace_text(
         Err(error) => return Err(LeaveError::Failed(error.message)),
     }
     refuse_broken_block(dispatch, proposal).await?;
-    Ok(submit_replace_text(pool, run, source, proposal).await?)
+    Ok(submit_replace_text(pool, stores, run, source, proposal).await?)
 }
 
 /// Refuses a change that would break a `:::` block of the document. No card and no repair round stands between this and the
@@ -185,62 +207,61 @@ async fn refuse_broken_block(
 }
 
 /// Keeps a replace-text proposal. The same change already waiting is returned instead of a second copy. Refused with a
-/// validation error when [`MAX_PENDING`] are already waiting.
+/// validation error when as many as the owner lets wait already do.
 pub async fn submit_replace_text(
     pool: &PgPool,
+    stores: &Stores,
     run: Option<Uuid>,
     source: Source,
     proposal: &ReplaceText<'_>,
 ) -> Result<Proposal, AppError> {
-    let payload = json!({
-        "quote": proposal.quote,
-        "replacement": proposal.replacement,
-        "why": proposal.why,
-    });
-    if let Some(waiting) = sqlx::query_as::<_, Proposal>(concat!(
-        "select ",
-        columns!(),
-        " from agent_proposals where state = 'pending' and kind = 'replace_text' and slug = $1 \
-         and payload->>'quote' = $2 and payload->>'replacement' = $3"
-    ))
-    .bind(proposal.slug)
-    .bind(proposal.quote)
-    .bind(proposal.replacement)
-    .fetch_optional(pool)
-    .await?
-    {
-        return Ok(waiting);
+    let same_target = ProposalFilter {
+        kind: Some(REPLACE_TEXT.to_owned()),
+        target: Some(proposal.slug.to_owned()),
+        ..ProposalFilter::pending()
+    };
+    let waiting = stores.proposals.list(&same_target).await?;
+    if let Some(same) = waiting.into_iter().find(|waiting| {
+        let payload = &waiting.asked.payload;
+        payload["quote"] == proposal.quote && payload["replacement"] == proposal.replacement
+    }) {
+        return Ok(same.into());
     }
     let settings = super::inbox_settings::load(pool).await;
     if let Some(reason) = settings.refusal(source) {
         return Err(AppError::Validation(reason.to_owned()));
     }
-    let waiting: i64 =
-        sqlx::query_scalar("select count(*) from agent_proposals where state = 'pending'")
-            .fetch_one(pool)
-            .await?;
-    if waiting >= settings.cap {
-        return Err(AppError::Validation(format!(
+    let written_against: Option<Uuid> = sqlx::query_scalar(
+        "select r.id from document_revisions r join documents d on d.id = r.document_id \
+         where d.slug = $1 order by r.created_at desc limit 1",
+    )
+    .bind(proposal.slug)
+    .fetch_optional(pool)
+    .await?;
+    let kept = stores
+        .proposals
+        .leave(
+            NewProposal {
+                run: run.map(RunId),
+                source: source.as_str().to_owned(),
+                kind: REPLACE_TEXT.to_owned(),
+                target: proposal.slug.to_owned(),
+                payload: json!({
+                    "quote": proposal.quote,
+                    "replacement": proposal.replacement,
+                    "why": proposal.why,
+                }),
+                base_version: written_against,
+            },
+            Some(settings.cap),
+        )
+        .await?;
+    kept.map(Proposal::from).ok_or_else(|| {
+        AppError::Validation(format!(
             "{} proposals are already waiting; the owner needs to answer some first",
             settings.cap
-        )));
-    }
-    let created = sqlx::query_as::<_, Proposal>(concat!(
-        "insert into agent_proposals (id, run_id, source, kind, slug, payload, base_revision_id) \
-         values ($1, $2, $3, 'replace_text', $4, $5, \
-                 (select r.id from document_revisions r join documents d on d.id = r.document_id \
-                  where d.slug = $4 order by r.created_at desc limit 1)) \
-         returning ",
-        columns!()
-    ))
-    .bind(Uuid::now_v7())
-    .bind(run)
-    .bind(source.as_str())
-    .bind(proposal.slug)
-    .bind(payload)
-    .fetch_one(pool)
-    .await?;
-    Ok(created)
+        ))
+    })
 }
 
 /// The kind of a proposal to define a glossary term, or to redefine one.
@@ -257,6 +278,7 @@ pub struct GlossaryTermProposal<'a> {
 /// Keeps a glossary suggestion. Refused with a validation error when the inbox takes no more from publishing.
 pub async fn submit_term(
     pool: &PgPool,
+    stores: &Stores,
     proposal: &GlossaryTermProposal<'_>,
 ) -> Result<(), AppError> {
     let settings = super::inbox_settings::load(pool).await;
@@ -271,106 +293,27 @@ pub async fn submit_term(
         "replaces": suggestion.replaces,
         "page": proposal.page,
     });
-    sqlx::query(
-        "insert into agent_proposals (id, source, kind, slug, payload) values ($1, $2, $3, $4, $5)",
-    )
-    .bind(Uuid::now_v7())
-    .bind(Source::Publishing.as_str())
-    .bind(GLOSSARY_TERM)
-    .bind(proposal.slug)
-    .bind(payload)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
-/// The proposals waiting for an answer, newest first.
-pub async fn pending(pool: &PgPool) -> Result<Vec<Proposal>, AppError> {
-    Ok(sqlx::query_as(concat!(
-        "select ",
-        columns!(),
-        " from agent_proposals where state = 'pending' order by created_at desc"
-    ))
-    .fetch_all(pool)
-    .await?)
-}
-
-/// One proposal, whatever its state.
-pub async fn get(pool: &PgPool, id: Uuid) -> Result<Option<Proposal>, AppError> {
-    Ok(sqlx::query_as(concat!(
-        "select ",
-        columns!(),
-        " from agent_proposals where id = $1"
-    ))
-    .bind(id)
-    .fetch_optional(pool)
-    .await?)
-}
-
-/// Takes the right to answer a pending proposal: `true` for the one press that gets it, `false` for a second press or a
-/// proposal already answered, so a double tap cannot make the change twice.
-pub async fn claim(pool: &PgPool, id: Uuid) -> Result<bool, AppError> {
-    Ok(sqlx::query(
-        "update agent_proposals set state = 'accepted', decided_at = now() where id = $1 and state = 'pending'",
-    )
-    .bind(id)
-    .execute(pool)
-    .await?
-    .rows_affected()
-        == 1)
-}
-
-/// Records what accepting a claimed proposal made.
-pub async fn applied(
-    pool: &PgPool,
-    id: Uuid,
-    journal: Option<Uuid>,
-    revision: Option<Uuid>,
-    note: Option<&str>,
-) -> Result<(), AppError> {
-    sqlx::query(
-        "update agent_proposals set journal_id = $2, applied_revision_id = $3, reason = $4 where id = $1",
-    )
-    .bind(id)
-    .bind(journal)
-    .bind(revision)
-    .bind(note)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
-/// A claimed proposal that could not be made: it goes stale with the reason, and the owner can only discard it.
-pub async fn went_stale(pool: &PgPool, id: Uuid, reason: &str) -> Result<(), AppError> {
-    sqlx::query("update agent_proposals set state = 'stale', reason = $2 where id = $1")
-        .bind(id)
-        .bind(reason)
-        .execute(pool)
+    stores
+        .proposals
+        .leave(
+            NewProposal {
+                run: None,
+                source: Source::Publishing.as_str().to_owned(),
+                kind: GLOSSARY_TERM.to_owned(),
+                target: proposal.slug.to_owned(),
+                payload,
+                base_version: None,
+            },
+            None,
+        )
         .await?;
     Ok(())
 }
 
-/// A claimed proposal whose application failed for a reason that may pass (the app was busy): back to waiting.
-pub async fn release(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
-    sqlx::query(
-        "update agent_proposals set state = 'pending', decided_at = null where id = $1 and state = 'accepted' and journal_id is null",
-    )
-    .bind(id)
-    .execute(pool)
-    .await?;
-    Ok(())
-}
-
-/// The owner turns a proposal down; turning it down again changes nothing. `false` when it was answered another way.
-pub async fn reject(pool: &PgPool, id: Uuid) -> Result<bool, AppError> {
-    Ok(sqlx::query(
-        "update agent_proposals set state = 'rejected', decided_at = coalesce(decided_at, now()) where id = $1 and state in ('pending', 'stale', 'rejected')",
-    )
-    .bind(id)
-    .execute(pool)
-    .await?
-    .rows_affected()
-        == 1)
+/// The proposals waiting for an answer, newest first.
+pub async fn pending(proposals: &dyn ProposalStore) -> Result<Vec<Proposal>, AppError> {
+    let waiting = proposals.list(&ProposalFilter::pending()).await?;
+    Ok(waiting.into_iter().map(Proposal::from).collect())
 }
 
 /// Whether `run` belongs to a saved routine, which is how a proposal from a run says it came from the background.
@@ -406,8 +349,8 @@ pub enum AcceptError {
     Storage(#[from] AppError),
 }
 
-impl From<sqlx::Error> for AcceptError {
-    fn from(error: sqlx::Error) -> Self {
+impl From<StoreFailed> for AcceptError {
+    fn from(error: StoreFailed) -> Self {
         AcceptError::Storage(error.into())
     }
 }
@@ -419,14 +362,6 @@ fn text_of(proposal: &Proposal, field: &str) -> String {
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_owned()
-}
-
-/// What accepting a proposal made.
-#[derive(Default)]
-struct Made {
-    journal: Option<Uuid>,
-    revision: Option<Uuid>,
-    note: Option<&'static str>,
 }
 
 enum Refused {
@@ -444,7 +379,7 @@ async fn replace(
     dispatch: &dyn AdminDispatch,
     actor: String,
     proposal: &Proposal,
-) -> Result<Made, Refused> {
+) -> Result<stores::Made, Refused> {
     let (quote, replacement) = (text_of(proposal, "quote"), text_of(proposal, "replacement"));
     let note = json!({ "made": {
         "call": call_of(proposal),
@@ -473,19 +408,19 @@ async fn replace(
                     .and_then(|row| row.revision_id),
                 None => None,
             };
-            Made {
-                journal: entry,
-                revision,
+            stores::Made {
+                record: entry,
+                version: revision,
                 note: None,
             }
         }
-        Applied::Staged => Made {
-            note: Some("waiting in the editor for you to apply and save"),
-            ..Made::default()
+        Applied::Staged => stores::Made {
+            note: Some("waiting in the editor for you to apply and save".to_owned()),
+            ..stores::Made::default()
         },
-        Applied::AlreadyDone => Made {
-            note: Some("the document already had it"),
-            ..Made::default()
+        Applied::AlreadyDone => stores::Made {
+            note: Some("the document already had it".to_owned()),
+            ..stores::Made::default()
         },
     })
 }
@@ -494,7 +429,7 @@ async fn define(
     dispatch: &dyn AdminDispatch,
     actor: String,
     proposal: &Proposal,
-) -> Result<Made, Refused> {
+) -> Result<stores::Made, Refused> {
     let (term, definition) = (text_of(proposal, "term"), text_of(proposal, "definition"));
     let made = match proposal.payload.get("replaces").and_then(Value::as_str) {
         Some(known) => {
@@ -504,9 +439,9 @@ async fn define(
         None => glossary_pack::add_term(dispatch, actor, &term, &definition).await,
     };
     let (_, journal) = made.map_err(Refused::Tool)?;
-    Ok(Made {
-        journal: Some(journal),
-        ..Made::default()
+    Ok(stores::Made {
+        record: Some(journal),
+        ..stores::Made::default()
     })
 }
 
@@ -515,24 +450,28 @@ async fn define(
 /// proposal answered another way, is [`AcceptError::NotWaiting`].
 pub async fn accept(
     pool: &PgPool,
+    stores: &Stores,
     dispatch: &dyn AdminDispatch,
     id: Uuid,
 ) -> Result<Proposal, AcceptError> {
-    let proposal = get(pool, id).await?.ok_or(AcceptError::NotFound)?;
-    if proposal.was_applied() {
-        return Ok(proposal);
+    let store = &stores.proposals;
+    let id = ProposalId(id);
+    let stored = store.get(id).await?.ok_or(AcceptError::NotFound)?;
+    if stored.is_made() {
+        return Ok(stored.into());
     }
-    if proposal.state != "pending" {
+    if stored.state != ProposalState::Pending {
         return Err(AcceptError::NotWaiting(format!(
             "that proposal is {}, not waiting",
-            proposal.state
+            stored.state.as_str()
         )));
     }
-    if !claim(pool, id).await? {
+    if !store.claim(id).await? {
         return Err(AcceptError::NotWaiting(
             "that proposal was just answered".to_owned(),
         ));
     }
+    let proposal = Proposal::from(stored);
     // The journal and the audit log name a run: the proposing run, or the proposal itself when there is none.
     let actor = proposal.run_id.unwrap_or(proposal.id).to_string();
     let made = match proposal.kind.as_str() {
@@ -540,16 +479,17 @@ pub async fn accept(
         _ => replace(pool, dispatch, actor, &proposal).await,
     };
     match made {
-        Ok(made) => applied(pool, id, made.journal, made.revision, made.note).await?,
+        Ok(made) => store.made(id, made).await?,
         Err(Refused::Tool(error)) if error.class == ToolErrorClass::InvalidInput => {
-            went_stale(pool, id, &error.message).await?;
+            store.went_stale(id, &error.message).await?;
             return Err(AcceptError::Stale(error.message));
         }
         Err(Refused::Tool(error)) => {
-            release(pool, id).await?;
+            store.release(id).await?;
             return Err(AcceptError::Failed(error.message));
         }
         Err(Refused::Storage(error)) => return Err(AcceptError::Storage(error)),
     }
-    get(pool, id).await?.ok_or(AcceptError::NotFound)
+    let accepted = store.get(id).await?.ok_or(AcceptError::NotFound)?;
+    Ok(accepted.into())
 }

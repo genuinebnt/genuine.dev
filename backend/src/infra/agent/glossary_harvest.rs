@@ -5,6 +5,7 @@
 //! A page costs one call to the fast model. No page is read while the switch, the monthly cap, the glossary itself or
 //! suggestions from publishing are off, nor while enough suggestions already wait.
 
+use agent_ports::stores::{ProposalFilter, ProposalState};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -15,6 +16,7 @@ use uuid::Uuid;
 
 use super::inbox_settings;
 use super::proposals::{self, GLOSSARY_TERM, GlossaryTermProposal, Source};
+use super::stores::Stores;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository, TextModel};
 use crate::domain::AiFeature;
 use crate::domain::site_features::SiteFeatures;
@@ -30,7 +32,7 @@ use crate::infra::search_text::reader_paragraphs;
 /// How often one more page is looked for.
 const TICK: Duration = Duration::from_secs(60);
 /// The most glossary suggestions waiting at once, so reading the back catalogue never fills the inbox.
-const MAX_WAITING: i64 = 20;
+const MAX_WAITING: usize = 20;
 /// As much of a page as is read: past this a long article has introduced its terms.
 const MAX_PAGE_CHARS: usize = 32_000;
 const MAX_TOKENS: u32 = 1_500;
@@ -63,7 +65,7 @@ pub enum Scan {
 }
 
 /// Starts the worker that reads one page a minute while there is one to read.
-pub fn spawn(pool: PgPool) {
+pub fn spawn(pool: PgPool, stores: Stores) {
     tokio::spawn(async move {
         let mut hold_off = HoldOff::default();
         loop {
@@ -71,7 +73,7 @@ pub fn spawn(pool: PgPool) {
             if hold_off.waits(Instant::now()) {
                 continue;
             }
-            match tick(&pool).await {
+            match tick(&pool, &stores).await {
                 Ok(_) => hold_off.worked(),
                 Err(error) => {
                     let failures = hold_off.failed(Instant::now());
@@ -82,7 +84,7 @@ pub fn spawn(pool: PgPool) {
     });
 }
 
-async fn tick(pool: &PgPool) -> Result<Scan, AppError> {
+async fn tick(pool: &PgPool, stores: &Stores) -> Result<Scan, AppError> {
     let settings = ai::load_settings(pool).await?.for_small_jobs();
     if ai::resolve_api_key(&settings).is_none() {
         return Ok(Scan::Off);
@@ -90,7 +92,7 @@ async fn tick(pool: &PgPool) -> Result<Scan, AppError> {
     let kind = CallKind::Feature(AiFeature::Glossary);
     let call = Call::by_itself(pool, kind, "Looked for glossary terms").judged();
     let model = MeteredModel::new(settings, call.clone());
-    let scan = scan_next(pool, &model).await?;
+    let scan = scan_next(pool, stores, &model).await?;
     if let Scan::Read { suggested } = scan {
         call.was_useful(suggested > 0).await;
     }
@@ -159,35 +161,39 @@ async fn allowed(pool: &PgPool) -> Result<bool, AppError> {
 }
 
 /// Whether the inbox has room for what one page may suggest.
-async fn has_room(pool: &PgPool) -> Result<bool, AppError> {
-    let (all, terms): (i64, i64) = sqlx::query_as(
-        "select count(*), count(*) filter (where kind = $1) from agent_proposals where state = 'pending'",
-    )
-    .bind(GLOSSARY_TERM)
-    .fetch_one(pool)
-    .await?;
-    let cap = inbox_settings::load(pool).await.cap;
-    let room = (cap - all).min(MAX_WAITING - terms);
-    Ok(room >= cap.min(MAX_NEW_PER_PAGE as i64))
+async fn has_room(pool: &PgPool, stores: &Stores) -> Result<bool, AppError> {
+    let waiting = stores.proposals.list(&ProposalFilter::pending()).await?;
+    let terms = waiting
+        .iter()
+        .filter(|proposal| proposal.asked.kind == GLOSSARY_TERM)
+        .count();
+    let cap = inbox_settings::load(pool).await.cap as usize;
+    let room = cap
+        .saturating_sub(waiting.len())
+        .min(MAX_WAITING.saturating_sub(terms));
+    Ok(room >= cap.min(MAX_NEW_PER_PAGE))
 }
 
 /// What was suggested before. A stale suggestion was never answered, so it may be made again.
-async fn asked(pool: &PgPool) -> Result<Asked, AppError> {
-    let rows: Vec<(Value, String)> = sqlx::query_as(
-        "select payload, state from agent_proposals where kind = $1 and state <> 'stale'",
-    )
-    .bind(GLOSSARY_TERM)
-    .fetch_all(pool)
-    .await?;
+async fn asked(stores: &Stores) -> Result<Asked, AppError> {
+    let terms = ProposalFilter {
+        kind: Some(GLOSSARY_TERM.to_owned()),
+        states: vec![
+            ProposalState::Pending,
+            ProposalState::Accepted,
+            ProposalState::Rejected,
+        ],
+        ..ProposalFilter::default()
+    };
     let mut asked = Asked::default();
-    for (payload, state) in rows {
-        let text = |field: &str| payload.get(field).and_then(Value::as_str);
+    for proposal in stores.proposals.list(&terms).await? {
+        let text = |field: &str| proposal.asked.payload.get(field).and_then(Value::as_str);
         match text("replaces") {
             None => asked
                 .terms
                 .extend(keys_of(text("term").unwrap_or_default())),
             Some(term) => {
-                if state == "pending" {
+                if proposal.state == ProposalState::Pending {
                     asked.changing.extend(keys_of(term));
                 }
                 asked.quotes.extend(text("quote").map(str::to_owned));
@@ -233,7 +239,12 @@ fn request(title: &str, paragraphs: &[String], glossary: &[(String, String)]) ->
 }
 
 /// Keeps the suggestions, stopping quietly if the owner switched them off while the model was answering.
-async fn keep(pool: &PgPool, page: &Page, found: &[TermSuggestion]) -> Result<usize, AppError> {
+async fn keep(
+    pool: &PgPool,
+    stores: &Stores,
+    page: &Page,
+    found: &[TermSuggestion],
+) -> Result<usize, AppError> {
     let mut kept = 0;
     for suggestion in found {
         let proposal = GlossaryTermProposal {
@@ -241,7 +252,7 @@ async fn keep(pool: &PgPool, page: &Page, found: &[TermSuggestion]) -> Result<us
             page: &page.title,
             suggestion,
         };
-        match proposals::submit_term(pool, &proposal).await {
+        match proposals::submit_term(pool, stores, &proposal).await {
             Ok(()) => kept += 1,
             Err(AppError::Validation(reason)) => {
                 tracing::info!(%reason, source = ?Source::Publishing, "a term was not suggested");
@@ -254,11 +265,15 @@ async fn keep(pool: &PgPool, page: &Page, found: &[TermSuggestion]) -> Result<us
 }
 
 /// Reads the next page that needs it with `model` and leaves what it suggests in the inbox.
-pub async fn scan_next<M: TextModel>(pool: &PgPool, model: &M) -> Result<Scan, AppError> {
+pub async fn scan_next<M: TextModel>(
+    pool: &PgPool,
+    stores: &Stores,
+    model: &M,
+) -> Result<Scan, AppError> {
     if !allowed(pool).await? {
         return Ok(Scan::Off);
     }
-    if !has_room(pool).await? {
+    if !has_room(pool, stores).await? {
         return Ok(Scan::Full);
     }
     let Some(page) = next_page(pool).await? else {
@@ -291,11 +306,11 @@ pub async fn scan_next<M: TextModel>(pool: &PgPool, model: &M) -> Result<Scan, A
         }
     };
 
-    let Some(found) = judge(&answer.text, &paragraphs, &glossary, &asked(pool).await?) else {
+    let Some(found) = judge(&answer.text, &paragraphs, &glossary, &asked(stores).await?) else {
         mark(pool, &page, &hash, true).await?;
         return Ok(Scan::Read { suggested: 0 });
     };
-    let suggested = keep(pool, &page, &found).await?;
+    let suggested = keep(pool, stores, &page, &found).await?;
     mark(pool, &page, &hash, false).await?;
     Ok(Scan::Read { suggested })
 }

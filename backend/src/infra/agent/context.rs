@@ -3,12 +3,15 @@
 //! size. The summary is written in the background after a turn ends, so a question never waits for it; the run that uses it
 //! records it in its opening messages, so a replay reads the same words.
 
+use agent_core::RunId;
+use agent_ports::stores::ProposalFilter;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::findings::{self, Finding};
 use super::given::{Given, GivenKind, LeftOut};
+use super::stores::Stores;
 use super::threads;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
@@ -28,7 +31,7 @@ const COMPACT_INPUT_CHARS: usize = 24_000;
 const SUMMARY_CHARS: usize = 3_000;
 const SUMMARY_MAX_TOKENS: u32 = 700;
 const GOAL_CHARS: usize = 600;
-const PINNED_PROPOSALS: i64 = 5;
+const PINNED_PROPOSALS: u32 = 5;
 const PINNED_HEADING: &str =
     "(Kept from earlier in this conversation. This is not a new question.)";
 
@@ -90,6 +93,7 @@ impl Pinned {
 /// assistant's own words.
 pub async fn assemble(
     pool: &PgPool,
+    stores: &Stores,
     thread: Uuid,
     after: Option<Uuid>,
     left_out: &LeftOut,
@@ -136,21 +140,25 @@ pub async fn assemble(
     } else {
         None
     };
-    let proposals: Vec<(String, String)> = sqlx::query_as(
-        "select p.slug, coalesce(p.payload->>'why', '') from agent_proposals p
-         where p.run_id in (select run_id from agent_turns_to($1)) and p.state = 'pending'
-         order by p.created_at desc limit $2",
-    )
-    .bind(after)
-    .bind(PINNED_PROPOSALS)
-    .fetch_all(pool)
-    .await?;
+    let runs: Vec<Uuid> = sqlx::query_scalar("select run_id from agent_turns_to($1)")
+        .bind(after)
+        .fetch_all(pool)
+        .await?;
+    let made_here = ProposalFilter {
+        runs: Some(runs.into_iter().map(RunId).collect()),
+        limit: Some(PINNED_PROPOSALS),
+        ..ProposalFilter::pending()
+    };
+    let proposals = stores.proposals.list(&made_here).await?;
     let pinned = Pinned {
         goal: goal.map(|goal| shortened(&goal, GOAL_CHARS)),
         summary,
         waiting: proposals
             .into_iter()
-            .map(|(slug, why)| format!("- {slug}: {why}"))
+            .map(|proposal| {
+                let why = proposal.asked.payload["why"].as_str().unwrap_or_default();
+                format!("- {}: {why}", proposal.asked.target)
+            })
             .collect(),
     };
     // Asked of the whole conversation, the ways it left included: one Allow too many is the cheaper mistake.

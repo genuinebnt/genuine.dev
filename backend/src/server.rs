@@ -57,7 +57,10 @@ pub async fn run() -> Result<(), BoxError> {
     );
     crate::infra::scheduler::spawn_clock(state.pool.clone(), state.notifications.clone());
     crate::infra::live_changes::spawn(config.database_url.clone(), state.notifications.clone());
-    crate::infra::agent::glossary_harvest::spawn(state.run_pool.0.clone());
+    crate::infra::agent::glossary_harvest::spawn(
+        state.run_pool.0.clone(),
+        state.run_stores.clone(),
+    );
     crate::infra::events::spawn(
         state.pool.clone(),
         crate::infra::agent::run_notices::RunNotices::new(
@@ -71,7 +74,10 @@ pub async fn run() -> Result<(), BoxError> {
     );
     crate::infra::events::spawn(
         state.pool.clone(),
-        crate::infra::agent::publish_links::PublishLinks::new(state.pool.clone()),
+        crate::infra::agent::publish_links::PublishLinks::new(
+            state.pool.clone(),
+            state.stores.clone(),
+        ),
     );
 
     // Ensure the uploads dir exists so `ServeDir` and the upload handler agree.

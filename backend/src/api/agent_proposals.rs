@@ -1,6 +1,7 @@
 //! Stored proposals (docs/AGENT-PLAN.md §7, §21): the routes a routine, an outside client and the inbox page use. A proposal
 //! changes nothing until the owner accepts it; accepting makes the same save the chat's Allow card makes.
 
+use agent_ports::stores::ProposalId;
 use axum::Json;
 use axum::Router;
 use axum::extract::{Path, State};
@@ -12,11 +13,13 @@ use uuid::Uuid;
 
 use super::auth::AuthUser;
 use super::{ApiError, AppState};
+use crate::error::AppError;
 use crate::infra::agent::ASSISTANT_RUN_HEADER;
 use crate::infra::agent::inbox_settings::{self, InboxSettings};
 use crate::infra::agent::proposals::{
     self, AcceptError, LeaveError, Proposal, ReplaceText, Source,
 };
+use crate::infra::agent::stores::Stores;
 
 const PROPOSALS: &str = "/admin/agent/proposals";
 const ACCEPT: &str = "/admin/agent/proposals/{id}/accept";
@@ -35,9 +38,9 @@ pub fn routes() -> Router<AppState> {
 /// Everything waiting for the owner's answer, newest first.
 async fn waiting(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
 ) -> Result<Json<Vec<Proposal>>, ApiError> {
-    Ok(Json(proposals::pending(&pool).await?))
+    Ok(Json(proposals::pending(&*stores.proposals).await?))
 }
 
 #[derive(Deserialize)]
@@ -75,6 +78,7 @@ async fn submit(
         .filter(|why| !why.is_empty());
     let stored = proposals::leave_replace_text(
         &pool,
+        &state.stores,
         &*port,
         run,
         source,
@@ -107,7 +111,7 @@ async fn accept(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Proposal>, ApiError> {
     let port = owner_port(&state, &user)?;
-    match proposals::accept(&pool, &*port, id).await {
+    match proposals::accept(&pool, &state.stores, &*port, id).await {
         Ok(accepted) => Ok(Json(accepted)),
         Err(AcceptError::NotFound) => Err(ApiError::NotFound),
         Err(AcceptError::NotWaiting(reason) | AcceptError::Stale(reason)) => {
@@ -124,10 +128,15 @@ async fn accept(
 /// The owner turns a proposal down.
 async fn reject(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    if proposals::reject(&pool, id).await? {
+    if stores
+        .proposals
+        .reject(ProposalId(id))
+        .await
+        .map_err(AppError::from)?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::Conflict(

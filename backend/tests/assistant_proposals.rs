@@ -6,9 +6,12 @@
 mod support;
 
 use agent_ports::BoxFuture;
+use agent_ports::stores::{ProposalId, ProposalState};
+use agent_testkit::conformance;
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::journal;
 use genuine_dev::infra::agent::proposals::{self, AcceptError, MAX_PENDING, ReplaceText, Source};
+use genuine_dev::infra::agent::stores::Stores;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -82,6 +85,7 @@ fn desk(pool: &PgPool, status: &'static str, body: &'static str) -> Desk {
 async fn propose(pool: &PgPool, quote: &str, replacement: &str) -> proposals::Proposal {
     proposals::submit_replace_text(
         pool,
+        &Stores::postgres(pool),
         None,
         Source::Mcp,
         &ReplaceText {
@@ -93,6 +97,18 @@ async fn propose(pool: &PgPool, quote: &str, replacement: &str) -> proposals::Pr
     )
     .await
     .expect("submitted")
+}
+
+/// The table was here before the store the agent crates share, with checks and a column of its own.
+#[tokio::test]
+async fn this_apps_table_passes_the_same_cases_as_every_other_proposal_store() {
+    let pool = fresh_database().await;
+    let words = conformance::Words {
+        kind: "replace_text",
+        source: "chat",
+    };
+    let store = Stores::postgres(&pool).proposals;
+    conformance::proposal_store_conformance_with(&*store, &words).await;
 }
 
 #[tokio::test]
@@ -108,6 +124,7 @@ async fn the_same_proposal_is_kept_once_and_no_more_than_the_cap_wait() {
     }
     let refused = proposals::submit_replace_text(
         &pool,
+        &Stores::postgres(&pool),
         None,
         Source::Mcp,
         &ReplaceText {
@@ -120,8 +137,11 @@ async fn the_same_proposal_is_kept_once_and_no_more_than_the_cap_wait() {
     .await;
     assert!(refused.is_err(), "a full inbox refuses more");
     assert_eq!(
-        proposals::pending(&pool).await.expect("pending").len() as i64,
-        MAX_PENDING
+        proposals::pending(&*Stores::postgres(&pool).proposals)
+            .await
+            .expect("pending")
+            .len(),
+        MAX_PENDING as usize
     );
 }
 
@@ -131,11 +151,11 @@ async fn accepting_saves_the_change_and_records_the_journal_row_and_the_revision
     let desk = desk(&pool, "draft", "the old words stand");
     let proposal = propose(&pool, "old words", "new words").await;
 
-    let accepted = proposals::accept(&pool, &desk, proposal.id)
+    let accepted = proposals::accept(&pool, &Stores::postgres(&pool), &desk, proposal.id)
         .await
         .expect("accepted");
 
-    assert_eq!(accepted.state, "accepted");
+    assert_eq!(accepted.state, ProposalState::Accepted);
     assert_eq!(accepted.applied_revision_id, Some(desk.revision));
     let entry = journal::get(&pool, accepted.journal_id.expect("journal row"))
         .await
@@ -160,27 +180,37 @@ async fn an_answer_sent_twice_is_one_answer_and_a_different_one_is_refused() {
     let taken = propose(&pool, "old words", "new words").await;
     let declined = propose(&pool, "old text", "new text").await;
 
-    let first = proposals::accept(&pool, &desk, taken.id)
+    let first = proposals::accept(&pool, &Stores::postgres(&pool), &desk, taken.id)
         .await
         .expect("accepted");
-    let again = proposals::accept(&pool, &desk, taken.id)
+    let again = proposals::accept(&pool, &Stores::postgres(&pool), &desk, taken.id)
         .await
         .expect("the same answer");
     assert_eq!(again.journal_id, first.journal_id, "one change, not two");
-    assert!(!proposals::reject(&pool, taken.id).await.expect("asked"));
+    assert!(
+        !Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(taken.id))
+            .await
+            .expect("asked")
+    );
 
     assert!(
-        proposals::reject(&pool, declined.id)
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(declined.id))
             .await
             .expect("declined")
     );
     assert!(
-        proposals::reject(&pool, declined.id)
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(declined.id))
             .await
             .expect("the same answer")
     );
     assert!(matches!(
-        proposals::accept(&pool, &desk, declined.id).await,
+        proposals::accept(&pool, &Stores::postgres(&pool), &desk, declined.id).await,
         Err(AcceptError::NotWaiting(_))
     ));
 }
@@ -192,26 +222,34 @@ async fn a_passage_that_moved_makes_the_proposal_stale_and_a_live_post_is_staged
 
     let moved = proposals::accept(
         &pool,
+        &Stores::postgres(&pool),
         &desk(&pool, "draft", "nothing like it now"),
         proposal.id,
     )
     .await;
 
     assert!(matches!(moved, Err(AcceptError::Stale(_))));
-    let stale = proposals::get(&pool, proposal.id)
+    let stale = Stores::postgres(&pool)
+        .proposals
+        .get(ProposalId(proposal.id))
         .await
         .expect("get")
         .expect("row");
-    assert_eq!(stale.state, "stale");
-    assert!(stale.reason.is_some_and(|reason| !reason.is_empty()));
+    assert_eq!(stale.state, ProposalState::Stale);
+    assert!(stale.made.note.is_some_and(|reason| !reason.is_empty()));
     assert!(
-        proposals::reject(&pool, proposal.id).await.expect("reject"),
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(proposal.id))
+            .await
+            .expect("reject"),
         "a stale one can be discarded"
     );
 
     let live = propose(&pool, "the old words", "the new words").await;
     let staged = proposals::accept(
         &pool,
+        &Stores::postgres(&pool),
         &desk(&pool, "published", "the old words stand"),
         live.id,
     )
@@ -235,6 +273,7 @@ async fn ask(
 ) -> Result<proposals::Proposal, genuine_dev::error::AppError> {
     proposals::submit_replace_text(
         pool,
+        &Stores::postgres(pool),
         None,
         source,
         &ReplaceText {
