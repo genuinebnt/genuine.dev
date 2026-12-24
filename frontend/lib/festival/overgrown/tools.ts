@@ -15,7 +15,7 @@ export function overgrownTools(plants: OvergrownPlants, garden: OvergrownGarden,
   const { look, ink, pens, c, white, stem, greens, leaf, tuft, flower, fern, seedling, bird } = plants;
   const { robot, beans, sunflower, pot, greenhouse, bench } = garden;
   const { trafficLight, fox, hedgehog, mushrooms } = city;
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { line, draw, disc, plate, at } = pens;
   const [deep, middling, , fresh] = greens(0.86);
 
@@ -135,34 +135,6 @@ export function overgrownTools(plants: OvergrownPlants, garden: OvergrownGarden,
   };
 
   // ── What reading earns ──
-  /** One stem for a series: it has grown as far as the reading, and each part that is read is in flower. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const last = rows.findLastIndex(({ read }) => read);
-    const reached = last < 0 ? 0 : rows[last].y;
-    const s = phone ? 0.72 : 1;
-    // A cane shows the way to the rest.
-    stem(g, c(ink.wood, 0.5), 1.1, x, -6, x, foot);
-    if (reached) {
-      const way = [x, -8];
-      for (let y = 0; y < reached; y += 9) way.push(x + Math.sin(y * 0.09) * 1.5 * s, y);
-      stem(g, line, 2.6 * s, ...way, x, reached);
-      stem(g, middling, 1.8 * s, ...way, x, reached);
-      for (let y = 2, side = 1; y < reached - 8; y += 15, side = -side) if (rows.every((row) => Math.abs(row.y - y) > 10)) leaf(g, x, y, (side > 0 ? 6 : 8) * s, 2.8 * s, side > 0 ? 0.6 : Math.PI - 0.5, y % 2 ? fresh : middling, 0.3);
-    }
-    const R = 7.6 * s;
-    for (const [i, { y, read }] of rows.entries()) {
-      disc(g, x, y, read ? R * 0.8 : R * 0.7, ground, 0);
-      if (read) {
-        const tint = [ink.sun, ink.coral, ink.plum][i % 3];
-        for (let k = 0; k < 9; k++) leaf(g, x, y, R, R * 0.3, (k / 9) * TAU, c(tint, k % 2 ? 0.92 : 0.74, k % 2 ? 0.74 : 0.6), 0.25);
-        disc(g, x, y, R * 0.34, c(ink.soil, 0.9), 0.35);
-      } else at(g, x, y, s * (i === last + 1 ? 1 : 0.8), () => {
-        // A bud. The next one to be read shows its colour already.
-        leaf(g, 0, 5, 11, 3.6, -Math.PI / 2, i === last + 1 ? c(ink.sun, 0.8, 0.66) : c(ink.fresh, 0.7), 0.45);
-        for (const turn of [-2, -1.14]) leaf(g, 0, 5, 7.6, 2.4, turn, middling, 0.35);
-      });
-    }
-  };
   /** Two twigs grow round it from below, and where they meet they flower. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     if (!light) glow(g, 0, 0, R + 16, ink.lamp, 0.2 * p);
@@ -204,7 +176,6 @@ export function overgrownTools(plants: OvergrownPlants, garden: OvergrownGarden,
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

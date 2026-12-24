@@ -1,7 +1,7 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Box, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
-import { at, dayOrNight, fill, line } from "../pen";
+import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { at, dayOrNight, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import type { animals } from "./animals";
 import type { eggs } from "./eggs";
@@ -25,7 +25,7 @@ type Drawn = {
 
 /** Easter on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, living: { rabbit }, twigs, garden, grow }: Drawn) {
-  const { light, tone, ground: page } = look;
+  const { light, tone } = look;
   const { paints, grass } = easterInks(look);
   const pick = dayOrNight(look);
   const { basket, eggTree, hungEggs, fence, barrow, hatched, canes, farHills, sward, lawn } = garden;
@@ -169,30 +169,6 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
   const grassKey = ({ box, index }: Part): Drawing => ({ area: edge(box, 8, 3), still: (g) => grow(g, box, index + 83, { length: box.w * 0.7, h: 3.4, eggs: 0 }) });
 
   // ── What reading earns ──
-  /** Down the left of a series' parts grows a stalk, with an egg at each part: plain, and painted once it is read. */
-  const partsEggs = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      const bend = (y: number) => x + Math.sin(y * 0.034) * 1.3;
-      g.strokeStyle = tone(light ? 0.74 : 0.62, grass);
-      g.lineWidth = phone ? 1.2 : 1.5;
-      g.lineCap = "round";
-      g.beginPath();
-      for (let y = -6; y <= foot + 8; y += 4) g.lineTo(bend(y), y);
-      g.stroke();
-      const q = seeded(7);
-      for (let y = 8; y < foot; y += 17 + q() * 9) {
-        const side = q() < 0.7 ? -1 : 1;
-        fill(g, tone((light ? 0.6 : 0.5) + q() * 0.24, grass), `M${bend(y)} ${y} q${side * 1.4} -4.6 ${side * 6} -6.4 q${side * 0.2} 4.4 ${side * -6} 6.4 z`);
-      }
-      for (const [i, { y, read }] of rows.entries()) {
-        const tall = phone ? 12 : 14.6;
-        g.fillStyle = page;
-        g.beginPath();
-        g.ellipse(bend(y), y, tall * 0.46, tall * 0.6, 0, 0, TAU);
-        g.fill();
-        egg(g, bend(y), y + tall / 2, tall, 0.08, i, read);
-      }
-    });
   /** The medal of a finished post lies in a nest, and the eggs are laid when the post ends. */
   const medalNest = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -265,5 +241,5 @@ export function tools(look: Look, { shells: { egg }, grown: { blades, daisy }, l
     },
   });
 
-  return { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate };
+  return { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, medalNest, besideLibrary, besideCalendar, easterDay, easterDate };
 }

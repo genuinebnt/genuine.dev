@@ -14,7 +14,7 @@ const MISSING = 46;
 
 /** Retro arcade on the pages beyond Home and on the site's own tools: one more screen of the same level. */
 export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, sign, cloud, smallCloud, turf, earth, island, number, flash, goal }: Art): WorldTools {
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   /** Draws in cells `size` pixels wide. */
   const inCells = (g: Pen, draw: () => void, size = CELL) => {
     g.save();
@@ -223,30 +223,6 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
   };
 
   // ── What reading earns ──
-  /** A ladder down the side, with a gem to fetch at every part. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const size = phone ? 1 : 1.5;
-    g.save();
-    g.translate(Math.round(x), 0);
-    inCells(
-      g,
-      () => {
-        const end = Math.round((foot + 10) / size);
-        for (const side of [-4, 3]) {
-          cell(g, side, -6, 1, end + 6, ink.woodDark);
-          if (side < 0) cell(g, side + 1, -6, 1, end + 6, ink.woodLit);
-        }
-        for (let y = -3; y < end; y += 5) cell(g, -2, y, 5, 1, ink.wood);
-        for (const [i, { y, read }] of rows.entries()) {
-          const at = Math.round(y / size);
-          cell(g, -6, at - 6, 12, 12, ground);
-          sprite(g, read ? gems[i % 2] : taken, -5, at + 4);
-        }
-      },
-      size,
-    );
-    g.restore();
-  };
   /** A crown of gold blocks round the medal, and the gems that come with it. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     inCells(
@@ -371,7 +347,6 @@ export function arcadeTools(look: Look, { ink, fox, gems, taken, crate, gemBlock
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

@@ -19,7 +19,7 @@ const ALOFT = 15;
 
 /** Sky city on the pages beyond Home and on the site's own tools: a quay of it, with its gardens and its wind. */
 export function skyTools(look: Look, things: SkyThings): WorldTools {
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, terrarium, balloon, needle, greenhouse, terrace, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
 
@@ -335,47 +335,6 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
   };
 
   // ── What reading earns ──
-  /** A vine that has grown as far down as the last part that is read, with a flower at each. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const reached = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
-    const lean = phone ? 1.4 : 2.4;
-    const at1 = (y: number) => x + Math.sin(y * 0.11) * lean;
-    const down = (from: number, to: number, w: number, colour: string) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      for (let y = from; y <= to; y += 2) g.lineTo(at1(y), y);
-      g.stroke();
-    };
-    const green = tone(light ? 0.66 : 0.56, ink.leaf);
-    down(reached, foot, 0.8, tone(light ? 0.34 : 0.32, ink.shell));
-    if (reached) {
-      down(-6, reached, phone ? 1 : 1.3, green);
-      for (let y = 2, i = 0; y < reached - 4; y += phone ? 12 : 9, i++) {
-        if (rows.some((row) => Math.abs(row.y - y) < 8)) continue;
-        const side = i % 2 ? 1 : -1;
-        at(g, at1(y), y, phone ? 0.7 : 1, () => {
-          g.scale(side, 1);
-          form(g, "M0 0C1-3.4 4-4.6 6.6-4C6-1.2 3 .8 0 0Z", wash(ink.leaf, i % 3 ? 0.72 : 0.56), 0.35);
-        });
-      }
-    }
-    for (const [i, { y, read }] of rows.entries()) {
-      const s = phone ? 0.74 : 1;
-      at(g, at1(y), y, s, () => {
-        disc(g, 0, 0, 6, ground, 0);
-        if (!read) {
-          // A bud that is still closed.
-          disc(g, 0, 0, 2.8, tone(light ? 0.24 : 0.28, ink.leaf), 0.6, 3.6);
-          return;
-        }
-        const colour = [ink.coral, ink.gold, ink.teal][i % 3];
-        if (!light) glow(g, 0, 0, 12, colour, 0.4);
-        for (let k = 0; k < 6; k++) at(g, 0, 0, 1, () => disc(g, 0, -3.2, 1.7, wash(colour, 0.66), 0.4, 2.6), (k * TAU) / 6 + i);
-        disc(g, 0, 0, 1.6, light ? "#fff6d8" : `rgb(${ink.lamp})`, 0.4);
-      });
-    }
-  };
   /** Two boughs that grow round the medal and meet at the top. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     if (!light) glow(g, 0, 0, R + 22, ink.teal, 0.3 * p);
@@ -471,7 +430,6 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
     working,
     timer,
     strip: alongStrip,
-    parts,
     medal,
   };
 }

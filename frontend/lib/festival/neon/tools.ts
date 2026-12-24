@@ -1,6 +1,6 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
-import { at, fill, line } from "../pen";
+import { at, line } from "../pen";
 import { passed, places, traveller } from "../strip";
 import { gathers, isCorner, type WorldTools } from "../worldTools";
 import type { city } from "./city";
@@ -19,7 +19,7 @@ const LINE_ENDS = 84;
 
 /** Neon city on the pages beyond Home and on the site's own tools: one street of it, after the rain. */
 export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, things: ReturnType<typeof gear>, town: ReturnType<typeof city>): WorldTools {
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { steel, dark, plate, stroke, dot, stall, machine, cooler, drone } = things;
   const night: Rgb = light ? [92, 94, 140] : ink.wall;
 
@@ -267,51 +267,6 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
   };
 
   // ── What reading earns ──
-  /** A conduit down the side: current runs as far as the last part that is read. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const reached = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
-    const quiet = tone(light ? 0.36 : 0.34, ink.wall);
-    /** The trace steps aside between two parts and comes back. */
-    const way = (from: number, to: number) => {
-      const step = phone ? 1.6 : 2.6;
-      g.beginPath();
-      for (let y = from; y <= to; y += 1) {
-        const next = rows.findIndex((row) => row.y > y);
-        const [a, b] = [next > 0 ? rows[next - 1].y : -14, next < 0 ? foot : rows[next].y];
-        const near = Math.min(y - a, b - y);
-        const out = (next % 2 ? 1 : -1) * step * Math.min(1, Math.max(0, (near - 16) / step));
-        g.lineTo(x + out, y);
-      }
-      g.stroke();
-    };
-    g.lineJoin = "round";
-    g.strokeStyle = quiet;
-    g.lineWidth = 1;
-    way(reached, foot);
-    if (reached) tube(g, ink.cyan, 1, phone ? 0.6 : 0.8, () => way(-4, reached));
-    for (const [i, { y, read }] of rows.entries()) {
-      const R = phone ? 3.2 : 4.2;
-      const ring = () => {
-        g.beginPath();
-        g.arc(x, y, R, 0, TAU);
-        g.stroke();
-      };
-      g.fillStyle = ground;
-      g.beginPath();
-      g.arc(x, y, R + 1, 0, TAU);
-      g.fill();
-      if (!read) {
-        g.strokeStyle = quiet;
-        g.lineWidth = 1.1;
-        ring();
-        continue;
-      }
-      const colour = [ink.pink, ink.violet, ink.amber][i % 3];
-      if (!light) glow(g, x, y, R * 3, colour, 0.4);
-      tube(g, colour, 1, 0.9, ring);
-      fill(g, `rgb(${colour})`, `M${x - 1.4} ${y} a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0`);
-    }
-  };
   /** Two tubes round the medal that light up one after the other, and what every program hopes to say at its end. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     g.strokeStyle = light ? tone(0.86, [44, 42, 70]) : tone(0.07, ink.wall);
@@ -413,7 +368,6 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

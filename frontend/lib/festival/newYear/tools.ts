@@ -1,6 +1,6 @@
 import { edge, type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
 import { at, dayOrNight, fill, line } from "../pen";
 import { scatter, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -18,7 +18,7 @@ const FOLDS = 26;
 /** New Year on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { sparks, pair, child, popper, hat, table, clock, rockets, lampPost, bunting }: ReturnType<typeof people>, { overTown }: Pick<ReturnType<typeof quay>, "overTown">, lying: Place) {
   const { light, tone } = look;
-  const { gold, rose, blue, mint, cream, paper, lamp } = partyInks(look);
+  const { gold, rose, blue, cream, paper, lamp } = partyInks(look);
   const { bit, ribbon, balloon } = partyPaper(look);
   const town = houses(look);
   const pick = dayOrNight(look);
@@ -172,30 +172,6 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
       fill(g, tone(light ? 0.62 : 0.56, ink), `M${corner(a, inner)} L${corner(a, outer + 0.8)} L${corner(a + half, outer - 0.8)} L${corner(a + half, inner)} Z`);
     }
   };
-  const disc = (g: Pen, R: number, ink: string) => fill(g, ink, `M${-R} 0 a${R} ${R} 0 1 0 ${R * 2} 0 a${R} ${R} 0 1 0 ${-R * 2} 0`);
-  /** Down the left of a series' parts hangs a ribbon, with a paper rosette at each part that is read. */
-  const partsRibbon = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      // It turns over on itself as it hangs: the front in one ink, the back darker.
-      const [turn, wide] = [17, phone ? 1.7 : 2.2];
-      for (let y = -6, i = 0; y < foot + 6; y += turn, i++) {
-        const end = Math.min(turn, foot + 6 - y);
-        const side = i % 2 ? -1 : 1;
-        const across = (u: number) => side * wide * Math.cos((u / turn) * Math.PI);
-        g.fillStyle = tone(light ? (i % 2 ? 0.44 : 0.68) : i % 2 ? 0.36 : 0.58, rose);
-        g.beginPath();
-        for (let u = 0; u <= end; u += 1) g.lineTo(x + across(u), y + u);
-        for (let u = end; u >= 0; u -= 1) g.lineTo(x - across(u), y + u);
-        g.fill();
-      }
-      for (const [i, { y, read }] of rows.entries())
-        if (read)
-          at(g, x, y, 0, phone ? 0.78 : 1, () => {
-            rosette(g, 0, 8.2, [gold, blue, mint][i % 3], 14);
-            disc(g, 3, light ? "#fffaf0" : tone(0.88, cream));
-            disc(g, 1.7, tone(0.9, rose));
-          });
-    });
   /** The medal of a finished post sits in a rosette. Its ribbon ends come with the end of the post, and paper flies. */
   const medalRosette = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -300,5 +276,5 @@ export function tools(look: Look, { sparks, pair, child, popper, hat, table, clo
     };
   };
 
-  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay };
+  return { timerFuse, thinking, welcome, newYearDate, paperPanel, partySearch, medalRosette, besideLibrary, besideCalendar, newYearsDay };
 }

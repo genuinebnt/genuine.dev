@@ -82,7 +82,7 @@ export const easter: MakeCostume = (look, moving) => {
   };
 
   const garden = orchard(look, moving, { shells, grown, living });
-  const { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate } = tools(look, { shells, grown, living, twigs, garden, grow });
+  const { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, medalNest, besideLibrary, besideCalendar, easterDay, easterDate } = tools(look, { shells, grown, living, twigs, garden, grow });
 
   const { onCards, trifle } = keepsakes(look, { shells, grown, living, garden });
   /** The end of a card where the egg hunt is. */
@@ -324,8 +324,6 @@ export const easter: MakeCostume = (look, moving) => {
         return timerMeadow(part);
       case "date":
         return easterDate(part);
-      case "parts":
-        return partsEggs(part);
       case "medal":
         return medalNest(part);
       case "heading":

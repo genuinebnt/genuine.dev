@@ -56,14 +56,6 @@ export const thinningOut = (g: Pen, x: number, w: number, ink: Rgb, alpha: numbe
   return G;
 };
 
-/** What hangs down the left of a series' parts, at `x`, as far as `foot`. */
-export const besideParts = ({ rows, box }: Part, draw: (g: Pen, x: number, foot: number, rows: Part["rows"], phone: boolean) => void): Drawing | null => {
-  const last = rows.at(-1);
-  if (!last) return null;
-  const phone = box.w < 500;
-  return { area: { x: -24, y: -14, w: 30, h: last.y + 30 }, still: (g) => draw(g, phone ? -7 : -8.5, last.y, rows, phone) };
-};
-
 /** Under this width a card has a phone's shape. */
 const PHONE = 600;
 /** The foot of a card that says there is nothing here: a page that is not found, or a search. */

@@ -54,8 +54,6 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
         return part.windowRing(each);
       case "tools":
         return part.lanternButton(each);
-      case "parts":
-        return part.lanternCord(each);
       case "lost":
       case "empty":
         return place.lost(each);

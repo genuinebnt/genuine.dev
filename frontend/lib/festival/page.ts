@@ -23,7 +23,6 @@ const PARTS: [PartKind, string][] = [
   // The end of a post: its card, and the medal on it.
   ["card", "main section.done"],
   ["medal", "main .done .fmed"],
-  ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
   // The card of a page that is not there.
   ["lost", "main .st-frame:has(.st-code)"],
@@ -120,13 +119,6 @@ const overCard = (element: Element): string => Array.from(upFrom(element), ({ pr
 
 /** How much of a progress ring is full. The large one on a desktop's Home keeps it as a percentage. */
 const shareOf = (ring: HTMLElement) => (Number(ring.style.getPropertyValue("--p")) || 0) / (ring.matches(".ly-bigring") ? 100 : 1);
-
-/** The parts of a series in a list: a computer's page and a phone's name them differently. */
-const rowsOf = (list: HTMLElement, { top }: PagePlace) =>
-  Array.from(list.querySelectorAll<HTMLElement>(".k-part, .sq-part"), (row) => {
-    const at = placeOf(row);
-    return { y: Math.round(at.top - top + at.height / 2), read: row.matches(".done, [data-state='done']") };
-  });
 /** The row that a fact over ⌘K's rows stands in, from its own left edge, and how many facts come after it. */
 function rowOf(fact: HTMLElement, { left }: PagePlace): Part["row"] {
   const facts = Array.from(fact.closest("ul")?.querySelectorAll<HTMLElement>(".sp-fact") ?? []).filter((one) => one.checkVisibility());
@@ -158,10 +150,9 @@ function find(kinds: [PartKind, string][]): Found[] {
       const r = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, h / 2);
       const share = kind === "ring" ? shareOf(element) : 0;
       const fresh = kind === "medal" && element.closest('[data-phase="playing"]') !== null;
-      const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }

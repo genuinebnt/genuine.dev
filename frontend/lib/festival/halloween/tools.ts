@@ -1,11 +1,10 @@
 import { type Drawing, type Part } from "../costume";
 import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
-import { at, dayOrNight, fill, line } from "../pen";
+import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { at } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import type { bats } from "./bats";
-import { halloweenInks } from "./inks";
 import type { patch } from "./patch";
 import type { pumpkins } from "./pumpkin";
 
@@ -19,12 +18,9 @@ type Drawn = { winged: ReturnType<typeof bats>; gourds: ReturnType<typeof pumpki
 /** Halloween on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gourds: { pumpkin, face }, ground: site, lying }: Drawn) {
   const { light, tone } = look;
-  const { lamp } = halloweenInks(look);
-  const pick = dayOrNight(look);
   const { fence, bareTree, owl, cauldron, broom, carved, heap, sheaf, cart, farWood, fullMoon, oldHouse, strewn, soil } = site;
   const silk = tone(light ? 0.62 : 0.74);
   const black = light ? tone(0.86) : tone(0.62, [176, 170, 206]);
-  const iron = tone(light ? 0.62 : 0.5, light ? [66, 64, 78] : [170, 166, 190]);
 
   // ── The focus timer: a spider walks round it and spins as it goes ──
   const web = (g: Pen, R: number, p: number, small: boolean) => {
@@ -145,38 +141,6 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
   const leafKey = (part: Part) => onKey(part, 8, lying);
 
   // ── What reading earns ──
-  /** A candle 15 high on a small dish. */
-  const candle = (g: Pen, lit: boolean, tall: number) => {
-    fill(g, iron, "M-5.4 0 H5.4 L4 2 H-4 z");
-    if (lit && !light) glow(g, 0, -tall - 3, 15, lamp, 0.42);
-    fill(g, pick("#e9dcc4", "#cfc3ae"), `M-2.4 0 V${-tall} Q-1.2 ${-tall - 1} 0 ${-tall + 0.4} Q1.4 ${-tall - 0.8} 2.4 ${-tall + 0.4} V0 z`);
-    fill(g, pick("#d2c2a4", "#aa9f8d"), `M1 0 V${-tall + 0.2} L2.4 ${-tall + 0.4} V0 z M-3 0 q-.2 ${-tall * 0.5} .8 ${-tall * 0.56} q.7 0 .6 ${tall * 0.56} z`);
-    line(g, tone(0.7), 0.6, `M0 ${-tall + 0.2} V${-tall - 1.8}`);
-    if (!lit) return;
-    fill(g, pick("#e8923f", "#f6a452"), `M0 ${-tall - 8.2} C2.8 ${-tall - 4.6} 2.2 ${-tall - 1.2} 0 ${-tall - 1} C-2.2 ${-tall - 1.2} -2.6 ${-tall - 4.2} 0 ${-tall - 8.2} z`);
-    fill(g, pick("#ffe09a", "#fff0c4"), `M0 ${-tall - 5} C1.3 ${-tall - 3.4} 1 ${-tall - 1.6} 0 ${-tall - 1.4} C-1 ${-tall - 1.6} -1.2 ${-tall - 3.4} 0 ${-tall - 5} z`);
-  };
-  /** Down the left of a series' parts goes an iron stand with a candle at each part: lit once it is read. */
-  const partsCandles = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      const post = x - (phone ? 4 : 7);
-      const size = phone ? 0.8 : 1;
-      line(g, iron, phone ? 1.2 : 1.7, `M${post} -4 V${foot + 6}`);
-      line(g, iron, 1, `M${post} -4 q0 -4 3.4 -4 q3 .4 2.4 3 q-1 1.6 -2.4 .4`);
-      line(g, iron, 1.2, `M${post - 4} ${foot + 9} Q${post - 3.4} ${foot + 5} ${post} ${foot + 5} Q${post + 3.4} ${foot + 5} ${post + 4} ${foot + 9}`);
-      for (const [i, { y, read }] of rows.entries()) {
-        const dish = y + 7;
-        const by = x + (phone ? 2 : 1.6);
-        line(g, iron, 1, `M${post} ${dish + 9} Q${by} ${dish + 8} ${by} ${dish + 1} M${post} ${dish + 5} q2.4 -.2 2.2 -2.4 q-.6 -1 -1.2 0`);
-        at(g, by, dish, 0, size, () => candle(g, read, 9 + ((i * 2) % 3) * 1.6));
-      }
-      const [last, end] = [rows.at(-1)?.y ?? 0, foot + 2];
-      if (end - last < 40) return;
-      g.save();
-      g.translate(0, last + 9);
-      spiderOnThread(g, x + 1.6, Math.min(20, end - last - 20), silk, 0);
-      g.restore();
-    });
   /** The medal of a finished post is the moon with bats before it, which fly out when the post ends. */
   const medalMoon = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -278,5 +242,5 @@ export function tools(look: Look, { winged: { bat, spider, spiderOnThread }, gou
     },
   });
 
-  return { timerWeb, thinking, welcome, leafPanel, fenceSearch, patchFacts, leafKey, partsCandles, medalMoon, besideLibrary, besideCalendar, lastOfOctober, pumpkinDate };
+  return { timerWeb, thinking, welcome, leafPanel, fenceSearch, patchFacts, leafKey, medalMoon, besideLibrary, besideCalendar, lastOfOctober, pumpkinDate };
 }

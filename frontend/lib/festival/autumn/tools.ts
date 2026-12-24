@@ -1,7 +1,7 @@
 import { type Drawing, type Part } from "../costume";
-import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
-import { at, line } from "../pen";
+import { TAU, smooth, type Look, type Pen, type Rgb } from "../look";
+import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { at } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
 import { autumnInks } from "./inks";
@@ -16,7 +16,7 @@ type Drawn = { fallen: ReturnType<typeof litter>; trees: ReturnType<typeof wood>
 
 /** Autumn on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedgehog, tree, blade }, ground: site, lying }: Drawn) {
-  const { light, tone, ground: page } = look;
+  const { light, tone } = look;
   const { leaves, bark, berry } = autumnInks(look);
   const { harvest, raked, squirrel, wall, appleTree, mushrooms, lantern, lowMoon, farWood, strewn, turf } = site;
   const wood = tone(light ? 0.7 : 0.62, bark);
@@ -139,39 +139,6 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
   const leafKey = (part: Part) => onKey(part, 8, lying);
 
   // ── What reading earns ──
-  /** Down the left of a series' parts hangs a twig, with a leaf at each part: green, and in its autumn colour once it is read. */
-  const partsTwig = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      const bend = (y: number) => x + Math.sin(y * 0.031) * 1.5;
-      g.strokeStyle = wood;
-      g.lineCap = "round";
-      for (let y = -6; y < foot + 8; y += 4) {
-        g.lineWidth = (phone ? 1.2 : 1.6) + 0.9 * (1 - y / (foot + 8));
-        g.beginPath();
-        g.moveTo(bend(y), y);
-        g.lineTo(bend(y + 4), y + 4);
-        g.stroke();
-      }
-      const q = seeded(7);
-      for (let y = 10; y < foot; y += 19 + q() * 14) {
-        if (rows.some((row) => Math.abs(row.y - y) < 13)) continue;
-        const side = q() < 0.6 ? -1 : 1;
-        line(g, wood, 0.7, `M${bend(y)} ${y} l${side * 3} 3.4`);
-        if (q() < 0.3) acorn(g, bend(y) + side * 3, y + 6.4, 0.66);
-        else oak(g, bend(y) + side * 3, y + 3.6, side > 0 ? 1 : 2.1, 5.4, turning(q() * 0.5));
-      }
-      for (const [i, { y, read }] of rows.entries()) {
-        const size = (read ? 17 : 13) * (phone ? 0.84 : 1);
-        g.strokeStyle = page;
-        g.lineWidth = 4;
-        g.beginPath();
-        g.moveTo(bend(y), y - 6);
-        g.lineTo(bend(y), y + 6);
-        g.stroke();
-        line(g, wood, 1, `M${bend(y - 7)} ${y - 7} L${bend(y)} ${y - 4}`);
-        maple(g, bend(y), y - 0.4, Math.PI + (i % 2 ? 0.24 : -0.2), size, read ? tone(light ? 0.86 : 0.82, [leaves[0], leaves[1], leaves[2]][i % 3]) : tone(light ? 0.62 : 0.56, green));
-      }
-    });
   /** The medal of a finished post lies on a fan of leaves, which opens when the post ends. */
   const medalLeaves = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -241,5 +208,5 @@ export function tools(look: Look, { fallen: { maple, oak, acorn }, trees: { hedg
       put(0.69, () => appleTree(g, 701), 0.92);
     });
 
-  return { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar };
+  return { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, medalLeaves, besideLibrary, besideCalendar };
 }

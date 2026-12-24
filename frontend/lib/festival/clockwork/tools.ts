@@ -19,7 +19,6 @@ const TEETH = 15;
 /** The clockwork city on the pages beyond Home and on the site's own tools. */
 export function clockTools(town: ClockTown): WorldTools {
   const { look, things, people, buildings, trams, trifles } = town;
-  const { ground } = look;
   const { pick, near: k, mid, metal, shine, jewel, screw, windingKey, streetLamp, postClock, seedHead } = things;
   const { lamplighter, dog } = people;
   const { house } = buildings;
@@ -110,26 +109,6 @@ export function clockTools(town: ClockTown): WorldTools {
   };
 
   // ── What reading earns ──
-  /** A brass bridge with a hole for each part of a series: once it has been read there is a ruby in it, and the tweezers are at the next one. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const last = rows.findLastIndex(({ read }) => read);
-    const wide = phone ? 2.6 : 3.6;
-    k.draw(g, `M${x}-6L${x} ${foot}`, wide + 1, k.line);
-    k.draw(g, `M${x}-6L${x} ${foot}`, wide, dull);
-    if (last >= 0) k.draw(g, `M${x}-6L${x} ${rows[last].y}`, wide, metal.brass);
-    const R = phone ? 3.4 : 4.6;
-    for (const { y, read } of rows) {
-      k.disc(g, x, y, R + 1.4, ground, 0);
-      if (read) jewel(g, k, x, y, R + 0.4);
-      else (k.disc(g, x, y, R, dull, 0.5), k.disc(g, x, y, R * 0.5, pick("rgb(120,130,152)", "rgb(16,20,30)"), 0));
-    }
-    const next = rows[last + 1];
-    if (last < 0 || !next) return;
-    k.at(g, x - R * 0.4, next.y - R * 0.5, phone ? 0.5 : 0.62, () => {
-      k.disc(g, 0, 0, 2.4, metal.ruby, 0.35);
-      for (const d of ["M-1.6-2.2C-4-7-7-12-13-18", "M-2.8 .2C-7-3-11-9-14.4-17"]) (k.draw(g, d, 2, k.line), k.draw(g, d, 1.2, metal.steel));
-    });
-  };
   /** The movement is set going and passes: a ring of marks, a crown, and what a job that went well returns. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     for (const [r, width, colour] of [[R + 1.6, 3.4, k.line], [R + 1.6, 2.5, metal.brass]] as const) {
@@ -172,7 +151,6 @@ export function clockTools(town: ClockTown): WorldTools {
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

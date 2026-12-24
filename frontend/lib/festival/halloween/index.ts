@@ -298,8 +298,6 @@ export const halloween: MakeCostume = (look, moving) => {
         return onTools.thinking(part);
       case "timer":
         return onTools.timerWeb(part);
-      case "parts":
-        return onTools.partsCandles(part);
       case "medal":
         return onTools.medalMoon(part);
       case "heading":

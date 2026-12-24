@@ -302,37 +302,6 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
   };
 
   // ── What reading earns ──
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const walked = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
-    const bend = (y: number) => x + Math.sin(y * 0.06) * (phone ? 1.2 : 2);
-    const way = (from: number, to: number, ink: string, width: number, dash: number[]) => {
-      if (to <= from) return;
-      g.strokeStyle = ink;
-      g.lineWidth = width;
-      g.setLineDash(dash);
-      g.beginPath();
-      for (let y = from; y <= to; y += 2) g.lineTo(bend(y), y);
-      g.stroke();
-      g.setLineDash([]);
-    };
-    way(walked, foot, pencil, 1.1, [2.4, 3.6]);
-    way(-4, walked, trailInk, 1.7, [4.6, 3.4]);
-    for (const { y, read } of rows) {
-      const at = bend(y);
-      g.fillStyle = look.ground;
-      g.beginPath();
-      g.arc(at, y, phone ? 5 : 6.6, 0, TAU);
-      g.fill();
-      if (read) cross(g, at, y, phone ? 3 : 4);
-      else {
-        g.strokeStyle = pencil;
-        g.lineWidth = 1.1;
-        g.beginPath();
-        g.arc(at, y, phone ? 2.4 : 3.2, 0, TAU);
-        g.stroke();
-      }
-    }
-  };
   /** A seal of red wax on two ribbons: the quest is done. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     for (const side of [-1, 1]) {
@@ -435,7 +404,6 @@ export function questTools(look: Look, drawn: Icons, { grass, signpost, chest, l
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

@@ -15,8 +15,8 @@ const GAPS = 0.36;
 
 /** The endless library on the pages beyond Home and on the site's own tools. */
 export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryStacks, rooms: Hall): WorldTools {
-  const { light, tone, ground } = look;
-  const { ink, pens, cream, timber, brass, dark, area, pool, enamel, deskLamp, cloth, row, flat, pile, trolley, catalogue, globe, archivist, stander, reader, climber, rail } = things;
+  const { light, tone } = look;
+  const { ink, pens, cream, timber, brass, dark, area, pool, enamel, deskLamp, cloth, row, flat, pile, trolley, catalogue, globe, archivist, stander, reader, rail } = things;
   const { shelves } = stacks;
   const { line, wash, form, draw, disc, plate, at, label } = pens;
   const { land, onward, faded, articles, workroom, counter, unread, lampPost } = rooms;
@@ -138,21 +138,6 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
   };
 
   // ── What reading earns ──
-  /** A ladder down the side of a series: a part that has been read has its label filled in, and somebody is on the way to the next. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const half = phone ? 2 : 2.7;
-    for (let y = -2; y < foot; y += 6.4) plate(g, x - half, y, half * 2, 1.1, 0, wash(ink.wood, 0.6), 0.3);
-    for (const side of [-1, 1]) plate(g, x + side * half - 0.7, -7, 1.4, foot + 7, 0.4, timber, 0.4);
-    const R = phone ? 3.6 : 4.8;
-    rows.forEach(({ y, read }, i) => {
-      disc(g, x, y, R + 1.1, ground, 0);
-      disc(g, x, y, R, read ? cloth(i, 0.94) : cream, 0.5);
-      if (read) draw(g, `M${x - R * 0.42} ${y}L${x - R * 0.1} ${y + R * 0.36}L${x + R * 0.46} ${y - R * 0.36}`, 1.1, "#ffffff");
-      else disc(g, x, y, R * 0.24, tone(0.4, ink.line), 0);
-    });
-    const next = rows.findIndex(({ read }) => !read);
-    if (next > 0) at(g, x - 1, rows[next].y - R - 1, phone ? 0.5 : 0.62, () => climber(g));
-  };
   /** Stamped, with two ribbons in it and a slip that says the right thing. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     const down = smooth(p / 0.4);
@@ -204,7 +189,6 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

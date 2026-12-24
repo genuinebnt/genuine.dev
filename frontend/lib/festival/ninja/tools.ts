@@ -9,7 +9,7 @@ const ROUND = 1.7;
 
 /** Ninja village on the pages beyond Home and on the site's own tools: a path along the mountain, and who may be on it. */
 export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { ink, pens, white, dark, figure, star, lantern, cane, pine, house, puff, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const brushInk = light ? tone(0.8, ink.cloth) : tone(0.72, ink.dusk);
@@ -280,28 +280,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   };
 
   // ── What reading earns ──
-  /** A stem of bamboo that grows as far as the reading has come, with a lantern lit at each part that is read. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const reached = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
-    g.fillStyle = tone(light ? 0.34 : 0.34, ink.cliff);
-    g.fillRect(x - 0.4, reached, 0.8, foot - reached);
-    if (reached) {
-      const s = phone ? 0.7 : 1;
-      const joints = Math.max(2, Math.round((reached + 8) / 26));
-      const each = (reached + 8) / joints;
-      for (let i = 0; i < joints; i++) {
-        const y = -8 + i * each;
-        plate(g, x - 1.5 * s, y, 3 * s, each - 0.6, 1, wash(ink.bamboo, 0.66), 0.45);
-        plate(g, x - 2.1 * s, y + each - 1.4, 4.2 * s, 1.5, 0.7, wash(ink.bamboo, 0.86), 0.4);
-        const side = i % 2 ? 1 : -1;
-        for (const [dx, dy] of [[9, 3], [6, 6]]) form(g, `M${x + side * 1.5 * s} ${y + each - 1}q${side * dx * 0.5 * s} -1 ${side * dx * s} ${dy}q${side * -dx * 0.6 * s} -.4 ${side * -dx * s} ${-dy}Z`, wash(ink.bamboo, 0.76), 0.3);
-      }
-    }
-    for (const { y, read } of rows) {
-      disc(g, x, y, phone ? 5 : 7, ground, 0, phone ? 6.4 : 8.4);
-      lantern(g, x, y - (phone ? 3.8 : 5.4), phone ? 0.7 : 1, read);
-    }
-  };
   /** One stroke of the brush round the medal, two stars that hit it, and the seal under it. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     if (!light) glow(g, 0, 0, R + 22, ink.lamp, 0.26 * p);
@@ -378,7 +356,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

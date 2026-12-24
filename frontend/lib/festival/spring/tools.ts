@@ -1,7 +1,7 @@
 import { type Drawing, type Part } from "../costume";
 import type { cherry } from "../cherry";
-import { TAU, haze, seeded, smooth, type Look, type Pen } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
+import { TAU, haze, smooth, type Look, type Pen } from "../look";
+import { WELCOME, assistantStar, besideSign, onFacts, thinningOut, timerRing, workingSign } from "../onTools";
 import { at, line } from "../pen";
 import { onKey, onPanel, type Place } from "../scatter";
 import { shelfBeside } from "../shelf";
@@ -16,7 +16,7 @@ type Drawn = { flowers: ReturnType<typeof cherry>; grounds: ReturnType<typeof ga
 
 /** Spring on the site's own tools and in the admin, and what it gives a reader for what they have read. */
 export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark }, grounds, lying }: Drawn) {
-  const { light, tone, ground: page } = look;
+  const { light, tone } = look;
   const { lamp } = springInks(look);
   const { stoneLantern, teaBench, bridge, brook, cherryTree, fence, rock, fallenPetals, farTrees, olive, moss } = grounds;
   const bird = songbird(look);
@@ -142,39 +142,6 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
   const petalKey = (part: Part) => onKey(part, 7, lying);
 
   // ── What reading earns ──
-  /** Down the left of a series' parts grows a twig: in bud at each part, in flower where it is read. */
-  const partsTwig = (part: Part) =>
-    besideParts(part, (g, x, foot, rows, phone) => {
-      const bend = (y: number) => x + Math.sin(y * 0.031) * 1.5;
-      g.strokeStyle = wood;
-      g.lineCap = "round";
-      for (let y = -6; y < foot + 8; y += 4) {
-        g.lineWidth = (phone ? 1.4 : 1.8) + (0.9 * y) / (foot + 8);
-        g.beginPath();
-        g.moveTo(bend(y), y);
-        g.lineTo(bend(y + 4), y + 4);
-        g.stroke();
-      }
-      const q = seeded(7);
-      for (let y = 4; y < foot; y += 15 + q() * 13) {
-        const side = q() < 0.62 ? -1 : 1;
-        const [ex, ey] = [bend(y) + side * (3 + q() * 2.4), y - 4 - q() * 2];
-        line(g, wood, 0.7, `M${bend(y)} ${y} L${ex} ${ey}`);
-        bud(g, ex, ey, 1.5, -Math.PI / 2 + side * 0.6);
-      }
-      for (const { y, read } of rows) {
-        const size = phone ? 0.84 : 1;
-        if (!read) {
-          bud(g, bend(y) - 2.4, y - 1, 2.7 * size, -Math.PI * 0.72);
-          continue;
-        }
-        g.fillStyle = page;
-        g.beginPath();
-        g.arc(bend(y), y, 7.4 * size, 0, TAU);
-        g.fill();
-        blossom(g, bend(y), y, 7.6 * size, y);
-      }
-    });
   /** The medal of a finished post is the heart of a cherry flower, which opens when the post ends. */
   const medalFlower = ({ box, fresh }: Part): Drawing => {
     const R = box.w / 2;
@@ -250,5 +217,5 @@ export function tools(look: Look, { flowers: { blossom, bud, petal, pinks, bark 
       put(0.665, () => cherryTree(g, 11, -1));
     });
 
-  return { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar };
+  return { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, medalFlower, besideLibrary, besideCalendar };
 }

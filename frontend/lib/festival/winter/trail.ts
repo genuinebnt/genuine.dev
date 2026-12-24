@@ -11,7 +11,7 @@ const PAW = "M-.9 0 a1 1.15 0 1 0 2 0 a1 1.15 0 1 0 -2 0 Z M1.3 -1.35 a.55 .45 0
 /** A hare lands with its small feet one behind the other, and its long ones side by side in front of them. */
 const HARE = "M-1 -.5 a1 .75 0 1 0 2 0 a1 .75 0 1 0 -2 0 Z M2.4 .7 a1 .75 0 1 0 2 0 a1 .75 0 1 0 -2 0 Z M5.8 -2 a2 .9 0 1 0 4 0 a2 .9 0 1 0 -4 0 Z M5.8 1.9 a2 .9 0 1 0 4 0 a2 .9 0 1 0 -4 0 Z";
 
-/** The prints of who went through the snow: what stands in for a section's line, and what leads down a series' parts. */
+/** The prints of who went through the snow: what stands in for a section's line. */
 export function trail(look: Look) {
   const { light, tone } = look;
   const { snow } = winterInks(look);
@@ -50,8 +50,5 @@ export function trail(look: Look) {
     still: (g) => at(g, 0, box.h / 2, 0, 1, () => walkers[index % walkers.length](g, box.w)),
   });
 
-  /** Down along a series' parts, from `top` to `foot`. */
-  const downTo = (g: Pen, x: number, top: number, foot: number) => at(g, x, top, Math.PI / 2, 1, () => boots(g, 0, foot - top, () => 0, 1, 8));
-
-  return { alongLine, downTo };
+  return { alongLine };
 }

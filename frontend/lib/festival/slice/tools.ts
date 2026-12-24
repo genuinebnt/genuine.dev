@@ -12,7 +12,7 @@ const OVER = 480;
 /** Slice of life on the pages beyond Home and on the site's own tools: one street of the town, and nobody in a hurry. */
 export function sliceTools(look: Look, things: SliceThings): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, noodles, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
+  const { ink, pens, white, dark, bird, cat, vending, bicycle, rider, noodles, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const hair = light ? "#4a4a5c" : "#2a2d44";
 
@@ -283,30 +283,6 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
   };
 
   // ── What reading earns ──
-  /** The line's map: the stations that are behind the reader, and the train on its way to the next one. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const last = rows.findLastIndex(({ read }) => read);
-    const reached = last < 0 ? 0 : rows[last].y;
-    const wide = phone ? 2.4 : 3.4;
-    plate(g, x - wide / 2, -6, wide, foot + 6, wide / 2, tone(light ? 0.22 : 0.3, ink.stone), 0.4);
-    if (reached) plate(g, x - wide / 2, -6, wide, reached + 6, wide / 2, wash(ink.teal, 0.86), 0.4);
-    for (const { y, read } of rows) {
-      const R = phone ? 3.4 : 4.6;
-      disc(g, x, y, R + 1.2, ground, 0);
-      disc(g, x, y, R, read ? wash(ink.teal, 0.86) : tone(light ? 0.22 : 0.3, ink.stone), 0.5);
-      disc(g, x, y, R * 0.56, white, 0.4);
-    }
-    const next = rows[last + 1];
-    if (last < 0 || !next) return;
-    at(g, x, reached + (next.y - reached) * 0.5, phone ? 0.62 : 0.86, () => {
-      if (!light) glow(g, 0, 8, 12, ink.lamp, 0.5);
-      plate(g, -4.6, -11, 9.2, 22, 2.6, tone(light ? 0.5 : 0.56, ink.wall), 0.65);
-      plate(g, -4.6, -3, 9.2, 6, 0, wash(ink.teal, 0.8), 0.4);
-      plate(g, -3, 5.4, 6, 3, 1, pane, 0.4);
-      plate(g, -3, -8.6, 6, 3, 1, pane, 0.4);
-      for (const side of [-1, 1]) lamp(g, side * 2.6, 10, 0.8, ink.yellow, 1, 5);
-    });
-  };
   /** What a teacher draws on work that is well done: one red line that goes round and comes back as a flower. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     const petals = 9;
@@ -399,7 +375,6 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

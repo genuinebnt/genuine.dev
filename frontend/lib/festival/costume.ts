@@ -14,7 +14,6 @@ export type PartKind =
   | "mark"
   | "lost"
   | "medal"
-  | "parts"
   | "heading"
   | "calendar"
   | "day"
@@ -53,8 +52,6 @@ export type Part = {
   share: number;
   /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
   fresh: boolean;
-  /** For the list of a series' parts: the middle of each, and whether the reader has finished it. */
-  rows: { y: number; read: boolean }[];
   /**
    * For the row a page's title stands in: the stretch beside the title with nothing in it, how far down the ground is, and how far over the
    * ground that row begins. A scene keeps to `w`, at the end of the row; `free` is how wide it would be without that limit.

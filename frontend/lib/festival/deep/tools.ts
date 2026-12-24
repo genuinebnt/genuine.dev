@@ -10,7 +10,7 @@ const ROUND = 2.8;
 
 /** Underwater city on the pages beyond Home and on the site's own tools: a stretch of its sea bed. */
 export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tube }: City): WorldTools {
-  const { light, tone, ground } = look;
+  const { light, tone } = look;
   const { ink, pens, coral, kelp, fish, submarine, clam, octopus, hermit, diver, starfish, bubble, pebbles } = sea;
   const { line, wash, form, draw, disc, plate, at, label } = pens;
   const colours: readonly Rgb[] = [ink.coral, ink.pink, ink.violet, ink.brass, ink.glow];
@@ -259,44 +259,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
   };
 
   // ── What reading earns ──
-  /** A diver's line with floats on it: each lights up when its part is read. */
-  const parts: WorldTools["parts"] = (g, x, foot, rows, phone) => {
-    const reached = Math.max(0, ...rows.filter(({ read }) => read).map(({ y }) => y));
-    const sway = (y: number) => x + Math.sin(y * 0.03) * (phone ? 1 : 2);
-    const rope = (from: number, to: number, w: number, colour: string) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      for (let y = from; y <= to; y += 3) g.lineTo(sway(y), y);
-      g.lineTo(sway(to), to);
-      g.stroke();
-    };
-    rope(reached, foot, 0.8, tone(light ? 0.36 : 0.36, ink.rock));
-    if (reached) {
-      rope(-6, reached, phone ? 1.8 : 2.2, line);
-      rope(-6, reached, phone ? 1.1 : 1.4, wash(ink.brass, 0.8));
-      for (let y = -4; y < reached; y += 4) draw(g, `M${(sway(y) - 0.8).toFixed(1)} ${y + 1}l1.6-1.4`, 0.4);
-    }
-    // The weight at its end.
-    at(g, sway(foot), foot, phone ? 0.7 : 0.9, () => {
-      draw(g, "M0-4L0 6M-3-1.4L3-1.4M-5.4 2C-5 7 5 7 5.4 2", 1.5, tone(light ? 0.5 : 0.54, ink.rock));
-    });
-    for (const [i, { y, read }] of rows.entries()) {
-      const R = phone ? 3.6 : 4.8;
-      const at1 = sway(y);
-      disc(g, at1, y, R + 1.6, ground, 0);
-      if (!read) {
-        bubble(g, at1, y, R * 0.86, 0.9);
-        continue;
-      }
-      const colour = [ink.glow, ink.coral, ink.violet][i % 3];
-      if (!light) glow(g, at1, y, R * 2.6, colour, 0.44);
-      disc(g, at1, y, R, tone(light ? 0.4 : 0.6, colour), 0.6);
-      at(g, at1, y, R / 5, () => draw(g, "M-5 0C-2 2.6 2 2.6 5 0M0-5C-3-2-3 2 0 5M0-5C3-2 3 2 0 5", 0.6, wash(ink.brass, 1)));
-      disc(g, at1 - R * 0.4, y - R * 0.44, R * 0.2, "rgba(255,255,255,.9)", 0);
-      if (!phone) coral(g, at1 - 7, y + 5, 7, i, colours[(i + 1) % 5]);
-    }
-  };
   /** A reef that grows round the medal from its foot, and a star of the sea at the top. */
   const medal: WorldTools["medal"] = (g, R, p) => {
     if (!light) glow(g, 0, 0, R + 22, ink.glow, 0.3 * p);
@@ -394,7 +356,6 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
     working,
     timer,
     strip,
-    parts,
     medal,
   };
 }

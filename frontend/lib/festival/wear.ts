@@ -122,8 +122,8 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     });
     const origins = new Map([...new Set(layered.map(({ layer }) => layer))].map((layer) => [layer, placeOf(layer)]));
     const drawn = layered.map((at) => {
-      const { element, box, share, rows, room, row, kind, place, over } = at.part;
-      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${rows.map(({ y, read }) => `${y}${read ? "+" : ""}`)} ${room?.x} ${room?.w} ${room?.floor} ${row?.x} ${row?.w} ${row?.after} ${element.textContent && kind === "numeral" ? element.textContent : ""} ${over}`;
+      const { element, box, share, room, row, kind, place, over } = at.part;
+      const signature = `${kind} ${box.w} ${box.h} ${box.r} ${share} ${room?.x} ${room?.w} ${room?.floor} ${row?.x} ${row?.w} ${row?.after} ${element.textContent && kind === "numeral" ? element.textContent : ""} ${over}`;
       const wear = worn.get(element);
       const kept = wear?.signature === signature ? wear : undefined;
       return { ...at, signature, old: kept ? undefined : wear, kept, drawing: kept ? null : costume.dress({ ...at.part, sheetX: place.left - sheetLeft } as Part) };
@@ -266,9 +266,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     const sheetLeft = at.left + at.width - SCENE.sheet;
     const found = partsHere(admin, days);
     dressParts(found, sheetLeft);
-    // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
     for (const { kind, element } of found) {
-      if (kind === "parts") reading.observe(element, { subtree: true, attributes: true, attributeFilter: ["class", "data-state"] });
       if (kind === "panel") watchSize(element);
       // A number that grows takes room from the scene without the page changing its size.
       if (BESIDE_TITLE.has(kind)) Array.from(element.children).forEach(watchSize);
@@ -288,7 +286,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
 
   const forgetBoxes = onBoxes(queue);
-  const reading = new MutationObserver(queue);
   /** Whose size is watched already: watching one again would report it again. */
   const watched = new WeakSet<Element>();
   const watchSize = (element: Element) => {
@@ -358,7 +355,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       forgetBoxes();
       sizes.disconnect();
       content.disconnect();
-      reading.disconnect();
       watcher.disconnect();
       cancelAnimationFrame(queued);
       cancelAnimationFrame(making);
