@@ -68,7 +68,8 @@ const TOOL_PARTS: [PartKind, string][] = [
 const HEADER_PARTS: [PartKind, string][] = [
   ["bar", ".hdr :is(.hd-ag, .hd-srch, .hd-cta, .hd-chip)"],
   ["avatar", ".hdr .k-av"],
-  ["mark", ".hdr .k-logo .k-mk"],
+  // Wherever it leads Home: the header, the phone's tabs, the footer and the sign-in page.
+  ["mark", ".k-mk"],
 ];
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };

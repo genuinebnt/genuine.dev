@@ -345,7 +345,7 @@ export const christmas: MakeCostume = (look, moving) => {
       };
     },
     avatar: ({ box }) => ({ area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) }),
-    mark: ({ box }) => ({ area: around(box, 14), still: (g) => wearCap(g, box, 0.46, 3) }),
+    mark: ({ box }) => ({ area: around(box, 14), still: (g) => wearCap(g, box, 0.46, box.h / 2 - 6) }),
     rule: railway,
     ring: wreath,
     medal: wreath,
