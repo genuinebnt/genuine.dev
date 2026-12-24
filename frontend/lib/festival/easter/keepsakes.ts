@@ -128,11 +128,13 @@ export function keepsakes(look: Look, { shells: { egg }, grown: { blades, daisy 
         daisy(g, 1.6, 0.4, 7.4, 3.2, q);
         daisy(g, 6.4, 0.4, 5.2, 2.6, q, 2);
         blades(g, 1, 0.5, 11, 4, q);
-        at(g, -5.4, -1.8, 1.4, () => {
-          disc(g, 1.9, 0.2, 0.9, light ? "#33282a" : "#1c1618", 0);
+        // On a leaf that bends out over the grass, or the blades would hide it.
+        draw(g, "M.6 .4 C-.6 -4 -5 -5 -9.6 -2.6", 1.5, stalk);
+        at(g, -5, -5.1, 1.25, () => {
+          disc(g, -2.1, 0.2, 0.9, light ? "#33282a" : "#1c1618", 0);
           form(g, "M-2.2 1 A2.2 2.2 0 0 1 2.2 1 Z", wash([224, 66, 54], 1), 0.35);
-          for (const [dx, dy] of [[-0.9, 0.2], [0.7, -0.2]]) disc(g, dx, dy, 0.4, light ? "#33282a" : "#1c1618", 0);
-        });
+          for (const [dx, dy] of [[-0.8, 0], [0.8, 0]]) disc(g, dx, dy, 0.42, light ? "#33282a" : "#1c1618", 0);
+        }, -0.08);
         return;
       }
       egg(g, 0, 0.4, 9.8, 0.24, i / 2 + 1);

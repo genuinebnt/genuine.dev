@@ -50,24 +50,23 @@ export const nightSky: MakeCostume = (look, moving) => {
   const site = camp(look, moving, sky, hill);
   const { thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
   const { onCards, trifle } = keepsakes(look, { sky, site });
-  /** A constellation is over every card that nothing stands on, and beside what stands `at` a place on it where there is room, so that it has something to look at. */
+  /** A constellation is over every card, beside what stands `at` a place on it, so that it has something to look at. */
   const card = ({ box, index, roomOver, isClearOver }: Part, at: number | null): Drawing => {
     const roomFor = (from: number, long: number) => (roomOver() < FIGURE_TALL || !isClearOver({ x: from, y: -FIGURE_TALL, w: long, h: FIGURE_TALL }) ? 9 : FIGURE_TALL - 2);
     const joined = overEdge(box, index, at, roomFor);
-    const isResting = at === null || roomOver() >= FIGURE_TALL;
     const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6, at);
     return {
       area: edge(box, FIGURE_TALL + 4, LAMPLIGHT),
       still: (g) => {
         motes(g);
-        if (isResting) drawJoined(g, joined);
+        drawJoined(g, joined);
       },
       touched: {
         area: edge(box, FIGURE_TALL + 4, LAMPLIGHT),
         lasts: 0,
         draw: (g, away, since) => {
           motes(g);
-          drawJoined(g, joined, Math.max(isResting ? 1 - away : 0, Math.min(1, since / 1.8)));
+          drawJoined(g, joined, Math.max(1 - away, Math.min(1, since / 1.8)));
           if (since < 1.8) return;
           for (const [x, y] of joined.stars) {
             const k = 0.5 + 0.5 * Math.sin(since * 5 + x);

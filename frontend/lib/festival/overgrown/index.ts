@@ -25,7 +25,7 @@ export const overgrown: MakeCostume = (look) => {
   const { robot, barrow, bench, pumpkin, sunflower } = garden;
   const { meter, screen, hydrant, shelter, lampPost, deer, fox, hedgehog, mushrooms } = city;
   const { line, form, draw, disc, plate, at } = pens;
-  const { dandelionSeed } = adrift(look);
+  const seed = adrift(look).dandelionSeed(9);
   const { still, move } = overgrownStreet(plants, garden, city);
   const [deep, middling, , fresh] = greens(0.86);
 
@@ -232,18 +232,17 @@ export const overgrown: MakeCostume = (look) => {
       face(g, x, y - 7.4, 3.4, c([ink.coral, ink.sun, ink.plum][(i / 3) % 3], 0.92, 0.7), 6);
     },
     air: {
-      count: 12, rounds: 1, rises: true,
-      draw: (g, x, y, i, size, turn) => {
-        const a = turn * TAU;
-        const sway = x + Math.sin(a * 3 + i) * 9;
-        // By night every other one is a firefly.
-        if (!light && i % 2) {
-          const on = 0.5 + 0.5 * Math.sin(a * 9 + i * 2);
-          glow(g, sway, y, 9, [214, 240, 130], 0.5 * on);
-          return disc(g, sway, y, 1, `rgba(244,255,196,${0.3 + 0.7 * on})`, 0);
-        }
-        dandelionSeed(g, sway, y, 0.8 + size * 0.4, Math.sin(a * 2 + i) * 0.4);
-      },
+      count: 12, rounds: 1, waves: 3, rises: true,
+      // By night every other one is a firefly.
+      one: (i, size) => (light || i % 2 === 0 ? seed(i, size) : {
+        half: 9,
+        sway: 9,
+        draw: (g, turn) => {
+          const on = 0.5 + 0.5 * Math.sin(turn * TAU * 9 + i * 2);
+          glow(g, 0, 0, 9, [214, 240, 130], 0.5 * on);
+          disc(g, 0, 0, 1, `rgba(244,255,196,${0.3 + 0.7 * on})`, 0);
+        },
+      }),
     },
   });
 };

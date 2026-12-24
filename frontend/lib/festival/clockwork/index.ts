@@ -29,7 +29,7 @@ export const clockwork: MakeCostume = (look, moving) => {
   const { dandelionSeed } = adrift(look);
   const { lamplighter, dog, passenger } = people;
   const { house, workshop, farClock } = buildings;
-  const { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, pocketWatch, bell } = trifles;
+  const { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, lyingCogs, pocketWatch, bell } = trifles;
   const { still, move } = clockCity(look, things, people, buildings, trams);
   const upright = (g: Pen, x: number, s: number, draw: () => void) => k.at(g, x, 0.4, s, draw);
 
@@ -42,7 +42,7 @@ export const clockwork: MakeCostume = (look, moving) => {
       k.form(g, "M-5.6-4L8-4L11.4-2.7L8-1.4L-5.6-1.4Z", metal.steel, 0.5);
       for (let u = -3; u < 8; u += 2.2) k.draw(g, `M${n(u)}-4.2l-.9 3`, 0.7, metal.ink);
     },
-    (g) => halfWheels(g, 0, 0.56),
+    lyingCogs,
     pocketWatch,
   ];
   /** What stands on the parts with little room over them, by turns. */
@@ -186,9 +186,9 @@ export const clockwork: MakeCostume = (look, moving) => {
     },
     bars: (g, bar, i) => k.at(g, bar.x + bar.w / 2, bar.y - 0.2, i % 2 ? 0.8 : 0.96, () => bell(g)),
     air: {
-      count: 12, rounds: 1, rises: false,
+      count: 12, rounds: 1, waves: 2, rises: false,
       // The seeds of dandelion clocks.
-      draw: (g, x, y, i, size, turn) => dandelionSeed(g, x + Math.sin(turn * TAU * 2 + i) * 2.5, y, 0.8 + size * 0.4, Math.sin(turn * TAU * 3 + i * 2) * 0.4),
+      one: dandelionSeed(2.5),
     },
   });
 };

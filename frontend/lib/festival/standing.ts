@@ -42,6 +42,8 @@ export const trifleOn = {
   },
 };
 
+/** How far the light of a lamp reaches over the largest of them. */
+const LIGHT = 12;
 /** The smallest area that holds both. */
 function covering(a: Area, b: Area): Area {
   const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
@@ -89,7 +91,7 @@ function standingIn(lying: Drawing, box: Box, x: number | null, tall: number, th
   const { touched } = lying;
   return {
     ...lying,
-    area: covering(lying.area, edge(box, tall + 4, 0)),
+    area: covering(lying.area, edge(box, tall + LIGHT, 0)),
     still: (g) => {
       apart(g, () => thing(g, x, 0, 0));
       lying.still?.(g);

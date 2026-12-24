@@ -420,12 +420,10 @@ export const slice: MakeCostume = (look, moving) => {
       bloom(g, x, bar.y - 9, 2.4, [ink.pink, ink.roof, ink.yellow][i % 3]);
     },
     air: {
-      count: 14, rounds: 1, rises: true,
-      draw: (g, x, y, i, size, turn) => {
-        const sway = x + Math.sin(turn * TAU * 4 + i) * 8;
-        if (!light) return lamp(g, sway, y, 0.9 + size * 0.4, ink.yellow, 0.3 + 0.7 * Math.max(0, Math.sin(turn * TAU * 10 + i * 2)), 8);
-        dandelionSeed(g, sway, y, 0.8 + size * 0.4, Math.sin(turn * TAU * 3 + i) * 0.4);
-      },
+      count: 14, rounds: 1, waves: 4, rises: true,
+      one: light
+        ? dandelionSeed(8)
+        : (i, size) => ({ half: 8, sway: 8, draw: (g, turn) => lamp(g, 0, 0, 0.9 + size * 0.4, ink.yellow, 0.3 + 0.7 * Math.max(0, Math.sin(turn * TAU * 10 + i * 2)), 8) }),
     },
   });
 };

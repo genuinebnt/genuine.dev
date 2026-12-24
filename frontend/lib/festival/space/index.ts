@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { adrift } from "../adrift";
+import { adrift, fitIn } from "../adrift";
 import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
@@ -402,17 +402,18 @@ export const space: MakeCostume = (look, moving) => {
   };
 
   /** Specks that hang in the margins and hardly move. */
-  const air: Costume["air"] = (g, t, { w, h, left, right }) => {
+  const air: Costume["air"] = (g, t, { h, margins }) => {
     const q = (t / PERIOD) * TAU;
     const r = seeded(9);
     for (let i = 0; i < 16 * HOW_MANY[ownOf("space", look).stars]; i++) {
-      const margin = i % 2 ? right : left;
-      const [u, v, size] = [r(), r(), r()];
-      if (margin < 14) continue;
-      const inner = 6 + u * Math.min(26, margin - 12);
+      const margin = margins[i % 2];
+      const [along, v, size] = [r(), r(), r()];
+      if (!margin) continue;
+      const reach = 3 + size * 3;
+      const { x, sway } = fitIn(margin, reach, 3, along);
       const y = (((v + (t / PERIOD) * (i % 3 ? 0 : 1)) % 1) * 1.06 - 0.03) * h;
       const shines = 0.6 + 0.35 * Math.sin(q * 3 + i * 2);
-      glint(g, (i % 2 ? w - inner : inner) + Math.sin(q + i) * 3, y, 3 + size * 3, light ? [ink.blue, ink.warn, ink.coral][i % 3] : [223, 232, 255], shines);
+      glint(g, x + Math.sin(q + i) * sway, y, reach, light ? [ink.blue, ink.warn, ink.coral][i % 3] : [223, 232, 255], shines);
     }
   };
 

@@ -126,8 +126,8 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
   };
   /** A paper hat, and a blower that rolls out. */
   const hatAndBlower: Standing = (g, x, on, since) => {
-    at(g, x - 6, 0, 1, () => hat(g, 21));
-    at(g, x + 5, 0, 1, () => blower(g, on * (0.5 + 0.5 * Math.sin(since * 5 - 1.5))));
+    at(g, x - 8.4, 0, 1, () => hat(g, 19));
+    at(g, x + 1, 0, 1, () => blower(g, on * (0.5 + 0.5 * Math.sin(since * 5 - 1.5))));
   };
 
   /** A ladybird seen from above, for luck. */

@@ -115,7 +115,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
+  const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, half: 4.4, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
   return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

@@ -101,6 +101,8 @@ export type Drawing = {
   isSign?: true;
 };
 
+/** An upright strip of the page with nothing in it, from edge to edge. */
+export type Strip = { from: number; to: number };
 /** The page's empty places, in window pixels: nothing may drift over words. */
 export type Air = {
   w: number;
@@ -108,8 +110,10 @@ export type Air = {
   /** The width of the page's own margins. */
   left: number;
   right: number;
-  /** Where one small thing after another can come down, at the left and at the right: beside an article where there is one, or in the margins. `sway` is how far it may move aside. */
-  sides: ({ x: number; sway: number } | null)[];
+  /** The part of each margin, left and right, where something may drift. What reaches over its edge is cut off there. */
+  margins: (Strip | null)[];
+  /** Where one small thing after another can come down, at the left and at the right: beside an article where there is one, or in the margins. */
+  sides: (Strip | null)[];
   /** Whether that is beside an article. */
   reading: boolean;
   /** Whether the page has Home's scene, in sight or not. */

@@ -322,7 +322,7 @@ export const autumn: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 10 * HOW_MANY[own.leaves], seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
+  const falling: Falling = { count: 10 * HOW_MANY[own.leaves], seconds: PERIOD, half: 7.2, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

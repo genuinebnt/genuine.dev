@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { adrift, inMargins } from "../adrift";
+import { adrift, fitIn, inMargins } from "../adrift";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -348,23 +348,23 @@ export const quest: MakeCostume = (look, moving) => {
   };
 
   const seeds = inMargins(PERIOD, {
-    count: 12, rounds: 1, rises: false,
-    draw: (g, x, y, i, size, turn) => dandelionSeed(g, x + Math.sin(turn * TAU * 2 + i) * 5, y, 0.8 + size * 0.4, Math.sin(turn * TAU * 3 + i) * 0.4),
+    count: 12, rounds: 1, waves: 2, rises: false,
+    one: dandelionSeed(5),
   });
   /** Fireflies in the margins by night, seeds by day. */
   const air: Costume["air"] = (g, t, place) => {
     if (light) return seeds(g, t, place);
     const r = seeded(14);
     for (let i = 0; i < 9; i++) {
-      const margin = i % 2 ? place.right : place.left;
-      const [u, v, late] = [r(), r(), r()];
-      if (margin < 14) continue;
+      const margin = place.margins[i % 2];
+      const [along, v, late] = [r(), r(), r()];
+      if (!margin) continue;
       const q = (t / PERIOD) * TAU;
-      const inner = 6 + u * Math.min(24, margin - 12);
-      const x = (i % 2 ? place.w - inner : inner) + Math.sin(q + i) * 5;
+      const fits = fitIn(margin, 8, 5, along);
+      const x = fits.x + Math.sin(q + i) * fits.sway;
       const y = (0.1 + v * 0.8) * place.h + Math.sin(q * 2 + i * 2) * 9;
       const on = Math.max(0, Math.sin(q * 3 + late * TAU));
-      glow(g, x, y, 8, [214, 230, 140], on * 0.5);
+      glow(g, x, y, 8 * fits.size, [214, 230, 140], on * 0.5);
       g.fillStyle = `rgba(240,248,190,${on * 0.95})`;
       g.beginPath();
       g.arc(x, y, 1, 0, TAU);

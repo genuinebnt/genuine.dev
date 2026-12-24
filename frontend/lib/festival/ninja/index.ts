@@ -410,8 +410,12 @@ export const ninja: MakeCostume = (look, moving) => {
       plate(g, x - r * 0.36, bar.y - 6.6, r * 0.72, 1.6, 0.4, tone(light ? 0.84 : 0.7, ink.roof), 0.4);
     },
     air: {
-      count: 14, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => at(g, x + Math.sin(turn * TAU * 4 + i) * 8, y, 0.7 + size * 0.4, () => form(g, "M-6 0C-2-2.4 3-2 7 0C3 1.4-2 1.4-6 0Z", tone(light ? 0.46 : 0.42, i % 3 ? ink.bamboo : ink.gold), 0.3), Math.sin(turn * TAU * 5 + i * 2) * 1.2),
+      count: 14, rounds: 1, waves: 4, rises: false,
+      one: (i, size) => {
+        const s = 0.7 + size * 0.4;
+        const colour = tone(light ? 0.46 : 0.42, i % 3 ? ink.bamboo : ink.gold);
+        return { half: 7.4 * s, sway: 8, draw: (g, turn) => at(g, 0, 0, s, () => form(g, "M-6 0C-2-2.4 3-2 7 0C3 1.4-2 1.4-6 0Z", colour, 0.3), Math.sin(turn * TAU * 5 + i * 2) * 1.2) };
+      },
     },
   });
 };

@@ -26,8 +26,8 @@ import { tools } from "./tools";
 const PERIOD = 12;
 /** How long the confetti on a card stays up when someone points at it. */
 const JUMP = 2.4;
-/** One in a while of what lies on an edge is a paper streamer: on a card never more than the first. */
-const isCurl = (i: number) => i % 12 === 0;
+/** Half the width of what stands on a card, and of one piece of confetti. */
+const [FOOT, FLAKE] = [17, 4];
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
 export const newYear: MakeCostume = (look, moving) => {
@@ -50,16 +50,35 @@ export const newYear: MakeCostume = (look, moving) => {
   // ── The parts of the page ──
   /** Confetti on an edge, larger than in the air: any smaller it looks like crumbs. */
   const flake = (g: Pen, x: number, y: number, q: () => number, a: number, turn: number) => at(g, x, y - 1.5, 0, 1.25, () => bit(g, 0, 0, q, a, turn));
-  const lying: Place = (g, x, y, q, i) => {
-    if (isCurl(i)) curl(g, x - 8, y, paper[Math.floor(q() * 3)], 5.8 + q() * 1.2);
-    else flake(g, x, y, q, 0, 0.75);
-  };
   const onlyBits: Place = (g, x, y, q) => flake(g, x, y, q, 0, 0.75);
+  /**
+   * Confetti on a box, dropped by `drop`, after a few paper streamers. None of it lies on a streamer or on what stands at `middle`: what would is
+   * put beside it.
+   */
+  const strewn = (box: Box, middle: number | null, streamers: number, drop: Place = onlyBits): Place => {
+    const taken: [from: number, to: number][] = middle === null ? [] : [[box.x + middle - FOOT, box.x + middle + FOOT]];
+    const isFree = (x: number, half: number) => x - half > box.x + box.r * 0.5 && x + half < box.x + box.w - box.r * 0.5 && taken.every(([from, to]) => x + half <= from || x - half >= to);
+    const besideAll = (x: number, half: number) => {
+      const others = taken.flatMap(([from, to]) => {
+        const out = half + Math.max(0, Math.min(x - from, to - x)) * 0.35;
+        return [from - out, to + out];
+      });
+      return [x, ...others.sort((a, b) => Math.abs(a - x) - Math.abs(b - x))].find((at) => isFree(at, half)) ?? x;
+    };
+    return (g, x, y, q, i, wind) => {
+      if (i >= streamers) return drop(g, besideAll(x, FLAKE), y, q, i, wind);
+      const [ink, tall] = [paper[Math.floor(q() * 3)], 5.8 + q() * 1.2];
+      const half = tall * 1.7 + 2;
+      const from = besideAll(x, half) - half;
+      taken.push([from, from + half * 2]);
+      curl(g, from + 3, y, ink, tall);
+    };
+  };
 
   const out = people(look);
   const { onCards, trifle } = keepsakes(look, out);
   const { besideTitle, overTown, morningAfter, farSide, stones } = quay(look, moving, out);
-  const { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, lying);
+  const { thinking, welcome, newYearDate, paperPanel, partySearch, partsRibbon, medalRosette, besideLibrary, besideCalendar, newYearsDay } = tools(look, out, { overTown }, strewn);
 
   /** A few cards that have nothing standing on them have two ribbons thrown over their edge as well, where no words are. */
   const RIBBONS = { w: 50, h: 34 };
@@ -73,13 +92,12 @@ export const newYear: MakeCostume = (look, moving) => {
     const { box, index } = part;
     const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
     const thrown = hasRibbons(part, at);
-    const hasCurl = index % 2 === 1;
-    const onCard = hasCurl ? lying : onlyBits;
+    const streamers = index % 2;
     const middle = at ?? (thrown ? box.w - RIBBONS.w : null);
     return {
       area: edge(box, 8, RIBBONS.h),
       still: (g) => {
-        gather(g, box, middle, count, index, onCard);
+        gather(g, box, middle, count, index, strewn(box, middle, streamers));
         if (thrown) ribbons(g, part);
       },
       touched: {
@@ -87,12 +105,12 @@ export const newYear: MakeCostume = (look, moving) => {
         lasts: JUMP,
         draw: (g, _, since) => {
           const p = since > 0 && since < JUMP ? since / JUMP : 0;
-          gather(g, box, middle, count, index, (pen, x, y, q, i) => {
-            if (p === 0 || (hasCurl && isCurl(i))) return onCard(pen, x, y, q, i, 0);
+          const thrownUp: Place = (pen, x, y, q, i) => {
             const up = (22 + q() * 34) * Math.sin(p * Math.PI) * (1 - p * 0.3);
             const aside = (q() - 0.5) * 34 * p * (1 - p) * 4;
             flake(pen, x + aside, y - up, q, p * 8, Math.cos(p * 12 + i));
-          });
+          };
+          gather(g, box, middle, count, index, strewn(box, middle, streamers, p ? thrownUp : onlyBits));
           if (thrown) ribbons(g, part);
         },
       },
@@ -241,12 +259,12 @@ export const newYear: MakeCostume = (look, moving) => {
             rimLight(g, box, 1262 - part.sheetX, 110, 0.5, gold);
             rimLight(g, box, 1146 - part.sheetX, 60, 0.4, lamp);
           }
-          scatter(g, box, 8, index + 3, lying, { clearOf: trifleAt.tile(box, index) });
+          scatter(g, box, 8, index + 3, strewn(box, trifleAt.tile(box, index), 1));
           trifleOn.tile(g, box, index, trifle);
         },
       };
     },
-    button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, lying) }),
+    button: ({ box, index }) => ({ area: edge(box, 7, 4), still: (g) => scatter(g, box, 3, index + 50, strewn(box, null, 1)) }),
     bar: (part) => onBar(part, [3, 6], onlyBits, trifle),
     avatar: partyHat,
     rule: lines[own.line],
@@ -325,7 +343,7 @@ export const newYear: MakeCostume = (look, moving) => {
         for (const x of [1.1, 3.5]) if (q() >= 0.24 && x + 1.4 < bar.w) g.fillRect(bar.x + x, y, 1.4, 2);
   };
 
-  const confetti: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
+  const confetti: Falling = { count: 12, seconds: PERIOD, half: 3.7, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, confetti);
 
   return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

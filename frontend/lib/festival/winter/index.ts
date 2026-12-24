@@ -29,8 +29,8 @@ const PERIOD = 12;
 /** The ice on a button or a bar, and on one key. */
 const SMALL = { longest: 5.4, thick: 1.7 };
 const TINY = { longest: 3.6, thick: 1.2 };
-/** What a box with ice on it takes up. */
-const iced = ({ w, h }: Box): Area => ({ x: -4, y: -9, w: w + 8, h: h + 25 });
+/** What a box takes up with ice on it, and something small on the ice. */
+const iced = ({ w, h }: Box): Area => ({ x: -4, y: -14, w: w + 8, h: h + 30 });
 
 /** Badges have a frame round their words, and a crack that touches it looks like dirt. */
 const BADGE_FRAME = 9;
@@ -387,7 +387,7 @@ export const winter: MakeCostume = (look, moving) => {
     ];
   };
 
-  const flakes: Falling = { count: 10 * HOW_HEAVY[own.snow], seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
+  const flakes: Falling = { count: 10 * HOW_HEAVY[own.snow], seconds: PERIOD, half: 5.6, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

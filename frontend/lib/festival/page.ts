@@ -302,8 +302,11 @@ export function sceneStrip(main: Element): PagePlace | null {
   return at?.width ? at : null;
 }
 
-/** How far something drifting in a margin may reach out of it. */
+/** How far something drifting beside an article may reach out of the gap there. */
 const OVERHANG = 14;
+/** In a margin narrower than this nothing drifts, and in a wide one it keeps this near to the window's edge. */
+const NARROWEST = 12;
+const DRIFTS = 44;
 export type PageAir = Air & {
   /** The columns something can drift in while Home's scene is out of sight. */
   columns: { x: number; w: number }[];
@@ -330,13 +333,14 @@ export function measureAir(main: Element, home: boolean): PageAir {
   /** How far down the page the scene goes, with the ground under it. */
   const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
-  // In a phone's narrow margin they keep to the outer edge: half of one is as wide as the way to the words.
-  const inMargin = (margin: number) => (margin < 12 ? null : margin < 24 ? { x: 5, sway: 2 } : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
-  const [atLeft, atRight] = [inMargin(left), inMargin(right)];
+  /** How far from the window's edge something may drift in a margin. */
+  const reachOf = (margin: number) => Math.min(margin - 1, DRIFTS);
+  const margins = [left < NARROWEST ? null : { from: 0, to: reachOf(left) }, right < NARROWEST ? null : { from: w - reachOf(right), to: w }];
   const air: PageAir = {
     home,
     reading: gaps.length > 0,
-    sides: gaps.length ? gaps.map(([from, to]) => ({ x: (from + to) / 2, sway: (to - from) * 0.3 })) : [atLeft, atRight && { ...atRight, x: w - atRight.x }],
+    margins,
+    sides: gaps.length ? gaps.map(([from, to]) => ({ from, to })) : margins,
     overScene: scroll < sceneEnds,
     // Nothing is drawn past a margin, where the words begin.
     columns: [[0, left - OVERHANG - 1], ...gaps, [w - right + OVERHANG + 1, w]].flatMap(([from, to]) => {

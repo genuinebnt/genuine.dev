@@ -1,3 +1,4 @@
+import { fitIn } from "../adrift";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -271,17 +272,19 @@ export const arcade: MakeCostume = (look, moving) => {
   };
 
   /** In the margins, now and then, the glint of a gem somewhere off the path. */
-  const air: Costume["air"] = (g, t, { w, h, left, right, clear }) => {
+  const air: Costume["air"] = (g, t, { h, margins }) => {
     if (!moving) return;
     const q = seeded(77);
     for (let i = 0; i < 7; i++) {
-      const [side, x, y, at] = [q() < 0.5, q(), q(), q() * PERIOD];
-      const px = side ? x * left : w - x * right;
+      const [margin, along, y, at] = [margins[q() < 0.5 ? 0 : 1], q(), q(), q() * PERIOD];
       const u = (((t - at + PERIOD) % PERIOD) / 0.9);
-      if (u >= 1 || !clear(px, y * h)) continue;
+      if (u >= 1 || !margin) continue;
+      const { x, size } = fitIn(margin, 7 * CELL, 0, along);
+      // Where a phone has no room for it, the same flash in cells half as large.
+      const cell = size < 1 ? CELL / 2 : CELL;
       g.save();
-      g.translate(Math.round(px), Math.round(y * h));
-      g.scale(CELL, CELL);
+      g.translate(Math.round(x), Math.round(y * h));
+      g.scale(cell, cell);
       flash(g, 0, 0, u, i % 3 ? ink.gem : ink.gold);
       g.restore();
     }

@@ -29,7 +29,7 @@ export function pieces(look: Look) {
     petal(g, x, y - size * (0.22 * face + 0.24 * Math.abs(Math.sin(tilt))), (q() < 0.5 ? Math.PI : 0) + tilt, size, face, 1, kind);
   };
 
-  /** A lacquer screen's corner, drawn in one gilt line that turns in on itself, and gone along the edge and down the side. `m` is -1 on the right, `size` that of the fret inside it. */
+  /** A lacquer screen's corner, drawn in one gilt line that turns in on itself, and gone along the edge and down the side. `m` is -1 on the right, `size` that of the fret inside it, 0 for none. */
   const corner = (g: Pen, x: number, m: number, r: number, reach: number, size: number) => {
     const G = g.createLinearGradient(x, 0, x + m * reach, 0);
     const rgb = gilt.slice(4, -1);
@@ -53,6 +53,7 @@ export function pieces(look: Look) {
     g.lineTo(x + m * 0.5, side);
     g.stroke();
     g.strokeStyle = G;
+    if (!size) return;
     // The fret inside the corner: two squared turns, as on a lattice window.
     const a = Math.max(4.6, r * 0.5);
     g.lineWidth = 0.8;
@@ -66,14 +67,14 @@ export function pieces(look: Look) {
     g.stroke();
     g.globalAlpha = 1;
   };
-  /** A gilt corner at the left, at the right or at both, as cards take turns and words leave room, and on some a plum branch in place of the right one. */
+  /** A gilt corner at both ends, alike, and on some cards a plum branch in place of the right one. */
   const lyingOnCard = ({ box, index, isEmpty }: Part, at: number | null): Drawing => {
-    /** The largest fret a corner has room for. */
+    /** The largest fret that corner has room for, or none beside words. */
     const fretAt = (isRight: boolean) =>
-      [1, 0.8, 0.62].find((size) => {
+      [1, 0.8, 0.62, 0.45].find((size) => {
         const wide = Math.max(4.6, box.r * 0.5) + 16 * size + 2;
         return isEmpty({ x: isRight ? box.w - wide - 4 : 0, y: 0, w: wide + 4, h: wide - 4 * size });
-      });
+      }) ?? 0;
     const reach = box.w > 300 ? 52 : 40;
     const hasTwig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
     const under = (g: Pen) => {
@@ -83,9 +84,11 @@ export function pieces(look: Look) {
       g.clip();
       const long = Math.min(180, box.w * 0.42);
       const isTall = box.h > 60;
-      const [left, right] = [isTall && box.w > 240 ? fretAt(false) : undefined, isTall && !hasTwig ? fretAt(true) : undefined];
-      if (left && (index % 3 !== 1 || !right)) corner(g, 0, 1, box.r, long, left);
-      if (right && (index % 3 !== 2 || !left)) corner(g, box.w, -1, box.r, long, right);
+      if (isTall) {
+        const fret = hasTwig ? fretAt(false) : Math.min(fretAt(false), fretAt(true));
+        corner(g, 0, 1, box.r, long, fret);
+        if (!hasTwig) corner(g, box.w, -1, box.r, long, fret);
+      }
       if (hasTwig) {
         const open: [number, number][] = [];
         twig(g, box.w + 3, reach * 0.3, Math.PI - 0.04, reach * 1.45, index + 54, { R: 4.4, w: 1.9, under: 0, open });

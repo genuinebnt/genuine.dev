@@ -366,7 +366,7 @@ export const halloween: MakeCostume = (look, moving) => {
     ];
   };
 
-  const falling: Falling = { count: 7, seconds: PERIOD, place: (g, x, y, _, i, p) => ivy(g, x, y, p * 9 + i, 4.4, tone(0.8, fallen[i % 4])) };
+  const falling: Falling = { count: 7, seconds: PERIOD, half: 5.2, place: (g, x, y, _, i, p) => ivy(g, x, y, p * 9 + i, 4.4, tone(0.8, fallen[i % 4])) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
   return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, ...alive };

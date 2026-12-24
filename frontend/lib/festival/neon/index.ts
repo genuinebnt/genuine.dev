@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { adrift } from "../adrift";
+import { adrift, fitIn } from "../adrift";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -293,19 +293,18 @@ export const neon: MakeCostume = (look, moving) => {
   };
 
   /** A little rain in the margins at night, and lit dust by day. */
-  const air: Costume["air"] = (g, t, { w, h, left, right }) => {
+  const air: Costume["air"] = (g, t, { h, margins }) => {
     const r = seeded(9);
     // The lit dust by day is there in any weather.
     const count = light ? 18 : { dry: 0, drizzle: 18, heavy: 44 }[ownOf("neon", look).rain];
     for (let i = 0; i < count; i++) {
-      const margin = i % 2 ? right : left;
-      const [u, v, size] = [r(), r(), r()];
-      if (margin < 14) continue;
-      const inner = 5 + u * Math.min(30, margin - 10);
-      const x = i % 2 ? w - inner : inner;
+      const margin = margins[i % 2];
+      const [along, v, size] = [r(), r(), r()];
+      if (!margin) continue;
+      const { x, sway } = fitIn(margin, light ? 4.8 : 1.6, light ? 3 : 0, along);
       const fall = light ? 1 : 5 + (i % 3);
       const y = (((v + (t / PERIOD) * fall) % 1) * 1.06 - 0.03) * h;
-      if (light) ring(g, x + Math.sin((t / PERIOD) * TAU * 2 + i) * 3, h - y, 2.4 + size * 1.6, [ink.pink, ink.cyan, ink.violet][i % 3], 0.75, i + (t / PERIOD) * TAU);
+      if (light) ring(g, x + Math.sin((t / PERIOD) * TAU * 2 + i) * sway, h - y, 2.4 + size * 1.6, [ink.pink, ink.cyan, ink.violet][i % 3], 0.75, i + (t / PERIOD) * TAU);
       else {
         g.strokeStyle = `rgba(190,204,255,${0.14 + size * 0.14})`;
         g.lineWidth = 0.7;

@@ -170,12 +170,14 @@ export const library: MakeCostume = (look: Look, moving) => {
       flat(g, bar.x + bar.w / 2 - wide / 2, bar.y - 0.2, wide, 2.6, i, 0.4);
     },
     air: {
-      count: 12, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => {
-        const sway = Math.sin(turn * TAU * 4 + i * 2);
-        // Dust in the light of a lamp, and now and then a card that fell out of a book a long way up.
-        if (i % 3 === 0) at(g, x + sway * 10, y, 0.9 + size * 0.3, () => card(g), sway * 0.5 + i);
-        else glint(g, x + sway * 5, y, 3.4 + size * 2.4, ink.brass, 0.75 + sway * 0.2);
+      count: 12, rounds: 1, waves: 4, rises: false,
+      // Dust in the light of a lamp, and now and then a card that fell out of a book a long way up.
+      one: (i, size) => {
+        const swing = (turn: number) => Math.sin(turn * TAU * 4 + i * 2);
+        const s = 0.9 + size * 0.3;
+        if (i % 3 === 0) return { half: 6.8 * s, sway: 10, draw: (g, turn) => at(g, 0, 0, s, () => card(g), swing(turn) * 0.5 + i) };
+        const r = 3.4 + size * 2.4;
+        return { half: r, sway: 5, draw: (g, turn) => glint(g, 0, 0, r, ink.brass, 0.75 + swing(turn) * 0.2) };
       },
     },
   });

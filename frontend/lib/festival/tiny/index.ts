@@ -202,19 +202,20 @@ export const tiny: MakeCostume = (look, moving) => {
       at(g, bar.x + bar.w / 2, bar.y - 0.4, 1, () => led(g, 0, i, 0.62));
     },
     air: {
-      count: 14, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => {
-        const sway = x + Math.sin(turn * TAU * 3 + i) * 9;
-        // Dust. Here it is as large as a hat, and some fly with it.
+      count: 14, rounds: 1, waves: 3, rises: false,
+      // Dust. Here it is as large as a hat, and some fly with it.
+      one: (i, size) => {
         const colour = [ink.blue, ink.orange, ink.plum, ink.leaf][i % 4];
-        at(g, sway, y, 1 + size * 0.4, () => {
+        const s = 1 + size * 0.4;
+        const fluff = (g: Pen) => {
           if (i % 3) {
             draw(g, "M0 2.6L0 6.8", 0.5);
             little(g, 0, 12.4, colour, [-0.6, -2.4]);
           }
           for (const [dx, dy, r] of [[-2.2, 0.6, 2.2], [2.2, 0.4, 2.4], [0, -1.4, 2.8]]) disc(g, dx, dy, r, tone(light ? 0.42 : 0.6, colour), 0);
           draw(g, "M-3-.8q1.6-2.4 3.6-1.2t3 0M-2.6 1.6q2.4 1.6 4.6 0", 0.6, tone(light ? 0.9 : 0.95, colour));
-        }, Math.sin(turn * TAU * 3 + i) * 0.24);
+        };
+        return { half: 5 * s, sway: 9, draw: (g, turn) => at(g, 0, 0, s, () => fluff(g), Math.sin(turn * TAU * 3 + i) * 0.24) };
       },
     },
   });

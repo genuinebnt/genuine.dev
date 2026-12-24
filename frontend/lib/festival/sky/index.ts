@@ -217,8 +217,11 @@ export const sky: MakeCostume = (look, moving) => {
     scene: { still, movesIn: { x: 900, y: 0, w: 540, h: 176 }, move },
     cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, x, i, aside) => (aside ? hedge(g, x, 56) : gardens[i % gardens.length](g, x)) },
     tile: (g, box, i) => {
-      vines(g, box.r + 16, 0.5, 8, 26, i + 3);
-      for (const [dx, r] of [[box.r + 4, 2], [box.r + 13, 2.8], [box.r + 24, 2.1]]) bush(g, dx, 0.6, r, i === 1 && r > 2.5 ? ink.coral : ink.leaf);
+      const x = box.r + 18;
+      hedge(g, x, 34);
+      // The first tile's hedge is in bloom, the others' have bushes in them.
+      if (i) return [-9, 1, 10].forEach((dx, nth) => bush(g, x + dx, -0.6, nth % 2 ? 2.8 : 2.1, i === 1 && nth % 2 ? ink.coral : ink.leaf));
+      for (const [dx, y] of [[-9.7, -1.6], [-4.9, -2.6], [0, -1.8], [4.9, -2.9], [9.7, -1.6]]) disc(g, x + dx, y, 1.3, wash(ink.coral, 1), 0.3);
     },
     button: (g, x) => {
       bush(g, x + 2, 0.4, 2.6);
@@ -333,9 +336,9 @@ export const sky: MakeCostume = (look, moving) => {
       bush(g, bar.x + bar.w * 0.7, bar.y - 1.4, bar.w * 0.12, i % 3 ? ink.leaf : ink.coral);
     },
     air: {
-      count: 14, rounds: 1, rises: false,
+      count: 14, rounds: 1, waves: 4, rises: false,
       // Seeds of a dandelion, on their way to another roof.
-      draw: (g, x, y, i, size, turn) => dandelionSeed(g, x + Math.sin(turn * TAU * 4 + i) * 5, y, 0.8 + size * 0.4, Math.sin(turn * TAU * 3 + i) * 0.4),
+      one: dandelionSeed(5),
     },
   });
 };

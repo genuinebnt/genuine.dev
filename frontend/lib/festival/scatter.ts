@@ -1,3 +1,4 @@
+import { fitIn } from "./adrift";
 import { edge, type Air, type Area, type Drawing, type Part } from "./costume";
 import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
 import { wholeStretch } from "./onTools";
@@ -123,11 +124,13 @@ export function gusty(box: Box, middle: number | null, count: number, index: num
   };
 }
 
-/** One kind of small thing that comes down through the air: `count` of them, `seconds` from top to bottom. `p` is how far each one is. */
-export type Falling = { count: number; seconds: number; place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void };
+/** One kind of small thing that comes down through the air: `count` of them, `seconds` from top to bottom, the largest reaching `half` to each side however it turns. `p` is how far each one is. */
+export type Falling = { count: number; seconds: number; half: number; place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void };
 
+/** How far one sways beside a page's words, where there is room. */
+const SWAYS = 13;
 /** Small things coming down where a page has room beside its words, half as many beside an article that is being read. */
-export function driftDown(g: Pen, t: number, { h, sides, reading }: Air, { count, seconds, place }: Falling) {
+export function driftDown(g: Pen, t: number, { h, sides, reading }: Air, { count, seconds, half, place }: Falling) {
   const r = seeded(9);
   for (let i = 0; i < (reading ? count / 2 : count); i++) {
     const p = (r() + t / seconds) % 1;
@@ -135,15 +138,17 @@ export function driftDown(g: Pen, t: number, { h, sides, reading }: Air, { count
     const side = sides[i % 2];
     if (!side) continue;
     g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.95;
-    place(g, side.x + Math.sin(p * TAU + i) * side.sway, y, seeded(i * 31 + 7), i, p);
+    const { x, sway, size } = fitIn(side, half, SWAYS);
+    standAt(g, x + Math.sin(p * TAU + i) * sway, y, size, () => place(g, 0, 0, seeded(i * 31 + 7), i, p));
   }
   g.globalAlpha = 1;
 }
 
 /** The same things for a scene that is drawn smaller than the page. */
-export const smaller = ({ seconds, place }: Falling, count: number, size: number): Falling => ({
+export const smaller = ({ seconds, half, place }: Falling, count: number, size: number): Falling => ({
   count,
   seconds,
+  half: half * size,
   place: (g, x, y, ...rest) => standAt(g, x, y, size, () => place(g, 0, 0, ...rest)),
 });
 

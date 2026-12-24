@@ -1,3 +1,4 @@
+import { fitIn } from "../adrift";
 import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
@@ -113,9 +114,10 @@ export const easter: MakeCostume = (look, moving) => {
       fromRight: (stands ?? restingEnd(box, index)) > box.w / 2,
       length: Math.min(box.w * 0.42, 110 + ((index * 2) % 5) * 20),
       h: stands === null ? 4 : isLarge ? 9 : 7,
-      eggHeight: isLarge ? 16 : 12.5,
+      // Under a card that is close, an egg or a cane stays below it, but never shrinks to nothing.
+      eggHeight: Math.max(6, Math.min(isLarge ? 16 : 12.5, part.roomOver() - 2)),
       eggs: stands === null || box.h < 60 || index % 3 === 2 ? 0 : box.w > 300 ? 2 : 1,
-      canes: stands !== null && isLarge && index % 2 === 0 ? 15 : 0,
+      canes: stands !== null && isLarge && index % 2 === 0 ? Math.max(5, Math.min(15, part.roomOver() - 6)) : 0,
     };
   };
   /** Grass along a card, thick where something stands `at` a place on it. */
@@ -423,27 +425,27 @@ export const easter: MakeCostume = (look, moving) => {
   };
 
   /** Butterflies in the margins by day, fireflies by night. */
-  const air: Costume["air"] = (g, t, { w, h, left, right }) => {
+  const air: Costume["air"] = (g, t, { h, margins }) => {
     const q = (t / 6) * TAU;
     const r = seeded(9);
     const count = light ? 4 : 16;
     for (let i = 0; i < count; i++) {
-      const margin = i % 2 ? right : left;
-      const along = r();
-      if (margin < 24) continue;
-      const middle = Math.min(margin / 2, 22);
-      const x = (i % 2 ? w - middle : middle) + Math.sin(q * 0.5 + i * 2.4) * Math.min(12, margin * 0.3);
+      const margin = margins[i % 2];
+      const down = r();
+      if (!margin) continue;
+      const fits = fitIn(margin, 7, 12);
+      const x = fits.x + Math.sin(q * 0.5 + i * 2.4) * fits.sway;
       if (light)
         fly(
           g,
           x,
-          h * (0.2 + i * 0.19 + along * 0.08) + Math.sin(q + i) * 26,
+          h * (0.2 + i * 0.19 + down * 0.08) + Math.sin(q + i) * 26,
           0.9,
           0.3 + 0.7 * Math.abs(Math.sin(q * 8 + i)),
           [paints.p, paints.b, paints.y, paints.l][i],
           Math.sin(q + i) * 0.5,
         );
-      else firefly(g, x, along * h + Math.sin(q + i) * 12, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 1.9)));
+      else firefly(g, x, down * h + Math.sin(q + i) * 12, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 1.9)));
     }
   };
 

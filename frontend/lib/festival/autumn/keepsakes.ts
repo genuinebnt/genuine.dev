@@ -1,5 +1,5 @@
 import { kit } from "../kit";
-import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
+import { seeded, type Look, type Pen, type Rgb } from "../look";
 import { steam, type OnCards, type Standing } from "../standing";
 import { autumnInks } from "./inks";
 import type { litter } from "./litter";
@@ -122,34 +122,26 @@ export function keepsakes(look: Look, { fallen: { maple, oak, lyingLeaf, acorn, 
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
       if (i % 3 === 0) {
-        // One stands on its point against the other, or the two would be one brown lump.
-        at(g, 0, -1.2, 1, () => {
+        // One stands on its point and the other lies, with a gap between them, or the two would be one brown lump.
+        at(g, -9.4, -1.2, 1, () => {
           g.scale(1, 0.7);
-          oak(g, -11, 0, -0.05, 9, tone(0.84, leaves[3]));
+          oak(g, -4, 0, -0.05, 9, tone(0.84, leaves[3]));
         });
-        acorn(g, 5.4, -3, 1, 1.75);
-        acorn(g, -1.4, -4.8, 0.82, -0.28);
+        acorn(g, -3.6, -4.8, 0.84, 0.16);
+        acorn(g, 8.4, -3, 1, 1.75);
       } else if (i % 3 === 1) {
         mushroom(g, 0, 0.4, 0.86, red, -0.06);
         mushroom(g, 7, 0.4, 0.58, rust, 0.12);
       } else {
-        const spikes = (from: number, to: number, r: number) => {
-          g.strokeStyle = wash(HUSK, 1);
-          g.lineWidth = 0.7;
-          g.beginPath();
-          for (let a = from; a <= to; a += TAU / 18) {
-            g.moveTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
-            g.lineTo(Math.cos(a) * (r + 2), -4 + Math.sin(a) * (r + 2));
-          }
-          g.stroke();
+        // The husk has split in two, and the nut has rolled to one side of it: in the middle of a round one it would be an eye.
+        const husk = (path: string, spikes: string) => {
+          draw(g, spikes, 0.8, wash(HUSK, 1));
+          form(g, path, wash(HUSK, 0.86), 0.45);
         };
-        spikes(-3.5, 0.4, 4.6);
-        disc(g, 0, -4, 4.8, wash(HUSK, 0.86), 0.45);
-        disc(g, 0.4, -3.8, 3.5, cream, 0.35);
-        disc(g, 0.6, -3.6, 2.8, wash(CONKER, 0.94), 0.35);
-        disc(g, -0.2, -4.6, 0.8, "rgba(255,240,220,.7)", 0);
-        disc(g, 9, -2.5, 2.7, wash(CONKER, 0.94), 0.4);
-        disc(g, 9.4, -3.6, 1.1, wash([226, 196, 150], 0.9), 0, 0.6);
+        husk("M-.6 -8.4 C-4.6 -9.4 -8.4 -6.6 -8.2 -3.4 C-8 -.8 -5 .2 -1.6 0 L1 -.6 L-1 -2.6 L.4 -4.4 L-1.4 -6 Z", "M-2.4 -8.4 L-2 -10.6 M-5 -7.8 L-6 -9.8 M-7 -6.2 L-9 -7.4 M-8 -4 L-10.4 -4.2 M-7.6 -1.8 L-9.6 -.8 M-4.4 -5.4 l-1.2 -1.2 M-5.4 -2.8 l-1.6 -.2");
+        disc(g, 1.8, -3.2, 3.2, wash(CONKER, 0.96), 0.45);
+        draw(g, "M.2 -4.4 Q.8 -5.4 2 -5.4", 0.8, "rgba(255,236,214,.75)");
+        husk("M4.6 0 C5.4 -1.4 5.6 -3 5 -4.6 L6.8 -3.8 L7.4 -5.4 C9.4 -4 9.8 -1.4 8.4 0 Z", "M8.4 -4.4 L10 -6 M9.2 -2.6 L11.4 -3.2 M9 -.8 L11 -.6");
       }
     });
 

@@ -14,6 +14,7 @@ export function lightSnow(look: Look, count: number): Falling {
   return {
     count,
     seconds: 12,
+    half: 1.5,
     place: (g, x, y, q) => {
       g.fillStyle = ink;
       g.beginPath();

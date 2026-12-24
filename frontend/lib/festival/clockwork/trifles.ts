@@ -84,6 +84,25 @@ export function clockTrifles(things: ClockThings) {
         jewel(g, k, -5 + Math.cos(way) * reach, 1 + Math.sin(way) * reach, 1.9);
       });
     });
+  /** A wheel laid flat, `R` to each side of x, seen from a little over it: the teeth in front show how thick it is. */
+  const flatCog = (g: Pen, x: number, y: number, R: number, teeth: number, colour: string, side: string) => {
+    const LOW = 0.27;
+    const point = (a: number, r: number) => `${n(x + Math.cos(a) * r)} ${n(y + Math.sin(a) * r * LOW)}`;
+    let rim = "";
+    for (let i = 0; i < teeth; i++) {
+      const a = ((i + 0.5) / teeth) * TAU;
+      const [root, tip] = [1.9 / teeth, 1.1 / teeth];
+      rim += `${rim ? "L" : "M"}${point(a - root, R * 0.76)}L${point(a - tip, R)}L${point(a + tip, R)}L${point(a + root, R * 0.76)}`;
+    }
+    for (const down of [1.8, 1.2, 0.6]) k.at(g, 0, down, 1, () => k.form(g, `${rim}Z`, side, 0));
+    k.form(g, `${rim}Z`, colour, 0.35);
+    k.form(g, `M${n(x - R * 0.36)} ${n(y)}a${n(R * 0.36)} ${n(R * 0.36 * LOW)} 0 1 0 ${n(R * 0.72)} 0a${n(R * 0.36)} ${n(R * 0.36 * LOW)} 0 1 0 ${n(-R * 0.72)} 0Z`, metal.ink, 0);
+  };
+  /** Two wheels out of a clock, laid down: 7 high. */
+  const lyingCogs = (g: Pen) => {
+    flatCog(g, 9, -3, 6.4, 8, metal.steel, metal.blued);
+    flatCog(g, -5, -4.4, 10.4, 10, metal.brass, metal.deep);
+  };
   /** One brass wheel on its teeth, 13 high: so few of them, and so thick, that it is a wheel at this size too. */
   const cog = (g: Pen, colour = metal.brass) => {
     const [teeth, middle] = [8, 6.4];
@@ -146,6 +165,6 @@ export function clockTrifles(things: ClockThings) {
       k.disc(g, a + wide / 2, b + 5.6, 0.7, metal.brass, 0);
     }
   };
-  return { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, pocketWatch, bell, minutes, rack, drawers, wood };
+  return { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, lyingCogs, pocketWatch, bell, minutes, rack, drawers, wood };
 }
 export type ClockTrifles = ReturnType<typeof clockTrifles>;

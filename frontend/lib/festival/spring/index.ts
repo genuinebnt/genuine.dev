@@ -301,7 +301,7 @@ export const spring: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 12 * HOW_MANY[own.petals], seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
+  const petals: Falling = { count: 12 * HOW_MANY[own.petals], seconds: PERIOD, half: 6.6, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
