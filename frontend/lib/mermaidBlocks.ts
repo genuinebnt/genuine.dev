@@ -1,7 +1,10 @@
 import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
+import { chartStage } from "./chartWatch";
+import { reportBrowserError } from "./errorBeacon";
 import { followTo } from "./figureFollow";
 import { loadMermaid } from "./loadMermaid";
+import { isMissingPart, patientLoad } from "./patientLoad";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { revealSettled } from "./motion";
 import { PHONE_QUERY } from "./phone";
@@ -146,6 +149,7 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
   const source = sources.get(block) ?? block.textContent ?? "";
   sources.set(block, source);
   const column = columnOf(block);
+  chartStage.now = "drawing";
   let chart = await drawChart(mermaid, source, column);
   // The code window shows a phone's page on a wide screen.
   const onPhone = window.matchMedia(PHONE_QUERY).matches || block.closest('.ed-cw-page[data-width="phone"]') !== null;
@@ -156,6 +160,7 @@ async function draw(mermaid: typeof Mermaid, block: HTMLElement) {
     if (fitsColumn(turned, column)) chart = turned;
   }
   const first = block.dataset.processed !== "true";
+  chartStage.now = "page at rest";
   await pageAtRest(() => hasBeenRead(block));
   const before = block.getBoundingClientRect();
   const read = hasBeenRead(block);
@@ -220,12 +225,15 @@ function nextToDraw(waiting: Set<HTMLElement>): Next {
   return { block: nearest.block, near: nearest.away < window.innerHeight };
 }
 
+/** A page that is never at rest, as one with a festival's drawings moving on it, still gets its charts. */
+const IDLE_LIMIT_MS = 1000;
+
 /** Lets the page answer the reader between two charts. One that is far off waits until there is nothing else to do. */
 function pause(near: boolean): Promise<void> {
   return new Promise((resolve) => {
-    // Safari has no requestIdleCallback.
-    if (near || !("requestIdleCallback" in window)) window.setTimeout(resolve);
-    else window.requestIdleCallback(() => resolve(), { timeout: 2000 });
+    // The limit is a timer of our own: WebKit can lose the `timeout` of an idle callback (bug 320787), and then never calls it.
+    window.setTimeout(resolve, near ? 0 : IDLE_LIMIT_MS);
+    if (!near && "requestIdleCallback" in window) window.requestIdleCallback(() => resolve());
   });
 }
 
@@ -259,6 +267,31 @@ async function pageAtRest(held: () => boolean): Promise<void> {
   }
 }
 
+/** Names the failure in the site's error log, as nobody reads the console of a phone. A chart half written in the editor is not a failure. */
+function reportFailure(what: string, error: unknown) {
+  console.error(what, error);
+  if (!window.location.pathname.startsWith("/admin")) reportBrowserError(new Error(`${what}: ${error instanceof Error ? error.message : error}`, { cause: error }), "render");
+}
+
+/** Says in place of the chart that it did not come, with a way to ask again. A chart that is there already, in other colours, stays. */
+function showMissed(block: HTMLElement, drawAgain: () => void) {
+  if (block.dataset.processed === "true") return;
+  const note = document.createElement("div");
+  note.className = "fig-missed";
+  note.setAttribute("role", "status");
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "k-btn xs";
+  again.textContent = "Try again";
+  again.addEventListener("click", drawAgain);
+  note.append("This diagram did not load.", again);
+  block.after(note);
+}
+
+function clearMissed(block: HTMLElement) {
+  if (block.nextElementSibling?.matches(".fig-missed")) block.nextElementSibling.remove();
+}
+
 /** Resolves once every chart asked for so far is drawn or has failed. */
 export function chartsDrawn(): Promise<void> {
   return queue;
@@ -270,28 +303,56 @@ export function drawMermaid(root: ParentNode): () => void {
   if (blocks.length === 0) return () => {};
   let stopped = false;
   window.addEventListener("scroll", noteScroll, { passive: true });
-  const drawAll = () => {
-    queue = queue.then(async () => {
-      if (stopped) return;
-      const [mermaid] = await Promise.all([loadMermaid(), labelFontReady()]);
-      configureMermaid(mermaid);
-      const waiting = new Set(blocks);
-      while (waiting.size > 0) {
-        await pause(nextToDraw(waiting).near);
-        await revealSettled();
-        if (stopped) return;
-        // Asked again: the reader may have scrolled in the meantime.
-        const { block } = nextToDraw(waiting);
-        waiting.delete(block);
-        await draw(mermaid, block).catch((error: unknown) => console.error("Mermaid render failed", error));
-      }
+  const drawThese = async (these: HTMLElement[]) => {
+    if (stopped) return;
+    these.forEach(clearMissed);
+    const missed = (block: HTMLElement) => showMissed(block, drawMissed);
+    chartStage.now = "library";
+    const loaded = await Promise.all([patientLoad(loadMermaid), labelFontReady()]).catch((error: unknown) => {
+      reportFailure("Mermaid did not load", error);
     });
+    if (stopped) return;
+    if (!loaded) return these.forEach(missed);
+    const [mermaid] = loaded;
+    configureMermaid(mermaid);
+    const waiting = new Set(these);
+    while (waiting.size > 0) {
+      chartStage.now = "pause";
+      await pause(nextToDraw(waiting).near);
+      chartStage.now = "reveal";
+      await revealSettled();
+      if (stopped) return;
+      // Asked again: the reader may have scrolled in the meantime.
+      const { block } = nextToDraw(waiting);
+      waiting.delete(block);
+      // Each kind of chart is a file of its own, which Mermaid asks for when it draws the first one.
+      await patientLoad(() => draw(mermaid, block)).catch((error: unknown) => {
+        reportFailure("Mermaid render failed", error);
+        if (stopped) return;
+        if (isMissingPart(error)) missed(block);
+        // What was written is all there is to show of a chart with a mistake in it.
+        else block.dataset.asWritten = "";
+      });
+    }
+  };
+  const ask = (these: HTMLElement[]) => {
+    // The next page's charts wait for this promise too: one that failed would leave them all undrawn.
+    queue = queue.then(() => drawThese(these)).catch((error: unknown) => console.error("Mermaid stopped", error));
+  };
+  chartStage.now = "queue";
+  const drawAll = () => ask(blocks);
+  const drawMissed = () => {
+    const missed = blocks.filter((block) => block.nextElementSibling?.matches(".fig-missed"));
+    if (missed.length > 0) ask(missed);
   };
   drawAll();
   const recoloured = new MutationObserver(drawAll);
   recoloured.observe(document.documentElement, { attributes: true, attributeFilter: BROWSER_COLOR_ATTRIBUTES });
+  window.addEventListener("online", drawMissed);
   return () => {
     stopped = true;
+    blocks.forEach(clearMissed);
+    window.removeEventListener("online", drawMissed);
     recoloured.disconnect();
     window.removeEventListener("scroll", noteScroll);
   };
