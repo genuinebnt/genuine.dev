@@ -184,7 +184,14 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
     }
   }
 }
-.thp-fld { display: grid; gap: 8px; justify-items: start; > .thp-seg { justify-self: stretch; } }
+.thp-fld { display: grid; gap: 8px; justify-items: start; > :is(.thp-seg, .rdr-opts) { justify-self: stretch; } }
+// The four fonts are cards here, as the themes above them are; an article's text sheet has them as plain tiles.
+.thp-fld .rdr-opts button {
+  border: 1px solid var(--line2); background: var(--bg); transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+  &:hover { border-color: var(--line); }
+  &[aria-pressed="true"] { border-color: var(--acc); outline-color: transparent; box-shadow: 0 0 0 3px var(--acc-bg); }
+  &:focus-visible { outline-color: var(--fg); }
+}
 .thp-note { margin: 0; font: 400 12px/1.5 var(--sans); color: var(--mut); b { font-weight: 600; color: var(--fg); } }
 // A thumbnail of the theme: its page, two lines of its text and its accent.
 :is(.thc, .thp-now) .sw2 {

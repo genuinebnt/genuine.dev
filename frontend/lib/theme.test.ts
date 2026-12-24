@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customAccent } from "./accentCustom";
 import { MOTION_PREFS_KEY } from "./motion";
-import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
+import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs, SITE_THEME_FALLBACK } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = {
