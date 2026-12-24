@@ -28,7 +28,7 @@ export function openSealed(frame: HTMLIFrameElement, source: string, around: Aro
 const TALLEST = 2_000;
 
 /** What on the page changes how a toy looks or moves. */
-const LOOK_ATTRIBUTES = ["data-theme", "data-accent", "data-topic", "data-contrast", "data-motion"];
+const LOOK_ATTRIBUTES = ["data-theme", "data-accent", "data-topic", "data-font-family", "data-contrast", "data-motion"];
 
 /**
  * Opens the toys of a post, each when the reader comes near it. Until a toy runs, and when it never does, its place holds the words that say what

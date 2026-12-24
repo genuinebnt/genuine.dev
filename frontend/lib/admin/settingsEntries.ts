@@ -24,7 +24,7 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "default-light": "Default theme and accent in light mode",
     "default-dark": "Default theme and accent in dark mode",
     "reader-themes": "Themes readers can pick",
-    "reading-font": "Reading font",
+    "site-font": "Site font",
     "code-font": "Code font",
     ligatures: "Ligatures",
     "accent-words": "Animated accent words",

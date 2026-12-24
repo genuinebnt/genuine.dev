@@ -698,6 +698,8 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: "Scenery" }).waitFor();
     },
   }),
+  // The font of every page is the reader's choice, and Mono has the widest letters of the four.
+  ...[["home", "/"], ["articles", "/writing"], ["series", "/series"], ["topics", "/topics"], ["wiki", "/wiki"], ["discover", "/discover"], ["post", MVCC]].map(([name, path]) => page(`mono-${name}`, path, { storage: { readingPrefs: JSON.stringify({ fontFamily: "mono" }) } })),
   // A phone's button in the header: what a desktop keeps in its header and footer.
   page("you-sheet", "/", { widths: [PHONE], open: openYou() }),
   page("you-look", "/", { widths: [PHONE], open: openYou("Theme, motion and comfort", "Theme and accent") }),

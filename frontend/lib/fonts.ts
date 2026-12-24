@@ -1,5 +1,5 @@
 /**
- * Site font catalog — UI/body fonts (`--sans`) and coding/terminal fonts
+ * Site font catalog — UI/body fonts (`--site-sans`) and coding/terminal fonts
  * (`--mono`/`--mono-code`). Keys must match `UI_FONT_KEYS`/`CODE_FONT_KEYS`
  * in `domain/fonts.rs`.
  *
@@ -55,7 +55,7 @@ export const UI_FONTS: FontOption[] = [
     key: "roboto",
     label: "Roboto",
     family: "Roboto",
-    googleFont: "Roboto:wght@400;500",
+    googleFont: "Roboto:wght@400;500;600;700;800",
     hasLigatures: false,
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
@@ -63,7 +63,7 @@ export const UI_FONTS: FontOption[] = [
     key: "open-sans",
     label: "Open Sans",
     family: "Open Sans",
-    googleFont: "Open+Sans:wght@400;500",
+    googleFont: "Open+Sans:wght@400;500;600;700;800",
     hasLigatures: false,
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
@@ -79,7 +79,7 @@ export const UI_FONTS: FontOption[] = [
     key: "lora",
     label: "Lora",
     family: "Lora",
-    googleFont: "Lora:wght@400;500",
+    googleFont: "Lora:wght@400;500;600;700;800",
     hasLigatures: false,
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
@@ -201,10 +201,11 @@ export const DEFAULT_FONT_SETTINGS: FontSettings = {
 
 /** Applies saved fonts to the open page, as the boot script does on the next load. */
 export function applyFonts(fonts: FontSettings) {
+  loadFonts(fonts);
   const root = document.documentElement.style;
   const codeStack = fontFamilyStack(findCodeFont(fonts.code_font), "ui-monospace, monospace");
   const sansStack = fontFamilyStack(findUiFont(fonts.ui_font), "system-ui, sans-serif");
-  root.setProperty("--sans", sansStack);
+  root.setProperty("--site-sans", sansStack);
   root.setProperty("--mono-code", codeStack);
   if (fonts.ligatures_enabled) {
     root.removeProperty("font-feature-settings");
@@ -218,21 +219,30 @@ export function applyFonts(fonts: FontSettings) {
   }
 }
 
+/** Fetches the faces of `fonts`: the page came with only those of the fonts it was made with. */
+function loadFonts(fonts: FontSettings) {
+  const href = googleFontsHref(fonts);
+  if (document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(href)}"]`)) return;
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.append(link);
+}
+
 /** The chrome font for labels, numbers and keys. Fixed by the design (the boards' `--mono`), so it
  *  is not a Settings choice and always loads; only the code font is the owner's pick. */
 const CHROME_MONO_GOOGLE_FONT = "JetBrains+Mono:wght@400;500;600;700";
 
-/** The Google Fonts family query for the fonts in play plus the chrome font, for the root layout's
- *  single `<link>`. */
-export function googleFontsQuery(fonts: FontOption[]): string {
+/** The one Google Fonts stylesheet with the fonts in play plus the chrome font. */
+export function googleFontsHref({ ui_font, code_font }: FontSettings): string {
   const families = new Set([CHROME_MONO_GOOGLE_FONT]);
   const loadedNames = new Set([CHROME_MONO_GOOGLE_FONT.split(":")[0]]);
-  for (const font of fonts) {
+  for (const font of [findUiFont(ui_font), findCodeFont(code_font)]) {
     const name = font.googleFont?.split(":")[0];
     if (font.googleFont && name && !loadedNames.has(name)) {
       families.add(font.googleFont);
       loadedNames.add(name);
     }
   }
-  return [...families].map((f) => `family=${f}`).join("&");
+  return `https://fonts.googleapis.com/css2?${[...families].map((f) => `family=${f}`).join("&")}&display=swap`;
 }

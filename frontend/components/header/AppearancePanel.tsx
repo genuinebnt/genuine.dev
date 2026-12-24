@@ -5,6 +5,7 @@ import { DENSITIES, ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type Comfor
 import { formatDay, DAY_MS } from "../../lib/dates";
 import { isWorld, outfitName, outfitOn, sceneryBack, sceneryOf, today, turnAt, SCENERY_NAME, type FestivalSettings, type SceneryPick } from "../../lib/festivals";
 import { festivalMoves, readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
+import { readReadingPrefs, type ReadingPrefs } from "../../lib/siteExtras";
 import { clockNow, offeredScenery, onSceneryPick, readSceneryPick, siteFestivals, writeSceneryPick } from "../../lib/scenery";
 import {
   currentTheme,
@@ -21,6 +22,7 @@ import {
 } from "../../lib/theme";
 import { AccentSwatches } from "../appearance/AccentSwatches";
 import { FamilyCards } from "../appearance/FamilyCards";
+import { FontChoice } from "../appearance/FontChoice";
 import { SceneryCards, SceneryPicture, paceWords } from "../appearance/SceneryCards";
 
 const MODES: { mode: ThemeMode; label: string }[] = [
@@ -29,7 +31,7 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs; festival: boolean; scenery: SceneryPick };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs; font: ReadingPrefs["fontFamily"]; festival: boolean; scenery: SceneryPick };
 
 function readLook(): Look {
   return {
@@ -39,6 +41,7 @@ function readLook(): Look {
     accent: readerAccent(),
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
+    font: readReadingPrefs().fontFamily,
     festival: document.documentElement.dataset.festival !== undefined,
     scenery: readSceneryPick(),
   };
@@ -52,7 +55,7 @@ function useLook(): Look {
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-festival", "data-festival-motion", "data-zoom", "data-contrast", "data-readable", "data-slow-motion"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-default", "data-accent-words", "data-motion", "data-festival", "data-festival-motion", "data-zoom", "data-contrast", "data-font-family", "data-slow-motion"],
     });
     const stop = onSceneryPick(update);
     return () => {
@@ -83,6 +86,15 @@ function AccentField({ accent }: { accent: string }) {
     <div className="thp-fld">
       <span className="k-lab">Accent</span>
       <AccentSwatches label="Accent" accent={accent} onChange={setReaderAccent} />
+    </div>
+  );
+}
+
+function FontField({ font }: { font: ReadingPrefs["fontFamily"] }) {
+  return (
+    <div className="thp-fld" role="group" aria-label="Font">
+      <span className="k-lab">Font</span>
+      <FontChoice font={font} />
     </div>
   );
 }
@@ -140,12 +152,13 @@ function SceneryField({ site, pick, light, onMore }: { site: FestivalSettings; p
   );
 }
 
-/** The two choices people change most, for a phone's "You" sheet; `AppearancePanel` is one row further. */
+/** The three choices people change most, for a phone's "You" sheet; `AppearancePanel` is one row further. */
 export function QuickLook() {
   const look = useLook();
   return (
     <div className="thp-body">
       <ModeField mode={look.mode} label="Page" />
+      <FontField font={look.font} />
       <AccentField accent={look.accent} />
     </div>
   );
@@ -176,7 +189,7 @@ export function SceneryGallery() {
 }
 
 /**
- * A reader's own look (Themes board): mode, theme family, scenery where the owner lets readers choose it, accent, motion and comfort,
+ * A reader's own look (Themes board): mode, theme family, font, scenery where the owner lets readers choose it, accent, motion and comfort,
  * all kept in this browser. The owner's
  * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
  * Whatever shows it also shows `SceneryGallery` in its place, with the way back, once `onScenery` is called.
@@ -193,6 +206,7 @@ export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
         <span className="k-lab">Theme</span>
         <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />
       </div>
+      <FontField font={look.font} />
       {site && <SceneryField site={site} pick={look.scenery} light={look.light} onMore={onScenery} />}
       <AccentField accent={look.accent} />
       <div className="thp-fld">
@@ -267,16 +281,6 @@ export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
         >
           <span className="k-track" />
           High contrast
-        </button>
-        <button
-          type="button"
-          className="k-switch"
-          role="switch"
-          aria-checked={look.comfort.readableFont}
-          onClick={() => writeComfortPrefs({ readableFont: !look.comfort.readableFont })}
-        >
-          <span className="k-track" />
-          Readable font
         </button>
         <button
           type="button"

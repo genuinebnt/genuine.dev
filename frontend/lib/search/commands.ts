@@ -271,7 +271,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate, age
 
   // Long lists would crowd the opening view; they appear once a search finds them.
   for (const family of FONT_FAMILIES) {
-    commands.push({ id: `font-${family}`, section: "read", label: `Font: ${family}`, keywords: ["typeface", "reading font"], typedOnly: true, run: () => writeReadingPrefs({ fontFamily: family }) });
+    commands.push({ id: `font-${family}`, section: "read", label: `Font: ${family}`, keywords: ["typeface", "reading font", "site font"], typedOnly: true, run: () => writeReadingPrefs({ fontFamily: family }) });
   }
   for (const family of pickableFamilies()) {
     commands.push({ id: `family-${family.key}`, section: "read", label: `Theme: ${family.name}`, keywords: [family.mood, "colours", "palette"], typedOnly: true, run: () => setReaderFamily(family.key) });
