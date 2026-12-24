@@ -42,6 +42,8 @@ import { PHONE_QUERY, useReadingBar } from "../../lib/phone";
 import { usePageFrame } from "../../lib/useReadingPosition";
 import { whenStill } from "../../lib/whenStill";
 import { useLightMode } from "../../lib/useLightMode";
+import { sinceDay, useLastVisit } from "../../lib/lastVisit";
+import { tonightsMoon } from "../../lib/moon";
 import { toggleMode } from "../../lib/theme";
 import { HeaderClock } from "./HeaderClock";
 import { HeaderTimer } from "./HeaderTimer";
@@ -74,7 +76,7 @@ const ADMIN_INITIALS = "Ad";
 
 type Chip = { label: string; value: string; color: string };
 
-/** The sun by day and the moon by night; the stylesheet picks, as the server does not know the reader's mode. */
+/** The sun by day and tonight's own moon by night; the stylesheet picks, as the server does not know the reader's mode. */
 function ModeIcon() {
   return (
     <>
@@ -83,7 +85,9 @@ function ModeIcon() {
         <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
       </svg>
       <svg className="when-dark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z" />
+        <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" opacity="0.35" />
+        {/* The server draws it too, and its night can be the next one already. */}
+        <path d={tonightsMoon()} suppressHydrationWarning />
       </svg>
     </>
   );
@@ -182,6 +186,7 @@ export default function Header() {
   const admin = isAdminPath(pathname) && !shutOut;
   const area = shutOut ? "home" : areaForPath(pathname);
   const light = useLightMode();
+  const lastVisit = useLastVisit();
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
@@ -294,7 +299,9 @@ export default function Header() {
       : []
     : summary && ringsByArea
       ? [
-          { label: "new this week", value: String(summary.new_this_week), color: "var(--acc)" },
+          lastVisit === null
+            ? { label: "new this week", value: String(summary.new_this_week), color: "var(--acc)" }
+            : { label: `new since ${sinceDay(lastVisit)}`, value: String(summary.published.filter((at) => at * 1000 > lastVisit.since).length), color: "var(--acc)" },
         ]
       : [];
   // A counter at zero says nothing, so it is not drawn.

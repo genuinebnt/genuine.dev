@@ -152,6 +152,7 @@ export default function AdminGlossaryPage() {
       ) : terms.length === 0 ? (
         <EmptyState
           title="No terms yet"
+          query="glossary"
           text={`Add a word a post leans on; it gets a hovercard wherever it first appears. ${
             suggesting.ready ? "Terms found in your published pages wait here for your yes, a page a minute." : (suggesting.reason ?? "")
           }`}

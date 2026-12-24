@@ -3,6 +3,8 @@
 import { leaveMotion } from "@/lib/leaveMotion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { onOutsidePress } from "../../lib/outsidePress";
+import { MenuRow } from "./MenuRow";
+import type { MenuIconName } from "./menuIcons";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
 
 /** What a button in the menu does. `glyph` is the board's one-character mark. */
@@ -19,7 +21,7 @@ export type SelectionMenuAction = {
 };
 
 /** A row only the "⋯" list carries: the other highlight colours, Define. */
-export type SelectionMenuExtra = { id: string; label: string; glyph?: string; swatch?: string; onSelect: () => void; expanded?: boolean };
+export type SelectionMenuExtra = { id: string; label: string; icon?: MenuIconName; glyph?: string; swatch?: string; onSelect: () => void; expanded?: boolean };
 
 interface SelectionMenuProps {
   actions: SelectionMenuAction[];
@@ -71,17 +73,16 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
             ⋯
           </button>
           {more && (
-            <div ref={leaveMotion} className="sel-more" role="menu">
+            <div ref={leaveMotion} className="sel-more" role="menu" aria-label="More for the selection">
               {overflow.map((action) => (
-                <button key={action.id} type="button" role="menuitem" onClick={() => choose(action.onSelect)}>
-                  {action.glyph} {action.label}
-                </button>
+                <MenuRow key={action.id} glyph={action.glyph} onClick={() => choose(action.onSelect)}>
+                  {action.label}
+                </MenuRow>
               ))}
               {extras.map((extra) => (
-                <button key={extra.id} type="button" role="menuitem" aria-expanded={extra.expanded} onClick={() => choose(extra.onSelect)}>
-                  {extra.swatch ? <i className="dot" style={{ background: extra.swatch }} aria-hidden /> : extra.glyph}
-                  {extra.swatch ? extra.label : ` ${extra.label}`}
-                </button>
+                <MenuRow key={extra.id} icon={extra.icon} glyph={extra.glyph} swatch={extra.swatch} note={extra.expanded === undefined || extra.glyph ? undefined : "▸"} aria-expanded={extra.expanded} onClick={() => choose(extra.onSelect)}>
+                  {extra.label}
+                </MenuRow>
               ))}
             </div>
           )}

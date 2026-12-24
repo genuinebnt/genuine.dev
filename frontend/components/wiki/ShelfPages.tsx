@@ -57,7 +57,7 @@ function Books({ books, topics }: { books: WikiBook[]; topics: Topic[] }) {
       >
         The <em className="rgb">shelf.</em>
       </PageHead>
-      {books.length === 0 && <EmptyState title="No books on the shelf yet" text="Reference notes show up here once the first book is out." />}
+      {books.length === 0 && <EmptyState title="No books on the shelf yet" query="books" text="Reference notes show up here once the first book is out." />}
       {books.length > 0 && <FindField value={query} onChange={setQuery} onSubmit={open} items={suggestions} recentScope="wiki" listsMatches placeholder="Find a page in any book" aria-label="Find a page in any book" />}
       {books.length > 0 && shown.length === 0 && <EmptyState title="No page with that name" text="Try another word." />}
       {shown.map((book) => (

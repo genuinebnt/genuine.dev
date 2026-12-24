@@ -167,7 +167,7 @@ const checks = [
     await page.reload();
     const fab = page.locator(".rdl-fab");
     await fab.click();
-    await page.locator(".rdl-bar [aria-label='Reading settings']").click();
+    await page.getByRole("menuitem", { name: "Text and page" }).click();
     const slider = page.locator(".rdl-panel [role='slider']");
     const track = await slider.locator("i").boundingBox();
     assert(track && track.height >= 3 && track.width > 100, `the size slider has no visible track (${JSON.stringify(track)})`);

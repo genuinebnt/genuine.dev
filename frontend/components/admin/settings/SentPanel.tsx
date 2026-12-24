@@ -30,7 +30,7 @@ export default function SentPanel() {
       {!sent ? (
         loadError && <LoadError title="The sent emails could not be loaded" reason={loadError} onRetry={load} />
       ) : sent.length === 0 ? (
-        <EmptyState title="Nothing sent yet" text="Each post or digest that goes out is listed here with how many readers got it." />
+        <EmptyState title="Nothing sent yet" query="emails" text="Each post or digest that goes out is listed here with how many readers got it." />
       ) : (
         <div className="ad-list">
           {sent.map((entry) => (

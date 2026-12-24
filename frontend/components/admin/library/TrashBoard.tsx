@@ -163,7 +163,7 @@ export default function TrashBoard() {
             ) : trash === null ? (
               <div className="ad-list" aria-busy="true" />
             ) : items.length === 0 ? (
-              <EmptyState title="The Trash is empty" text="A post, comment or image you delete waits here for 30 days, so you can put it back." />
+              <EmptyState title="The Trash is empty" query="trash" text="A post, comment or image you delete waits here for 30 days, so you can put it back." />
             ) : (
               <>
                 <div className="ad-bar">

@@ -105,7 +105,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         <section className="ly-pn">
           <h5 className="ly-pnh"><span>Deploys</span><span className="ax-leg">latest first</span></h5>
           {history.deploys.length === 0 ? (
-            <EmptyState title="No deploys recorded yet" text="Each release shows here once it has gone out." />
+            <EmptyState title="No deploys recorded yet" query="deploys" text="Each release shows here once it has gone out." />
           ) : (
             <div className="ax-tbl" role="table" aria-label="Deploys">
               <div className="ax-tr th su-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span></div>
@@ -127,7 +127,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         <section className="ly-pn">
           <h5 className="ly-pnh"><span>Incidents</span><span className="ax-leg">last 90 days</span></h5>
           {history.incidents.length === 0 ? (
-            <EmptyState className="su-none" title="No incidents" text={hasHistory ? "The site has answered every check for the last 90 days." : "None has been recorded."} />
+            <EmptyState className="su-none" title="No incidents" query="incidents" text={hasHistory ? "The site has answered every check for the last 90 days." : "None has been recorded."} />
           ) : (
             history.incidents.map((incident) => (
               <div key={incident.started_at} className={incident.ended_at ? "su-inc" : "su-inc open"}>

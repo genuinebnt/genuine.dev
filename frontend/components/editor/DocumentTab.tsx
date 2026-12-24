@@ -5,7 +5,7 @@ import { DateTimeField } from "@/components/ui/DateTimeField";
 import { NumberField } from "@/components/ui/NumberField";
 import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { runAction } from "../../lib/actions/registry";
 import type { FormValues } from "../../lib/admin/editWithAi";
 import { pathPrefix, slugify } from "../../lib/editor/address";
@@ -24,6 +24,7 @@ import { DocumentAsk } from "./DocumentAsk";
 import { Fold } from "./Fold";
 import { MaturityField } from "./MaturityField";
 import { MoreLikeThis } from "./MoreLikeThis";
+import { MenuDivider, MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
 import { Property } from "./Property";
 import { SearchResultPreview, SharedLinkPreview } from "./ReaderPreviews";
@@ -268,14 +269,13 @@ function TopicProperty({ session, missing }: { session: EditorSession; missing: 
       </button>
       {anchor && (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Topic">
-          <button type="button" role="menuitemradio" aria-checked={!fields.topic} className={fields.topic ? "" : "on"} onClick={() => choose("")}>
+          <MenuRow swatch="var(--line)" role="menuitemradio" aria-checked={!fields.topic} onClick={() => choose("")}>
             No topic
-          </button>
+          </MenuRow>
           {topics.map((option) => (
-            <button key={option.key} type="button" role="menuitemradio" aria-checked={option.key === fields.topic} className={option.key === fields.topic ? "on" : ""} onClick={() => choose(option.key)}>
-              <span className="dot" style={{ "--c": option.color } as CSSProperties} />
+            <MenuRow key={option.key} swatch={topicColor(option.key)} role="menuitemradio" aria-checked={option.key === fields.topic} onClick={() => choose(option.key)}>
               {option.label}
-            </button>
+            </MenuRow>
           ))}
         </Popover>
       )}
@@ -302,21 +302,21 @@ function SeriesProperty({ session }: { session: EditorSession }) {
         </button>
         {anchor && (
           <Popover anchor={anchor} onClose={() => setAnchor(null)} className="ed-list" menu="Series">
-            <button type="button" role="menuitemradio" aria-checked={!fields.seriesName} className={fields.seriesName ? "" : "on"} onClick={() => choose("", "")}>
+            <MenuRow icon="hide" role="menuitemradio" aria-checked={!fields.seriesName} onClick={() => choose("", "")}>
               Not in a series
-            </button>
+            </MenuRow>
+            <MenuDivider />
             {series.map((option) => (
-              <button
+              <MenuRow
                 key={option.slug}
-                type="button"
+                icon="book"
+                note={plural(option.parts.length, "part")}
                 role="menuitemradio"
                 aria-checked={option.name === fields.seriesName}
-                className={option.name === fields.seriesName ? "on" : ""}
                 onClick={() => choose(option.name, (option.parts.find((part) => part.slug === fields.slug)?.part ?? option.parts.length + 1).toString())}
               >
                 {option.name}
-                <kbd>{option.parts.length}</kbd>
-              </button>
+              </MenuRow>
             ))}
           </Popover>
         )}

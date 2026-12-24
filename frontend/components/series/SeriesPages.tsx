@@ -49,7 +49,7 @@ export function SeriesPages({ list, topics, covers }: { list: SeriesRecord[]; to
           >
             Read in <em className="rgb">order.</em>
           </PageHead>
-          {list.length === 0 && <EmptyState title="No series yet" text="Multi-part deep dives show up here once their first part is out." />}
+          {list.length === 0 && <EmptyState title="No series yet" query="series" text="Multi-part deep dives show up here once their first part is out." />}
           {list.map((series) => (
             <SeriesCard key={series.slug} series={series} cover={covers[series.slug]} />
           ))}
