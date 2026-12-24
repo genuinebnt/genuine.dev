@@ -340,8 +340,8 @@ export function Canvas({ session }: { session: EditorSession }) {
           <TableHandles session={session} column={column} />
           <CodeWindow session={session} />
         </div>
-        <BlockMarquee editor={editor} page={page} />
       </div>
+      <BlockMarquee editor={editor} page={page} />
       <BlockRunBar session={session} />
     </div>
   );

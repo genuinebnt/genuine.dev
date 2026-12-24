@@ -126,7 +126,7 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
   }
   ul li::marker { content: "▪  "; color: var(--c, var(--acc)); font-size: 0.8em; }
   // M148: a selection takes the topic's colour, like the progress bar, the anchors and the finish ring.
-  ::selection { background: color-mix(in oklab, var(--acc) 35%, transparent); color: var(--fg); }
+  ::selection { background: var(--highlight, color-mix(in oklab, var(--acc) 35%, transparent)); color: var(--fg); }
   mark { background: color-mix(in oklab, var(--warn) 24%, transparent); color: var(--fg); padding: 0 2px; border-radius: 2px; }
   hr { border: 0; margin: 48px 0; height: 1px; background: var(--line2); }
   img { max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; }
@@ -1034,7 +1034,7 @@ ul.chart-groups { position: relative; display: flex; margin-inline-start: calc(v
     thead th, th:first-child { white-space: normal; }
     tbody th:first-child { min-inline-size: 10ch; overflow-wrap: anywhere; }
   }
-  tbody tr:last-child > * { border-block-end: 0; }
+  tbody tr:last-child > :is(td, th) { border-block-end: 0; }
 }
 @mixin chart-across {
   .chart-plot { padding-block-start: 12px; }

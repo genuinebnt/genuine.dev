@@ -473,7 +473,8 @@
 .ed-ws .ProseMirror {
   outline: 0; position: relative;
   > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
-  > .ed-selr { box-shadow: 0 0 0 4px var(--acc-bg); background: var(--acc-bg); }
+  // At once, so the tint keeps up with the rectangle; it fades when the block is let go.
+  > .ed-selr { transition: none; box-shadow: 0 0 0 4px var(--acc-bg); background: var(--acc-bg); }
   &.ProseMirror-focused .is-empty::before, > .is-empty:first-child:last-child::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
   }
@@ -519,14 +520,25 @@
   svg { width: 14px; height: 14px; }
 }
 // Selecting blocks: the rectangle drawn from the margin, and the bar for what it caught, held at the foot of the page.
-.ed-ws .ed-marking { user-select: none; -webkit-user-select: none; cursor: crosshair; }
-.ed-ws .ed-marquee { position: absolute; z-index: 5; pointer-events: none; border: 1px solid var(--acc); border-radius: 3px; background: var(--acc-bg); }
+// The rectangle lies on a pane over the part of the page on screen, which also keeps the pointer off the blocks under it: a
+// cursor or `user-select` set on the page itself would restyle every block of it. Its pieces, the fill and four lines, are one
+// pixel each and only ever moved and stretched, so the graphics card draws them without the page being painted again.
+.ed-ws .ed-marquee {
+  display: none; position: sticky; inset-block-end: 0; z-index: 6; block-size: 0;
+  &:has([data-drawing]) { display: block; }
+  > div { position: absolute; inset-inline: 0; inset-block-end: 0; overflow: clip; contain: strict; cursor: crosshair; }
+  i {
+    position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; will-change: transform; background: var(--acc); // physical: placed by the pointer
+    &:first-child { background: var(--acc-bg); }
+  }
+}
+.ed-ws .ed-held { user-select: none; -webkit-user-select: none; }
 .ed-ws .ed-run {
   position: sticky; inset-block-end: 16px; z-index: 7; block-size: 0; display: grid; align-content: end; justify-items: center; padding-inline: 12px;
   > * { max-inline-size: 100%; box-sizing: border-box; box-shadow: 0 18px 44px -22px var(--shadow); }
 }
 .ed-ws .ed-run-hint { display: none; }
-.ed-ws .ed-marking .ed-run { pointer-events: none; }
+.ed-ws .ed-marquee:has([data-drawing]) + .ed-run { pointer-events: none; }
 @media (pointer: coarse) { .ed-ws .ed-run button { min-inline-size: 44px; block-size: 44px; } }
 // On a phone: how many and Clear on the first line, what to do with them on the second.
 @media (max-width: 560px) {

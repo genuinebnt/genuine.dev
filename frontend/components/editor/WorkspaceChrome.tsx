@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import IconButton from "../ui/IconButton";
 import { useConfirm } from "../ui/ConfirmDialog";
 import { PageLine } from "../ui/ProgressLine";
@@ -356,7 +356,7 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
 }
 
 /** The status bar: sync, size, checks, where the cursor is, and the two keys worth knowing. */
-export function StatusBar({ session, where, revisions }: { session: EditorSession; where: string; revisions: number }) {
+export function StatusBar({ session, where, revisions }: { session: EditorSession; where: ReactNode; revisions: number }) {
   const { save, unsaved, stats, checks, aiModel } = session;
   const trouble = saveTrouble(session);
   const problems = toFix(checks);
