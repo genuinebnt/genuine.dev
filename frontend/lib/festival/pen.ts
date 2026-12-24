@@ -8,6 +8,15 @@ export const line = (g: Pen, ink: string, width: number, path: string) => {
   g.lineJoin = "round";
   g.stroke(new Path2D(path));
 };
+/** One straight stroke between two points. */
+export const stroke = (g: Pen, ink: string, width: number, x1: number, y1: number, x2: number, y2: number) => {
+  g.strokeStyle = ink;
+  g.lineWidth = width;
+  g.beginPath();
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
+  g.stroke();
+};
 export const fill = (g: Pen, ink: string, path: string) => {
   g.fillStyle = ink;
   g.fill(new Path2D(path));

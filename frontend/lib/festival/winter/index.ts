@@ -18,6 +18,7 @@ import { lakeBeside } from "./lakeside";
 import { shore } from "./shore";
 import { winterStrip } from "./strip";
 import { tools } from "./tools";
+import { trail } from "./trail";
 
 const PERIOD = 12;
 /** The ice on a button or a bar, and on one key. */
@@ -41,7 +42,8 @@ export const winter: MakeCostume = (look, moving) => {
   const lakeside = lakeBeside(look);
   const hut = iceHut(look, moving, clear, onShore);
   const { onCards, trifle } = keepsakes(look, hut.skates);
-  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
+  const { alongLine } = trail(look);
+  const { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
   const scene: Costume["scene"] = [{ still: far }, { movesIn: { x: 840, y: 0, w: 600, h: 205 }, move: (g, t) => near(g, t, moving) }];
@@ -102,34 +104,6 @@ export const winter: MakeCostume = (look, moving) => {
         const a = (i / 40) * TAU + q() * 0.08;
         fern(g, x + Math.cos(a) * R, y + Math.sin(a) * R, a, 1.6 + q() * (i % 5 === 0 ? 5.4 : 3), 1);
       }
-    },
-  });
-
-  /** A section's line has frozen, with a flake every so often. */
-  const frozenLine = ({ box, index }: Part): Drawing => ({
-    area: around(box, 10),
-    still: (g) => {
-      const y = box.h / 2;
-      const q = seeded(index + 19);
-      const spans = Math.max(1, Math.round(box.w / 74));
-      g.strokeStyle = tone(light ? 0.45 : 0.42, ice);
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(box.w, y);
-      g.stroke();
-      g.lineWidth = 0.55;
-      for (let x = 2; x < box.w; x += 2.6 + q() * 3) {
-        const nearFlake = Math.abs((((x / box.w) * spans) % 1) - 0.5) * 2;
-        const h = (1 + q() * 3.6) * (0.3 + nearFlake);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + (q() - 0.5) * 2, y - h);
-        g.moveTo(x, y);
-        g.lineTo(x + (q() - 0.5) * 2, y + h * 0.7);
-        g.stroke();
-      }
-      for (let i = 1; i < spans; i++) flake(g, (box.w * i) / spans, y, 5.4, 0.26 * i);
     },
   });
 
@@ -263,7 +237,7 @@ export const winter: MakeCostume = (look, moving) => {
       case "avatar":
         return earmuffs(part);
       case "rule":
-        return frozenLine(part);
+        return alongLine(part);
       case "ring":
         return iceRing(part);
       case "tools":
@@ -288,7 +262,7 @@ export const winter: MakeCostume = (look, moving) => {
       case "timer":
         return timerIce(part);
       case "parts":
-        return partsFrost(part);
+        return besideTheParts(part);
       case "medal":
         return medalIce(part);
       case "heading":

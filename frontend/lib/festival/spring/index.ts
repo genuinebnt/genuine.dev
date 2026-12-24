@@ -11,6 +11,7 @@ import { bay } from "./bay";
 import { garden } from "./garden";
 import { springInks } from "./inks";
 import { keepsakes } from "./keepsakes";
+import { stream } from "./stream";
 import { springStrip } from "./strip";
 import { tools } from "./tools";
 
@@ -39,7 +40,8 @@ export const spring: MakeCostume = (look, moving) => {
   };
   const grounds = garden(look, moving, flowers);
   const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
-  const { onCards, trifle } = keepsakes(look, { flowers, grounds });
+  const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
+  const streamLine = stream(look, flowers, paperBoat);
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
@@ -86,43 +88,6 @@ export const spring: MakeCostume = (look, moving) => {
         [2.75, 2.8, 3.4],
       ])
         blossom(g, ...at(a, out), size, q() * 6, 0.94);
-    },
-  });
-
-  /** A section's line is a thin branch in flower. */
-  const flowerLine = ({ box, index }: Part): Drawing => ({
-    area: around(box, 12),
-    still: (g) => {
-      const q = seeded(31 + index);
-      const y = (x: number) => box.h / 2 + Math.sin(x * 0.027) * 2.2 + Math.sin(x * 0.09) * 0.7;
-      g.strokeStyle = tone(light ? 0.6 : 0.46, bark);
-      for (let x = 0; x < box.w - 3; x += 3) {
-        g.lineWidth = 1.9 - (1.3 * x) / box.w;
-        g.beginPath();
-        g.moveTo(x, y(x));
-        g.lineTo(x + 3, y(x + 3));
-        g.stroke();
-      }
-      for (let x = 14; x < box.w - 6; x += 15 + q() * 22) {
-        const side = q() < 0.5 ? -1 : 1;
-        const length = 4 + q() * 4;
-        const ex = x + 4 + q() * 3;
-        const ey = y(x) + side * length;
-        g.strokeStyle = tone(light ? 0.6 : 0.46, bark);
-        g.lineWidth = 0.7;
-        g.beginPath();
-        g.moveTo(x, y(x));
-        g.quadraticCurveTo(x + 3, y(x) + side * length * 0.4, ex, ey);
-        g.stroke();
-        const many = q();
-        if (many < 0.3) {
-          bud(g, ex, ey, 2.5, side * 1.1);
-          continue;
-        }
-        blossom(g, ex, ey, 3.9 + q() * 1.1, q() * 6, 0.9);
-        if (many > 0.6) blossom(g, ex + 5.4, ey - side * 2, 3.4, q() * 6, 0.9);
-        if (many > 0.82) blossom(g, ex - 4.6, ey + side * 0.6, 3.2, q() * 6, 0.86);
-      }
     },
   });
 
@@ -263,7 +228,7 @@ export const spring: MakeCostume = (look, moving) => {
       case "avatar":
         return flowerHead(part);
       case "rule":
-        return flowerLine(part);
+        return streamLine(part);
       case "ring":
         return branchRing(part);
       case "tools":

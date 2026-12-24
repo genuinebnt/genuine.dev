@@ -9,6 +9,7 @@ import type { iceHut } from "./hut";
 import { winterInks } from "./inks";
 import type { lakeBeside } from "./lakeside";
 import type { shore } from "./shore";
+import { trail } from "./trail";
 
 /** Seconds in which the thinking crystal grows, stays, and melts, and how long it takes to turn once. */
 const GROWS = 3;
@@ -20,6 +21,7 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   const { light, tone, ground: paper } = look;
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
+  const { downTo } = trail(look);
 
   // ── The focus timer: a ring that freezes ──
   const freeze = (g: Pen, R: number, p: number, small: boolean) => {
@@ -109,26 +111,10 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   };
 
   // ── What reading earns ──
-  /** Down the left of a series' parts hangs a thread white with frost, with a crystal at each part that is read. */
-  const partsFrost = (part: Part) =>
+  /** Somebody walked down along a series' parts, and at each part that is read grows a crystal. */
+  const besideTheParts = (part: Part) =>
     besideParts(part, (g, x, foot, rows, phone) => {
-      const q = seeded(5);
-      g.lineWidth = 0.55;
-      for (let y = -5; y < foot + 4; y += 1.7) {
-        const side = q() < 0.5 ? -1 : 1;
-        const long = (1.2 + q() * 2.4) * (0.6 + 0.4 * Math.sin(y * 0.09));
-        g.strokeStyle = light ? tone(0.4 + q() * 0.4, ice) : tone(0.4 + q() * 0.4, snow);
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + side * long, y + long * 0.6);
-        g.stroke();
-      }
-      g.strokeStyle = tone(light ? 0.5 : 0.54, ice);
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(x, -6);
-      g.lineTo(x, foot + 5);
-      g.stroke();
+      downTo(g, x, -10, foot + 6);
       for (const { y, read } of rows) {
         if (!read) continue;
         g.fillStyle = paper;
@@ -216,5 +202,5 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });
 
-  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, partsFrost, medalIce, besideLibrary, besideCalendar };
+  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar };
 }
