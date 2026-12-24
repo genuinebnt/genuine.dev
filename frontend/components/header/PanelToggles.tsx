@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { applyPanels, choosePanel, findPanel, panelInPlace, REVEAL_PANEL_EVENT, withPanelTransition, type Side } from "../../lib/panels";
 import { roomWidth } from "../../lib/room";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 type State = "shown" | "hidden" | "absent";
 type States = Record<Side, State>;
@@ -178,11 +179,7 @@ export function PanelToggles() {
         toggle(event.altKey ? "right" : "left");
       }
     };
-    const onPress = (event: PointerEvent) => {
-      const at = open.current;
-      const target = event.target as Element;
-      if (at && !at.panel.contains(target) && target.closest(PAGE)) close();
-    };
+    const stop = onOutsidePress((target) => !open.current || open.current.panel.contains(target) || !target.closest(PAGE), () => close());
     // Following a link in the panel is leaving it.
     const onClick = (event: MouseEvent) => {
       const at = open.current;
@@ -193,12 +190,11 @@ export function PanelToggles() {
       show(panel.dataset.panel as Side, panel, false);
     };
     window.addEventListener("keydown", onKey, true);
-    document.addEventListener("pointerdown", onPress);
     document.addEventListener("click", onClick);
     window.addEventListener(REVEAL_PANEL_EVENT, onReveal);
     return () => {
       window.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("pointerdown", onPress);
+      stop();
       document.removeEventListener("click", onClick);
       window.removeEventListener(REVEAL_PANEL_EVENT, onReveal);
     };

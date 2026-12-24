@@ -18,7 +18,7 @@ import {
 import { tabTitleKeeper, timerTitlePrefix } from "../../lib/tabTitle";
 import { FestivalLayer } from "../FestivalLayer";
 import { Checkbox } from "../ui/Checkbox";
-import { onOutsidePress } from "../../lib/outsidePress";
+import { useDismiss } from "../../hooks/useDismiss";
 
 const MODES: [TimerMode, string][] = [
   ["pom", "POMODORO"],
@@ -73,16 +73,7 @@ export function HeaderTimer() {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    const stop = onOutsidePress((target) => Boolean(wrapRef.current?.contains(target)), () => setOpen(false));
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      stop();
-    };
-  }, [open]);
+  useDismiss(open, wrapRef, () => setOpen(false));
 
   const stopwatch = config.mode === "sw";
   const onBreak = config.mode === "pom" && state.phase !== "focus";

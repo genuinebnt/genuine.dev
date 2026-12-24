@@ -1,7 +1,7 @@
 "use client";
 
 import { DateTimeField } from "@/components/ui/DateTimeField";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { isoFromLocalInput, localInputFromIso } from "../../../lib/lifecycle";
 
 /**
@@ -13,16 +13,19 @@ export default function SchedulePrompt({
   initial,
   onSchedule,
   onCancel,
+  ref,
 }: {
   label: string;
   initial: string | null;
   onSchedule: (iso: string) => void;
   onCancel: () => void;
+  ref?: Ref<HTMLFormElement>;
 }) {
   const [value, setValue] = useState(() => localInputFromIso(initial ?? nextNineAm()));
   const iso = isoFromLocalInput(value);
   return (
     <form
+      ref={ref}
       className="lb-menu lb-sched"
       onSubmit={(e) => {
         e.preventDefault();

@@ -5,6 +5,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { keycaps, type RowAction } from "../../lib/search/rowActions";
 import { KeyHint } from "../KeyHint";
 import { ACTION_ICON, Icon } from "./icons";
+import { onOutsidePress } from "../../lib/outsidePress";
 
 /** The keys of an action as keycaps: ⇧ ⌘ C. */
 export function Keys({ of }: { of: string }) {
@@ -51,6 +52,7 @@ export function ActionPanel({
   onSelect,
   onKeyDown,
   onPick,
+  onClose,
 }: {
   title: string;
   actions: RowAction[];
@@ -62,8 +64,12 @@ export function ActionPanel({
   onSelect: (index: number) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
   onPick: (action: RowAction) => void;
+  onClose: () => void;
 }) {
   const box = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Its button in the palette's foot closes it with its own press. Escape is the palette's, one step at a time.
+  useEffect(() => onOutsidePress((target) => Boolean(panel.current?.contains(target) || target.closest("[aria-haspopup=dialog][aria-expanded=true]")), onClose), [onClose]);
   useEffect(() => {
     box.current?.focus();
     const back = results.current;
@@ -71,7 +77,7 @@ export function ActionPanel({
   }, [results]);
 
   return (
-    <div className="sp-acts" role="dialog" aria-label={`Actions for ${title}`}>
+    <div ref={panel} className="sp-acts" role="dialog" aria-label={`Actions for ${title}`}>
       <p className="sp-grp">{title}</p>
       {actions.length > 0 ? <ActionRows actions={actions} selected={selected} onPick={onPick} onSelect={onSelect} keys /> : <p className="sp-act-none">No action by that name</p>}
       <input
