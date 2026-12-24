@@ -20,6 +20,9 @@ export function fitsColumn(chart: { width: number; text: number | null }, column
 /** The direction a flowchart or a state diagram runs in. Mermaid's own default is down. */
 const RUNS = /^\s*(?:(?:flowchart(?:-\w+)?|graph)\s+|direction\s+)(TB|TD|BT|LR|RL)\b/m;
 
+/** The direction `source` runs in. */
+export const directionOf = (source: string): string => RUNS.exec(source)?.[1] ?? "TB";
+
 type Box = { name: string; left: number; right: number; top: number; bottom: number };
 
 /**
@@ -29,8 +32,7 @@ type Box = { name: string; left: number; right: number; top: number; bottom: num
  *
  * `links` are the ids Mermaid gives a flowchart's arrows: `L_from_to_0`.
  */
-export function firstRead(boxes: readonly Box[], source: string, links: readonly string[]): Box | undefined {
-  const runs = RUNS.exec(source)?.[1] ?? "TB";
+export function firstRead(boxes: readonly Box[], runs: string, links: readonly string[]): Box | undefined {
   const byLeft = (a: Box, b: Box) => a.left - b.left || a.top - b.top;
   const starts = linkedParts(boxes, links).map((part) => {
     if (runs === "LR") return part.toSorted(byLeft)[0];

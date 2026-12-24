@@ -1,105 +1,10 @@
-//! Written notations the site draws in the reader's browser: Mermaid charts and LaTeX formulas.
+//! LaTeX formulas, which the site draws in the reader's browser.
 
 use std::sync::LazyLock;
 
 use math_core::{LatexToMathML, MathCoreConfig, MathDisplay};
-use merman::{
-    MermaidEngine, OperationControl, ParseOptions, RenderOutput, RenderRequest, Renderer,
-    SourcePresentationConfig, SvgRequest,
-};
 
-use crate::drawing::{self, PAPER, Picture, resolve};
 use crate::xml::escape_attribute;
-
-static MERMAID: LazyLock<Renderer> = LazyLock::new(|| {
-    let ink = resolve("var(--fg)");
-    let quiet = resolve("var(--dim)");
-    let line = resolve("var(--line)");
-    let surface = resolve("var(--raise)");
-    let accent = resolve("var(--acc)");
-    let mono = resolve("var(--mono)");
-    // Sized for a phone's column: what the site scrolls sideways has to fit a page here.
-    let config = serde_json::json!({
-        "theme": "base",
-        "fontFamily": mono,
-        "htmlLabels": false,
-        "flowchart": { "curve": "basis", "padding": 12, "nodeSpacing": 28, "rankSpacing": 40, "wrappingWidth": 150, "htmlLabels": false },
-        "sequence": {
-            "mirrorActors": false, "wrap": true, "width": 120, "height": 44, "actorMargin": 34, "messageMargin": 30,
-            "actorFontSize": 13, "messageFontSize": 12, "noteFontSize": 12, "diagramMarginX": 4, "diagramMarginY": 4
-        },
-        "xyChart": { "width": 460, "height": 300 },
-        "themeVariables": {
-            "fontFamily": mono, "fontSize": "13px", "background": PAPER,
-            "primaryColor": surface, "primaryBorderColor": line, "primaryTextColor": ink,
-            "secondaryColor": surface, "secondaryBorderColor": line, "secondaryTextColor": ink,
-            "tertiaryColor": surface, "tertiaryBorderColor": line, "tertiaryTextColor": ink,
-            "mainBkg": surface, "nodeBorder": line, "nodeTextColor": ink,
-            "lineColor": quiet, "textColor": ink, "titleColor": ink, "edgeLabelBackground": PAPER,
-            "clusterBkg": PAPER, "clusterBorder": line,
-            "actorBkg": surface, "actorBorder": accent, "actorTextColor": ink, "actorLineColor": line,
-            "signalColor": quiet, "signalTextColor": ink,
-            "labelBoxBkgColor": surface, "labelBoxBorderColor": line, "labelTextColor": ink, "loopTextColor": quiet,
-            "noteBkgColor": surface, "noteBorderColor": line, "noteTextColor": ink
-        }
-    });
-    Renderer::new()
-        .with_presentation_engine(
-            MermaidEngine::new().with_site_config(SourcePresentationConfig::from_value(config)),
-        )
-        .with_parse_options(ParseOptions::strict())
-});
-
-/// A phone's column, near enough: a flowchart wider than this is drawn from top to bottom instead.
-const COLUMN: f32 = 440.0;
-
-/// Draws a Mermaid chart; `None` for one it cannot draw.
-pub(crate) fn mermaid(source: &str) -> Option<Picture> {
-    let drawn = mermaid_picture(source)?;
-    if drawn.width <= COLUMN {
-        return Some(drawn);
-    }
-    let stacked = stacked_flowchart(source).and_then(|source| mermaid_picture(&source));
-    Some(
-        stacked
-            .filter(|stacked| stacked.width < drawn.width)
-            .unwrap_or(drawn),
-    )
-}
-
-fn mermaid_picture(source: &str) -> Option<Picture> {
-    let request = RenderRequest::svg(source, OperationControl::new(), SvgRequest::default());
-    match MERMAID.render(request) {
-        Ok(RenderOutput::Svg(Some(chart))) => drawing::from_source(chart.svg()),
-        Ok(_) => None,
-        Err(error) => {
-            tracing::warn!(%error, "a Mermaid chart could not be drawn for a book");
-            None
-        }
-    }
-}
-
-/// The flowchart with its direction turned from across to down (`stackedFlowchart` in `mermaidSource.ts`).
-fn stacked_flowchart(source: &str) -> Option<String> {
-    let mut turned = false;
-    let lines: Vec<String> = source
-        .lines()
-        .map(|line| {
-            let mut words = line.split_whitespace();
-            let opens = words
-                .next()
-                .is_some_and(|w| w == "graph" || w.starts_with("flowchart"));
-            match words.next() {
-                Some(direction @ ("LR" | "RL")) if opens && !turned => {
-                    turned = true;
-                    line.replacen(direction, "TB", 1)
-                }
-                _ => line.to_owned(),
-            }
-        })
-        .collect();
-    turned.then(|| lines.join("\n"))
-}
 
 static MATH: LazyLock<Option<LatexToMathML>> = LazyLock::new(|| {
     let config = MathCoreConfig {
@@ -257,15 +162,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_wide_flowchart_is_drawn_from_top_to_bottom() {
-        let across = "graph LR\n  A[one long name] --> B[two long name] --> C[three long name] --> D[four long name]";
-        assert!(mermaid_picture(across).unwrap().width > COLUMN);
-        assert!(mermaid(across).unwrap().width < COLUMN);
-    }
-
-    #[test]
-    fn a_broken_chart_or_formula_is_left_to_the_caller() {
-        assert!(mermaid("graph LR\n  A[[[ -->").is_none());
+    fn a_broken_formula_is_left_to_the_caller() {
         assert!(math(r"\frac{1}{", true).is_none());
     }
 

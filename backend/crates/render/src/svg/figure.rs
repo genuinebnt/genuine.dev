@@ -16,6 +16,14 @@ pub(crate) struct Measure {
     text: Option<f64>,
 }
 
+impl Measure {
+    /// How wide the drawing is once its smallest text is `px` high; without text it can be as narrow as its column.
+    #[cfg(feature = "charts")]
+    pub(crate) fn width_to_read_at(self, px: f64) -> f64 {
+        self.text.map_or(0.0, |text| self.width * px / text)
+    }
+}
+
 /// Reads `svg`'s size; `None` when it cannot be read or does not say how wide it is.
 pub(crate) fn measure(svg: &str) -> Option<Measure> {
     let root = xml::parse(svg).ok()?;

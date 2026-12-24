@@ -216,6 +216,27 @@ fn boxes_and_arrows_with_a_layout_for_phones_are_drawn_once() {
 }
 
 #[test]
+fn a_chart_styled_by_a_sheet_keeps_its_colours() {
+    let loops = ":::mermaid\ngraph TD\n  A[Read] --> B[Check]\n  B --> A\n  B --> C[Write]\n  C --> C\n:::\n";
+    let body = html(loops);
+    assert!(
+        body.contains("<style"),
+        "Mermaid's own style sheet draws it"
+    );
+    let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
+    let (_, drawing) = opened
+        .0
+        .iter()
+        .find(|(path, _)| path.ends_with(".svg") && !path.contains("cover"))
+        .expect("the drawing");
+    let drawing = std::str::from_utf8(drawing).expect("text");
+    let white_boxes = drawing
+        .matches(r##"fill="#ffffff" stroke="#c3c9d1""##)
+        .count();
+    assert_eq!(white_boxes, 3, "{drawing}");
+}
+
+#[test]
 fn a_drawing_that_follows_the_text_is_drawn_once_above_its_paragraphs() {
     let body = html(
         ":::flow \"How it goes\" follow\n@about One after another.\nfirst: The first\nsecond: The second\nfirst -> second: a\n\

@@ -111,7 +111,8 @@ calls it same-origin via Caddy.
 
 **The renderer is its own crate** (`backend/crates/render`, no IO), linked natively by the API and
 compiled to WASM by `crates/render-wasm` for the admin editor. Syntax highlighting is its `highlight`
-feature (syntect + two-face); the WASM build turns it off. `render::editor` is the editor's codec:
+feature (syntect + two-face) and drawing Mermaid as SVG its `charts` feature (merman, ADR 2026-12-24-mermaid-drawn-on-the-server);
+the WASM build turns both off. `render::editor` is the editor's codec:
 Markdown → ProseMirror JSON (comrak + the directive parser), and the editor's document → Markdown
 through a direct CommonMark writer. The editor sends its document as a compact control-character
 stream (`lib/editor/wire.ts` ↔ `render::editor::from_wire`), not JSON.

@@ -42,7 +42,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 43;
+pub const RENDERER_VERSION: i64 = 44;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -828,10 +828,36 @@ pub(crate) fn render_eyebrow(text: &str) -> String {
 /// `DocInteractive` wires it; the stylesheet shows it on a phone.
 pub(crate) const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 
-pub(crate) fn render_mermaid(source: &str) -> String {
+/// `:::mermaid`, drawn. A chart that cannot be is shown as it was written, and reported on the block's line.
+#[cfg(feature = "charts")]
+pub(crate) fn render_mermaid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    static KEPT: Kept<Result<String, String>> = Kept::new();
+    let drawn = KEPT.of(block.body.trim().to_owned(), |source| {
+        let drawn = crate::mermaid::figure(source);
+        let bytes = drawn.as_ref().map_or_else(String::len, String::len);
+        (drawn, bytes)
+    });
+    match drawn.as_ref() {
+        Ok(figure) => figure.clone(),
+        Err(problem) => {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: format!("`:::mermaid` cannot be drawn: {problem}"),
+            });
+            format!(
+                r#"<div class="mermaid-wrap"><pre class="mermaid" data-as-written>{}</pre></div>"#,
+                escape_html(block.body.trim())
+            )
+        }
+    }
+}
+
+/// `:::mermaid` for the editor, where Mermaid draws it in the browser (`lib/mermaidBlocks.ts`).
+#[cfg(not(feature = "charts"))]
+pub(crate) fn render_mermaid(block: &Block, _: &mut Vec<Diagnostic>) -> String {
     format!(
         r#"<div class="mermaid-wrap"><div class="fig-strip"><pre class="mermaid">{}</pre></div>{OPEN_FIGURE}</div>"#,
-        escape_html(source.trim())
+        escape_html(block.body.trim())
     )
 }
 
