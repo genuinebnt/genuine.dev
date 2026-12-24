@@ -1,11 +1,14 @@
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen, type Rgb } from "../look";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { lights } from "./lights";
 import { park } from "./park";
 import { roses } from "./roses";
@@ -51,6 +54,7 @@ export const valentine: MakeCostume = (look, moving) => {
   };
   const garden = park(look, moving, flowers, perched);
   const { timerStem, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsThread, medalRose, besideLibrary, besideCalendar, valentinesDay, valentineDate } = tools(look, { flowers, perched, garden, lying, cutRose });
+  const { onCards, trifle } = keepsakes(look, { flowers, perched, garden });
   /** A sealed letter standing behind the edge, `up` of it in sight. */
   const letter = (g: Pen, x: number, up: number) => {
     g.save();
@@ -76,11 +80,16 @@ export const valentine: MakeCostume = (look, moving) => {
     g.fill();
     g.restore();
   };
-  const card = ({ box, index }: Part): Drawing => {
+  /** A cut rose lies on some cards that have nothing standing `at` a place on them. */
+  const card = ({ box, index }: Part, at: number | null): Drawing => {
     const count = box.w > 500 ? 9 : box.w > 300 ? 7 : 5;
     const area = edge(box, 32, 10);
+    const letterAt = box.w * 0.6;
+    // The letter stays in where it would come up behind what stands there.
+    const isLetterClear = at === null || Math.abs(at - letterAt) > 52;
     const still = (g: Pen) => {
       scatter(g, box, count, index + 7, lying);
+      if (at !== null) return;
       if (index % 4 === 2) cutRose(g, 24, 0.9, -1);
       if (index % 4 === 3) cutRose(g, box.w - 22, 1, 1);
     };
@@ -91,7 +100,7 @@ export const valentine: MakeCostume = (look, moving) => {
         area,
         lasts: 0,
         draw: (g, away) => {
-          if (away > 0) letter(g, box.w * 0.6, away);
+          if (away > 0 && isLetterClear) letter(g, letterAt, away);
           still(g);
         },
       },
@@ -249,20 +258,32 @@ export const valentine: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, (at) => card(part, at), onCards);
       case "tile":
         return {
           area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
           still: (g) => {
             if (!light) rimLight(g, box, 1190 - part.sheetX, 110, 0.35, lamp);
             scatter(g, box, 5, index + 27, lying);
-            if (index === 0) cutRose(g, box.w - 20, 0.9, 1);
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "button":
-        return { area: edge(box, 8, 4), still: (g) => scatter(g, box, 1 + (index % 2), index + 40, lying) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, 1 + (index % 2), index + 40, lying);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: edge(box, 8, 4), still: (g) => scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return lace(part);
       case "rule":
@@ -310,12 +331,13 @@ export const valentine: MakeCostume = (look, moving) => {
   };
 
   // ── The footer ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
+    const low = isLow ? 0.78 : 1;
     /** The tops of the two clipped hedges, highest at the page's edges. */
     const rightTop = (x: number) =>
-      -44 * Math.min(1, Math.max(0, (x - fromRight(1120)) / 60)) ** 0.6 * (0.86 + 0.14 * Math.sin((x - fromRight(0)) * 0.045));
-    const leftTop = (x: number) => -30 * Math.min(1, Math.max(0, (108 - x) / 50)) ** 0.6 * (0.88 + 0.12 * Math.sin(x * 0.05));
+      -44 * low * Math.min(1, Math.max(0, (x - fromRight(1120)) / 60)) ** 0.6 * (0.86 + 0.14 * Math.sin((x - fromRight(0)) * 0.045));
+    const leftTop = (x: number) => -30 * low * Math.min(1, Math.max(0, (108 - x) / 50)) ** 0.6 * (0.88 + 0.12 * Math.sin(x * 0.05));
     const hedge = (g: Pen, from: number, to: number, h: number, top: (x: number) => number, seed: number) => {
       const q = seeded(seed);
       g.save();
@@ -343,7 +365,11 @@ export const valentine: MakeCostume = (look, moving) => {
           hedge(g, fromRight(1120), w + 6, 44, rightTop, 15);
           hedge(g, -8, 108, 30, leftTop, 23);
           scatter(g, { x: 0, y: 0, w: w - 340, h: 0, r: 0 }, 16, 96, fallen, { pile: 0.2, run: 240 });
-          if (field) scatter(g, field, 5, 97, fallen);
+          at(g, fromRight(1086), 0, 0, 0.84, () => garden.letterBox(g));
+          if (field) {
+            scatter(g, field, 5, 97, fallen);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           // Some of the timeline's bars are stems with a rose on top.
           bars.forEach((bar, i) => {
             const x = bar.x + bar.w / 2;
@@ -370,14 +396,14 @@ export const valentine: MakeCostume = (look, moving) => {
             for (let i = 0; i < 4; i++) {
               const p = (r() + t / PERIOD) % 1;
               g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3);
-              petal(g, fromRight(1400) - r() * 240 + Math.sin(p * 11 + i) * 9, -110 + p * 90, p * 7 + i, 6, Math.cos(p * 17 + i));
+              petal(g, fromRight(1400) - r() * 240 + Math.sin(p * 11 + i) * 9, (-110 + p * 90) * (isLow ? 0.52 : 1), p * 7 + i, 6, Math.cos(p * 17 + i));
             }
           } else {
             const s = seeded(6);
             for (let i = 0; i < 5; i++) {
               const p = (s() + t / PERIOD) % 1;
               g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 2.4);
-              lantern(g, fromRight(1140) + s() * 270 + Math.sin(p * 5 + i) * 8, -60 - p * 66, 0.5 + s() * 0.3);
+              lantern(g, fromRight(1140) + s() * 270 + Math.sin(p * 5 + i) * 8, isLow ? -38 - p * 14 : -60 - p * 66, 0.5 + s() * 0.3);
             }
           }
           g.globalAlpha = 1;

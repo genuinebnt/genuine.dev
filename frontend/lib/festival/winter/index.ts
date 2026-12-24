@@ -6,11 +6,13 @@ import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, withFallingBeside, type Falling } from "../scatter";
 import { lightSnow } from "../snow";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { crystals } from "./frost";
 import { iceHut } from "./hut";
 import { lakeIce } from "./ice";
 import { winterInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { lake } from "./lake";
 import { lakeBeside } from "./lakeside";
 import { shore } from "./shore";
@@ -22,7 +24,7 @@ const PERIOD = 12;
 const SMALL = { longest: 5.4, thick: 1.7 };
 const TINY = { longest: 3.6, thick: 1.2 };
 /** What a box with ice on it takes up. */
-const iced = ({ w, h }: Box): Area => ({ x: -4, y: -6, w: w + 8, h: h + 22 });
+const iced = ({ w, h }: Box): Area => ({ x: -4, y: -9, w: w + 8, h: h + 25 });
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
 export const winter: MakeCostume = (look, moving) => {
@@ -38,6 +40,7 @@ export const winter: MakeCostume = (look, moving) => {
   const { pane } = clear;
   const lakeside = lakeBeside(look);
   const hut = iceHut(look, moving, clear, onShore);
+  const { onCards, trifle } = keepsakes(look, hut.skates);
   const { timerIce, thinking, welcome, frostedPanel, frostedSearch, partsFrost, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
@@ -226,7 +229,7 @@ export const winter: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, () => card(part), onCards);
       case "tile":
         return {
           area: iced(box),
@@ -238,12 +241,25 @@ export const winter: MakeCostume = (look, moving) => {
             }
             glaze(g, box, index + 2);
             cornerFrost(g, box, index + 2);
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "button":
-        return { area: iced(box), still: (g) => glaze(g, box, index + 60, SMALL) };
+        return {
+          area: iced(box),
+          still: (g) => {
+            glaze(g, box, index + 60, SMALL);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: iced(box), still: (g) => glaze(g, box, index + 80, SMALL) };
+        return {
+          area: iced(box),
+          still: (g) => {
+            glaze(g, box, index + 80, SMALL);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return earmuffs(part);
       case "rule":
@@ -287,7 +303,7 @@ export const winter: MakeCostume = (look, moving) => {
   };
 
   // ── The footer ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     /** The snow it stands on: level, with a bank at either end. */
     const bank = (x: number) =>
@@ -304,10 +320,11 @@ export const winter: MakeCostume = (look, moving) => {
             [1352, 82, 4.2, -0.09],
           ]) {
             const x = fromRight(at);
-            birch(g, q, x, bank(x) + 4, h, width, lean);
+            birch(g, q, x, bank(x) + 4, isLow ? h * 0.33 : h, isLow ? width * 0.5 : width, lean);
           }
           reeds(g, 31, fromRight(1190), fromRight(1256), bank, 14, 24);
           reeds(g, 33, 18, 72, bank, 11, 24);
+          at(g, fromRight(1150), 0, 0, 0.86, () => hut.hut(g));
           const G = g.createLinearGradient(0, -20, 0, 3);
           G.addColorStop(0, light ? "#fff" : tone(0.62, snow));
           G.addColorStop(1, light ? tone(0.12, ice) : tone(0.42, snow));
@@ -322,7 +339,11 @@ export const winter: MakeCostume = (look, moving) => {
           g.beginPath();
           for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, crest(x));
           g.stroke();
-          if (field) glaze(g, field, 91, SMALL);
+          at(g, fromRight(1112), -1.4, 0, 1.2, () => hut.skates(g));
+          if (field) {
+            glaze(g, field, 91, SMALL);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           // A cap of frost and a few needles on every bar of the timeline.
           for (const bar of bars) {
             g.fillStyle = light ? "#fff" : tone(0.9, snow);
@@ -358,7 +379,7 @@ export const winter: MakeCostume = (look, moving) => {
             const at = (i % 3 ? fromRight(1130) + q() * 310 : q() * 130) + Math.sin(p * 7 + i) * 7;
             g.globalAlpha = Math.sin(p * Math.PI) * 0.8;
             g.beginPath();
-            g.arc(at, -118 + p * 112, 0.6 + q() * 0.9, 0, TAU);
+            g.arc(at, (-118 + p * 112) * (isLow ? 0.46 : 1), 0.6 + q() * 0.9, 0, TAU);
             g.fill();
           }
           g.globalAlpha = 1;

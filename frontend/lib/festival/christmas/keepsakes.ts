@@ -2,7 +2,7 @@ import { firs } from "../firs";
 import { kit } from "../kit";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { snowInks } from "../snow";
-import type { Standing } from "../world";
+import type { OnCards, Standing } from "../standing";
 import { holly } from "./holly";
 import { DAY_LAMP, warmInk } from "./inks";
 import { RED, trims } from "./trims";
@@ -13,8 +13,6 @@ const IRON: Rgb = [70, 78, 98];
 const GOLD: Rgb = [214, 160, 60];
 const GREEN: Rgb = [84, 138, 108];
 const CREAM: Rgb = [244, 230, 200];
-/** The room the largest of them needs on a card: to each side of its foot, and over it. */
-export const KEEPSAKE = { half: 15, tall: 30 };
 
 /**
  * What stands in the snow on a card here and there: parcels that were left at the door, a robin on a spade, a snow globe, firewood with a hot drink
@@ -231,7 +229,6 @@ export function keepsakes(look: Look) {
     if (i % 2) return at(g, x, y - 3.2, size, () => ball(g, 0, 0, 3.2, i >> 1));
     sprig(g, x, y - 4.2, 0.74 * size);
   };
-  const things = [parcels, spade, globe, firewood, lantern, pottedFir, nutcracker];
   /** A small red cap for the top of a bar in the footer's timeline, `w` wide. */
   const barCap = (g: Pen, x: number, y: number, w: number) =>
     at(g, x, y, w / 8, () => {
@@ -240,12 +237,15 @@ export function keepsakes(look: Look) {
       plate(g, -5, -1.4, 10, 2.8, 1.4, white, 0.35);
     });
 
-  /** The next of them, its foot at x. The heap round it slides off with the card's snow. */
-  const stand = (g: Pen, x: number, index: number, on = 0, since = 0) => {
-    things[index % things.length](g, x, on, since);
-    g.globalAlpha = 1 - on;
-    settled(g, x);
-    g.globalAlpha = 1;
+  /** What a card carries. The heap of snow round its foot slides off with the card's own. */
+  const onCards: OnCards = {
+    things: [parcels, spade, globe, firewood, lantern, pottedFir, nutcracker].map((thing): Standing => (g, x, on, since) => {
+      thing(g, x, on, since);
+      g.globalAlpha = 1 - on;
+      settled(g, x);
+    }),
+    half: 15,
+    tall: 30,
   };
-  return { stand, trifle, barCap };
+  return { onCards, trifle, barCap };
 }

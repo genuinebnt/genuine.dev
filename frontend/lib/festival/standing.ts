@@ -1,0 +1,79 @@
+import { cardEnd, edge, standingRoom, type Area, type Drawing, type Part } from "./costume";
+import type { Box, Pen } from "./look";
+
+/** Something that stands on a card with its feet at x, 0. `on` from 0 to 1 is how awake it is, `since` the seconds it has been. */
+export type Standing = (g: Pen, x: number, on: number, since: number) => void;
+/** What takes turns on the cards, and the room the largest of them needs: to each side of its foot, and over it. */
+export type OnCards = { things: Standing[]; half: number; tall: number };
+
+/** What a tile, a button or a bar is large enough for, its foot at x. `i` says which of the festival's trifles it is. */
+export type Trifle = (g: Pen, x: number, i: number, at?: { size?: number; y?: number }) => void;
+/** Never on all of them: the same on every one reads as a pattern. */
+export const trifleOn = {
+  tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {
+    if (index % 2 === 0) trifle(g, box.w - box.r - 14, index / 2);
+  },
+  button: (g: Pen, box: Box, index: number, trifle: Trifle) => {
+    if (index % 2 === 0) trifle(g, box.r + 11, index / 2, { size: 0.8 });
+  },
+  bar: (g: Pen, box: Box, index: number, trifle: Trifle) => {
+    if (box.h > 20 && index % 3 < 2) trifle(g, index % 2 ? box.r + 14 : box.w - box.r - 14, index, { size: 0.8 });
+  },
+};
+
+/** The smallest area that holds both. */
+function covering(a: Area, b: Area): Area {
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+}
+const apart = (g: Pen, draw: () => void) => {
+  g.save();
+  draw();
+  g.restore();
+};
+
+/** Steam over something warm: a wisp from each of `from`, starting at y. `on` is how much of it there is. */
+export function steam(g: Pen, from: number[], y: number, ink: string, on: number, since: number) {
+  g.strokeStyle = ink;
+  g.lineWidth = 0.8;
+  g.globalAlpha = 0.35 + on * 0.5;
+  for (const [i, x] of from.entries()) {
+    const sway = Math.sin(since * 2.4 + i * 2) * 1.3;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + sway + 1, y - 2, x, y - 4);
+    g.quadraticCurveTo(x - sway - 1, y - 6, x + 0.4, y - 7.8);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+/**
+ * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Where words are in the way
+ * nothing stands, and it is told null.
+ */
+export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall }: OnCards): Drawing {
+  const { box, index } = part;
+  const x = standingRoom(part, cardEnd(box, index + 5, 22), half, tall);
+  const lying = lie(x);
+  if (x === null) return lying;
+  const thing = things[index % things.length];
+  const { touched } = lying;
+  return {
+    ...lying,
+    area: covering(lying.area, edge(box, tall + 4, 0)),
+    still: (g) => {
+      apart(g, () => thing(g, x, 0, 0));
+      lying.still?.(g);
+    },
+    touched: {
+      area: covering(touched?.area ?? lying.area, edge(box, tall + 14, 0)),
+      lasts: touched?.lasts ?? 0,
+      draw: (g, away, since) => {
+        apart(g, () => thing(g, x, away, since));
+        if (touched) touched.draw(g, away, since);
+        else lying.still?.(g);
+      },
+    },
+  };
+}

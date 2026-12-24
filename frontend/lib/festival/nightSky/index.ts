@@ -2,11 +2,14 @@ import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
 import { phase } from "../moon";
+import { at } from "../pen";
 import { rimLight } from "../rim";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { camp } from "./camp";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { nightScene } from "./sky";
 import { FIGURES, stars } from "./stars";
 import { nightSkyStrip } from "./strip";
@@ -36,10 +39,14 @@ export const nightSky: MakeCostume = (look, moving) => {
   // ── The parts of the page ──
   const site = camp(look, moving, sky, hill);
   const { timerMoons, thinking, welcome, starPanel, domeSearch, campFacts, starKey, partsFigure, medalStar, besideLibrary, besideCalendar } = tools(look, { sky, hill, ground: site });
-  const card = ({ box, index, isClearOver }: Part): Drawing => {
+  const { onCards, trifle } = keepsakes(look, { sky, site });
+  /** A figure rests on every other card that has nothing standing `at` a place on it. */
+  const card = ({ box, index, isClearOver }: Part, at: number | null): Drawing => {
     const motes = (g: Pen) => dust(g, box, index + 3, box.w > 300 ? 11 : 6);
-    const resting = index % 2 || !isClearOver(edge(box, 0, 0)) ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
-    const joined = chain(box, index + 5, 8);
+    const resting = at !== null || index % 2 || !isClearOver(edge(box, 0, 0)) ? null : chain(box, index + 4, box.w > 500 ? 6 : box.w > 250 ? 5 : 4);
+    /** The stars that join up do so beside what stands there, not across it. */
+    const clear = at === null ? box : at > box.w / 2 ? { ...box, w: at - 20 } : { ...box, x: at + 20, w: box.w - at - 20 };
+    const joined = chain(clear, index + 5, 8);
     return {
       area: edge(box, 20, 4),
       still: (g) => {
@@ -269,7 +276,7 @@ export const nightSky: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, (at) => card(part, at), onCards);
       case "tile":
         return {
           area: { x: -2, y: -20, w: box.w + 4, h: box.h + 22 },
@@ -277,13 +284,26 @@ export const nightSky: MakeCostume = (look, moving) => {
             // The observatory's lamp is just above the last tile.
             if (!light) rimLight(g, box, 1300 - part.sheetX, 120, 0.36, lamp);
             dust(g, box, index + 23, 6);
-            if (index % 2 === 0) drawChain(g, chain(box, index + 24, 4));
+            if (index % 2) drawChain(g, chain(box, index + 24, 4));
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "button":
-        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 50, 4) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            dust(g, box, index + 50, 4);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: edge(box, 8, 2), still: (g) => dust(g, box, index + 70, box.w > 200 ? 6 : 3) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            dust(g, box, index + 70, box.w > 200 ? 6 : 3);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return ringed(part);
       case "rule":
@@ -327,10 +347,12 @@ export const nightSky: MakeCostume = (look, moving) => {
   };
 
   // ── The footer: someone at a telescope on a low hill, and the timeline as a figure of its own ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     /** The hill's height at `x` along a page 1440 wide, or near the left edge. */
     const slope = (x: number) => -(Math.max(0, 1 - Math.abs(x - fromRight(1250)) / 170) ** 1.3) * 17 - Math.max(0, 1 - x / 90) * 5;
+    /** How high the sky is. */
+    const low = isLow ? 0.46 : 1;
     const hillInk = light ? [96, 112, 150] : [130, 150, 200];
     return [
       {
@@ -342,7 +364,7 @@ export const nightSky: MakeCostume = (look, moving) => {
             for (let i = 0; i < 170; i++) {
               const isRight = i < 130;
               const x = isRight ? q() * 400 : q() * 180;
-              const y = -8 - q() * 118;
+              const y = (-8 - q() * 118) * low;
               g.globalAlpha = (0.2 + q() * 0.6) * (isRight ? Math.min(1, x / 110) : 1 - x / 190);
               g.beginPath();
               g.arc(isRight ? fromRight(1040) + x : x, y, 0.3 + q() ** 3 * 0.9, 0, TAU);
@@ -350,8 +372,10 @@ export const nightSky: MakeCostume = (look, moving) => {
             }
             g.globalAlpha = 1;
           }
-          figure(g, FIGURES.hunter, fromRight(1128), -92, 0.9, light ? 0.95 : 0.85);
-          figure(g, FIGURES.cassiopeia, fromRight(1330), -112, 0.8, light ? 0.95 : 0.85);
+          if (!isLow) {
+            figure(g, FIGURES.hunter, fromRight(1128), -92, 0.9, light ? 0.95 : 0.85);
+            figure(g, FIGURES.cassiopeia, fromRight(1330), -112, 0.8, light ? 0.95 : 0.85);
+          }
           g.save();
           g.beginPath();
           g.rect(0, -90, w, 90.6);
@@ -366,7 +390,11 @@ export const nightSky: MakeCostume = (look, moving) => {
           g.lineTo(w + 4, 1);
           g.fill();
           watcher(g, fromRight(1258), slope(fromRight(1258)) + 1, 1.25, coat);
-          if (field) dust(g, field, 91, 7);
+          at(g, fromRight(1178), slope(fromRight(1178)) + 1, 0, 0.66, () => site.tent(g));
+          if (field) {
+            dust(g, field, 91, 7);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           const tops = bars.map((bar) => [bar.x + bar.w / 2, bar.y - 3.4] as const).sort((a, b) => a[0] - b[0]);
           g.strokeStyle = tone(light ? 0.42 : 0.46, blue);
           g.lineWidth = 0.6;
@@ -388,7 +416,7 @@ export const nightSky: MakeCostume = (look, moving) => {
         area: { x: 0, y: -122, w, h: 124 },
         move: (g, t) => {
           if (light) return;
-          if (moving) {
+          if (moving && !isLow) {
             meteor(g, (t - 0.1) / 1.4, fromRight(1420), -112, 170, 0.36);
             meteor(g, (t - 6.6) / 1.2, fromRight(1230), -104, 110, 0.5);
           }
@@ -396,7 +424,7 @@ export const nightSky: MakeCostume = (look, moving) => {
           const q = (t / 6) * TAU;
           for (let i = 0; i < 14; i++) {
             const x = i < 10 ? fromRight(1090) + r() * 340 : r() * 120;
-            const y = -20 - r() * 94;
+            const y = (-20 - r() * 94) * low;
             const k = 0.5 + 0.5 * Math.sin(q * (1 + (i % 2)) + i * 2.1);
             spark(g, x, y, 1.4 + k * 2, "#fff", 0.2 + k * 0.6);
           }

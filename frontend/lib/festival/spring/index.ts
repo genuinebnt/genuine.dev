@@ -2,12 +2,15 @@ import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume
 import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
 import { TAU, glow, seeded, type Pen } from "../look";
+import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { bay } from "./bay";
 import { garden } from "./garden";
 import { springInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { springStrip } from "./strip";
 import { tools } from "./tools";
 
@@ -36,6 +39,7 @@ export const spring: MakeCostume = (look, moving) => {
   };
   const grounds = garden(look, moving, flowers);
   const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
+  const { onCards, trifle } = keepsakes(look, { flowers, grounds });
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
@@ -226,10 +230,10 @@ export const spring: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return withStanding(part, () => card(part), onCards);
       case "tile":
         return {
-          area: { x: -4, y: -8, w: box.w + 8, h: box.h + 12 },
+          area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
           still: (g) => {
             if (!light) {
               // The lanterns in the bough light the tiles under them.
@@ -237,12 +241,25 @@ export const spring: MakeCostume = (look, moving) => {
               rimLight(g, box, 1376 - part.sheetX, 70, 0.34, [255, 200, 140]);
             }
             scatter(g, box, 6, index + 23, lying);
+            trifleOn.tile(g, box, index, trifle);
           },
         };
       case "button":
-        return { area: edge(box, 8, 4), still: (g) => scatter(g, box, 3, index + 50, lying) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, 3, index + 50, lying);
+            trifleOn.button(g, box, index, trifle);
+          },
+        };
       case "bar":
-        return { area: edge(box, 8, 4), still: (g) => scatter(g, box, box.w > 200 ? 5 : 3, index + 61, lying) };
+        return {
+          area: edge(box, 12, 4),
+          still: (g) => {
+            scatter(g, box, box.w > 200 ? 5 : 3, index + 61, lying);
+            trifleOn.bar(g, box, index, trifle);
+          },
+        };
       case "avatar":
         return flowerHead(part);
       case "rule":
@@ -286,17 +303,23 @@ export const spring: MakeCostume = (look, moving) => {
   };
 
   // ── The footer: a long flowering branch from the right, and petals gathering under it ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     const line = { x: 0, y: 0, w: w * 0.99, h: 200, r: 0 };
     return [
       {
         area: { x: 0, y: -90, w, h: 90 + Math.max(8, base) },
         still: (g) => {
-          twig(g, w + 8, -26, Math.PI + 0.02, 330, 17, { R: 5.4, w: 3.2, den: 2, bend: -0.003 });
-          twig(g, w - 60, -32, Math.PI + 0.42, 110, 23, { R: 4.8, w: 1.8, den: 1.5 });
-          twig(g, w + 6, -62, Math.PI - 0.12, 190, 29, { R: 5, w: 2.2, den: 1.5, bend: 0.006 });
-          twig(g, -8, -30, 0.1, 130, 31, { R: 4.8, w: 2.2, den: 1.4, bend: 0.006 });
+          if (isLow) {
+            twig(g, w + 8, -30, Math.PI - 0.06, 170, 17, { R: 4.6, w: 2.4, den: 1.7, bend: -0.004 });
+            twig(g, -8, -26, 0.1, 74, 31, { R: 4.4, w: 1.8, den: 1.4, bend: 0.006 });
+          } else {
+            twig(g, w + 8, -26, Math.PI + 0.02, 330, 17, { R: 5.4, w: 3.2, den: 2, bend: -0.003 });
+            twig(g, w - 60, -32, Math.PI + 0.42, 110, 23, { R: 4.8, w: 1.8, den: 1.5 });
+            twig(g, w + 6, -62, Math.PI - 0.12, 190, 29, { R: 5, w: 2.2, den: 1.5, bend: 0.006 });
+            twig(g, -8, -30, 0.1, 130, 31, { R: 4.8, w: 2.2, den: 1.4, bend: 0.006 });
+          }
+          at(g, fromRight(1150), 0, 0, 0.84, () => grounds.stoneLantern(g));
           scatter(g, line, 60, 93, lying);
           for (const [x, count, seed] of [
             [fromRight(1180), 16, 2],
@@ -305,7 +328,10 @@ export const spring: MakeCostume = (look, moving) => {
             [70, 18, 7],
           ])
             scatter(g, { x: x - 60, y: 0, w: 120, h: 80, r: 0 }, count, seed, lying);
-          if (field) scatter(g, field, 7, 94, lying);
+          if (field) {
+            scatter(g, field, 7, 94, lying);
+            trifle(g, field.x + field.w - 26, 0, { y: field.y });
+          }
           bars.forEach((bar, i) => {
             if (i % 2) petal(g, bar.x + bar.w / 2, bar.y - 1, ((i % 3) - 1) * 0.4, 5.4, 0.7);
             if (i % 3 === 0) petal(g, bar.x + bar.w + 5, base - 1.2, 0.1 * ((i % 5) - 2), 4.4, 0.6);
@@ -320,7 +346,7 @@ export const spring: MakeCostume = (look, moving) => {
               for (let i = 0; i < 26; i++) {
                 const p = (r() + t / PERIOD) % 1;
                 const x = w - r() * w * 0.72 - p * 150 + 40;
-                const y = -150 + r() * 40 + p * (108 + r() * 30);
+                const y = (-150 + r() * 40 + p * (108 + r() * 30)) * (isLow ? 0.38 : 1);
                 const size = 3.6 + r() * 2.4;
                 if (y > -2) continue;
                 g.globalAlpha = Math.min(1, Math.sin(p * Math.PI) * 3) * 0.95;

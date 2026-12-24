@@ -4,11 +4,13 @@ import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { at } from "../pen";
 import { rimLight } from "../rim";
+import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { animals } from "./animals";
 import { eggs } from "./eggs";
 import { hills } from "./hills";
 import { easterInks } from "./inks";
+import { keepsakes } from "./keepsakes";
 import { meadow } from "./meadow";
 import { nest } from "./nest";
 import { orchard } from "./orchard";
@@ -82,18 +84,24 @@ export const easter: MakeCostume = (look, moving) => {
   const garden = orchard(look, moving, { shells, grown, living });
   const { timerMeadow, thinking, welcome, grassPanel, huntSearch, huntFacts, grassKey, partsEggs, medalNest, besideLibrary, besideCalendar, easterDay, easterDate } = tools(look, { shells, grown, living, twigs, garden, grow });
 
-  const card = (part: Part): Drawing => {
-    const { box, index } = part;
+  const { onCards, trifle } = keepsakes(look, { shells, grown, living, garden });
+  /** The end of a card where the egg hunt is. */
+  const hunt = ({ box, index, ...part }: Part): Growth => {
     const isLarge = box.w > 500;
     // Where words stand right over both ends of a card, as over the first part of a series, there is only short grass.
-    const stands = standingRoom(part, index % 2 ? box.w - HUNT : HUNT, HUNT, 20);
-    const growth: Growth = {
+    const stands = standingRoom({ box, index, ...part }, index % 2 ? box.w - HUNT : HUNT, HUNT, 20);
+    return {
       fromRight: stands !== null && stands > box.w / 2,
       h: stands === null ? 4 : isLarge ? 9 : 7,
       eggHeight: isLarge ? 16 : 12.5,
       eggs: stands === null || box.h < 60 || index % 3 === 2 ? 0 : box.w > 300 ? 2 : 1,
       canes: stands !== null && isLarge && index % 2 === 0 ? 15 : 0,
     };
+  };
+  /** Grass along a card, thick where something stands `at` a place on it. */
+  const card = (part: Part, at: number | null): Drawing => {
+    const { box, index } = part;
+    const growth = at === null ? hunt(part) : { fromRight: at > box.w / 2, h: box.w > 500 ? 9 : 7, eggs: 0 };
     const still = (g: Pen) => grow(g, box, index + 3, growth);
     return {
       area: edge(box, 24, 4),
@@ -266,15 +274,24 @@ export const easter: MakeCostume = (look, moving) => {
     const { box, index } = part;
     switch (part.kind) {
       case "card":
-        return card(part);
+        return index % 4 === 3 ? card(part, null) : withStanding(part, (at) => card(part, at), onCards);
       case "tile":
-        return light ? null : { area: around(box, 2), still: (g) => rimLight(g, box, 1330 - part.sheetX, 80, 0.3, [214, 230, 150]) };
+        return {
+          area: { x: -2, y: -14, w: box.w + 4, h: box.h + 16 },
+          still: (g) => {
+            if (!light) rimLight(g, box, 1330 - part.sheetX, 80, 0.3, [214, 230, 150]);
+            trifleOn.tile(g, box, index, trifle);
+          },
+        };
       case "button":
         return index % 2 ? null : { area: edge(box, 8, 3), still: (g) => grow(g, box, index + 50, { length: 34, h: 5, eggs: 0 }) };
       case "bar":
         return {
           area: edge(box, 12, 3),
-          still: (g) => grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: box.w > 200 ? 1 : 0, eggHeight: 9 }),
+          still: (g) => {
+            grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0 });
+            trifleOn.bar(g, box, index, trifle);
+          },
         };
       case "avatar":
         return ears(part);
@@ -323,7 +340,7 @@ export const easter: MakeCostume = (look, moving) => {
   };
 
   // ── The footer: a meadow, with the rabbit near its end ──
-  const footer = ({ w, field, bars, ground: base }: Footer): Drawing[] => {
+  const footer = ({ w, field, bars, ground: base, isLow }: Footer): Drawing[] => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     return [
       {
@@ -379,7 +396,7 @@ export const easter: MakeCostume = (look, moving) => {
         move: (g, t) => {
           const q = (t / 6) * TAU;
           const x = fromRight(1240);
-          rabbit(g, x, 1, 1.2, t);
+          rabbit(g, x, 1, isLow ? 1 : 1.2, t);
           const e = seeded(3);
           blades(g, x - 4, 1.4, 20, 7, e);
           if (!moving) return;
@@ -387,7 +404,7 @@ export const easter: MakeCostume = (look, moving) => {
             fly(
               g,
               fromRight(1120) + Math.sin(q * 0.5) * 34,
-              -52 + Math.sin(q) * 12,
+              (-52 + Math.sin(q) * 12) * (isLow ? 0.8 : 1),
               0.95,
               0.3 + 0.7 * Math.abs(Math.sin(q * 8)),
               paints.b,
@@ -396,7 +413,7 @@ export const easter: MakeCostume = (look, moving) => {
           else
             for (let i = 0; i < 18; i++) {
               const at = e() * w + Math.sin(q * 0.5 + i) * 12;
-              firefly(g, at, -14 - e() * 90 + Math.sin(q + i) * 6, Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 1.9)));
+              firefly(g, at, (-14 - e() * 90 + Math.sin(q + i) * 6) * (isLow ? 0.5 : 1), Math.max(0, Math.sin(q * (1 + (i % 2)) + i * 1.9)));
             }
         },
       },
