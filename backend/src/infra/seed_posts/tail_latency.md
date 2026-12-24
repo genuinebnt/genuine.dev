@@ -1011,6 +1011,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 1">
+<defs><marker id="tl-h1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sends once</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="88" y="170" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued request</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="284" y="170" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tl-h1)" />
+<path d="M222 66 L284 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h1)" stroke-dasharray="3 5" />
+<text x="114" y="104" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">request</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L27.3 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="27.3" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
+</svg>
 :::
 :::step "A is stuck behind a pause. Nothing comes back, and the client keeps waiting."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 2">
@@ -1028,6 +1050,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="40" y="252" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">sent</text>
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 2">
+<defs><marker id="tl-h2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="88" y="170" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stuck in a pause</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="284" y="170" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h2)" />
+<path d="M222 66 L284 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h2)" stroke-dasharray="3 5" />
+<text x="114" y="104" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">no reply yet</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L84 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="84" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
 </svg>
 :::
 :::step "The hedge delay passes. With the delay at the p95, only about 5% of requests ever get here."
@@ -1047,6 +1091,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 3">
+<defs><marker id="tl-h3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">delay is up</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="88" y="170" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">still stuck</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="284" y="170" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h3)" />
+<path d="M222 66 L284 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h3)" stroke-dasharray="3 5" />
+<text x="186" y="228" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">hedge after the p95</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L174.7 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="174.7" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
+</svg>
 :::
 :::step "The client sends the same request to replica B without giving up on A."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 4">
@@ -1064,6 +1130,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="40" y="252" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">sent</text>
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 4">
+<defs><marker id="tl-h4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hedges</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="88" y="170" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">still stuck</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="284" y="170" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h4)" />
+<path d="M222 66 L284 143" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tl-h4)" />
+<text x="258" y="104" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">same request</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L197.3 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="197.3" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
 </svg>
 :::
 :::step "B was not paused, so it answers first. The first answer wins."
@@ -1083,6 +1171,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 5">
+<defs><marker id="tl-h5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">has its answer</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="88" y="170" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">still stuck</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="284" y="170" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done first</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h5)" />
+<path d="M284 144 L222 67" fill="none" stroke="var(--fnc)" stroke-width="2.2" marker-end="url(#tl-h5)" />
+<text x="258" y="104" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">response</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L254 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="254" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
+</svg>
 :::
 :::step "The client cancels the copy on A. Cancellation is best effort: a copy already running finishes."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 6">
@@ -1100,6 +1210,28 @@ If slowness is often bad luck (this replica is paused, that one has a long queue
 <text x="40" y="252" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">sent</text>
 <text x="300" y="252" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="400">hedge delay</text>
 <text x="620" y="252" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">time</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hedged request, step 6">
+<defs><marker id="tl-h6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="111" y="8" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Client</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cancels A</text>
+<rect x="8" y="146" width="160" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="88" y="170" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Replica A</text>
+<text x="88" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">copy cancelled</text>
+<rect x="204" y="146" width="160" height="56" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="284" y="170" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Replica B</text>
+<text x="284" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">answer used</text>
+<path d="M150 66 L88 143" fill="none" stroke="var(--warn)" stroke-width="2.2" marker-end="url(#tl-h6)" stroke-dasharray="6 5" />
+<path d="M222 66 L284 143" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tl-h6)" stroke-dasharray="3 5" />
+<text x="114" y="104" text-anchor="end" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">cancel</text>
+<path d="M16 265.5 L356 265.5" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<path d="M27.3 265.5 L288 265.5" fill="none" stroke="var(--acc)" stroke-width="3" />
+<circle cx="288" cy="265.5" r="6" fill="var(--acc)" />
+<path d="M174.7 256.7 L174.7 274.2" fill="none" stroke="var(--warn)" stroke-width="2" />
+<text x="27.3" y="287.8" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sent</text>
+<text x="174.7" y="287.8" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="400">hedge delay</text>
+<text x="356" y="287.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time</text>
 </svg>
 :::
 :::
@@ -1381,6 +1513,35 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <rect x="536" y="200" width="88" height="32" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 1">
+<defs><marker id="tl-r1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">80 first tries/s</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">capacity 100/s</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: empty</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#tl-r1)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r1)" />
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">t = 0 to 10 s: healthy</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<rect x="129.8" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<rect x="190.7" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<rect x="251.6" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<rect x="312.5" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
+</svg>
 :::
 :::step "At second 10 capacity falls to 40 a second. A queue starts to build."
 <svg viewBox="0 0 640 258" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 2">
@@ -1412,6 +1573,40 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <text x="476" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">40s</text>
 <rect x="536" y="200" width="88" height="32" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 2">
+<defs><marker id="tl-r2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">80 first tries/s</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">capacity 40/s</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="263" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="240" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="217" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="194" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: growing</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#tl-r2)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r2)" />
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">t = 10 s: the slowdown begins</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="340.7" width="51.5" height="4.4" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.3" />
+<text x="94.7" y="335.9" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">10%</text>
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<rect x="129.8" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<rect x="190.7" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<rect x="251.6" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<rect x="312.5" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
 </svg>
 :::
 :::step "Callers give up after one second and send again. The server still works through the abandoned copies."
@@ -1455,6 +1650,51 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <text x="476" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">40s</text>
 <rect x="536" y="200" width="88" height="32" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 3">
+<defs><marker id="tl-r3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">giving up, retrying</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">capacity 40/s</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="294.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="263" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="271.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="240" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="248.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="217" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="225.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="194" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="202.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="171" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="148" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="125" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="102" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: retries pile in</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--warn)" stroke-width="3.2" marker-end="url(#tl-r3)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r3)" />
+<path d="M282 41 C282 14 90 14 90 41" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#tl-r3)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">no answer in 1 s, so send again</text>
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">waits pass 1 s: timeouts fire</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="340.7" width="51.5" height="4.4" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.3" />
+<text x="94.7" y="335.9" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">10%</text>
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<rect x="129.8" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<rect x="190.7" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<rect x="251.6" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<rect x="312.5" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
 </svg>
 :::
 :::step "At second 20 the slowdown ends, but the queue is full of requests whose callers have left."
@@ -1503,6 +1743,56 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <text x="476" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">40s</text>
 <rect x="536" y="200" width="88" height="32" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 4">
+<defs><marker id="tl-r4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">retrying</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">capacity 100/s</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="294.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="263" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="271.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="240" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="248.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="217" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="225.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="194" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="202.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="171" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="179.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="148" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="156.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="125" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="133.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="102" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="79" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: full of stale work</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--warn)" stroke-width="3.2" marker-end="url(#tl-r4)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r4)" />
+<path d="M282 41 C282 14 90 14 90 41" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#tl-r4)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">late answers cause more retries</text>
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">t = 20 s: capacity is back</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="340.7" width="51.5" height="4.4" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.3" />
+<text x="94.7" y="335.9" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">10%</text>
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<path d="M129.8 344.1 L181.3 344.1" fill="none" stroke="var(--warn)" stroke-width="3" />
+<text x="155.6" y="337.2" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">0%</text>
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<rect x="190.7" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<rect x="251.6" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<rect x="312.5" y="311.5" width="51.5" height="33.6" rx="3" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
 </svg>
 :::
 :::step "With 3 attempts the system never recovers: demand reaches as much as 240 attempts a second against 100."
@@ -1556,6 +1846,60 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <text x="580" y="224" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11" font-weight="600">0%</text>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 5">
+<defs><marker id="tl-r5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">still retrying</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="none" stroke="var(--warn)" stroke-width="2.2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">all work is late</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="294.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="263" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="271.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="240" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="248.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="217" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="225.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="194" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="202.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="171" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="179.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="148" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="156.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="125" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="133.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="102" y="155" width="17" height="28" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.4" />
+<text x="110.5" y="173.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="400">×</text>
+<rect x="79" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: stale work</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--warn)" stroke-width="3.2" marker-end="url(#tl-r5)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r5)" />
+<path d="M282 41 C282 14 90 14 90 41" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#tl-r5)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">the loop feeds itself</text>
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">t = 30 to 60 s: no recovery</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="340.7" width="51.5" height="4.4" rx="3" fill="none" stroke="var(--warn)" stroke-width="1.3" />
+<text x="94.7" y="335.9" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">10%</text>
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<path d="M129.8 344.1 L181.3 344.1" fill="none" stroke="var(--warn)" stroke-width="3" />
+<text x="155.6" y="337.2" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">0%</text>
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<path d="M190.7 344.1 L242.2 344.1" fill="none" stroke="var(--warn)" stroke-width="3" />
+<text x="216.4" y="337.2" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">0%</text>
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<path d="M251.6 344.1 L303.1 344.1" fill="none" stroke="var(--warn)" stroke-width="3" />
+<text x="277.3" y="337.2" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">0%</text>
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<path d="M312.5 344.1 L364 344.1" fill="none" stroke="var(--warn)" stroke-width="3" />
+<text x="338.2" y="337.2" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">0%</text>
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
+</svg>
 :::
 :::step "Drop requests whose deadline cannot be met, and the same retries do no lasting harm."
 <svg viewBox="0 0 640 258" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 6">
@@ -1588,6 +1932,41 @@ The last simulation offers 80 requests a second to a server that can do 100. Bet
 <rect x="536" y="190" width="88" height="42" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="580" y="185" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">100%</text>
 <text x="580" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">50s</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 379" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Retry storm, step 6">
+<defs><marker id="tl-r6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="44" width="164" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="90" y="68" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Callers</text>
+<text x="90" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">80 first tries/s</text>
+<rect x="200" y="44" width="164" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="282" y="68" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Server</text>
+<text x="282" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">skips expired</text>
+<rect x="66" y="148" width="240" height="42" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="286" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<rect x="263" y="155" width="17" height="28" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue: only live work</text>
+<path d="M90 104 L90 145" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#tl-r6)" />
+<path d="M282 146 L282 105" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#tl-r6)" />
+<text x="186" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">same storm, expired work dropped</text>
+<text x="8" y="268" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">share of offered requests answered in time</text>
+<rect x="8" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="33.8" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="33.8" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0s</text>
+<rect x="68.9" y="323.1" width="51.5" height="22.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="94.7" y="318.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50%</text>
+<text x="94.7" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10s</text>
+<rect x="129.8" y="294.4" width="51.5" height="50.7" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="155.6" y="289.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">115%</text>
+<text x="155.6" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20s</text>
+<rect x="190.7" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="216.4" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="216.4" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30s</text>
+<rect x="251.6" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="277.3" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="277.3" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40s</text>
+<rect x="312.5" y="301" width="51.5" height="44.1" rx="3" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="338.2" y="296.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100%</text>
+<text x="338.2" y="364.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">50s</text>
 </svg>
 :::
 :::

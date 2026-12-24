@@ -4,6 +4,9 @@
  * misses. Pure helpers here; `ScrollMemory` wires them to the window.
  */
 
+import { HOLD_MS, READER_MOVES } from "./arriveAt";
+import { scrollPlaceAt } from "./scrollProgress";
+
 const KEY = "folio:scroll-places";
 const KEEP = 40;
 /** How long to wait for a page tall enough to scroll to the remembered spot before giving up. */
@@ -14,9 +17,9 @@ export const ARTICLE_GIVE_UP_MS = 10_000;
 /**
  * Where a reader was: how far down the page, and in an article also which block of its text was at the top of the window and how much
  * of it had gone past. An article comes back shorter than it was left, before its charts are drawn, so the distance alone lands
- * further on in the text.
+ * further on in the text. `share` is all that is known of a reading place kept before its block was: how much of the article was read.
  */
-export type Place = { y: number; mark?: { block: number; of: number; into: number } };
+export type Place = { y: number; mark?: { block: number; of: number; into: number }; share?: number };
 export type ScrollPositions = Record<string, Place>;
 
 const blocksOfText = (): HTMLCollection | undefined => document.querySelector("#reading-target .px-body")?.children;
@@ -40,11 +43,33 @@ export function currentPlace(): Place {
   return blocks && block >= 0 ? { y, mark: { block, of: blocks.length, into: Math.round(-topOf(block)) } } : { y };
 }
 
+/**
+ * What the reader is looking at: the first block that begins in the upper half of the window, or the one that fills it. For a change
+ * that lays the text out anew, where a paragraph cut by the edge of the window would come back cut at another word.
+ */
+export function readersPlace(): Place {
+  const blocks = blocksOfText();
+  const top = blocks && blockAtTop(blocks.length, (block) => blocks[block].getBoundingClientRect().top);
+  const next = top === undefined ? null : blocks?.item(top + 1);
+  const at = next?.getBoundingClientRect().top;
+  if (!blocks || top === undefined || at === undefined || at > window.innerHeight / 2) return currentPlace();
+  return { y: Math.round(window.scrollY), mark: { block: top + 1, of: blocks.length, into: Math.round(-at) } };
+}
+
+/** The id of the heading over the block a place names, in the article that is open. */
+export function headingOver({ mark }: Place): string | null {
+  const blocks = blocksOfText();
+  if (!mark || blocks?.length !== mark.of) return null;
+  for (let block = mark.block; block >= 0; block--) if (blocks[block].matches("h2, h3")) return blocks[block].id || (blocks[block].querySelector("[id]")?.id ?? null);
+  return null;
+}
+
 /** The offset `place` has on the page as it is laid out now, or null while its article is not there yet. */
-export function offsetOf({ y, mark }: Place): number | null {
+export function offsetOf({ y, mark, share }: Place): number | null {
   const blocks = blocksOfText();
   // It streams in hidden, and hidden text is at no offset.
-  if (mark && !blocks?.item(0)?.checkVisibility()) return null;
+  if ((mark || share !== undefined) && !blocks?.item(0)?.checkVisibility()) return null;
+  if (share !== undefined && (!mark || blocks?.length !== mark.of)) return Math.round(scrollPlaceAt(share) ?? 0);
   const block = mark && blocks?.length === mark.of ? blocks.item(mark.block) : null;
   if (!mark || !block) return y;
   const { top, height } = block.getBoundingClientRect();
@@ -104,4 +129,30 @@ export function restoreStep(target: number | null, reachable: number, elapsedMs:
   if (target === null) return { scrollTo: null, done: elapsedMs >= ARTICLE_GIVE_UP_MS };
   if (reachable >= target) return { scrollTo: target, done: true };
   return elapsedMs >= RESTORE_GIVE_UP_MS ? { scrollTo: reachable, done: true } : { scrollTo: null, done: false };
+}
+
+/**
+ * Brings the page to `place` as soon as it is there to go to, and holds it there while what is above it still changes its height,
+ * until the reader moves. Returns what stops it.
+ */
+export function holdPlace(place: Place): () => void {
+  const started = performance.now();
+  const { hash } = window.location;
+  let heldUntil = Infinity;
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const moves of READER_MOVES) window.removeEventListener(moves, stop);
+  };
+  const tick = () => {
+    if (window.location.hash !== hash || performance.now() > heldUntil) return stop();
+    const reachable = document.documentElement.scrollHeight - window.innerHeight;
+    const step = restoreStep(offsetOf(place), reachable, performance.now() - started);
+    if (step.scrollTo !== null && Math.abs(step.scrollTo - window.scrollY) > 1) window.scrollTo({ top: step.scrollTo, behavior: "instant" });
+    if (step.done) heldUntil = Math.min(heldUntil, performance.now() + HOLD_MS);
+    frame = requestAnimationFrame(tick);
+  };
+  for (const moves of READER_MOVES) window.addEventListener(moves, stop, { passive: true });
+  tick();
+  return stop;
 }

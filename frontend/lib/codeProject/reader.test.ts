@@ -230,6 +230,11 @@ describe("overlays, expand and view options", () => {
     expect(reduce(reduce(s, { type: "setPane", pane: "steps" }), { type: "setExpanded", on: false }).pane).toBe("code");
   });
 
+  it("goes from a line named in the output to the code", () => {
+    const s = reduce(reduce(start(), { type: "setExpanded", on: true }), { type: "setPane", pane: "output" });
+    expect(reduce(s, { type: "showLines", file: "src/queue.rs", ranges: [[6, 6]] }).pane).toBe("code");
+  });
+
   it("opens the project search inside the expanded popup, which keeps its file list", () => {
     const expanded = reduce(start(), { type: "setExpanded", on: true });
     expect(reduce(expanded, { type: "openFind" })).toMatchObject({ expanded: true, overlay: "find" });

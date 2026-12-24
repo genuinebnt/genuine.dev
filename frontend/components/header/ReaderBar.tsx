@@ -6,7 +6,9 @@ import { Fragment } from "react";
 import type { Crumb } from "../../lib/breadcrumbs";
 import { OPEN_READING_MENU_EVENT, OPEN_READING_SETTINGS_EVENT } from "../../lib/navigation";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
+import { writeReadingPrefs } from "../../lib/siteExtras";
 import { hasPageBehind } from "../../lib/visitTrail";
+import { useReadingPrefs } from "../post/useReadingPrefs";
 import IconButton from "../ui/IconButton";
 
 /** True when a full page load from another page of this site brought the reader here: the trail starts at this load. */
@@ -25,6 +27,7 @@ function loadedFromThisSite(): boolean {
 export function ReaderBar({ crumbs, backHref, saves }: { crumbs: Crumb[]; backHref: string; /** The post the bookmark is for; a wiki page has none. */ saves: string | null }) {
   const router = useRouter();
   const saved = useSavedPosts();
+  const focused = useReadingPrefs().focusMode;
   const isSaved = saves !== null && saved.has(saves);
 
   const back = () => {
@@ -39,14 +42,22 @@ export function ReaderBar({ crumbs, backHref, saves }: { crumbs: Crumb[]; backHr
           <path d="m14.5 5-7 7 7 7" />
         </svg>
       </IconButton>
-      <nav className="hd-rd-at" aria-label="Breadcrumb">
-        {crumbs.map((crumb, at) => (
-          <Fragment key={crumb.href}>
-            {at > 0 && <i aria-hidden="true">/</i>}
-            <Link href={crumb.href}>{crumb.label}</Link>
-          </Fragment>
-        ))}
-      </nav>
+      {focused ? (
+        <div className="hd-rd-at">
+          <button className="k-btn" type="button" onClick={() => writeReadingPrefs({ focusMode: false })}>
+            Leave focus
+          </button>
+        </div>
+      ) : (
+        <nav className="hd-rd-at" aria-label="Breadcrumb">
+          {crumbs.map((crumb, at) => (
+            <Fragment key={crumb.href}>
+              {at > 0 && <i aria-hidden="true">/</i>}
+              <Link href={crumb.href}>{crumb.label}</Link>
+            </Fragment>
+          ))}
+        </nav>
+      )}
       {saves && (
         <IconButton label={isSaved ? "Remove from saved" : "Save for later"} className={isSaved ? "saved" : undefined} onClick={() => toggleSaved(saves)}>
           <svg viewBox="0 0 24 24" fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">

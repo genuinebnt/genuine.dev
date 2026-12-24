@@ -1,3 +1,4 @@
+import { OUTPUT_EVENT, type OutputChange } from "./codeProject/output";
 import { deepLinkHash } from "./codeProject/reader";
 import { splitOutputLinks } from "./codeProject/outputLinks";
 import { describeFinish, RunRefused, streamRun } from "./runCode";
@@ -26,6 +27,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
 
   async function run(button: HTMLButtonElement, frame: HTMLElement, block: number) {
     const panel = outputPanel(frame);
+    announceOutput(frame, true);
     if (!slug) return say(panel, "Publish this page to run its code.", "meta");
 
     const isProject = frame.matches(".cp");
@@ -39,7 +41,10 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
       const close = element("button", "x", "×");
       close.setAttribute("type", "button");
       close.setAttribute("aria-label", "Close output");
-      close.addEventListener("click", () => panel.remove());
+      close.addEventListener("click", () => {
+        panel.remove();
+        announceOutput(frame, false);
+      });
       panel.replaceChildren(element("div", "oh", ""), output);
       panel.firstElementChild?.append(element("b", "", "Output"), status, element("span", "sp"), close);
     } else {
@@ -131,6 +136,10 @@ function outputPanel(frame: HTMLElement): HTMLElement {
     frame.append(panel);
   }
   return panel;
+}
+
+function announceOutput(frame: HTMLElement, shown: boolean) {
+  frame.dispatchEvent(new CustomEvent<OutputChange>(OUTPUT_EVENT, { detail: { shown } }));
 }
 
 /** A chunk of program output; in a code project, the places it names in the project's files are links that open the file and light the line. */

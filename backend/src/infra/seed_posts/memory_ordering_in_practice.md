@@ -164,6 +164,25 @@ relaxed load synchronizes nothing.
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The consumer may look at ready at any time.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">It may not look at data yet.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Before anything happens, data is empty and ready is false</title>
+<defs><marker id="mo-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">empty</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">false</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The consumer may look at ready at any time.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">It may not look at data yet.</text>
+</svg>
 :::
 :::step "The producer writes the payload with an ordinary store"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -186,6 +205,27 @@ relaxed load synchronizes nothing.
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Nothing yet forces other cores to see 42.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">The write is private as far as the model cares.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>The producer writes the payload with an ordinary store</title>
+<defs><marker id="mo-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">write data</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">42</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">false</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<line x1="92" y1="64" x2="92" y2="116" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s2)" />
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Nothing yet forces other cores to see 42.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">The write is private as</text>
+<text x="186" y="279.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">far as the model cares.</text>
+</svg>
 :::
 :::step "A Release store sets ready and seals the earlier writes into the message"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -207,6 +247,27 @@ relaxed load synchronizes nothing.
 <line x1="170" y1="84" x2="345" y2="116" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s3)"/>
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The payload write may not sink below this store.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">A release on its own synchronizes with nobody.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>A Release store sets ready and seals the earlier writes into the message</title>
+<defs><marker id="mo-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">store ready</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">42</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">true</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<path stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s3)" d="M108 64 L108 84 Q108 92 116 92 L220 92 Q228 92 228 100 L228 116" fill="none" />
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The payload write may not</text>
+<text x="186" y="237.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">sink below this store.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A release on its own synchronizes with nobody.</text>
 </svg>
 :::
 :::step "An Acquire load reads true and the two threads synchronize"
@@ -232,6 +293,29 @@ relaxed load synchronizes nothing.
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Reading the released value creates the link.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Later reads may not float above this load.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>An Acquire load reads true and the two threads synchronize</title>
+<defs><marker id="mo-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">load ready</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">42</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">true</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<line x1="278" y1="118" x2="278" y2="66" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s4)" />
+<line x1="126" y1="50" x2="246" y2="50" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mo-s4)" />
+<text x="186" y="22" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">synchronizes</text>
+<text x="186" y="39.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">with</text>
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Reading the released value creates the link.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Later reads may not float above this load.</text>
+</svg>
 :::
 :::step "The consumer reads data and is guaranteed to see the payload"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -256,6 +340,29 @@ relaxed load synchronizes nothing.
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The write happens-before the read.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">No lock, no SeqCst, no fence by hand.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>The consumer reads data and is guaranteed to see the payload</title>
+<defs><marker id="mo-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">read data: 42</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">42</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">true</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<path stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s5)" d="M144 118 L144 100 Q144 92 152 92 L292 92 Q300 92 300 84 L300 66" fill="none" />
+<line x1="126" y1="50" x2="246" y2="50" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#mo-s5)" />
+<text x="186" y="22" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">happens</text>
+<text x="186" y="39.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">before</text>
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The write happens-before the read.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">No lock, no SeqCst, no fence by hand.</text>
+</svg>
 :::
 :::step "With Relaxed on the flag the chain is broken"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -278,6 +385,29 @@ relaxed load synchronizes nothing.
 <text x="320" y="50" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">no synchronizes-with link</text>
 <text x="320" y="218" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Seeing ready = true now proves nothing about data.</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Reading plain data here is a data race.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>With Relaxed on the flag the chain is broken</title>
+<defs><marker id="mo-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="4" y="4" width="120" height="60" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="64" y="30" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Producer</text>
+<text x="64" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<rect x="248" y="4" width="120" height="60" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="308" y="30" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Consumer</text>
+<text x="308" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">read data: ?</text>
+<rect x="64" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="120" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">data</text>
+<text x="120" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">42 ?</text>
+<rect x="196" y="118" width="112" height="54" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="252" y="141" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">ready</text>
+<text x="252" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">true</text>
+<text x="186" y="192" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">shared memory</text>
+<path stroke="var(--dim)" stroke-width="1.5" marker-end="url(#mo-s6)" d="M144 118 L144 100 Q144 92 152 92 L292 92 Q300 92 300 84 L300 66" fill="none" />
+<text x="186" y="22" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">no link</text>
+<text x="186" y="39.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">between them</text>
+<text x="186" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Seeing ready = true now</text>
+<text x="186" y="237.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">proves nothing about data.</text>
+<text x="186" y="262" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Reading plain data here is a data race.</text>
 </svg>
 :::
 :::

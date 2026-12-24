@@ -1,0 +1,6 @@
+## Drawings you step through are drawn for a phone too
+- The 52 drawings that a reader steps through (306 steps in 38 sample articles) were about 640 wide, so a phone had to scroll them sideways or show very small text. Each now has a second drawing laid out for a phone: the same boxes and words, seen whole, with text of 11 to 14px on any phone and at every text size (ADR 2026-12-24-drawings-have-a-layout-for-a-phone).
+- A `:::diagram`, or a step of a `:::diagram-sequence`, may hold a second `<svg data-for="phone">` of 400 or less across. The page shows the one that fits its column, "Open larger" opens the one that is shown, and books take the narrow one. The check of a post says when only some steps have one, or when it is too wide.
+- **Arrowheads are drawn in Safari.** A head that takes the colour of its line (`context-stroke`) is not drawn there, so on every iPhone almost all hand-drawn figures had lines without heads. What is published now has a head for each colour (`render::svg::arrowheads`).
+- The long sample articles, the code project posts and the assistant's draft get the text a new build ships, as the shorter samples already did. A post you have written in, taken over or deleted stays as you left it, and so do a post's day, cover and series.
+- "Open larger" on a phone keeps the step's words clear of the two arrows.

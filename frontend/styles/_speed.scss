@@ -61,12 +61,10 @@ p.spd-say { margin: 0; font-size: 15px; line-height: 1.5; color: var(--mut); b {
 .hd-speed {
   position: relative;
   > button {
-    display: inline-flex; align-items: center; gap: 8px; block-size: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; block-size: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 10px; background: none; cursor: pointer;
     font: 600 13px var(--mono); color: var(--mut); white-space: nowrap; transition: background var(--dur-fast);
     &:is(:hover, [aria-expanded="true"]) { background: var(--raise); }
-    b { color: var(--fg); + i { margin-inline-start: 6px; } }
-    // With the clock and the timer beside it, the words would push the search down to an icon.
-    @media (max-width: 1560px) { span { display: none; } }
+    b { color: var(--fg); }
     i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--c); transition: background var(--dur); }
   }
 }

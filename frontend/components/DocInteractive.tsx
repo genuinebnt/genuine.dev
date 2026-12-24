@@ -4,7 +4,7 @@
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
-import { shownDrawing } from "../lib/figures";
+import { shownDrawing, stepDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, copyText, flashCopied } from "../lib/copyCheck";
@@ -159,7 +159,7 @@ function openFigureAt(target: HTMLElement): boolean {
   stopPlayer(figure);
   const captions = figure.querySelectorAll(".pl-line > span");
   const steps = [...figure.querySelectorAll(".pl-step")].flatMap((step, at) => {
-    const svg = step.querySelector("svg");
+    const svg = stepDrawing(step);
     return svg ? [{ at, svg, caption: captions[at]?.textContent?.trim() ?? "" }] : [];
   });
   openDrawings(steps, steps.findIndex((step) => step.at === playerStep(figure)), (index) => showPlayerStep(figure, steps[index].at));

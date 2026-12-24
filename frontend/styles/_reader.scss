@@ -83,8 +83,14 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   // On a phone a player's arrows go to the two ends of the caption's line: halfway up they would cover the drawing they step.
   @media (max-width: $phone-max) {
     &:has(.drawing) {
+      padding-inline: 0;
+      // Lying on its side, so that a wide drawing has the length of the screen: its left edge is the screen's top.
+      &.turned {
+        inset: 0 auto auto 0; inline-size: 100dvh; block-size: 100dvw; box-sizing: border-box; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg);
+        padding: 8px env(safe-area-inset-bottom, 0px) 8px env(safe-area-inset-top, 0px);
+      }
       .nav:is(.l, .r) { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: none; }
-      .cap { min-height: 44px; padding-inline: 44px; }
+      .cap { min-height: 44px; padding-inline: 68px; }
     }
   }
   // Room for the close button above a drawing, and beside it for the arrows that step through a player.
@@ -165,29 +171,45 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   > svg, .pl-step > svg { display: block; inline-size: 100%; max-inline-size: max(var(--fig-read), var(--fig-most)); margin-inline: auto; }
   .mermaid svg { inline-size: 100%; }
 }
+// A drawing that comes twice, as its author drew it and laid out again for a phone; which shows follows the column, not the window.
+// The one for a phone is seen whole on any phone, whatever text size the reader chose, and it fills one that is a little wider than it.
+.diagram-wrap { container: drawn / inline-size; }
+.fig-strip.two {
+  --fig-w: var(--wide-w); --fig-text: var(--wide-text);
+  .fig-tall { display: none; }
+  @container drawn (max-width: 559px) {
+    & { --fig-w: calc(var(--tall-w) * 1.1); --fig-text: calc(var(--tall-text) * 1.1); --fig-floor: 9.5; }
+    .fig-wide { display: none; }
+    .fig-tall { display: block; max-block-size: none; }
+  }
+}
 // A line that joins two things carries the meaning of a drawing, and `--line` is a tone for frames: at 1.3 to 1 the boxes float
 // without their links. A hairline is a grid, and a dashed line without a head is a link that is not there yet; both stay quiet.
 .fig-strip :is(path, line, polyline)[stroke="var(--line)"]:is([marker-end], :not([stroke-dasharray], [stroke-width^="0."])) {
   stroke: color-mix(in oklab, var(--dim) 65%, var(--line));
 }
 @media (max-width: $phone-max), (pointer: coarse) {
-  // Held in the hand the text has to be 11px, and a drawing is never enlarged past its own size.
-  .fig-strip { --fig-floor: 11; }
+  // Held in the hand the text has to be 11px, more for a reader who chose larger text, and a drawing is never enlarged past its own size.
+  .fig-strip { --fig-floor: calc(11 * max(1, var(--px-scale, 1))); }
   .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
+  // A finger needs more than the mark one sees: what is around it reaches over the drawing's own edge and into the space after it,
+  // so the text goes on as close under a drawing as it stands over it.
+  :is(.diagram-wrap, .mermaid-wrap) > .fig-open { margin-block: -6px -14px; }
+  :is(.diagram-wrap, .mermaid-wrap) > .fig-open ~ figcaption { grid-area: 2 / 1 / auto / 3; margin-block-start: 6px; align-self: start; text-align: start; }
 }
 
-// A `:::flow` or a Mermaid chart has a layout for a wide column and one for a narrow one; which shows follows the column, not the
-// window.
+// A `:::flow` or a Mermaid chart has a layout for a wide column and one, running down, for a narrow one; which shows follows the
+// column, not the window.
+.mermaid-wrap.flow { container: drawn / inline-size; }
 .flow:is(.diagram-wrap, .mermaid-wrap) {
-  container: flow / inline-size;
   .flow-tall { display: none; }
-  @container flow (max-width: 559px) { .flow-wide { display: none; } .flow-tall { display: grid; } }
+  // The narrow one is drawn for a phone, so there it only has to be close to its own size.
+  @container drawn (max-width: 559px) { .flow-wide { display: none; } .flow-tall { display: grid; --fig-floor: 9.5; } }
 }
-// The narrow one is drawn for a phone, so there it only has to be close to its own size.
 .diagram-wrap.flow {
   // Laid out for the column already, so it is hardly enlarged: a short drawing would otherwise fill the page.
   > .fig-strip { --fig-most: calc(var(--fig-w) * 1.15); }
-  @container flow (max-width: 559px) { :is(.flow-tall, .flow-only) { --fig-floor: 9.5; } }
+  @container drawn (max-width: 559px) { .flow-only { --fig-floor: 9.5; } }
   // What a step or a tapped word is about stands out; the rest is still there, faintly.
   [data-part] { transition: opacity var(--dur-slow) var(--ease); > :is(rect[stroke], path[marker-end]) { transition: stroke-width var(--dur); } }
   [data-named] { cursor: pointer; @include lit { > rect { stroke-width: 2.4; } } }
@@ -207,6 +229,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   @include under-header; z-index: 1; background: var(--bg); padding-block: 14px 2px;
   // An article's header leaves on a wide screen too.
   html[data-chrome="away"] & { inset-block-start: var(--safe-top); }
+  @include under-strip;
   &::after { content: ""; position: absolute; inset: 100% 0 auto; block-size: 30px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 }
 .al-rail {

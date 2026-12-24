@@ -29,6 +29,8 @@ const MOVES = /transform|translate|scale|opacity|height|width|margin|padding|gri
 
 type Worn = { piece: Piece; part: Found; signature: string };
 export type Hosts = { back: HTMLElement; front: HTMLElement };
+/** Room a hat on the avatar takes from what stands beside it. */
+const AVATAR_MARGIN = "--fest-avatar";
 export type Dressing = { stop: () => void };
 
 /** The page's colour as numbers, whatever notation the theme wrote it in. */
@@ -305,8 +307,10 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   if (main) content.observe(main, { childList: true, subtree: true });
   const header = document.querySelector<HTMLElement>(".hdr");
   if (header) content.observe(header, { childList: true, subtree: true });
-  // On the header and not on the page: every element inherits from the page, so a value set there restyles all of them.
-  if (costume.avatarMargin) header?.style.setProperty("--fest-avatar", costume.avatarMargin);
+  // On the header and not on the page: every element inherits from the page, so a value set there restyles all of them. It stays when the
+  // page changes, or the buttons beside the avatar would step aside and back.
+  if (costume.avatarMargin) header?.style.setProperty(AVATAR_MARGIN, costume.avatarMargin);
+  else header?.style.removeProperty(AVATAR_MARGIN);
   document.addEventListener("animationend", settled, true);
   document.addEventListener("transitionend", settled, true);
   void document.fonts?.ready.then(queue);
@@ -362,7 +366,6 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       air?.stop();
       for (const [element, wear] of worn) undress(element, wear);
       [...pieces.values()].forEach(drop);
-      header?.style.removeProperty("--fest-avatar");
     },
   };
 }

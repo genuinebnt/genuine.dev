@@ -1,10 +1,12 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useSelectedLayoutSegments } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { arriveAt, headingOf, HOLD_MS, READER_MOVES } from "../lib/arriveAt";
+import { arriveAt, headingOf } from "../lib/arriveAt";
+import { takeResume } from "../lib/resumeReading";
+import { readableSlug } from "../lib/navigation";
 import { recordVisit } from "../lib/visitTrail";
-import { currentPlace, leaveRestoringToUs, letTheBrowserRestore, offsetOf, readScrollPositions, rememberScrollPosition, restoreStep, type Place } from "../lib/scrollMemory";
+import { currentPlace, holdPlace, leaveRestoringToUs, letTheBrowserRestore, readScrollPositions, rememberScrollPosition, type Place } from "../lib/scrollMemory";
 import { whenStill } from "../lib/whenStill";
 
 const currentUrl = () => window.location.pathname + window.location.search;
@@ -52,21 +54,23 @@ export default function ScrollMemory() {
     return () => document.removeEventListener("click", onClick);
   }, []);
 
+  // The page itself, which an address written by it does not change: the tabs of a phone's page keep a place each (`PhonePages`).
+  const page = useSelectedLayoutSegments().join("/");
   const shown = useRef<string | null>(null);
   useEffect(() => {
     scrolled.now();
     const before = shown.current;
-    shown.current = pathname;
+    shown.current = page;
     const cameBack = recordVisit(currentUrl());
     const keepOurs = letTheBrowserRestore(cameBack);
     const heading = window.location.hash.length > 1 ? headingOf(window.location.hash) : null;
-    if (!cameBack && !heading && pathname !== before) {
+    if (!cameBack && !heading && page !== before) {
       // The router leaves the page where it is when the top of the new one is in view, even if that is halfway under the header.
       if (before !== null) window.scrollTo({ top: 0, behavior: "instant" });
       // Scrolling is what keeps a place, so without this a visit that stays at the top would leave the one of the visit before it.
       rememberScrollPosition(currentUrl(), currentPlace());
     }
-    const place = cameBack ? (readScrollPositions()[currentUrl()] ?? (heading ? null : { y: 0 })) : null;
+    const place = cameBack ? (readScrollPositions()[currentUrl()] ?? (heading ? null : { y: 0 })) : takeResume(readableSlug(pathname));
     if (!place) {
       const stop = heading ? arriveAt(heading) : undefined;
       return () => {
@@ -76,28 +80,12 @@ export default function ScrollMemory() {
     }
     // Someone who scrolled a slow page before this ran is reading it already.
     if (before === null && window.scrollY > 0) return keepOurs;
-    const started = performance.now();
-    const { hash } = window.location;
-    let heldUntil = Infinity;
-    let frame = 0;
-    const stop = () => cancelAnimationFrame(frame);
-    const tick = () => {
-      if (window.location.hash !== hash || performance.now() > heldUntil) return;
-      const reachable = document.documentElement.scrollHeight - window.innerHeight;
-      const step = restoreStep(offsetOf(place), reachable, performance.now() - started);
-      if (step.scrollTo !== null && Math.abs(step.scrollTo - window.scrollY) > 1) window.scrollTo({ top: step.scrollTo, behavior: "instant" });
-      // What is above the place still changes its height for a moment: players, code projects and charts start only now.
-      if (step.done) heldUntil = Math.min(heldUntil, performance.now() + HOLD_MS);
-      frame = requestAnimationFrame(tick);
-    };
-    tick();
-    for (const moves of READER_MOVES) window.addEventListener(moves, stop, { passive: true, once: true });
+    const stop = holdPlace(place);
     return () => {
       keepOurs();
       stop();
-      for (const moves of READER_MOVES) window.removeEventListener(moves, stop);
     };
-  }, [pathname, search]);
+  }, [page, pathname, search]);
 
   return null;
 }

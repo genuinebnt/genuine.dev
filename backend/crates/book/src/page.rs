@@ -647,10 +647,7 @@ impl Writer<'_> {
                     let lit: Vec<&str> = lights.split_whitespace().collect();
                     drawing::from_element_lighting(svg, Some(&lit))
                 }
-                (None, Some(step)) => step
-                    .child_elements()
-                    .find(|child| child.value().name() == "svg")
-                    .and_then(drawing::from_element),
+                (None, Some(step)) => drawings_in(*step).next().and_then(drawing::from_element),
                 (None, None) => None,
             };
             if let Some(mut picture) = picture {
@@ -1299,13 +1296,17 @@ fn hanging_indent(line: ElementRef<'_>) -> usize {
     (spaces / 2).min(MOST)
 }
 
-/// The drawings of a figure, without the icons of its buttons. A `:::flow` laid out twice, for a wide and a narrow column, gives
-/// the narrow one: a book is read on a phone more often than not.
+/// The drawings of a figure, without the icons of its buttons. One laid out twice, for a wide and a narrow column, gives the narrow
+/// one: a book is read on a phone more often than not.
 pub(crate) fn drawings_in(figure: ElementRef<'_>) -> impl Iterator<Item = ElementRef<'_>> {
-    let has_narrow = by_class(figure, "flow-tall").next().is_some();
+    let has_narrow = ["flow-tall", "fig-tall"]
+        .iter()
+        .any(|narrow| by_class(figure, narrow).next().is_some());
     let for_wide = move |svg: ElementRef<'_>| {
         let strip = svg.parent().and_then(ElementRef::wrap);
-        has_narrow && strip.is_some_and(|strip| has_class(strip, "flow-wide"))
+        has_narrow
+            && (has_class(svg, "fig-wide")
+                || strip.is_some_and(|strip| has_class(strip, "flow-wide")))
     };
     figure.descendent_elements().filter(move |child| {
         child.value().name() == "svg"

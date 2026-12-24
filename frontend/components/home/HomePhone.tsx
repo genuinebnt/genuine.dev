@@ -9,7 +9,7 @@ import { splitTagline } from "../../lib/footer";
 import { newestFirst, type TopicCount } from "../../lib/home";
 import type { HomeSectionKey } from "../../lib/homeLayout";
 import { continueItems, minutesLeft } from "../../lib/homeProgress";
-import { glyphCaption, postGlyph } from "../../lib/metadata";
+import { resumeReading } from "../../lib/resumeReading";
 import { unfinished, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
@@ -18,6 +18,7 @@ import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { PostCover } from "../cover/PostCover";
 import { Deck } from "../phone/Deck";
 import { PartHead } from "../phone/PageHead";
+import { PickDeck } from "../phone/PickDeck";
 import { PostCard, PostRow, type PhonePost } from "../phone/PostParts";
 import { SeriesCard } from "../phone/SeriesParts";
 import { usePhonePosts } from "../phone/usePhonePosts";
@@ -26,9 +27,7 @@ import IconButton from "../ui/IconButton";
 import NumberReels from "../ui/NumberReels";
 import ScrollStrip from "../ui/ScrollStrip";
 import TopicChip from "../ui/TopicChip";
-import TopicPill from "../ui/TopicPill";
 import { plural } from "../../lib/plural";
-import { twoDigits } from "../../lib/dates";
 import FillBar from "../ui/FillBar";
 
 const LATEST_SHOWN = 6;
@@ -71,7 +70,7 @@ export function HomePhone({
   year: { name: number; posts: number; weeks: number[] };
   sections: HomeSectionKey[];
 }) {
-  const { nameOf, describe } = usePhonePosts(topics);
+  const { nameOf, describe } = usePhonePosts(posts, topics);
   const { lead, last } = splitTagline(tagline);
 
   const drawn: Partial<Record<HomeSectionKey, ReactNode>> = {
@@ -87,7 +86,7 @@ export function HomePhone({
           </h1>
         </div>
         <Resume posts={posts} series={series} />
-        <Picks items={featured.map(describe)} />
+        <PickDeck title="Featured" items={featured.map(describe)} actionOf={() => ({ label: "Read the post", main: true })} />
       </>
     ),
     latest: <Latest posts={posts} counts={counts} nameOf={nameOf} describe={describe} startAs={latestAs} />,
@@ -145,7 +144,7 @@ function Resume({ posts, series }: { posts: PostItem[]; series: SeriesRecord[] }
   const isPost = item.kind === "post";
   const said = isPost ? `${target}% read` : `Part ${item.part} of ${item.total} in ${item.seriesName}`;
   return (
-    <Link className="hp-resume" href={postPath(post.slug)} style={colour(post)} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
+    <Link className="hp-resume" href={postPath(post.slug)} onNavigate={() => resumeReading(post.slug)} style={colour(post)} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
       <span className="pa-cv">
         <PostCover metadata={post.metadata} />
         <span className="hp-far">
@@ -163,37 +162,6 @@ function Resume({ posts, series }: { posts: PostItem[]; series: SeriesRecord[] }
         </span>
       </span>
     </Link>
-  );
-}
-
-/** The owner's picks, numbered, one to a swipe. */
-function Picks({ items }: { items: PhonePost[] }) {
-  const [front, setFront] = useState(0);
-  return (
-    <>
-      <PartHead aside={items.length > 1 && <span>{`${front + 1} of ${items.length}`}</span>}>Featured</PartHead>
-      <Deck label="Featured" onShow={setFront}>
-        {items.map(({ post, topic }, index) => (
-          <Link key={post.slug} className="hp-pick" href={postPath(post.slug)} data-vt-series={post.series?.name} style={colour(post)}>
-            <span className="pa-cv">
-              <PostCover metadata={post.metadata} caption={glyphCaption(postGlyph(post.metadata))} />
-              <span className="hp-no" aria-hidden="true">
-                {twoDigits(index + 1)}
-              </span>
-            </span>
-            <span className="pa-under">
-              <span className="hp-facts">
-                {topic && <TopicPill label={topic.label} color={topic.color} />}
-                <span>{post.reading_min} min</span>
-              </span>
-              <b data-vt-title>{displayTitle(post.title)}</b>
-              {post.summary && <span className="pa-sum">{post.summary}</span>}
-              <span className="k-btn go">Read the post</span>
-            </span>
-          </Link>
-        ))}
-      </Deck>
-    </>
   );
 }
 

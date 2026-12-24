@@ -206,6 +206,33 @@ arguments in an expression without any extra marker.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">"&lt;" could open generic arguments or compare two values</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='"&lt;" could open generic arguments or compare two values'>
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="140" y1="92" x2="140" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="140" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">peek</text>
+<rect x="228" y="4" width="140" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="22.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">checkpoint @ 1</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">save a checkpoint</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">a path, so far</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">"&lt;" could open generic</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">arguments or compare two values</text>
+</svg>
 :::
 :::step "Guess the harder reading first"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="consume &quot;&lt;&quot; on a guess; nothing is committed yet">
@@ -225,6 +252,33 @@ arguments in an expression without any extra marker.
 <line x1="292" y1="159" x2="348" y2="159" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)"/>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">consume "&lt;" on a guess; nothing is committed yet</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='consume "&lt;" on a guess; nothing is committed yet'>
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="232" y1="92" x2="232" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="232" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">peek</text>
+<rect x="228" y="4" width="140" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="22.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">checkpoint @ 1</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">try: generic args</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">size&lt; …</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">speculating</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">consume "&lt;" on a guess;</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">nothing is committed yet</text>
 </svg>
 :::
 :::step "The guess survives one more token"
@@ -246,6 +300,33 @@ arguments in an expression without any extra marker.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5">"limit" is a perfectly good type name, so keep going</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='"limit" is a perfectly good type name, so keep going'>
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="324" y1="92" x2="324" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="324" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">peek</text>
+<rect x="228" y="4" width="140" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="22.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">checkpoint @ 1</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">parse a type: ok</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">size&lt;limit …</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">needs "," or "&gt;"</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">"limit" is a perfectly good</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">type name, so keep going</text>
+</svg>
 :::
 :::step "Then it hits a token it cannot explain"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="expected &quot;,&quot; or &quot;&gt;&quot; but found &quot;;&quot;: this guess was wrong">
@@ -265,6 +346,33 @@ arguments in an expression without any extra marker.
 <line x1="292" y1="159" x2="348" y2="159" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)"/>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11.5">expected "," or "&gt;" but found ";": this guess was wrong</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='expected "," or "&gt;" but found ";": this guess was wrong'>
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="324" y1="92" x2="324" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="324" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">mismatch</text>
+<rect x="228" y="4" width="140" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="22.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">checkpoint @ 1</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">attempt failed</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="240" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">not generics</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">found ";"</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">expected "," or "&gt;" but found</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">";": this guess was wrong</text>
 </svg>
 :::
 :::step "Rewind: as if the attempt never happened"
@@ -286,6 +394,33 @@ arguments in an expression without any extra marker.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">cursor back to "&lt;", speculative diagnostics thrown away</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='cursor back to "&lt;", speculative diagnostics thrown away'>
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="140" y1="92" x2="140" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="140" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">rewound</text>
+<rect x="228" y="4" width="140" height="28" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="22.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">checkpoint @ 1</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">restore checkpoint</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">as before</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">cursor back to "&lt;", speculative</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">diagnostics thrown away</text>
+</svg>
 :::
 :::step "Parse it as an ordinary comparison"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the second reading consumes the same tokens and succeeds">
@@ -304,6 +439,31 @@ arguments in an expression without any extra marker.
 <line x1="292" y1="159" x2="348" y2="159" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)"/>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">the second reading consumes the same tokens and succeeds</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 342" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the second reading consumes the same tokens and succeeds">
+<defs><marker id="am-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="22" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">size</text>
+<rect x="96" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">&lt;</text>
+<rect x="188" y="38" width="88" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="232" y="59.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">limit</text>
+<rect x="280" y="38" width="88" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="324" y1="92" x2="324" y2="75" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#am-a)" />
+<text x="324" y="106" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">done</text>
+<text x="4" y="128" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHAT THE PARSER IS DOING</text>
+<rect x="4" y="136" width="364" height="44" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="162.5" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">comparison()</text>
+<text x="4" y="208" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">CURRENT READING</text>
+<rect x="4" y="216" width="364" height="56" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="240" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">size &lt; limit</text>
+<text x="186" y="260" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Binary(Lt)</text>
+<line x1="186" y1="182" x2="186" y2="213" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#am-a)" />
+<rect x="4" y="286" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="304.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">the second reading consumes</text>
+<text x="186" y="322.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">the same tokens and succeeds</text>
 </svg>
 :::
 :::

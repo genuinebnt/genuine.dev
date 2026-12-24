@@ -22,7 +22,7 @@ export default function OfflinePage() {
   return (
     <StatusFrame
       tone="var(--fnc)"
-      eyebrow="Offline"
+      eyebrow="No network"
       title="You're offline."
       lede={saved.length > 0 ? "These are saved on this device:" : "Nothing is saved on this device yet. Posts you open while online are kept for later."}
       code="⌁"

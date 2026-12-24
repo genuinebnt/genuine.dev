@@ -22,6 +22,9 @@ html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 // Home opens a strip for the scene above its headline. The boot script names the festival before the first paint, so nothing moves.
 .hp-scene { display: none; }
 html[data-festival] .hp-scene { display: block; block-size: calc(100vw * 208 / 600); margin: -14px -16px 8px; }
+// Something of a sky until the drawing is there, which on a slow line takes a few seconds.
+.hp-scene::before { content: ""; display: block; block-size: 100%; background: linear-gradient(transparent, color-mix(in oklab, var(--acc) 9%, transparent) 70%, transparent); transition: opacity var(--dur-slow) var(--ease); }
+html[data-festival-ready] .hp-scene::before { opacity: 0; }
 // Room for what lies on a left panel's first card, under the words over it.
 html[data-festival] {
   .rail-list:has(> .fest-layer) .rail-gh { padding-block-end: 16px; }
@@ -44,7 +47,6 @@ html[data-festival] {
 // ── along the page's progress line ──────────────────────────────────────────
 // A header that leaves with a scroll down keeps its lowest edge on the screen: the line, and a band as high as what goes along it, so
 // the words of the page pass behind that and not through it.
-$strip-band: 15px;
 $header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
 @mixin strip-stays {
   transform: translateY(calc(-100% + #{$strip-band} + var(--safe-top)));
@@ -57,7 +59,6 @@ $header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
 }
 @media (max-width: $phone-max) {
   html[data-chrome="away"] .hdr:not(.paged):has(> .k-line[data-worn]):not(:has(:focus-visible, [aria-expanded="true"])) { @include strip-stays; }
-  html[data-chrome="away"]:has(.hdr:not(.paged) > .k-line[data-worn]) { --stick-top: calc(#{$strip-band} + var(--safe-top)); }
 }
 
 @media print { .fest-back, .fest-front, .fest-layer, .fest-behind { display: none; } }

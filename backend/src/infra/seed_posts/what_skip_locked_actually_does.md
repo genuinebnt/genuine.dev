@@ -114,6 +114,25 @@ Here is the statement running with two workers at once. Follow the locks.
 <text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">idle</text>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">no locks held</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="wsl-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="144" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · pending</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="196" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · pending</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · pending</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="160" height="58" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="96" y="35" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="96" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="196" y="10" width="160" height="58" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="276" y="35" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="276" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no locks held</text>
+</svg>
 :::
 :::step "Worker A runs the dequeue query. It reaches the oldest pending row first and locks it."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -135,6 +154,26 @@ Here is the statement running with two workers at once. Follow the locks.
 <text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">idle</text>
 <path d="M170 62 L216 56" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s2)"/>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">row lock on job 1</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="wsl-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="173" y="144" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · locked by A</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="196" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · pending</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · pending</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="160" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="96" y="35" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="96" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">locking</text>
+<rect x="196" y="10" width="160" height="58" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="276" y="35" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="276" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<path d="M168 70 L168 114" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s2)" />
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">row lock on job 1</text>
 </svg>
 :::
 :::step "Worker B runs the same query. Job 1 is locked, so B does not wait: it passes over the row."
@@ -159,6 +198,27 @@ Here is the statement running with two workers at once. Follow the locks.
 <path d="M470 104 L424 62" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#wsl-s3)"/>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">SKIP LOCKED: no waiting, no error</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="wsl-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="173" y="144" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · locked by A</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="196" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · pending</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · pending</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="160" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="96" y="35" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="96" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">holds job 1</text>
+<rect x="196" y="10" width="160" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="276" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="276" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">skips job 1</text>
+<path d="M168 70 L168 114" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s3)" />
+<path d="M276 70 L276 114" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#wsl-s3)" />
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">SKIP LOCKED: no waiting, no error</text>
+</svg>
 :::
 :::step "B moves to the next candidate, job 2, and locks it. Both workers now have different rows."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
@@ -182,6 +242,27 @@ Here is the statement running with two workers at once. Follow the locks.
 <path d="M470 110 L424 102" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#wsl-s4)"/>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">two claims, zero coordination</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="wsl-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="173" y="144" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · locked by A</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="173" y="196" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · locked by B</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · pending</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="160" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="96" y="35" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="96" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">holds job 1</text>
+<rect x="196" y="10" width="160" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="276" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="276" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">holds job 2</text>
+<path d="M168 70 L168 114" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s4)" />
+<path d="M276 70 L276 86 Q276 94 284 94 L344 94 Q352 94 352 102 L352 183 Q352 191 344 191 L334 191" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#wsl-s4)" />
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">two claims, zero coordination</text>
+</svg>
 :::
 :::step "Each UPDATE sets the status to claimed and commits. The row locks are released."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -202,6 +283,26 @@ Here is the statement running with two workers at once. Follow the locks.
 <text x="545.0" y="113.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">Worker B</text>
 <text x="545.0" y="129.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">working</text>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">locks gone: the status column now protects the rows</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="wsl-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="173" y="144" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · claimed</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="173" y="196" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · claimed</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · pending</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="160" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="96" y="35" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="96" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<rect x="196" y="10" width="160" height="58" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="276" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="276" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">locks gone: the status</text>
+<text x="186" y="361.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">column now protects the rows</text>
 </svg>
 :::
 :::step "A third worker arrives. Claimed rows no longer match the filter, so it gets job 3."
@@ -227,6 +328,29 @@ Here is the statement running with two workers at once. Follow the locks.
 <text x="95.0" y="195.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">takes job 3</text>
 <path d="M170 178 L216 148" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s6)"/>
 <text x="320" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">WHERE status = pending does the rest</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<defs><marker id="wsl-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="108" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">jobs, oldest first</text>
+<rect x="16" y="118" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="144" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 1 · claimed</text>
+<rect x="16" y="170" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="196" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 2 · claimed</text>
+<rect x="16" y="222" width="314" height="42" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="173" y="248" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">job 3 · locked by C</text>
+<rect x="16" y="274" width="314" height="42" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="173" y="300" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">job 4 · pending</text>
+<rect x="16" y="10" width="108" height="58" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="70" y="35" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Worker A</text>
+<text x="70" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<rect x="132" y="10" width="108" height="58" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="35" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">Worker B</text>
+<text x="186" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<rect x="248" y="10" width="108" height="58" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="302" y="35" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Worker C</text>
+<text x="302" y="54" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">takes job 3</text>
+<path d="M302 70 L302 86 Q302 94 310 94 L344 94 Q352 94 352 102 L352 235 Q352 243 344 243 L334 243" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#wsl-s6)" />
+<text x="186" y="344" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">WHERE status = pending does the rest</text>
 </svg>
 :::
 :::

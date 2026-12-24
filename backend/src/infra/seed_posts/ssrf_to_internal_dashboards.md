@@ -138,6 +138,35 @@ defender could have broken it.
 <path d="M320 121 L446 210" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s1-a)"/>
 <rect x="10" y="246" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="265" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">seen: a request from the app, to a host the caller picked</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="sid-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Outsider</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">any account</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Web app</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">link preview</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s1-a)" />
+<rect x="156" y="124" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Your test server</text>
+<text x="241" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">public, you watch it</text>
+<path d="M342 56 L342 144 Q342 150 336 150 L328 150" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s1-a)" />
+<rect x="156" y="184" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="206" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Metadata service</text>
+<text x="241" y="225" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">169.254.169.254</text>
+<path d="M349 56 L349 204 Q349 210 343 210 L328 210" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s1-a)" />
+<rect x="156" y="244" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="266" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Admin dashboard</text>
+<text x="241" y="285" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">no login inside</text>
+<path d="M356 56 L356 264 Q356 270 350 270 L328 270" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s1-a)" />
+<rect x="156" y="304" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="326" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Object storage</text>
+<text x="241" y="345" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">guarded by role</text>
+<path d="M363 56 L363 324 Q363 330 357 330 L328 330" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s1-a)" />
+<rect x="4" y="372" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="389.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">seen: a request from the app,</text>
+<text x="186" y="407.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">to a host the caller picked</text>
+</svg>
 :::
 :::step "Probe. The same parameter now names internal addresses. Differences in the answers show what is listening. Resolving and checking the address stops the chain here."
 <svg viewBox="0 0 640 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -154,6 +183,35 @@ defender could have broken it.
 <rect x="450" y="188" width="180" height="44" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4"/><text x="540.0" y="207.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">Object storage</text><text x="540.0" y="223.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">guarded by role</text>
 <path d="M320 121 L446 210" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s2-a)"/>
 <rect x="10" y="246" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="265" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">break it here: resolve the name, check the IP, pin it</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="sid-s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Outsider</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">any account</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Web app</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">link preview</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s2-a)" />
+<rect x="156" y="124" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Your test server</text>
+<text x="241" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">public, you watch it</text>
+<path d="M342 56 L342 144 Q342 150 336 150 L328 150" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s2-a)" />
+<rect x="156" y="184" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="206" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Metadata service</text>
+<text x="241" y="225" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">169.254.169.254</text>
+<path d="M349 56 L349 204 Q349 210 343 210 L328 210" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s2-a)" />
+<rect x="156" y="244" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="266" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Admin dashboard</text>
+<text x="241" y="285" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">no login inside</text>
+<path d="M356 56 L356 264 Q356 270 350 270 L328 270" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s2-a)" />
+<rect x="156" y="304" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="326" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Object storage</text>
+<text x="241" y="345" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">guarded by role</text>
+<path d="M363 56 L363 324 Q363 330 357 330 L328 330" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s2-a)" />
+<rect x="4" y="372" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="389.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">break it here: resolve the</text>
+<text x="186" y="407.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">name, check the IP, pin it</text>
 </svg>
 :::
 :::step "Read credentials. The metadata service answers the instance, and the instance is what is asking. Session-token metadata breaks this link."
@@ -172,6 +230,35 @@ defender could have broken it.
 <path d="M320 121 L446 210" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s3-a)"/>
 <rect x="10" y="246" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="265" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">break it here: require session tokens, narrow the role</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="sid-s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Outsider</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">any account</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Web app</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">link preview</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s3-a)" />
+<rect x="156" y="124" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Your test server</text>
+<text x="241" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">public, you watch it</text>
+<path d="M342 56 L342 144 Q342 150 336 150 L328 150" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s3-a)" />
+<rect x="156" y="184" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="206" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Metadata service</text>
+<text x="241" y="225" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">169.254.169.254</text>
+<path d="M349 56 L349 204 Q349 210 343 210 L328 210" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s3-a)" />
+<rect x="156" y="244" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="266" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Admin dashboard</text>
+<text x="241" y="285" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">no login inside</text>
+<path d="M356 56 L356 264 Q356 270 350 270 L328 270" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s3-a)" />
+<rect x="156" y="304" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="326" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Object storage</text>
+<text x="241" y="345" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">guarded by role</text>
+<path d="M363 56 L363 324 Q363 330 357 330 L328 330" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#sid-s3-a)" />
+<rect x="4" y="372" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="389.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">break it here: require session</text>
+<text x="186" y="407.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">tokens, narrow the role</text>
+</svg>
 :::
 :::step "Pivot. Temporary keys and internal reach open whatever the role and the network allow."
 <svg viewBox="0 0 640 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
@@ -187,6 +274,36 @@ defender could have broken it.
 <path d="M320 205 L446 152" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s4-a)"/>
 <path d="M320 213 L446 213" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s4-a)"/>
 <rect x="10" y="246" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="265" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">break it here: least privilege and logins on internal tools</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="sid-s4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Outsider</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">any account</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Web app</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">link preview</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s4-a)" />
+<rect x="156" y="124" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Your test server</text>
+<text x="241" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">public, you watch it</text>
+<rect x="156" y="184" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="206" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Metadata service</text>
+<text x="241" y="225" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">169.254.169.254</text>
+<rect x="156" y="244" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="266" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Admin dashboard</text>
+<text x="241" y="285" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">no login inside</text>
+<rect x="156" y="304" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="326" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Object storage</text>
+<text x="241" y="345" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">guarded by role</text>
+<rect x="4" y="186" width="116" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="62" y="208" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Role keys</text>
+<text x="62" y="227" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">temporary</text>
+<path d="M120 204 L132 204 Q140 204 140 212 L140 262 Q140 270 147 270 L154 270" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s4-a)" />
+<path d="M120 220 L125 220 Q130 220 130 228 L130 322 Q130 330 138 330 L154 330" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#sid-s4-a)" />
+<rect x="4" y="372" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="389.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">break it here: least privilege</text>
+<text x="186" y="407.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">and logins on internal tools</text>
 </svg>
 :::
 :::step "Fixed. Every destination is resolved and judged before any connection is made, so only public addresses are reached."
@@ -204,6 +321,35 @@ defender could have broken it.
 <path d="M420 112 L446 40" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s5-a)"/>
 <text x="385" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">private: refused</text>
 <rect x="10" y="246" width="620" height="30" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/><text x="320.0" y="265" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">the preview still works for public pages</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 426" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="sid-s5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Outsider</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">any account</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Web app</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">link preview</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s5-a)" />
+<rect x="156" y="124" width="170" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="241" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Your test server</text>
+<text x="241" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">public, you watch it</text>
+<rect x="156" y="184" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="206" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Metadata service</text>
+<text x="241" y="225" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">169.254.169.254</text>
+<rect x="156" y="244" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="266" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Admin dashboard</text>
+<text x="241" y="285" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">no login inside</text>
+<rect x="156" y="304" width="170" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="241" y="326" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Object storage</text>
+<text x="241" y="345" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">guarded by role</text>
+<rect x="254" y="74" width="78" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="293" y="95.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">check IP</text>
+<path d="M293 56 L293 72" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s5-a)" />
+<path d="M293 108 L293 122" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#sid-s5-a)" />
+<text x="246" y="96" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">private: refused</text>
+<rect x="4" y="372" width="364" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="398.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">the preview still works for public pages</text>
 </svg>
 :::
 :::

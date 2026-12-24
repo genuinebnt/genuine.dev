@@ -40,8 +40,8 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
     setAt(asked);
   }
 
-  /** How far down each page was left, by its address. */
-  const left = useRef(new Map<string, number>());
+  /** How far down each page was left. */
+  const left = useRef(new Map<number, number>());
   const place = useRef(0);
   const sliding = useRef<{ to: number; slide: Animation } | null>(null);
 
@@ -70,7 +70,7 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
   const bringBeside = (index: number) => {
     const page = pageAt(index);
     if (!page) return;
-    page.style.transform = `translateY(${window.scrollY - (left.current.get(pages[index].href) ?? 0)}px)`;
+    page.style.transform = `translateY(${window.scrollY - (left.current.get(index) ?? 0)}px)`;
     page.dataset.beside = "";
   };
   const putAway = () => {
@@ -83,12 +83,12 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
   const arrive = (index: number) => {
     putAway();
     if (index !== at) {
-      left.current.set(pages[at].href, window.scrollY);
+      left.current.set(at, window.scrollY);
       flushSync(() => {
         setAt(index);
         setCalled(null);
       });
-      window.scrollTo({ top: left.current.get(pages[index].href) ?? 0, behavior: "instant" });
+      window.scrollTo({ top: left.current.get(index) ?? 0, behavior: "instant" });
       moved.current = true;
       window.history.replaceState(null, "", pages[index].href);
       // The blog's own name closes every title; it is kept from the one the server wrote.
@@ -163,7 +163,7 @@ export function PhonePages({ pages, at: asked, color }: { pages: PhonePage[]; at
           // The pages beside it are there before a finger asks for them; the server sends only the one in the address.
           if (!here && !(phone && (Math.abs(index - at) === 1 || index === called))) return null;
           return (
-            <section key={page.href} className="php-page" data-page={index} data-here={here || undefined} data-fills={page.fills} data-side={here ? undefined : index < at ? "before" : "after"} inert={!here} aria-label={page.label}>
+            <section key={page.label} className="php-page" data-page={index} data-here={here || undefined} data-fills={page.fills} data-side={here ? undefined : index < at ? "before" : "after"} inert={!here} aria-label={page.label}>
               {page.body}
               <FestivalLayer />
             </section>

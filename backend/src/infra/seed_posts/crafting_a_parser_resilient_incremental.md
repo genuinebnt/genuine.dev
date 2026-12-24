@@ -226,6 +226,34 @@ one:
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5">the old tree is complete and immutable</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the old tree is complete and immutable">
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 1;</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">File</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 1</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="303.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">the old tree is complete and immutable</text>
+</svg>
 :::
 :::step "Map the edit onto the old tree"
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the editor reports: insert &quot;2&quot; after the &quot;1&quot;">
@@ -246,6 +274,35 @@ one:
 <rect x="250" y="220" width="140" height="28" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="320.0" y="238.0" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="600">Let x = 1</text>
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">the editor reports: insert "2" after the "1"</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='the editor reports: insert "2" after the "1"'>
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 12;</text>
+<text x="204" y="44.5" fill="var(--acc)" font-family="var(--mono)" font-size="13">one byte inserted</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">File</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">green</text>
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 1</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="303.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">the editor reports: insert "2" after the "1"</text>
 </svg>
 :::
 :::step "Find the smallest node that covers the change"
@@ -268,6 +325,36 @@ one:
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">descend while one child still covers the whole edit</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="descend while one child still covers the whole edit">
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 12;</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">File</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">on the path</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 1</text>
+<text x="254" y="206" fill="var(--dim)" font-family="var(--mono)" font-size="13">reparse root</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="294.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">descend while one child</text>
+<text x="186" y="312.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">still covers the whole edit</text>
+</svg>
 :::
 :::step "Re-lex and re-parse just that node"
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="re-lex and re-parse only the text between those braces">
@@ -288,6 +375,36 @@ one:
 <text x="404" y="199" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">new</text>
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">re-lex and re-parse only the text between those braces</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="re-lex and re-parse only the text between those braces">
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 12;</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">File</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">on the path</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Block'</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 12</text>
+<text x="254" y="206" fill="var(--dim)" font-family="var(--mono)" font-size="13">new</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="294.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">re-lex and re-parse only the</text>
+<text x="186" y="312.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">text between those braces</text>
 </svg>
 :::
 :::step "Splice: new path to the root, old subtrees shared"
@@ -310,6 +427,36 @@ one:
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">copy the path to the root, share every other subtree</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="copy the path to the root, share every other subtree">
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 12;</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">File'</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">reused</text>
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">rebuilt</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">reused</text>
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Block'</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 12</text>
+<text x="254" y="206" fill="var(--dim)" font-family="var(--mono)" font-size="13">new</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="294.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">copy the path to the root,</text>
+<text x="186" y="312.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">share every other subtree</text>
+</svg>
 :::
 :::step "Positions come from the red layer, on demand"
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="absolute offsets of fn c are computed only when asked">
@@ -329,6 +476,35 @@ one:
 <rect x="250" y="220" width="140" height="28" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3"/><text x="320.0" y="238.0" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="12" font-weight="600">Let x = 12</text>
 <rect x="20" y="256" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="273" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">absolute offsets of fn c are computed only when asked</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 332" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="absolute offsets of fn c are computed only when asked">
+<defs><marker id="ri-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">SOURCE OF fn b</text>
+<rect x="4" y="24" width="190" height="32" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="99" y="44.5" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">let x = 12;</text>
+<rect x="136" y="72" width="100" height="32" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="92.5" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">File'</text>
+<line x1="160" y1="104" x2="60" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="4" y="126" width="116" height="48" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="62" y="146" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">fn a</text>
+<text x="62" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">same offset</text>
+<line x1="186" y1="104" x2="186" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="128" y="126" width="116" height="48" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="146" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">fn b</text>
+<text x="186" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">ready</text>
+<line x1="212" y1="104" x2="312" y2="126" stroke="var(--line)" stroke-width="1.3" />
+<rect x="252" y="126" width="116" height="48" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="310" y="146" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">fn c</text>
+<text x="310" y="164" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">offset + 1</text>
+<line x1="186" y1="174" x2="186" y2="186" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="186" width="120" height="32" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="206.5" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">Block'</text>
+<line x1="186" y1="218" x2="186" y2="230" stroke="var(--line)" stroke-width="1.3" />
+<rect x="126" y="230" width="120" height="32" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="186" y="250.5" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">Let x = 12</text>
+<rect x="4" y="276" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="294.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">absolute offsets of fn c</text>
+<text x="186" y="312.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">are computed only when asked</text>
 </svg>
 :::
 :::

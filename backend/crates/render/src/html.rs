@@ -36,13 +36,14 @@ use crate::highlight;
 use crate::kept::Kept;
 use crate::line_marks::{LineMarks, LineSet};
 use crate::page;
+use crate::prose_only::{blank_directives, closes_fence, fence_marker};
 use crate::svg::figure::{self, Measure};
 use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 44;
+pub const RENDERER_VERSION: i64 = 45;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -178,7 +179,8 @@ const COLUMN_GAP_CHARS: usize = 3;
 const READABLE_CELL_CHARS: usize = 26;
 
 /// The opening tag of a table's frame. A table a phone has no width for is marked `stack`: there every row is an entry of its own with
-/// the column's name beside each value, which the stylesheet takes from here (`--c2` is the second column's name).
+/// the column's name beside each value, which the stylesheet takes from here (`--c2` is the second column's name). A column's name
+/// breaks over lines between its words, so it asks for the room of its longest one.
 fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
     let rows: Vec<Vec<String>> = table
         .children()
@@ -187,10 +189,11 @@ fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
     let columns = rows.first().map_or(0, Vec::len);
     let width: usize = (0..columns)
         .map(|column| {
-            let longest = rows
-                .iter()
-                .filter_map(|row| row.get(column))
-                .map(|cell| cell.trim().chars().count())
+            let words_of_name = rows[0][column].split_whitespace();
+            let cells = rows.iter().skip(1).filter_map(|row| row.get(column));
+            let longest = words_of_name
+                .chain(cells.map(|cell| cell.trim()))
+                .map(|text| text.chars().count())
                 .max();
             longest.unwrap_or(0).min(READABLE_CELL_CHARS) + COLUMN_GAP_CHARS
         })
@@ -201,7 +204,7 @@ fn table_frame<'a>(class: &str, table: &'a AstNode<'a>) -> String {
     let names: String = rows[0]
         .iter()
         .enumerate()
-        .skip(1)
+        .filter(|(_, name)| !name.trim().is_empty())
         .map(|(at, name)| format!("--c{}:{};", at + 1, css_string(name.trim())))
         .collect();
     format!(
@@ -875,12 +878,15 @@ pub(crate) fn without_blank_lines(svg: &str) -> String {
         .join("\n")
 }
 
-/// The strip a drawing scrolls in where the column is narrower than the width at which its text can be read.
-fn figure_strip(sizes: &[Measure], drawings: &str) -> String {
-    format!(
-        r#"<div class="fig-strip"{}>{drawings}</div>"#,
-        figure::size_style(sizes)
-    )
+/// The strip a drawing scrolls in where the column is narrower than the width at which its text can be read. `phone` holds the sizes
+/// of the layouts for a phone among the `drawings`, where there are any.
+fn figure_strip(sizes: &[Measure], phone: &[Measure], drawings: &str) -> String {
+    let (class, style) = if phone.is_empty() {
+        ("fig-strip", figure::size_style(sizes))
+    } else {
+        ("fig-strip two", figure::both_sizes_style(sizes, phone))
+    };
+    format!(r#"<div class="{class}"{style}>{drawings}</div>"#)
 }
 
 impl MarkdownRenderer {
@@ -895,12 +901,14 @@ impl MarkdownRenderer {
         if !self.makes_safe {
             return Arc::new(Published {
                 drawing: Some(Drawing::of(&block.body)),
+                phone: None,
                 problems: Vec::new(),
             });
         }
         let published = KEPT.of(block.body.clone(), |body| {
             let published = Published::of(body);
-            let bytes = published.drawing.as_ref().map_or(0, |d| d.svg.len());
+            let drawings = published.drawing.iter().chain(&published.phone);
+            let bytes = drawings.map(|drawing| drawing.svg.len()).sum();
             (published, bytes)
         });
         diagnostics.extend(published.problems.iter().map(|problem| Diagnostic {
@@ -923,7 +931,7 @@ impl MarkdownRenderer {
     ) -> String {
         let published = self.published_drawing(block, diagnostics);
         (published.drawing.as_ref())
-            .map(|drawing| frame_drawing(&block.arg, drawing))
+            .map(|drawing| frame_drawing(&block.arg, drawing, published.phone.as_ref()))
             .unwrap_or_default()
     }
 
@@ -948,34 +956,53 @@ impl MarkdownRenderer {
         }
         let count = steps.len();
 
+        let drawn: Vec<_> = steps
+            .iter()
+            .map(|step| self.published_drawing(step, diagnostics))
+            .collect();
+        let for_phone = drawn.iter().filter(|step| step.phone.is_some()).count();
+        if for_phone > 0 && for_phone < count {
+            let without = drawn.iter().position(|step| step.phone.is_none());
+            let at = without.unwrap_or_default();
+            diagnostics.push(Diagnostic {
+                line: steps[at].line,
+                message: format!(
+                    "step {} has no drawing for a phone, so a phone shows the wide ones: give every step one or none",
+                    at + 1
+                ),
+            });
+        }
+
         let mut stage = String::new();
         let mut told = Vec::with_capacity(count);
         let mut sizes = Vec::new();
-        for (i, step) in steps.iter().enumerate() {
+        let mut phone_sizes = Vec::new();
+        for (i, (step, published)) in steps.iter().zip(&drawn).enumerate() {
             let args = Args::parse(&step.arg, step.line, diagnostics);
             let on_class = if i == 0 { " on" } else { "" };
             let n = i + 1;
-            let published = self.published_drawing(step, diagnostics);
-            let unreadable = Drawing::default();
-            let drawing = published.drawing.as_ref().unwrap_or(&unreadable);
-            sizes.extend(drawing.size);
-            // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
-            let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing.svg));
+            let mut svgs = String::new();
+            if let Some(drawing) = &published.drawing {
+                sizes.extend(drawing.size);
+                svgs.push_str(&drawing.scoped(&format!("s{n}")));
+            }
+            if let Some(drawing) = published.phone.as_ref().filter(|_| for_phone == count) {
+                phone_sizes.extend(drawing.size);
+                svgs.push_str(&drawing.scoped(&format!("s{n}")));
+            }
             stage.push_str(&format!(
-                r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
-                figure::scope_ids(&drawing.svg, &scope),
+                r#"<div class="pl-step{on_class}" data-index="{i}">{svgs}</div>"#
             ));
             told.push(PlayerStep {
                 caption: inline_label(args.text(0)),
                 lights: Vec::new(),
             });
         }
-        player(&figure_strip(&sizes, &stage), &told, None)
+        player(&figure_strip(&sizes, &phone_sizes, &stage), &told, None)
     }
 }
 
 /// A drawing as the page holds it.
-#[derive(Default)]
 struct Drawing {
     svg: String,
     size: Option<Measure>,
@@ -989,23 +1016,44 @@ impl Drawing {
             svg,
         }
     }
+
+    /// The drawing with ids no other one on the page has. They are named after what is drawn, not after its line: the editor re-wraps
+    /// the text above, and the page must not change with it.
+    fn scoped(&self, name: &str) -> String {
+        let scope = format!("{name}-{:08x}-", figure::fingerprint(&self.svg));
+        figure::scope_ids(&self.svg, &scope)
+    }
 }
 
 /// The drawing of a block made safe, with what was taken out of it; without one when it cannot be read.
 struct Published {
     drawing: Option<Drawing>,
+    /// The layout for a phone, where the block has one.
+    phone: Option<Drawing>,
     problems: Vec<String>,
 }
 
 impl Published {
     fn of(source: &str) -> Self {
         match crate::svg::publishable(source) {
-            Ok(made) => Self {
-                drawing: Some(Drawing::of(&made.svg)),
-                problems: made.problems,
-            },
+            Ok(made) => {
+                let phone = made.phone.as_deref().map(Drawing::of);
+                let mut problems = made.problems;
+                let fits = |drawing: &Drawing| drawing.size.is_some_and(|size| size.fits_a_phone());
+                if phone.as_ref().is_some_and(|drawing| !fits(drawing)) {
+                    problems.push(
+                        "the drawing for a phone needs a viewBox of 400 or less across".to_owned(),
+                    );
+                }
+                Self {
+                    drawing: Some(Drawing::of(&made.svg)),
+                    phone,
+                    problems,
+                }
+            }
             Err(error) => Self {
                 drawing: None,
+                phone: None,
                 problems: vec![error.to_string()],
             },
         }
@@ -1060,9 +1108,16 @@ pub(crate) fn player(stage: &str, steps: &[PlayerStep], caption: Option<&str>) -
     )
 }
 
-fn frame_drawing(arg: &str, drawing: &Drawing) -> String {
+fn frame_drawing(arg: &str, drawing: &Drawing, phone: Option<&Drawing>) -> String {
     let caption = arg.trim().trim_matches('"').trim();
-    let strip = figure_strip(drawing.size.as_slice(), &drawing.svg);
+    let strip = figure_strip(
+        drawing.size.as_slice(),
+        phone.map_or(&[], |phone| phone.size.as_slice()),
+        &phone.map_or_else(
+            || drawing.svg.clone(),
+            |phone| drawing.svg.clone() + &phone.scoped("tall"),
+        ),
+    );
     if caption.is_empty() {
         return format!(r#"<div class="diagram-wrap">{strip}{OPEN_FIGURE}</div>"#);
     }
@@ -1084,7 +1139,7 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
     match crate::svg::sanitize(&block.body) {
         Ok(drawing) => {
             drawing.problems.into_iter().for_each(&mut report);
-            frame_drawing(&block.arg, &Drawing::of(&drawing.svg))
+            frame_drawing(&block.arg, &Drawing::of(&drawing.svg), None)
         }
         Err(error) => {
             report(error.to_string());
@@ -2192,21 +2247,47 @@ pub(crate) fn slug_id(s: &str) -> String {
         .to_owned()
 }
 
-/// ~200 words per minute, minimum 1. The markup of a hand-drawn `<svg>` is looked at, not read,
-/// so it does not count.
+const SECONDS_PER_WORD: f64 = 60.0 / 200.0;
+/// A line of code is taken in at a glance, and nobody goes through all of a long listing.
+const SECONDS_PER_CODE_LINE: f64 = 2.0;
+const LONGEST_LOOK_AT_A_LISTING: f64 = 90.0;
+
+/// Whole minutes, at least 1: the words at 200 a minute and a look at each listing. Marks such as `|` and `:::`, and the source of a
+/// drawing, are not read, so they do not count.
 fn reading_time(markdown: &str) -> i32 {
-    let mut words = 0;
+    let mut seconds = 0.0;
     let mut in_drawing = false;
-    for line in markdown.lines() {
-        in_drawing |= line.trim_start().starts_with("<svg");
-        if !in_drawing {
-            words += line.split_whitespace().count();
-        }
-        if line.contains("</svg>") {
-            in_drawing = false;
+    // The character of the fence a listing is in, and what looking at it takes so far.
+    let mut listing: Option<(char, f64)> = None;
+    for line in blank_directives(markdown).lines() {
+        let trimmed = line.trim();
+        match listing {
+            Some((fence, look)) if closes_fence(trimmed, fence) => {
+                seconds += look.min(LONGEST_LOOK_AT_A_LISTING);
+                listing = None;
+            }
+            Some((fence, look)) => {
+                let line_takes = if trimmed.is_empty() {
+                    0.0
+                } else {
+                    SECONDS_PER_CODE_LINE
+                };
+                listing = Some((fence, look + line_takes));
+            }
+            None => {
+                listing = fence_marker(trimmed).map(|fence| (fence, 0.0));
+                in_drawing |= trimmed.starts_with("<svg");
+                if listing.is_none() && !in_drawing {
+                    let words = trimmed
+                        .split_whitespace()
+                        .filter(|word| word.contains(char::is_alphanumeric));
+                    seconds += words.count() as f64 * SECONDS_PER_WORD;
+                }
+                in_drawing &= !trimmed.contains("</svg>");
+            }
         }
     }
-    ((words as f64 / 200.0).ceil() as i32).max(1)
+    ((seconds / 60.0).ceil() as i32).max(1)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -2326,10 +2407,21 @@ mod tests {
             .render("| Mode | What it does | When to use it |\n|---|---|---|\n| fast | skips the check for a held lock | reads that may be stale |", &NoLinkTargets)
             .html;
         assert!(
-            html.starts_with(r#"<div class="tbl-x stack" style="--c2:'"#),
+            html.starts_with(r#"<div class="tbl-x stack" style="--c1:'"#),
             "{html}"
         );
         assert!(html.contains("What it does"), "{html}");
+    }
+
+    #[test]
+    fn long_column_names_over_short_values_stay_a_table() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "| Block | Immediate dominator | Dominance frontier |\n|---|---|---|\n| B1 | B0 | B1, B4 |",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(html.starts_with("<div class=\"tbl-x\">"), "{html}");
     }
 
     #[test]
@@ -2856,6 +2948,31 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn a_listing_takes_a_look_at_its_lines_and_no_longer_than_a_minute_and_a_half() {
+        let minutes = |markdown: &str| {
+            MarkdownRenderer::new()
+                .render(markdown, &NoLinkTargets)
+                .reading_min
+        };
+        let words = "word ".repeat(200);
+        let listing = |lines: usize| format!("```rust\n{}```\n", "let a = b + c;\n".repeat(lines));
+
+        assert_eq!(minutes(&format!("{words}\n\n{}", listing(20))), 2);
+        assert_eq!(minutes(&format!("{words}\n\n{}", listing(900))), 3);
+    }
+
+    #[test]
+    fn the_marks_of_a_table_and_a_block_are_not_words() {
+        let markdown = format!(":::callout tip\n{}\n:::\n", "word | ".repeat(200));
+        assert_eq!(
+            MarkdownRenderer::new()
+                .render(&markdown, &NoLinkTargets)
+                .reading_min,
+            1
+        );
+    }
+
+    #[test]
     fn long_code_span_gets_break_points_after_its_separators() {
         let out = MarkdownRenderer::new()
             .render("see `std::collections::HashMap<K, V>` here", &NoLinkTargets);
@@ -3349,6 +3466,45 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::cards\n:::card a\"onclick=x \"Name\" \"Owns\"\n:::\n:::";
         let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
         assert!(!html.contains(r#""onclick"#), "{html}");
+    }
+
+    #[test]
+    fn a_player_with_a_drawing_for_a_phone_keeps_one_step_per_step() {
+        let step = |wide: &str, phone: &str| {
+            format!(
+                ":::step \"X\"\n<svg viewBox=\"0 0 640 9\"><text id=\"{wide}\" font-size=\"10\">x</text></svg>\n{phone}:::\n"
+            )
+        };
+        let phone = "<svg data-for=\"phone\" viewBox=\"0 0 372 9\"><text id=\"a\" font-size=\"13\">x</text></svg>\n";
+        let player = |steps: [String; 2]| {
+            let steps = steps.concat();
+            let md = format!(":::diagram-sequence\n{steps}:::");
+            MarkdownRenderer::new().render(&md, &NoLinkTargets)
+        };
+        let out = player([step("a", phone), step("b", phone)]);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert_eq!(out.html.matches("class=\"pl-step").count(), 2);
+        assert_eq!(out.html.matches("class=\"fig-tall\"").count(), 2);
+        assert!(out.html.contains(
+            r#"<div class="fig-strip two" style="--wide-w: 640px; --wide-text: 10; --tall-w: 372px; --tall-text: 13">"#
+        ));
+        // A phone cannot switch layouts between two steps.
+        let half = player([step("a", phone), step("b", "")]);
+        assert_eq!(half.diagnostics.len(), 1, "{:?}", half.diagnostics);
+        assert!(
+            half.diagnostics[0]
+                .message
+                .starts_with("step 2 has no drawing for a phone")
+        );
+        assert!(!half.html.contains("fig-tall") && half.html.contains(r#"class="fig-strip""#));
+    }
+
+    #[test]
+    fn a_drawing_for_a_phone_that_is_not_drawn_for_one_is_reported() {
+        let md = ":::diagram \"X\"\n<svg viewBox=\"0 0 640 9\"></svg><svg data-for=\"phone\" viewBox=\"0 0 640 9\"></svg>\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.diagnostics.len(), 1, "{:?}", out.diagnostics);
+        assert!(out.html.contains("fig-strip two"));
     }
 
     #[test]

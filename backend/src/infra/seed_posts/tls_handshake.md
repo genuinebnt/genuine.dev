@@ -91,6 +91,36 @@ Step through it and watch what an observer can still read at each point. Square 
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">on the wire in the clear: the name you want</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 1">
+<defs><marker id="tls-hs1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs1-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">SNI, ALPN</text>
+</g>
+<g opacity=".25"><path d="M326 122 L47 122" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs1-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ServerHello: random, key_share</text>
+</g>
+<g opacity=".25"><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g opacity=".25"><path d="M326 212 L47 212" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs1-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g opacity=".25"><path d="M326 244 L47 244" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs1-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[CertificateVerify] [Finished]</text>
+</g>
+<g opacity=".25"><path d="M46 276 L325 276" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs1-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">on the wire in the clear: the name you want</text>
+</svg>
 :::
 :::step "ServerHello. The server picks a group and a cipher suite and sends its own fresh random and public key share."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 2">
@@ -108,6 +138,37 @@ Step through it and watch what an observer can still read at each point. Square 
 <g opacity=".25"><path d="M82 208 L556 208" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs2-a)"/><text x="320" y="202" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">[Finished] + first request</text></g>
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">still in the clear: an observer sees both public keys</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 2">
+<defs><marker id="tls-hs2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs2-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SNI, ALPN</text>
+</g>
+<g><path d="M326 122 L47 122" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs2-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">ServerHello: random, key_share</text>
+</g>
+<g opacity=".25"><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g opacity=".25"><path d="M326 212 L47 212" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs2-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g opacity=".25"><path d="M326 244 L47 244" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs2-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[CertificateVerify] [Finished]</text>
+</g>
+<g opacity=".25"><path d="M46 276 L325 276" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs2-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="315.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">still in the clear: an</text>
+<text x="186" y="333.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">observer sees both public keys</text>
 </svg>
 :::
 :::step "Both sides combine their private key with the peer's public key and run the result through HKDF. The rest of the handshake is encrypted."
@@ -127,6 +188,36 @@ Step through it and watch what an observer can still read at each point. Square 
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">everything after this line is encrypted</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 3">
+<defs><marker id="tls-hs3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs3-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SNI, ALPN</text>
+</g>
+<g><path d="M326 122 L47 122" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs3-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ServerHello: random, key_share</text>
+</g>
+<g><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g opacity=".25"><path d="M326 212 L47 212" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs3-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g opacity=".25"><path d="M326 244 L47 244" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs3-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[CertificateVerify] [Finished]</text>
+</g>
+<g opacity=".25"><path d="M46 276 L325 276" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs3-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">everything after this line is encrypted</text>
+</svg>
 :::
 :::step "EncryptedExtensions and Certificate. The server sends its settings and its chain. A certificate is public, so this proves nothing alone."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 4">
@@ -144,6 +235,36 @@ Step through it and watch what an observer can still read at each point. Square 
 <g opacity=".25"><path d="M82 208 L556 208" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs4-a)"/><text x="320" y="202" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">[Finished] + first request</text></g>
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">encrypted, but nothing is proven yet</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 4">
+<defs><marker id="tls-hs4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs4-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SNI, ALPN</text>
+</g>
+<g><path d="M326 122 L47 122" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs4-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ServerHello: random, key_share</text>
+</g>
+<g><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g><path d="M326 212 L47 212" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs4-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g opacity=".25"><path d="M326 244 L47 244" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs4-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[CertificateVerify] [Finished]</text>
+</g>
+<g opacity=".25"><path d="M46 276 L325 276" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs4-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">encrypted, but nothing is proven yet</text>
 </svg>
 :::
 :::step "CertificateVerify and Finished. A signature over the transcript proves possession of the key, and a MAC proves both saw the same bytes."
@@ -163,6 +284,37 @@ Step through it and watch what an observer can still read at each point. Square 
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the server has proven the name and the transcript</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 5">
+<defs><marker id="tls-hs5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs5-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SNI, ALPN</text>
+</g>
+<g><path d="M326 122 L47 122" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs5-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ServerHello: random, key_share</text>
+</g>
+<g><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g><path d="M326 212 L47 212" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs5-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g><path d="M326 244 L47 244" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs5-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">[CertificateVerify] [Finished]</text>
+</g>
+<g opacity=".25"><path d="M46 276 L325 276" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#tls-hs5-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="315.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the server has proven the</text>
+<text x="186" y="333.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">name and the transcript</text>
+</svg>
 :::
 :::step "Client Finished. The client confirms the transcript and can send its first request in the same flight."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 6">
@@ -180,6 +332,36 @@ Step through it and watch what an observer can still read at each point. Square 
 <g><path d="M82 208 L556 208" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs6-a)"/><text x="320" y="202" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="600">[Finished] + first request</text></g>
 <rect x="10" y="224" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="243" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">one round trip, then application data flows</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 handshake, step 6">
+<defs><marker id="tls-hs6-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="44" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client</text>
+<rect x="288" y="8" width="80" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="328" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Server</text>
+<path d="M44 38 L44 288 M328 38 L328 288" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 4" />
+<g><path d="M46 86 L325 86" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs6-a)" />
+<text x="186" y="60" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ClientHello: random, key_share,</text>
+<text x="186" y="77.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SNI, ALPN</text>
+</g>
+<g><path d="M326 122 L47 122" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs6-a)" />
+<text x="186" y="114" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ServerHello: random, key_share</text>
+</g>
+<g><rect x="62" y="134" width="248" height="42" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="151" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">both sides now hold</text>
+<text x="186" y="168.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">the handshake keys</text>
+</g>
+<g><path d="M326 212 L47 212" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs6-a)" />
+<text x="186" y="204" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[EncryptedExtensions] [Certificate]</text>
+</g>
+<g><path d="M326 244 L47 244" fill="none" stroke="var(--fnc)" stroke-width="1.4" marker-end="url(#tls-hs6-a)" />
+<text x="186" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">[CertificateVerify] [Finished]</text>
+</g>
+<g><path d="M46 276 L325 276" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-hs6-a)" />
+<text x="186" y="268" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">[Finished] + first request</text>
+</g>
+<rect x="4" y="298" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one round trip, then application data flows</text>
 </svg>
 :::
 :::
@@ -290,6 +472,68 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">start: extract from a pre-shared key, or 32 zero bytes</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 1">
+<defs><marker id="tls-ks1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="62" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="81" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g opacity=".25"><rect x="4" y="124" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g opacity=".25"><rect x="204" y="124" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="178" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="197" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g opacity=".25"><rect x="4" y="240" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g opacity=".25"><rect x="204" y="240" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="294" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="313" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M166 146 L201 146" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M320 54 L320 121" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M166 262 L201 262" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M320 170 L320 237" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks1-a)" />
+</g>
+<g opacity=".25"><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g opacity=".25"><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="375.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start: extract from a</text>
+<text x="186" y="393.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pre-shared key, or 32 zero bytes</text>
+</svg>
 :::
 :::step "The early traffic key branches off here. Only 0-RTT data uses it."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 2">
@@ -315,6 +559,67 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <g opacity=".25"><text x="304" y="161" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">"derived"</text></g>
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">0-RTT keys hang here: no server input at all</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 2">
+<defs><marker id="tls-ks2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="62" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="94" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g opacity=".25"><rect x="4" y="124" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g opacity=".25"><rect x="204" y="124" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="178" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="197" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g opacity=".25"><rect x="4" y="240" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g opacity=".25"><rect x="204" y="240" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="294" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="313" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M166 146 L201 146" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M320 54 L320 121" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M166 262 L201 262" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M320 170 L320 237" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks2-a)" />
+</g>
+<g opacity=".25"><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g opacity=".25"><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="384.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT keys hang here: no server input at all</text>
 </svg>
 :::
 :::step "Handshake Secret. A derived value from the step above is extracted together with the fresh key exchange secret."
@@ -342,6 +647,68 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the fresh exchange is mixed in: forward secrecy enters</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 3">
+<defs><marker id="tls-ks3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="62" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g><rect x="4" y="124" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="84" y="143" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g><rect x="204" y="124" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="286" y="143" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="178" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="197" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g opacity=".25"><rect x="4" y="240" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g opacity=".25"><rect x="204" y="240" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="294" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="313" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g><path d="M166 146 L201 146" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks3-a)" />
+</g>
+<g><path d="M320 54 L320 121" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks3-a)" />
+</g>
+<g opacity=".25"><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g opacity=".25"><path d="M166 262 L201 262" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g opacity=".25"><path d="M320 170 L320 237" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g opacity=".25"><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks3-a)" />
+</g>
+<g><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g opacity=".25"><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="375.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the fresh exchange is mixed</text>
+<text x="186" y="393.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">in: forward secrecy enters</text>
+</svg>
 :::
 :::step "Handshake traffic keys. One for each direction, tied to the hash of ClientHello and ServerHello."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 4">
@@ -367,6 +734,68 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <g opacity=".25"><text x="304" y="161" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">"derived"</text></g>
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">bound to a label and to the hash of both hellos</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 4">
+<defs><marker id="tls-ks4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="62" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g><rect x="4" y="124" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="143" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g><rect x="204" y="124" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="143" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="178" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="94" y="197" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g opacity=".25"><rect x="4" y="240" width="160" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="84" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g opacity=".25"><rect x="204" y="240" width="164" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="286" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="294" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="313" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g><path d="M166 146 L201 146" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g><path d="M320 54 L320 121" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks4-a)" />
+</g>
+<g opacity=".25"><path d="M166 262 L201 262" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g opacity=".25"><path d="M320 170 L320 237" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g opacity=".25"><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks4-a)" />
+</g>
+<g><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g opacity=".25"><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="375.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bound to a label and to</text>
+<text x="186" y="393.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the hash of both hellos</text>
 </svg>
 :::
 :::step "Main Secret. Derive again, then extract with zeros. RFC 9846 calls it main, older texts call it master."
@@ -394,6 +823,67 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">one more derive and extract step</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 5">
+<defs><marker id="tls-ks5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="62" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g><rect x="4" y="124" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="143" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g><rect x="204" y="124" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="143" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="178" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="197" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g><rect x="4" y="240" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="84" y="259" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g><rect x="204" y="240" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="286" y="259" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g opacity=".25"><rect x="4" y="294" width="180" height="44" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="94" y="313" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M166 146 L201 146" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M320 54 L320 121" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M166 262 L201 262" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><path d="M320 170 L320 237" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks5-a)" />
+</g>
+<g opacity=".25"><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks5-a)" />
+</g>
+<g><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="384.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one more derive and extract step</text>
+</svg>
 :::
 :::step "Application traffic keys, the exporter secret and the resumption secret all come out of the Main Secret."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 6">
@@ -419,6 +909,68 @@ The shared secret is not used as an encryption key. It is fed through HKDF, toge
 <g><text x="304" y="161" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">"derived"</text></g>
 <rect x="10" y="228" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="246" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">separate keys per purpose, per direction, per connection</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 412" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TLS 1.3 key schedule, step 6">
+<defs><marker id="tls-ks6-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<g><rect x="4" y="8" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">PSK or zeros</text>
+<text x="84" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">from a past session</text>
+</g>
+<g><rect x="204" y="8" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Early Secret</text>
+<text x="286" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="62" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">early traffic key</text>
+<text x="94" y="98" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0-RTT data only</text>
+</g>
+<g><rect x="4" y="124" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="143" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">X25519 secret</text>
+<text x="84" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">fresh exchange</text>
+</g>
+<g><rect x="204" y="124" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="143" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Handshake Secret</text>
+<text x="286" y="160" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="178" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="94" y="197" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">handshake traffic</text>
+<text x="94" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">client and server keys</text>
+</g>
+<g><rect x="4" y="240" width="160" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.2" />
+<text x="84" y="259" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">zeros</text>
+<text x="84" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing new</text>
+</g>
+<g><rect x="204" y="240" width="164" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="286" y="259" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Main Secret</text>
+<text x="286" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">HKDF-Extract</text>
+</g>
+<g><rect x="4" y="294" width="180" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.2" />
+<text x="94" y="313" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">application traffic</text>
+<text x="94" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">+ exporter, resumption</text>
+</g>
+<g><path d="M166 30 L201 30" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M232 54 L232 76 Q232 84 224 84 L187 84" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M166 146 L201 146" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M320 54 L320 121" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M232 170 L232 192 Q232 200 224 200 L187 200" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M166 262 L201 262" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M320 170 L320 237" fill="none" stroke="var(--fnc)" stroke-width="1.3" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><path d="M232 286 L232 308 Q232 316 224 316 L187 316" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#tls-ks6-a)" />
+</g>
+<g><text x="312" y="108" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<g><text x="312" y="224" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">"derived"</text>
+</g>
+<rect x="4" y="358" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="375.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">separate keys per purpose,</text>
+<text x="186" y="393.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">per direction, per connection</text>
 </svg>
 :::
 :::

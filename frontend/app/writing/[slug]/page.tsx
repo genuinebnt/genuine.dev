@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getPosts } from "../../../lib/api";
@@ -6,6 +7,7 @@ import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 import { withDefaultCovers } from "../../../lib/cover/defaults";
 import { PostPage } from "../../../components/post/PostPage";
+import { NONCE_HEADER } from "../../../lib/contentPolicy";
 import { withoutBackticks } from "../../../lib/inlineCode";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
@@ -73,5 +75,6 @@ export default timed(async function Post({
   if (!doc) notFound();
   // The whole list only matters to the completion card's "Next:" under a series' last part.
   const [series, seriesList] = doc.series ? await Promise.all([fetchSeries(doc.series.slug), fetchSeriesList()]) : [null, []];
-  return <PostPage doc={doc} posts={withDefaultCovers(posts, topics)} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled && Boolean(profile.discussions_repo)} brand={profile.brand} />;
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+  return <PostPage nonce={nonce} doc={doc} posts={withDefaultCovers(posts, topics)} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled && Boolean(profile.discussions_repo)} brand={profile.brand} />;
 });

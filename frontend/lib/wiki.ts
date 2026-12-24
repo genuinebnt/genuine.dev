@@ -41,13 +41,13 @@ function everyPage(books: WikiBook[]): ShelvedPage[] {
 }
 
 export function pagesByTitle(books: WikiBook[]): ShelvedPage[] {
-  return everyPage(books).sort((a, b) => a.page.title.localeCompare(b.page.title));
+  return everyPage(books).sort((a, b) => a.page.title.localeCompare(b.page.title, "en"));
 }
 
 /** Newest change first; ties read in title order so the list doesn't shuffle. */
 export function pagesByRecentChange(books: WikiBook[]): ShelvedPage[] {
   return everyPage(books).sort(
-    (a, b) => b.page.updated.localeCompare(a.page.updated) || a.page.title.localeCompare(b.page.title),
+    (a, b) => b.page.updated.localeCompare(a.page.updated, "en") || a.page.title.localeCompare(b.page.title, "en"),
   );
 }
 
@@ -70,7 +70,7 @@ export function pagesByLetter(books: WikiBook[]): { letter: string; pages: Shelv
     const letter = /\p{L}/u.test(first) ? first : "#";
     letters.set(letter, [...(letters.get(letter) ?? []), entry]);
   }
-  return [...letters].sort(([a], [b]) => (a === "#" ? -1 : b === "#" ? 1 : a.localeCompare(b))).map(([letter, pages]) => ({ letter, pages }));
+  return [...letters].sort(([a], [b]) => (a === "#" ? -1 : b === "#" ? 1 : a.localeCompare(b, "en"))).map(([letter, pages]) => ({ letter, pages }));
 }
 
 /**

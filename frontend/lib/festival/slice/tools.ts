@@ -279,7 +279,7 @@ export function sliceTools(look: Look, things: SliceThings): WorldTools {
       for (let k = 0; k < 3; k++) blade(g, x + k * 2.4, 0.4, (3 + q() * 5) * up, (q() - 0.5) * 4, q());
     });
     cat(g, w - 14, 0.4, 0.5 * smooth((p - 0.96) / 0.04), ink.ginger);
-    at(g, traveller(w, p, 46) - 8, 0.2, 0.44, () => bicycle(g, 0, 0, 1, 1, p * 120));
+    at(g, traveller(w, p, 46, 20) - 8, 0.2, 0.44, () => bicycle(g, 0, 0, 1, 1, p * 120));
   };
 
   // ── What reading earns ──

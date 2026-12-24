@@ -48,6 +48,7 @@ export default async function Footer({
           </h3>
         </div>
         <div className="ft2-join">
+          <p className="ft2-say">New posts by email. Leave with one tap.</p>
           <NewsletterForm />
           <div className="ft2-feeds">
             {cadence && <span>{cadence}</span>}

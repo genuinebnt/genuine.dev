@@ -645,15 +645,22 @@ async fn semantic(
     };
 
     let source_tags = source.map(Candidate::tags).unwrap_or_default();
+    let returned: Vec<&str> = approximate_top
+        .iter()
+        .map(|hit| hit.slug.as_str())
+        .collect();
+    let bodies = bodies_of(pool, &returned).await?;
     let results = approximate_top
         .into_iter()
         .filter_map(|hit| {
             let candidate = by_slug.get(hit.slug.as_str())?;
             let mut result = result_of(candidate, &source_tags, Some(hit.distance));
-            result.passage = Some(Passage {
-                index: Some(hit.chunk_index + 1),
-                text: hit.chunk_text,
-            });
+            result.passage = readable_passage(
+                hit.chunk_index,
+                &hit.chunk_text,
+                bodies.get(&hit.slug)?,
+                candidate.summary.as_deref(),
+            );
             Some(result)
         })
         .collect();
@@ -674,6 +681,43 @@ async fn semantic(
             distribution: exact_ranked,
         },
     }))
+}
+
+/// Fewer characters of prose than this say nothing on their own, such as the one line between two listings.
+const SHORTEST_PASSAGE: usize = 60;
+
+/// A chunk as a person can read it: its prose without the Markdown, or the page's summary where the chunk is a listing or a
+/// drawing. `None` when there is neither.
+fn readable_passage(
+    chunk_index: i32,
+    chunk_text: &str,
+    body: &str,
+    summary: Option<&str>,
+) -> Option<Passage> {
+    let prose = render::claims::plain_text_of_part(body, chunk_text)
+        .filter(|text| text.chars().count() >= SHORTEST_PASSAGE);
+    if let Some(text) = prose {
+        return Some(Passage {
+            index: Some(chunk_index + 1),
+            text,
+        });
+    }
+    summary
+        .filter(|text| !text.trim().is_empty())
+        .map(|text| Passage {
+            index: None,
+            text: text.to_owned(),
+        })
+}
+
+/// The Markdown of each of these pages.
+async fn bodies_of(pool: &PgPool, slugs: &[&str]) -> Result<HashMap<String, String>, AppError> {
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("select slug, body_markdown from documents where slug = any($1)")
+            .bind(slugs)
+            .fetch_all(pool)
+            .await?;
+    Ok(rows.into_iter().collect())
 }
 
 /// Chunks by distance to `query`. With a `limit` the `hnsw` index answers;
@@ -1106,15 +1150,13 @@ pub async fn surprise(
         None => None,
     };
     let same_idea = match same_idea_pick {
-        Some((candidate, distance)) => {
-            closest_passages(pool, &source.slug, &candidate.slug, &model)
-                .await?
-                .map(|(source_passage, passage)| SameIdea {
-                    result: result_of(candidate, &source_tags, Some(*distance)),
-                    source_passage,
-                    passage,
-                })
-        }
+        Some((candidate, distance)) => closest_passages(pool, source, candidate, &model)
+            .await?
+            .map(|(source_passage, passage)| SameIdea {
+                result: result_of(candidate, &source_tags, Some(*distance)),
+                source_passage,
+                passage,
+            }),
         None => None,
     };
     Ok(Some(Surprise {
@@ -1149,8 +1191,8 @@ async fn bridge(
 /// them: where two pages in different topics say the same thing.
 async fn closest_passages(
     pool: &PgPool,
-    a: &str,
-    b: &str,
+    a: &Candidate,
+    b: &Candidate,
     model: &str,
 ) -> Result<Option<(Passage, Passage)>, AppError> {
     let row = sqlx::query(
@@ -1162,23 +1204,22 @@ async fn closest_passages(
          order by ea.embedding <=> eb.embedding \
          limit 1",
     )
-    .bind(a)
-    .bind(b)
+    .bind(&a.slug)
+    .bind(&b.slug)
     .bind(model)
     .fetch_optional(pool)
     .await?;
-    Ok(row.map(|row| {
-        (
-            Passage {
-                index: Some(row.get::<i32, _>("a_index") + 1),
-                text: row.get("a_text"),
-            },
-            Passage {
-                index: Some(row.get::<i32, _>("b_index") + 1),
-                text: row.get("b_text"),
-            },
+    let Some(row) = row else { return Ok(None) };
+    let bodies = bodies_of(pool, &[&a.slug, &b.slug]).await?;
+    let passage_of = |page: &Candidate, index: &str, text: &str| {
+        readable_passage(
+            row.get(index),
+            row.get(text),
+            bodies.get(&page.slug)?,
+            page.summary.as_deref(),
         )
-    }))
+    };
+    Ok(passage_of(a, "a_index", "a_text").zip(passage_of(b, "b_index", "b_text")))
 }
 
 #[cfg(test)]

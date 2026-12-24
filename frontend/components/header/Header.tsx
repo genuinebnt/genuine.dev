@@ -35,6 +35,7 @@ import {
 } from "../../lib/navigation";
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
+import { currentPlace, type Place } from "../../lib/scrollMemory";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { isAssistantScreen } from "../../lib/agent/dock";
 import { PHONE_QUERY, useReadingBar } from "../../lib/phone";
@@ -103,6 +104,8 @@ function AreaTabs({ pills, current }: { pills: AreaPill[]; current: HeaderArea }
   const measure = pills.map((pill) => `${pill.id}${pill.small}`).join();
   useLayoutEffect(() => {
     const place = () => {
+      // A phone has the areas in the bottom bar. Asking for the size of tabs it does not show would lay out the whole page.
+      if (window.matchMedia(PHONE_QUERY).matches) return;
       const box = nav.current;
       const on = box?.querySelector<HTMLElement>("a.on");
       if (!box || !on) return setThumb(null);
@@ -165,7 +168,7 @@ function SubTabs({ tabs, current, color }: { tabs: HeaderTab[]; current: HeaderT
 }
 
 /** How far the reader has got, stored when a scroll has ended. */
-const reached = whenStill(({ slug, percent }: { slug: string; percent: number }) => recordProgress(slug, percent));
+const reached = whenStill(({ slug, percent, place }: { slug: string; percent: number; place: Place }) => recordProgress(slug, percent, place));
 
 /**
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
@@ -221,10 +224,10 @@ export default function Header() {
   // How far the reader gets is remembered; finishing marks it read and counts it in its area's tab.
   const readable = readableSlug(pathname);
   const furthest = useRef(0);
-  usePageFrame((place) => Math.round(place.percent), (percent) => {
-    if (!readable || percent <= furthest.current) return;
+  usePageFrame(({ percent }) => (readable && percent > furthest.current ? currentPlace() : null), (place, { percent }) => {
+    if (!readable || !place) return;
     furthest.current = percent;
-    reached.later({ slug: readable, percent });
+    reached.later({ slug: readable, percent, place });
   }, pathname);
   // Before the next page looks up what has been read.
   useEffect(() => () => {

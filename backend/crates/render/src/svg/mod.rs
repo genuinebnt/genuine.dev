@@ -6,6 +6,7 @@
 //! references outside the drawing cannot survive a clean. What it will not guess it reports (gradients, filters, masks, colours
 //! with no close token).
 
+mod arrowheads;
 pub mod choreo;
 mod colour;
 pub(crate) mod figure;
@@ -354,6 +355,7 @@ pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
         }
     }
     literal_colours(&root, &mut problems);
+    arrowheads::take_their_colours(&mut root);
     root.set_attribute("role", "img".to_owned());
     Ok(Sanitized {
         svg: xml::write_as_drawn(&root),
@@ -361,34 +363,85 @@ pub fn sanitize(source: &str) -> Result<Sanitized, XmlError> {
     })
 }
 
-/// What a hand-drawn block (`:::diagram`, a player's step) publishes: the drawing as its author wrote it, its CSS and class
-/// names included, less whatever could run or load something. A block may hold several drawings; anything beside them is
-/// left out.
-pub fn publishable(source: &str) -> Result<Sanitized, XmlError> {
+/// What a hand-drawn block (`:::diagram`, a player's step) publishes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Publishable {
+    pub svg: String,
+    /// The same picture laid out for a phone, where the block holds one: an `<svg data-for="phone">` beside the first.
+    pub phone: Option<String>,
+    /// What was taken out.
+    pub problems: Vec<String>,
+}
+
+/// The attribute that marks the drawing of a block that is laid out for a phone.
+pub(crate) const FOR_PHONE: (&str, &str) = ("data-for", "phone");
+
+/// Makes a hand-drawn block safe to publish: the drawing as its author wrote it, its CSS and class names included, less whatever
+/// could run or load something. A block may hold several drawings; anything beside them is left out.
+pub fn publishable(source: &str) -> Result<Publishable, XmlError> {
     let mut cleaner = Cleaner {
         css: Css::KeepSafe,
         ..Cleaner::default()
     };
-    let mut drawings = Vec::new();
     let (roots, loose_text) = xml::parse_all(source)?;
     if loose_text {
         cleaner.drop_one("lines of text outside the drawing");
     }
+    let mut drawings = Vec::new();
     for mut root in roots {
         if root.name == "svg" {
             cleaner.sanitize(&mut root);
-            drawings.push(xml::write_as_drawn(&root));
+            arrowheads::take_their_colours(&mut root);
+            drawings.push(root);
         } else {
             cleaner.drop_one("elements outside the drawing");
         }
     }
-    if drawings.is_empty() {
+    let is_for_phone = |root: &Element| root.attribute(FOR_PHONE.0) == Some(FOR_PHONE.1);
+    let (mut phone, mut wide): (Vec<_>, Vec<_>) = drawings.into_iter().partition(is_for_phone);
+    if wide.is_empty() {
+        wide = std::mem::take(&mut phone);
+    }
+    if wide.is_empty() {
         return Err(XmlError::Empty);
     }
-    Ok(Sanitized {
-        svg: drawings.join("\n"),
+    if !phone.is_empty() {
+        wide.iter_mut().for_each(|root| add_class(root, "fig-wide"));
+        phone
+            .iter_mut()
+            .for_each(|root| add_class(root, "fig-tall"));
+    }
+    let written = |roots: &[Element]| {
+        let drawings: Vec<_> = roots.iter().map(xml::write_as_drawn).collect();
+        drawings.join("\n")
+    };
+    Ok(Publishable {
+        svg: written(&wide),
+        phone: (!phone.is_empty()).then(|| written(&phone)),
         problems: cleaner.removals(),
     })
+}
+
+fn add_class(root: &mut Element, class: &str) {
+    let classes = root
+        .attribute("class")
+        .map_or_else(|| class.to_owned(), |others| format!("{others} {class}"));
+    root.set_attribute("class", classes);
+}
+
+/// Where the first drawing of `markdown` is, without the one for a phone that may follow it: what a tool that works on a picture reads.
+pub fn first_drawing(markdown: &str) -> Option<std::ops::Range<usize>> {
+    let start = markdown.find("<svg")?;
+    let phone = markdown[start..]
+        .match_indices("<svg")
+        .skip(1)
+        .map(|(at, _)| start + at)
+        .find(|at| {
+            let tag = markdown[*at..].split('>').next().unwrap_or_default();
+            tag.contains(r#"data-for="phone""#)
+        });
+    let end = markdown[start..phone.unwrap_or(markdown.len())].rfind("</svg>")?;
+    Some(start..start + end + "</svg>".len())
 }
 
 /// [`publishable`] for a drawing already read, before it is shown in a preview.
@@ -398,6 +451,7 @@ fn make_publishable(root: &mut Element) {
         ..Cleaner::default()
     }
     .sanitize(root);
+    arrowheads::take_their_colours(root);
 }
 
 /// A colour that will not follow the light and dark themes, each named once.

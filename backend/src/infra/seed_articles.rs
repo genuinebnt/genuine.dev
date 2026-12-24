@@ -176,6 +176,13 @@ pub(crate) async fn seed_articles(pool: &PgPool) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Each article's slug and the text this build ships for it.
+pub(crate) fn bodies() -> impl Iterator<Item = (&'static str, &'static str)> {
+    ARTICLES
+        .iter()
+        .map(|article| (article.slug, article.markdown))
+}
+
 #[cfg(test)]
 mod tests {
     use render::{NoLinkTargets, Renderer};

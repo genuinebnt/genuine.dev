@@ -166,6 +166,7 @@ export function PostPage({
   commentsEnabled,
   brand = DEFAULT_BRAND,
   preview = false,
+  nonce,
 }: {
   doc: PostDetail;
   /** Every published post, for the related cards' details. */
@@ -182,6 +183,8 @@ export function PostPage({
    * server, which a page rendered in the browser cannot do.
    */
   preview?: boolean;
+  /** The request's nonce, for the script that tints the page while it arrives. */
+  nonce?: string;
 }) {
   const topic = deriveTopic(doc.metadata);
   const topicClr = topicColor(topic);
@@ -220,7 +223,7 @@ export function PostPage({
           ...(series ? [{ label: series.name, href: `/series/${series.slug}` }] : []),
         ]}
       />
-      <PostTopicAccent topic={topic} />
+      <PostTopicAccent topic={topic} nonce={nonce} />
       <AmbientReading />
       <NoteStack>
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>

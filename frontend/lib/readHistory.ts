@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { clearPace } from "./readingPace";
 import { READ_PERCENT } from "./readPercent";
+import type { Place } from "./scrollMemory";
 
 export { READ_PERCENT };
 export const READ_HISTORY_EVENT = "read-history-changed";
@@ -17,8 +18,8 @@ const STORAGE_KEY = "folio-progress";
 /** The earlier store: finished slugs only. Folded in once as fully read. */
 const LEGACY_READ_KEY = "folio-read";
 
-/** `percent` is the furthest the reader got (0–100); `updatedAt` is epoch ms. */
-export type ReadEntry = { percent: number; updatedAt: number };
+/** `percent` is the furthest the reader got (0–100), `place` where in the text that was; `updatedAt` is epoch ms. */
+export type ReadEntry = { percent: number; updatedAt: number; place?: Place };
 export type ReadHistory = Record<string, ReadEntry>;
 export type StartedDocument = ReadEntry & { slug: string };
 
@@ -27,8 +28,8 @@ function parseHistory(raw: string | null): ReadHistory {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
   const history: ReadHistory = {};
   for (const [slug, entry] of Object.entries(parsed)) {
-    const { percent, updatedAt } = (entry ?? {}) as Partial<ReadEntry>;
-    if (typeof percent === "number" && typeof updatedAt === "number") history[slug] = { percent, updatedAt };
+    const { percent, updatedAt, place } = (entry ?? {}) as Partial<ReadEntry>;
+    if (typeof percent === "number" && typeof updatedAt === "number") history[slug] = { percent, updatedAt, ...(typeof place?.y === "number" && { place }) };
   }
   return history;
 }
@@ -48,14 +49,16 @@ export function withLegacyReads(history: ReadHistory, legacy: string[]): ReadHis
 }
 
 /**
- * `history` after the reader reached `percent` of `slug`, or `null` when nothing
- * changed. Progress only moves forward, in whole percent, so scrolling back up
- * neither loses it nor writes storage on every frame.
+ * `history` after the reader reached `percent` of `slug` at `place`, or `null` when nothing
+ * changed. Progress only moves forward, in whole percent, so scrolling back up neither loses it nor its place.
  */
-export function withProgress(history: ReadHistory, slug: string, percent: number, now: number): ReadHistory | null {
+export function withProgress(history: ReadHistory, slug: string, percent: number, now: number, place?: Place): ReadHistory | null {
   const reached = Math.min(100, Math.max(0, Math.floor(percent)));
-  if (reached <= (history[slug]?.percent ?? 0)) return null;
-  return { ...history, [slug]: { percent: reached, updatedAt: now } };
+  const before = history[slug];
+  if (reached < Math.max(1, before?.percent ?? 0)) return null;
+  // The same percent of a long article is most of a screen, so the place still moves on within it.
+  if (reached === before?.percent && (!place || (before.place && before.place.y >= place.y))) return null;
+  return { ...history, [slug]: { percent: reached, updatedAt: now, ...(place && { place }) } };
 }
 
 /** Started but unfinished documents, most recently read first. */
@@ -110,8 +113,8 @@ function store(history: ReadHistory) {
   window.dispatchEvent(new Event(READ_HISTORY_EVENT));
 }
 
-export function recordProgress(slug: string, percent: number) {
-  const next = withProgress(readHistory(), slug, percent, Date.now());
+export function recordProgress(slug: string, percent: number, place?: Place) {
+  const next = withProgress(readHistory(), slug, percent, Date.now(), place);
   if (next) store(next);
 }
 

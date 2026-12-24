@@ -64,3 +64,30 @@ export function followTo(changed: readonly Part[], strip: { scroll: number; widt
   const away = (place: number) => Math.abs(place - strip.scroll);
   return places.filter((place) => most - shown(place) < 0.01).reduce((nearest, place) => (away(place) < away(nearest) ? place : nearest));
 }
+
+/** More stops than this are a tour of the drawing and no longer one step of it. */
+const MOST_STOPS = 3;
+
+/**
+ * Where the strip goes, one place after the other, to show all that changed: only `followTo`'s place where that shows it, and
+ * otherwise from the first changed part to the last, in the order they are read.
+ */
+export function stopsAlong(changed: readonly Part[], strip: { scroll: number; width: number; content: number }): number[] {
+  const best = followTo(changed, strip);
+  const telling = changed.filter(({ weight }) => weight > 0).sort((a, b) => a.left - b.left || a.right - b.right);
+  if (telling.every(({ left, right }) => left >= best && right <= best + strip.width)) return [best];
+  const end = Math.max(0, strip.content - strip.width);
+  const stops: number[] = [];
+  let seenTo = -Infinity;
+  for (const { left, right } of telling) {
+    if (right <= seenTo) continue;
+    // One wider than the strip is seen in as many looks as it takes.
+    for (let from = Math.max(left, seenTo); right > seenTo && stops.length < MOST_STOPS; from = seenTo) {
+      const stop = Math.min(end, Math.max(0, from - AIR_PX));
+      if (stop + strip.width <= seenTo) break;
+      stops.push(stop);
+      seenTo = stop + strip.width;
+    }
+  }
+  return stops.length > 0 ? stops : [best];
+}

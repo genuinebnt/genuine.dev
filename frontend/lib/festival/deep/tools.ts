@@ -253,7 +253,7 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
     // At the end a clam opens over its pearl.
     const there = smooth((p - 0.985) / 0.015);
     if (there) at(g, w - 18, 0.6, there * 0.84, () => clam(g, 0, 0, 1, there));
-    const x = traveller(w, p, 56);
+    const x = traveller(w, p, 56, 20);
     submarine(g, x - 8, 0, 0.44, light ? 0 : 0.4, p * 160);
     for (const [dx, dy, r] of [[-20, -5, 1], [-26, -7.6, 1.3], [-33, -9.4, 0.9]]) if (x + dx > 4) bubble(g, x + dx, dy, r);
   };

@@ -35,13 +35,13 @@ const UNTAGGED = "untagged";
 
 /** Newest first, a page with no date last. */
 function byNewest(a: GraphNode, b: GraphNode): number {
-  return (b.date ? Date.parse(b.date) : -Infinity) - (a.date ? Date.parse(a.date) : -Infinity) || a.title.localeCompare(b.title);
+  return (b.date ? Date.parse(b.date) : -Infinity) - (a.date ? Date.parse(a.date) : -Infinity) || a.title.localeCompare(b.title, "en");
 }
 
 function compareRows(sort: ListSort): (a: ListRow, b: ListRow) => number {
-  if (sort === "title") return (a, b) => a.node.title.localeCompare(b.node.title);
+  if (sort === "title") return (a, b) => a.node.title.localeCompare(b.node.title, "en");
   if (sort === "newest") return (a, b) => byNewest(a.node, b.node);
-  return (a, b) => b.links - a.links || a.node.title.localeCompare(b.node.title);
+  return (a, b) => b.links - a.links || a.node.title.localeCompare(b.node.title, "en");
 }
 
 /**
@@ -60,7 +60,7 @@ export function graphListGroups(nodes: GraphNode[], shown: (node: GraphNode) => 
   const compare = compareRows(sort);
   return [...groups.entries()]
     .map(([topic, rows]) => ({ topic, rows: rows.sort(compare) }))
-    .sort((a, b) => Number(a.topic === UNTAGGED) - Number(b.topic === UNTAGGED) || b.rows.length - a.rows.length || a.topic.localeCompare(b.topic));
+    .sort((a, b) => Number(a.topic === UNTAGGED) - Number(b.topic === UNTAGGED) || b.rows.length - a.rows.length || a.topic.localeCompare(b.topic, "en"));
 }
 
 /** "9 links", "1 link": what a row says on its right. */

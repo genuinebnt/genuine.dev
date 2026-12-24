@@ -85,6 +85,25 @@ then propagate via infection-style gossip.
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">one target</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">per period</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 1">
+<defs><marker id="sw-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M98 115 L274 115" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#sw-s1)" />
+<text x="186" y="108" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">ping</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="306" y="119" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">protocol period T</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">A -&gt; B: ping</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one target</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">per period</text>
+</svg>
 :::
 :::step "No ack comes back in time. A cannot tell a dead B from a lost packet or a bad link."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 2">
@@ -106,6 +125,26 @@ then propagate via infection-style gossip.
 <text x="364" y="110" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">dead node?</text>
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">dropped packet?</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">broken A-B link?</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 2">
+<defs><marker id="sw-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M98 115 L274 115" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sw-s2)" />
+<text x="186" y="108" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no ack</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="none" stroke="var(--dim)" stroke-width="1.8" stroke-dasharray="5 4" />
+<text x="306" y="119" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<text x="306" y="158.1" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">silent</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">timer expired</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">dead node?</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">dropped packet?</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">broken A-B link?</text>
 </svg>
 :::
 :::step "A asks k other members to ping B for it. A relayed ack would clear B."
@@ -135,6 +174,32 @@ then propagate via infection-style gossip.
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">different network</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">paths to B</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 3">
+<defs><marker id="sw-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M92.2 96.6 L159.8 49.4" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#sw-s3)" />
+<text x="84" y="56" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">ping-req</text>
+<path d="M92.2 133.4 L159.8 180.6" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#sw-s3)" />
+<text x="84" y="190" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">ping-req</text>
+<path d="M212.2 49.4 L279.8 96.6" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sw-s3)" />
+<text x="290" y="56" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ping</text>
+<path d="M212.2 180.6 L279.8 133.4" fill="none" stroke="var(--dim)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sw-s3)" />
+<text x="290" y="190" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ping</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="none" stroke="var(--dim)" stroke-width="1.8" stroke-dasharray="5 4" />
+<text x="306" y="119" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<text x="306" y="158.1" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">silent</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">indirect probe</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">here k = 2</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">different network</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">paths to B</text>
+</svg>
 :::
 :::step "Still nothing. A marks B suspect and piggybacks that rumour on its ordinary pings and acks."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 4">
@@ -159,6 +224,28 @@ then propagate via infection-style gossip.
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">suspicion timer</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">starts</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 4">
+<defs><marker id="sw-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M92.2 96.6 L159.8 49.4" fill="none" stroke="var(--vio)" stroke-width="1.6" marker-end="url(#sw-s4)" />
+<text x="84" y="56" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="400">suspect B</text>
+<path d="M92.2 133.4 L159.8 180.6" fill="none" stroke="var(--vio)" stroke-width="1.6" marker-end="url(#sw-s4)" />
+<text x="84" y="190" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="400">suspect B</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.8" />
+<text x="306" y="119" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<text x="306" y="158.1" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="400">suspect</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">{suspect, B, 7}</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">7 = incarnation</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">suspicion timer</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">starts</text>
+</svg>
 :::
 :::step "B is alive after all and hears the rumour. It bumps its incarnation number and announces it is alive."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 5">
@@ -181,6 +268,27 @@ then propagate via infection-style gossip.
 <text x="364" y="110" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">8 beats 7</text>
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">only B may raise</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">its own number</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 5">
+<defs><marker id="sw-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M279.8 104.6 L212.2 57.4" fill="none" stroke="var(--grn)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sw-s5)" />
+<text x="290" y="56" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="400">alive B 8</text>
+<path d="M279.8 141.4 L212.2 188.6" fill="none" stroke="var(--grn)" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#sw-s5)" />
+<text x="290" y="190" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="400">alive B 8</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="306" y="119" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">{alive, B, 8}</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">8 beats 7</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">only B may raise</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">its own number</text>
 </svg>
 :::
 :::step "The other ending: if no refutation arrives before the suspicion timer expires, B is declared dead."
@@ -205,6 +313,28 @@ then propagate via infection-style gossip.
 <text x="364" y="110" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">{confirm, B}</text>
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">removed from the</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">member list</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SWIM step 6">
+<defs><marker id="sw-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M92.2 96.6 L159.8 49.4" fill="none" stroke="var(--vio)" stroke-width="1.6" marker-end="url(#sw-s6)" />
+<text x="84" y="56" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="400">dead B</text>
+<path d="M92.2 133.4 L159.8 180.6" fill="none" stroke="var(--vio)" stroke-width="1.6" marker-end="url(#sw-s6)" />
+<text x="84" y="190" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="400">dead B</text>
+<circle cx="66" cy="115" r="27" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="66" y="119" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<text x="66" y="158.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">prober</text>
+<circle cx="306" cy="115" r="27" fill="none" stroke="var(--dim)" stroke-width="1.8" stroke-dasharray="5 4" />
+<text x="306" y="119" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<text x="306" y="158.1" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">dead</text>
+<circle cx="186" cy="31" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="35" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="199" r="27" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="186" y="203" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="250" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="272" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">timer expired</text>
+<text x="20" y="292" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">{confirm, B}</text>
+<text x="20" y="312" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">removed from the</text>
+<text x="20" y="332" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">member list</text>
 </svg>
 :::
 :::

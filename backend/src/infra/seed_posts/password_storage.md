@@ -52,6 +52,29 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="400" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">no? try the next one</text>
 <text x="400" y="30" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">the table has leaked</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 1">
+<defs><marker id="pwa1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa1-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa1-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa1-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa1-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the table has leaked</text>
+</svg>
 :::
 :::step "They do not try every string. They start with a list of likely passwords, then add rules: capital first letter, a year on the end."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 2">
@@ -76,6 +99,29 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="204" y="195" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">guess</text>
 <text x="400" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">no? try the next one</text>
 <text x="400" y="30" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">start with what people pick</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 2">
+<defs><marker id="pwa2-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa2-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa2-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa2-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa2-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start with what people pick</text>
 </svg>
 :::
 :::step "The salt and the cost settings sit in the row, so the attacker runs exactly the function you run."
@@ -102,6 +148,29 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="400" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">no? try the next one</text>
 <text x="400" y="30" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">read salt, hash a guess</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 3">
+<defs><marker id="pwa3-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa3-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa3-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa3-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa3-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">read salt, hash a guess</text>
+</svg>
 :::
 :::step "Compare with the stored value. A miss costs one hash, so the price of one hash is the price of one guess."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 4">
@@ -126,6 +195,29 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="204" y="195" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">guess</text>
 <text x="400" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">no? try the next one</text>
 <text x="400" y="30" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">wrong: go round again</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 4">
+<defs><marker id="pwa4-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa4-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa4-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa4-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa4-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">wrong: go round again</text>
 </svg>
 :::
 :::step "The only thing you control from here is how fast this loop can turn."
@@ -154,6 +246,31 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="400" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">Argon2id 19 MiB: 224/s</text>
 <text x="400" y="66" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">(my 4 vCPU VM)</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 5">
+<defs><marker id="pwa5-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa5-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa5-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa5-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa5-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">SHA-256: 53.1 million/s</text>
+<text x="186" y="36" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Argon2id 19 MiB: 224/s</text>
+<text x="186" y="54" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">(my 4 vCPU VM)</text>
+</svg>
 :::
 :::step "A weak password falls early whatever the function. A good password behind a slow function outlasts the attacker's patience."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 6">
@@ -179,6 +296,30 @@ A password hash cannot be reversed. Nobody needs to reverse it. The attacker gue
 <text x="400" y="244" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">no? try the next one</text>
 <text x="400" y="30" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">match: password found</text>
 <text x="400" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">now try it elsewhere</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Offline attack, step 6">
+<defs><marker id="pwa6-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M88 120 L88 134 Q88 142 96 142 L142 142 Q150 142 150 150 L150 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa6-e)" />
+<path d="M284 120 L284 134 Q284 142 276 142 L230 142 Q222 142 222 150 L222 161" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa6-e)" />
+<path d="M186 222 L186 251" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwa6-e)" />
+<path d="M278 282 L338 282 Q346 282 346 274 L346 121" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwa6-e)" />
+<rect x="8" y="62" width="160" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="88" y="86" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">leaked row</text>
+<text x="88" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asha, $argon2id$…</text>
+<rect x="204" y="62" width="160" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="284" y="86" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">wordlist</text>
+<text x="284" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">likely passwords</text>
+<rect x="96" y="164" width="180" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">H(salt, guess)</text>
+<text x="186" y="207" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">same as your server</text>
+<rect x="96" y="254" width="180" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="278" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">equal?</text>
+<text x="186" y="297" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">vs stored hash</text>
+<text x="80" y="138" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">salt</text>
+<text x="292" y="138" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">guess</text>
+<text x="186" y="330" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no? try the next one</text>
+<text x="186" y="18" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">match: password found</text>
+<text x="186" y="36" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">now try it elsewhere</text>
 </svg>
 :::
 :::
@@ -993,6 +1134,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <rect x="514" y="220" width="112" height="30" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">expire</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 1">
+<defs><marker id="pwm1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">the starting point: one fast hash per row</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm1-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm1-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm1-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm1-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">expire</text>
+</svg>
 :::
 :::step "Deploy the code that can read the old rows and the new ones before you change a single row. New accounts are written as argon2id."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 2">
@@ -1036,6 +1219,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <path d="M501 235 L513 235" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm2-e)"/>
 <rect x="514" y="220" width="112" height="30" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">expire</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 2">
+<defs><marker id="pwm2-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">new code understands all three schemes</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">sha1(salt + pw)</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm2-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm2-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm2-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm2-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">expire</text>
 </svg>
 :::
 :::step "Feed each old digest into Argon2id and overwrite it. The fast hashes are gone from the live table the same night."
@@ -1081,6 +1306,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <rect x="514" y="220" width="112" height="30" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">expire</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 3">
+<defs><marker id="pwm3-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">batch job: no user has to do anything</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm3-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm3-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm3-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm3-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">expire</text>
+</svg>
 :::
 :::step "The server computes the old SHA-1 from the password, then verifies that digest against the Argon2id string."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 4">
@@ -1124,6 +1391,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <path d="M501 235 L513 235" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm4-e)"/>
 <rect x="514" y="220" width="112" height="30" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">expire</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 4">
+<defs><marker id="pwm4-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">asha signs in with the usual password</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm4-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm4-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm4-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm4-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">expire</text>
 </svg>
 :::
 :::step "Verification passed, so hash the password directly and drop the legacy salt. The next login takes the short path."
@@ -1169,6 +1478,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <rect x="514" y="220" width="112" height="30" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">expire</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 5">
+<defs><marker id="pwm5-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">the one moment you hold the plaintext</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(pw)</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id+sha1</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(sha1(salt + pw))</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm5-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm5-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm5-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#pwm5-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">expire</text>
+</svg>
 :::
 :::step "Accounts that never came back get a forced reset, and the code that knows about SHA-1 is deleted."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 6">
@@ -1212,6 +1563,48 @@ Say you inherit a table of `sha1(salt || password)`. You cannot convert those to
 <path d="M501 235 L513 235" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm6-e)"/>
 <rect x="514" y="220" width="112" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="570" y="239" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="10.5" font-weight="600">expire</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Migration, step 6">
+<defs><marker id="pwm6-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="18" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">months later: close the old path</text>
+<rect x="4" y="34" width="48" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">user</text>
+<rect x="52" y="34" width="116" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">scheme</text>
+<rect x="168" y="34" width="200" height="32" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="55.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">password_hash holds</text>
+<rect x="4" y="66" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">asha</text>
+<rect x="52" y="66" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id</text>
+<rect x="168" y="66" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="93.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(pw)</text>
+<rect x="4" y="110" width="48" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="28" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bo</text>
+<rect x="52" y="110" width="116" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="110" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id</text>
+<rect x="168" y="110" width="200" height="44" rx="0" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="268" y="137.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">argon2id(pw)</text>
+<rect x="4" y="154" width="48" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="28" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">chen</text>
+<rect x="52" y="154" width="116" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="110" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">reset</text>
+<rect x="168" y="154" width="200" height="44" rx="0" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="268" y="181.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">nothing: must reset</text>
+<rect x="4" y="214" width="106" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="57" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">add column</text>
+<path d="M111 230 L120 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm6-e)" />
+<rect x="121" y="214" width="124" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="183" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">deploy readers</text>
+<path d="M246 230 L255 230" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm6-e)" />
+<rect x="256" y="214" width="112" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="312" y="234.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wrap</text>
+<path d="M311 247 L311 262" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm6-e)" />
+<rect x="234" y="264" width="134" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="301" y="284.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">rehash at login</text>
+<path d="M233 280 L220 280" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#pwm6-e)" />
+<rect x="104" y="264" width="114" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="161" y="284.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">expire</text>
 </svg>
 :::
 :::

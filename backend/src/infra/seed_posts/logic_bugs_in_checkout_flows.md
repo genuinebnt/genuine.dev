@@ -103,6 +103,20 @@ saw, and the card paid twice.
 <rect x="220" y="130" width="200" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4"/><text x="320.0" y="155.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">gift card row</text><text x="320.0" y="171.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">balance = 50</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">each request is valid on its own</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="lbc-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="172" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="90" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Request 1</text>
+<text x="90" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pay 50</text>
+<rect x="196" y="4" width="172" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="282" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Request 2</text>
+<text x="282" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pay 50</text>
+<rect x="86" y="124" width="200" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4" />
+<text x="186" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">gift card row</text>
+<text x="186" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">balance = 50</text>
+<rect x="4" y="196" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="222.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">each request is valid on its own</text>
+</svg>
 :::
 :::step "Both handlers read the balance before either has written."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -114,6 +128,22 @@ saw, and the card paid twice.
 <path d="M424 144 L530 76" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#lbc-s2-a)"/>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">two readers, one value</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="lbc-s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="172" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="90" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Request 1</text>
+<text x="90" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">saw balance 50</text>
+<rect x="196" y="4" width="172" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="282" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Request 2</text>
+<text x="282" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">saw balance 50</text>
+<rect x="86" y="124" width="200" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4" />
+<text x="186" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">gift card row</text>
+<text x="186" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">balance = 50</text>
+<path d="M122 124 L122 98 Q122 90 114 90 L78 90 Q70 90 70 82 L70 58" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#lbc-s2-a)" />
+<path d="M250 124 L250 98 Q250 90 258 90 L294 90 Q302 90 302 82 L302 58" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#lbc-s2-a)" />
+<rect x="4" y="196" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="222.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">two readers, one value</text>
+</svg>
 :::
 :::step "Both decide there is enough money. Each is right about what it saw."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
@@ -122,6 +152,20 @@ saw, and the card paid twice.
 <rect x="430" y="20" width="200" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4"/><text x="530.0" y="43.0" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12">Request 2</text><text x="530.0" y="59.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">50 &gt;= 50, approve</text>
 <rect x="220" y="130" width="200" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4"/><text x="320.0" y="155.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">gift card row</text><text x="320.0" y="171.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">balance = 50</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">the check is already out of date</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="lbc-s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="172" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="90" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Request 1</text>
+<text x="90" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">50 &gt;= 50, approve</text>
+<rect x="196" y="4" width="172" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="282" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Request 2</text>
+<text x="282" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">50 &gt;= 50, approve</text>
+<rect x="86" y="124" width="200" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4" />
+<text x="186" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">gift card row</text>
+<text x="186" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">balance = 50</text>
+<rect x="4" y="196" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="222.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">the check is already out of date</text>
 </svg>
 :::
 :::step "Both write the new balance. The card reads zero and two orders are paid."
@@ -134,6 +178,22 @@ saw, and the card paid twice.
 <path d="M530 72 L424 158" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#lbc-s4-a)"/>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">broken: 100 spent from a card holding 50</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="lbc-s4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="172" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="90" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Request 1</text>
+<text x="90" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">order paid</text>
+<rect x="196" y="4" width="172" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="282" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Request 2</text>
+<text x="282" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">order paid</text>
+<rect x="86" y="124" width="200" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4" />
+<text x="186" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">gift card row</text>
+<text x="186" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">balance = 0</text>
+<path d="M104 56 L104 82 Q104 90 112 90 L148 90 Q156 90 156 98 L156 122" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#lbc-s4-a)" />
+<path d="M268 56 L268 82 Q268 90 260 90 L224 90 Q216 90 216 98 L216 122" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#lbc-s4-a)" />
+<rect x="4" y="196" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="222.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">broken: 100 spent from a card holding 50</text>
+</svg>
 :::
 :::step "With the condition inside the update, the second write waits, rechecks and matches no row."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -144,6 +204,22 @@ saw, and the card paid twice.
 <path d="M110 72 L216 158" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#lbc-s5-a)"/>
 <path d="M530 72 L424 158" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#lbc-s5-a)"/>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">fixed: one order paid, the other refused</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="lbc-s5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="172" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="90" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Request 1</text>
+<text x="90" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">1 row: paid</text>
+<rect x="196" y="4" width="172" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="282" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Request 2</text>
+<text x="282" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">0 rows: refused</text>
+<rect x="86" y="124" width="200" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.4" />
+<text x="186" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">gift card row</text>
+<text x="186" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">balance = 0</text>
+<path d="M104 56 L104 82 Q104 90 112 90 L148 90 Q156 90 156 98 L156 122" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#lbc-s5-a)" />
+<path d="M268 56 L268 82 Q268 90 260 90 L224 90 Q216 90 216 98 L216 122" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#lbc-s5-a)" />
+<rect x="4" y="196" width="364" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="222.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">fixed: one order paid, the other refused</text>
 </svg>
 :::
 :::

@@ -11,6 +11,13 @@ describe("extractSvg", () => {
     expect(withCleanedSvg(MARKDOWN, found!, "<svg/>")).toBe(':::svg "Flow"\n<svg/>\n:::');
   });
 
+  it("leaves the layout for a phone where it is", () => {
+    const both = ':::diagram\n<svg><g/></svg>\n<svg data-for="phone"><g/></svg>\n:::';
+    const found = extractSvg(both);
+    expect(found?.svg).toBe("<svg><g/></svg>");
+    expect(withCleanedSvg(both, found!, "<svg/>")).toBe(':::diagram\n<svg/>\n<svg data-for="phone"><g/></svg>\n:::');
+  });
+
   it("finds nothing in a block with no SVG", () => {
     expect(extractSvg("```rust\nlet x = 1;\n```")).toBeNull();
     expect(extractSvg("<svg never closed")).toBeNull();

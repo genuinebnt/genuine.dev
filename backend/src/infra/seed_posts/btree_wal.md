@@ -91,6 +91,38 @@ Step through it first.
 <text x="440" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8112</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">free = 8112 - 32 = 8080 bytes</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 1">
+<defs><marker id="bw1-1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one 8192-byte leaf page (not to scale)</text>
+<text x="8" y="46" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 0</text>
+<text x="8" y="402" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 8191</text>
+<rect x="8" y="54" width="200" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="80.7" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">header</text>
+<text x="108" y="80.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 bytes</text>
+<text x="198" y="80.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn</text>
+<rect x="8" y="98" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="120.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="120.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">10→8136</text>
+<rect x="8" y="134" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="156.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="156.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">30→8112</text>
+<rect x="8" y="170" width="200" height="108" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="228.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">free</text>
+<rect x="8" y="278" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="300.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 30</text>
+<text x="198" y="300.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 B</text>
+<rect x="8" y="314" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="336.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 10</text>
+<text x="198" y="336.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40 B</text>
+<rect x="8" y="350" width="200" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="371.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">spec.</text>
+<text x="198" y="371.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">16 B</text>
+<path d="M238 170.0 L212 170.0" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-1)" />
+<text x="242" y="174.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lower = 32</text>
+<path d="M238 278.0 L212 278.0" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-1)" />
+<text x="242" y="282.5" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_upper = 8112</text>
+<text x="186" y="432" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">free = 8112 - 32 = 8080 bytes</text>
+</svg>
 :::
 :::step "The 32-byte item for key 20 goes at the back of the free space, at byte 8080. No existing item moves."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 2">
@@ -127,6 +159,41 @@ Step through it first.
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-2)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">item placed, slot array not yet told</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 2">
+<defs><marker id="bw1-2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one 8192-byte leaf page (not to scale)</text>
+<text x="8" y="46" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 0</text>
+<text x="8" y="402" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 8191</text>
+<rect x="8" y="54" width="200" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="80.7" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">header</text>
+<text x="108" y="80.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 bytes</text>
+<text x="198" y="80.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn</text>
+<rect x="8" y="98" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="120.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="120.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">10→8136</text>
+<rect x="8" y="134" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="156.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="156.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">30→8112</text>
+<rect x="8" y="170" width="200" height="72" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="210.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">free</text>
+<rect x="8" y="242" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="20" y="264.7" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">key 20</text>
+<text x="198" y="264.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">32 B</text>
+<rect x="8" y="278" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="300.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 30</text>
+<text x="198" y="300.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 B</text>
+<rect x="8" y="314" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="336.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 10</text>
+<text x="198" y="336.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40 B</text>
+<rect x="8" y="350" width="200" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="371.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">spec.</text>
+<text x="198" y="371.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">16 B</text>
+<path d="M238 170.0 L212 170.0" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-2)" />
+<text x="242" y="174.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lower = 32</text>
+<path d="M238 242.0 L212 242.0" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-2)" />
+<text x="242" y="246.5" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_upper = 8080</text>
+<text x="186" y="432" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">item placed, slot array not yet told</text>
 </svg>
 :::
 :::step "Slots are kept in key order, so the slot for 30 shifts 4 bytes to the right to open a gap."
@@ -166,6 +233,43 @@ Step through it first.
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-3)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">slot 30 moves 4 bytes to the right</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 3">
+<defs><marker id="bw1-3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one 8192-byte leaf page (not to scale)</text>
+<text x="8" y="46" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 0</text>
+<text x="8" y="402" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 8191</text>
+<rect x="8" y="54" width="200" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="80.7" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">header</text>
+<text x="108" y="80.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 bytes</text>
+<text x="198" y="80.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn</text>
+<rect x="8" y="98" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="120.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="120.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">10→8136</text>
+<rect x="8" y="134" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="156.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">gap</text>
+<rect x="8" y="170" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="20" y="192.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="192.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">30→8112</text>
+<rect x="8" y="206" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="228.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">free</text>
+<rect x="8" y="242" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="264.7" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">key 20</text>
+<text x="198" y="264.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">32 B</text>
+<rect x="8" y="278" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="300.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 30</text>
+<text x="198" y="300.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 B</text>
+<rect x="8" y="314" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="336.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 10</text>
+<text x="198" y="336.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40 B</text>
+<rect x="8" y="350" width="200" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="371.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">spec.</text>
+<text x="198" y="371.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">16 B</text>
+<path d="M238 206.0 L212 206.0" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-3)" />
+<text x="242" y="210.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lower → 36</text>
+<path d="M238 242.0 L212 242.0" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-3)" />
+<text x="242" y="246.5" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_upper = 8080</text>
+<text x="186" y="432" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slot 30 moves 4 bytes to the right</text>
 </svg>
 :::
 :::step "The new slot, 20 pointing at 8080, fills the gap. pd_lower is now 36 and pd_upper is 8080."
@@ -207,6 +311,44 @@ Step through it first.
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">free = 8080 - 36 = 8044 bytes</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 4">
+<defs><marker id="bw1-4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one 8192-byte leaf page (not to scale)</text>
+<text x="8" y="46" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 0</text>
+<text x="8" y="402" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 8191</text>
+<rect x="8" y="54" width="200" height="44" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="80.7" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">header</text>
+<text x="108" y="80.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 bytes</text>
+<text x="198" y="80.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn</text>
+<rect x="8" y="98" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="120.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="120.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">10→8136</text>
+<rect x="8" y="134" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="20" y="156.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="156.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">20→8080</text>
+<rect x="8" y="170" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="192.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="192.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">30→8112</text>
+<rect x="8" y="206" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="228.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">free</text>
+<rect x="8" y="242" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="264.7" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">key 20</text>
+<text x="198" y="264.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">32 B</text>
+<rect x="8" y="278" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="300.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 30</text>
+<text x="198" y="300.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 B</text>
+<rect x="8" y="314" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="336.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 10</text>
+<text x="198" y="336.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40 B</text>
+<rect x="8" y="350" width="200" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="371.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">spec.</text>
+<text x="198" y="371.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">16 B</text>
+<path d="M238 206.0 L212 206.0" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-4)" />
+<text x="242" y="210.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lower = 36</text>
+<path d="M238 242.0 L212 242.0" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-4)" />
+<text x="242" y="246.5" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_upper = 8080</text>
+<text x="186" y="432" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">free = 8080 - 36 = 8044 bytes</text>
+</svg>
 :::
 :::step "The header records pd_lsn: how far into the log you have to read to know every change this page contains."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 5">
@@ -246,6 +388,44 @@ Step through it first.
 <path d="M370 188 L370 124" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-5)"/>
 <text x="370" y="204" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="400">pd_upper = 8080</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">pd_lsn = LSN of the log record for this insert</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 5">
+<defs><marker id="bw1-5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one 8192-byte leaf page (not to scale)</text>
+<text x="8" y="46" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 0</text>
+<text x="8" y="402" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">byte 8191</text>
+<rect x="8" y="54" width="200" height="44" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="20" y="80.7" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">header</text>
+<text x="108" y="80.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 bytes</text>
+<text x="198" y="80.7" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn</text>
+<rect x="8" y="98" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="120.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="120.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">10→8136</text>
+<rect x="8" y="134" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="156.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="156.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">20→8080</text>
+<rect x="8" y="170" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="192.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">slot</text>
+<text x="198" y="192.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">30→8112</text>
+<rect x="8" y="206" width="200" height="36" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="108" y="228.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">free</text>
+<rect x="8" y="242" width="200" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="264.7" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">key 20</text>
+<text x="198" y="264.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">32 B</text>
+<rect x="8" y="278" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="300.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 30</text>
+<text x="198" y="300.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">24 B</text>
+<rect x="8" y="314" width="200" height="36" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="336.7" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">key 10</text>
+<text x="198" y="336.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">40 B</text>
+<rect x="8" y="350" width="200" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="371.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">spec.</text>
+<text x="198" y="371.7" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">16 B</text>
+<path d="M238 206.0 L212 206.0" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-5)" />
+<text x="242" y="210.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lower = 36</text>
+<path d="M238 242.0 L212 242.0" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-5)" />
+<text x="242" y="246.5" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">pd_upper = 8080</text>
+<text x="186" y="432" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pd_lsn = LSN of the log record for this insert</text>
 </svg>
 :::
 :::step "Now look at the sectors. The changed bytes sit at both ends of the page, in sector 0 and sector 15."
@@ -291,6 +471,51 @@ Step through it first.
 <text x="320" y="182" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">one insert modified the first sector and the last</text>
 <text x="320" y="210" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">a power cut can keep one and lose the other</text>
 <text x="320" y="238" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">sectors 1 to 14 did not change</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Slotted page insert, step 6: sector view">
+<defs><marker id="bw1-6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the same page as the drive sees</text>
+<text x="8" y="35.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">it: 16 sectors of 512 bytes</text>
+<rect x="8" y="130" width="42" height="48" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="29" y="159" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<rect x="52.7" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="73.7" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="97.4" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="118.4" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">2</text>
+<rect x="142.1" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="163.1" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">3</text>
+<rect x="186.8" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="207.8" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">4</text>
+<rect x="231.5" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="252.5" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<rect x="276.2" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="297.2" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">6</text>
+<rect x="320.9" y="130" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="341.9" y="159" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">7</text>
+<rect x="8" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="29" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">8</text>
+<rect x="52.7" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="73.7" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">9</text>
+<rect x="97.4" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="118.4" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<rect x="142.1" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="163.1" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">11</text>
+<rect x="186.8" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="207.8" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12</text>
+<rect x="231.5" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="252.5" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">13</text>
+<rect x="276.2" y="184" width="42" height="48" rx="4" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="297.2" y="213" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">14</text>
+<rect x="320.9" y="184" width="42" height="48" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="341.9" y="213" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M28 104 L28 126" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#bw1-6)" />
+<text x="8" y="96" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">header + slot array</text>
+<path d="M344 262 L344 236" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#bw1-6)" />
+<text x="364" y="280" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">new item at 8080</text>
+<text x="186" y="322" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one insert modified the</text>
+<text x="186" y="339.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">first sector and the last</text>
+<text x="186" y="372" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a power cut can keep one and lose the other</text>
+<text x="186" y="422" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sectors 1 to 14 did not change</text>
 </svg>
 :::
 :::
@@ -811,6 +1036,49 @@ Now step through all three passes.
 <text x="180" y="223" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">POWER CUT. All six records are durable.</text>
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">the pages on disk are in three different states</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 1">
+<defs><marker id="bw2-1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="82" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="214" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 10</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 0</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=0</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">CRASH</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">POWER CUT. All six records are durable.</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the pages on disk are in</text>
+<text x="20" y="386.6" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">three different states</text>
+</svg>
 :::
 :::step "Analysis starts at the checkpoint, record 40. T1 commits at 50, so only T2 is a loser. P5 joins the dirty table at 60."
 <svg viewBox="0 0 640 266" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 2">
@@ -854,6 +1122,48 @@ Now step through all three passes.
 <text x="34" y="223" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">1 · ANALYSIS</text>
 <text x="180" y="223" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">losers: T2</text>
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">dirty: P7 since 20, P9 since 30, P5 since 60</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 2">
+<defs><marker id="bw2-2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="82" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="148" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="181" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="214" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 10</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 0</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=0</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">1 · ANALYSIS</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">losers: T2</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">dirty: P7 at 20, P9 at 30, P5 at 60</text>
 </svg>
 :::
 :::step "Redo starts at the smallest LSN in the dirty table, 20, which is before the checkpoint. P7 already has it."
@@ -900,6 +1210,49 @@ Now step through all three passes.
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">SKIP, the change is already there</text>
 <path d="M124.5 90 L320 125" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-3)"/>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 3">
+<defs><marker id="bw2-3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="82" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="214" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 10</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 0</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=0</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">2 · REDO</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">redo 20: page LSN 20 is not older than 20</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">SKIP, the change is already there</text>
+<path d="M192 77 C216 77 210 159 234 159" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-3)" />
+</svg>
 :::
 :::step "Record 30: P9 still has LSN 0, so the change is applied and the page takes LSN 30."
 <svg viewBox="0 0 640 266" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 4">
@@ -945,6 +1298,49 @@ Now step through all three passes.
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">APPLY c = 30</text>
 <path d="M203.0 90 L530 125" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-4)"/>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 4">
+<defs><marker id="bw2-4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="82" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="115" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="214" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 10</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 30</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=30</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">2 · REDO</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">redo 30: page LSN 0 is older than 30</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">APPLY c = 30</text>
+<path d="M192 110 C216 110 210 255 234 255" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-4)" />
+</svg>
 :::
 :::step "Record 60 belongs to a loser and is redone anyway. ARIES calls this repeating history."
 <svg viewBox="0 0 640 266" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 5">
@@ -989,6 +1385,49 @@ Now step through all three passes.
 <text x="180" y="223" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">redo 60: page LSN 10 is older than 60</text>
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">APPLY d = 20, history is now repeated</text>
 <path d="M438.5 90 L110 125" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-5)"/>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 5">
+<defs><marker id="bw2-5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="82" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="214" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 60</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=20</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 30</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=30</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">2 · REDO</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">redo 60: page LSN 10 is older than 60</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">APPLY d = 20, history is now repeated</text>
+<path d="M192 209 C216 209 210 63 234 63" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-5)" />
 </svg>
 :::
 :::step "Undo goes newest first. Record 60 is rolled back, and a compensation log record says so."
@@ -1038,6 +1477,53 @@ Now step through all three passes.
 <text x="180" y="223" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">undo 60: put d back to 10</text>
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">log CLR 70: next to undo is 20</text>
 <path d="M517.0 90 L110 125" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-6)"/>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 6">
+<defs><marker id="bw2-6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="82" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="214" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<rect x="8" y="228" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="247" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">70</text>
+<text x="50" y="246.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">CLR d</text>
+<text x="182" y="246.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">next 20</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 70</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 20</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=90</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 30</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=30</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">3 · UNDO</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">undo 60: put d back to 10</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">log CLR 70: next to undo is 20</text>
+<path d="M192 242 C216 242 210 63 234 63" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-6)" />
 </svg>
 :::
 :::step "Record 20 is rolled back and CLR 80 closes T2. A crash now would redo the CLRs and never undo them."
@@ -1091,6 +1577,57 @@ Now step through all three passes.
 <text x="180" y="223" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">undo 20: put b back to 40</text>
 <text x="180" y="243" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">log CLR 80: nothing left to undo</text>
 <path d="M124.5 90 L320 125" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-7)"/>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 406" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ARIES recovery, step 7">
+<defs><marker id="bw2-7" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="8" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">write-ahead log</text>
+<rect x="8" y="30" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="49" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">10</text>
+<text x="50" y="48.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P5</text>
+<text x="182" y="48.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a 100→70</text>
+<rect x="8" y="63" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="82" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">20</text>
+<text x="50" y="81.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P7</text>
+<text x="182" y="81.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b 40→90</text>
+<rect x="8" y="96" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="115" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">30</text>
+<text x="50" y="114.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 P9</text>
+<text x="182" y="114.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c 0→30</text>
+<rect x="8" y="129" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="148" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">40</text>
+<text x="50" y="147.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ckpt</text>
+<text x="182" y="147.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1 T2</text>
+<rect x="8" y="162" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="181" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">50</text>
+<text x="50" y="180.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T1</text>
+<text x="182" y="180.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">commit</text>
+<rect x="8" y="195" width="182" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="18" y="214" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">60</text>
+<text x="50" y="213.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">T2 P5</text>
+<text x="182" y="213.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">d 10→20</text>
+<rect x="8" y="228" width="182" height="28" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18" y="247" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">70</text>
+<text x="50" y="246.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">CLR d</text>
+<text x="182" y="246.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">next 20</text>
+<rect x="8" y="261" width="182" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="18" y="280" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">80</text>
+<text x="50" y="279.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">CLR b</text>
+<text x="182" y="279.5" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="238" y="18" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">data pages</text>
+<rect x="238" y="30" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="58" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P5  LSN 70</text>
+<text x="301" y="78" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a=70  d=10</text>
+<rect x="238" y="126" width="126" height="66" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.4" />
+<text x="301" y="154" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">P7  LSN 80</text>
+<text x="301" y="174" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">b=40</text>
+<rect x="238" y="222" width="126" height="66" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="301" y="250" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">P9  LSN 30</text>
+<text x="301" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">c=30</text>
+<rect x="8" y="304" width="356" height="92" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="326" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">3 · UNDO</text>
+<text x="20" y="349" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">undo 20: put b back to 40</text>
+<text x="20" y="369" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">log CLR 80: nothing left to undo</text>
+<path d="M192 77 C216 77 210 159 234 159" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#bw2-7)" />
 </svg>
 :::
 :::

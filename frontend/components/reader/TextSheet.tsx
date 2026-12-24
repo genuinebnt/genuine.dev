@@ -25,10 +25,10 @@ function pageColours(): CSSProperties {
 /** The three line distances as they look: the gap between the lines of the little drawing, in a 24 × 20 box. */
 const LINE_GAPS: Record<ReadingPrefs["lineSpacing"], number> = { compact: 4, default: 5.5, relaxed: 7.5 };
 
+/** Choices that show what they do, so their name is only spoken and the sheet leaves half the screen to the text. */
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rdr-set" role="group" aria-label={label}>
-      <span>{label}</span>
+    <div role="group" aria-label={label}>
       {children}
     </div>
   );

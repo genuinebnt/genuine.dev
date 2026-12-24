@@ -23,7 +23,7 @@ const LIFT_PX = 34;
 
 /**
  * What to read next, as the last thing on a phone's page (Refresh board 55): the whole card is the link, and pulling the page up past
- * its end opens it too. A larger screen has `NextUp` in its place.
+ * its end, once it rests there, opens it too. A larger screen has `NextUp` in its place.
  */
 export function ReadNext({ next }: { next: NextRead }) {
   const phone = useReadingBar();
@@ -34,24 +34,23 @@ export function ReadNext({ next }: { next: NextRead }) {
 
   useEffect(() => {
     if (!phone) return;
+    /** Where the finger was once the page was at its end; null for a drag that began above it, which is still reading. */
     let from: number | null = null;
     let share = 0;
+    const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
     const draw = (to: number) => {
       share = to;
       card.current?.style.setProperty("--pull", String(to));
       if (card.current) card.current.style.translate = to > 0 ? `0 ${-to * LIFT_PX}px` : "";
       setReady(to >= 1);
     };
+    const onStart = (event: TouchEvent) => {
+      from = event.touches.length === 1 && atEnd() && !document.querySelector(".rdr-scrim[data-on]") ? event.touches[0].clientY : null;
+      if (from === null && share > 0) draw(0);
+    };
     const onMove = (event: TouchEvent) => {
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 3;
-      if (!atEnd || event.touches.length !== 1 || document.querySelector(".rdr-scrim[data-on]")) {
-        from = null;
-        if (share > 0) draw(0);
-        return;
-      }
-      const y = event.touches[0].clientY;
-      from ??= y;
-      draw(Math.min(1, Math.max(0, (from - y) / PULL_PX)));
+      if (from === null) return;
+      draw(atEnd() ? Math.min(1, Math.max(0, (from - event.touches[0].clientY) / PULL_PX)) : 0);
     };
     const onEnd = () => {
       from = null;
@@ -62,10 +61,12 @@ export function ReadNext({ next }: { next: NextRead }) {
       from = null;
       if (share > 0) draw(0);
     };
+    window.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: true });
     window.addEventListener("touchend", onEnd);
     window.addEventListener("touchcancel", onCancel);
     return () => {
+      window.removeEventListener("touchstart", onStart);
       window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchend", onEnd);
       window.removeEventListener("touchcancel", onCancel);

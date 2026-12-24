@@ -16,7 +16,6 @@ export default timed(async function Glossary() {
   const [terms, appearances, topics] = await Promise.all([fetchGlossary(), fetchAppearances(), fetchTopics()]);
   return (
     <ExtrasPage
-      page="glossary"
       eyebrow="Glossary"
       title="Terms, defined once"
       colour="var(--vio)"

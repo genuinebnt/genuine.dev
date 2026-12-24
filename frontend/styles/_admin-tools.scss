@@ -41,6 +41,12 @@
     .r { justify-self: stretch; .k-btn { flex: 1; height: 44px; } }
     // The column names went with the header row, so a cell that needs one says it.
     [data-label] { &:empty { display: none; } &::before { content: attr(data-label) " "; color: var(--dim); } }
+    // A row of short figures: side by side under their names, so a list of them stays short enough to look over.
+    &.facts {
+      grid-template-columns: minmax(0, 0.9fr) repeat(2, minmax(0, 1.06fr)); gap: 10px 8px;
+      > :first-child, > .r { grid-column: 1 / -1; }
+      [data-label] { align-self: start; white-space: normal; &::before { display: block; margin-block-end: 2px; font-size: 11px; } }
+    }
   }
 }
 // A long comment quoted in a row stays a line or two.

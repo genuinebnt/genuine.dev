@@ -294,11 +294,12 @@ LatexSource     ::= String
 Mermaid         ::= MermaidSource
 MermaidSource   ::= String
 
-Diagram         ::= Wide? SvgSource    (* inline SVG, theme-adaptive; `:::diagram` / `:::svg` *)
+Diagram         ::= Wide? SvgSource PhoneSvg?    (* inline SVG, theme-adaptive; `:::diagram` / `:::svg` *)
+PhoneSvg        ::= SvgSource            (* `<svg data-for="phone">`: the same drawing, 400 or less across *)
 SvgSource       ::= String
 
 DiagramSequence ::= Wide? DiagramStep+
-DiagramStep     ::= BlockId Caption SvgSource
+DiagramStep     ::= BlockId Caption SvgSource PhoneSvg?
 Caption         ::= String
 Wide            ::= true | false       (* lifts the reading-width cap *)
 

@@ -12,7 +12,8 @@ import { useReadHistory } from "../../lib/readHistory";
 import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { heroTitle, partNumber, seriesReading, type PartReading } from "../../lib/seriesView";
 import { topicColor } from "../../lib/topic";
-import { formatMinutes } from "../../lib/topicPage";
+import { formatMinutes, partName } from "../../lib/topicPage";
+import { resumeReading } from "../../lib/resumeReading";
 import AskSeriesCard from "../companion/AskSeriesCard";
 import { PageHead, PartHead } from "../phone/PageHead";
 import { PhonePages, type PhonePage } from "../phone/PhonePages";
@@ -73,25 +74,25 @@ function OneSeries({ series, list, topics }: { series: SeriesRecord; list: Serie
   const follows = series.status === "in_progress";
   return (
     <>
-      <article className="sq-top">
-        <p className="sq-tags">
+      <article className="pa-top" style={{ "--c": "var(--vio)" } as CSSProperties}>
+        <div className="sq-tags">
           <span className="sq-tag">SERIES</span>
           {topic && <TopicPill label={topic.label} color={topic.color} />}
           {planned > 0 && <span className="sq-tag open">{planned} PLANNED</span>}
-        </p>
+        </div>
         <h1>
           {lead}
           <em className="rgb">{accent}</em>
         </h1>
         {series.description && <p>{series.description}</p>}
         <PartSegments series={series} />
-        <p className="sq-facts">
+        <p className="pa-facts">
           <span>{countOfParts(written)} out</span>
           {written > 0 && <span>{formatMinutes(reading.totalMinutes)}</span>}
         </p>
         <div className="sq-acts">
           {target && (
-            <Link className="k-btn" href={postPath(target.part.slug)}>
+            <Link className="k-btn" href={postPath(target.part.slug)} onNavigate={() => resumeReading(target.part.slug)}>
               {going ? `Go on, part ${target.part.part}` : reading.stage === "finished" ? "Read it again" : "Start part 1"}
             </Link>
           )}
@@ -130,7 +131,7 @@ function Part({ entry: { part, percent, state } }: { entry: PartReading }) {
     <Link className="sq-part" data-state={state} href={postPath(part.slug)} style={{ "--c": topicColor(part.topic ?? undefined) } as CSSProperties}>
       <span className="sq-no">{partNumber(part.part)}</span>
       <span>
-        <b data-vt-title>{part.title}</b>
+        <b data-vt-title>{partName(part.title)}</b>
         <small>
           {length}
           {part.date && `, ${formatDay(part.date)}`}

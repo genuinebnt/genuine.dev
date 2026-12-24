@@ -131,6 +131,27 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <rect x="172" y="220" width="296" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">pg_xact:  855 committed</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 1">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="148.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="265.8" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free space</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14">pg_xact:  855 committed</text>
+</svg>
 :::
 :::step "A runs UPDATE. A new version appears at (0,3) and the old one is stamped with xmax 856."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 2">
@@ -156,6 +177,30 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <text x="76" y="190" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11">writes (0,3)</text>
 <rect x="172" y="220" width="296" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">pg_xact:  856 in progress</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 2">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="64" y="148.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 856</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="64" y="256.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,3)  ada    150</text>
+<text x="64" y="275.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 856   xmax 0</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">updating</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<path d="M22 64 L22 252 Q22 260 30 260 L48 260" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#mv-ua)" />
+<text x="34" y="84" fill="var(--acc)" font-family="var(--mono)" font-size="13">writes (0,3)</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14">pg_xact:  856 in progress</text>
 </svg>
 :::
 :::step "A reads its own change: it sees the new version at (0,3)."
@@ -183,6 +228,30 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <rect x="172" y="220" width="296" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">pg_xact:  856 in progress</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 3">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="64" y="148.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 856</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="64" y="256.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,3)  ada    150</text>
+<text x="64" y="275.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 856   xmax 0</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">reading</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<path d="M22 64 L22 252 Q22 260 30 260 L48 260" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#mv-ua)" />
+<text x="34" y="84" fill="var(--acc)" font-family="var(--mono)" font-size="13">A sees (0,3)</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14">pg_xact:  856 in progress</text>
+</svg>
 :::
 :::step "B reads the same page. 856 has not committed, so B ignores the stamp and sees (0,1)."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 4">
@@ -209,6 +278,30 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <rect x="172" y="220" width="296" height="32" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">pg_xact:  856 in progress</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 4">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="64" y="148.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 856</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="64" y="256.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,3)  ada    150</text>
+<text x="64" y="275.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 856   xmax 0</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">still open</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">reading</text>
+<path d="M350 64 L350 144 Q350 152 342 152 L324 152" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#mv-ub)" />
+<text x="338" y="84" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13">B sees (0,1)</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14">pg_xact:  856 in progress</text>
+</svg>
 :::
 :::step "A commits. No tuple is touched: the commit log records that 856 committed."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 5">
@@ -232,6 +325,28 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <text x="564" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">idle</text>
 <rect x="172" y="220" width="296" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">pg_xact:  856 committed</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 5">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="64" y="148.3" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 856</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="64" y="256.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,3)  ada    150</text>
+<text x="64" y="275.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 856   xmax 0</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">COMMIT</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14">pg_xact:  856 committed</text>
 </svg>
 :::
 :::step "B runs its next statement with a new snapshot and sees (0,3). The old version is still on disk."
@@ -258,6 +373,30 @@ Both versions of Ada's row are on disk at once. A sees the new one at `(0,3)`. B
 <text x="564" y="190" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11">B sees (0,3)</text>
 <rect x="172" y="220" width="296" height="32" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">pg_xact:  856 committed</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Update visibility, step 6">
+<defs><marker id="mv-ua" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--acc)" stroke-width="1.6" /></marker><marker id="mv-ub" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="var(--fnc)" stroke-width="1.6" /></marker></defs>
+<rect x="40" y="98" width="292" height="196" rx="10" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="54" y="118" fill="var(--dim)" font-family="var(--mono)" font-size="13">heap page 0</text>
+<rect x="52" y="128" width="268" height="48" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="64" y="148.3" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">(0,1)  ada    100</text>
+<text x="64" y="167.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 856</text>
+<rect x="52" y="182" width="268" height="48" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="64" y="202.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,2)  grace  200</text>
+<text x="64" y="221.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 855   xmax 0</text>
+<rect x="52" y="236" width="268" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="64" y="256.3" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">(0,3)  ada    150</text>
+<text x="64" y="275.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">xmin 856   xmax 0</text>
+<rect x="8" y="8" width="170" height="54" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="93" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">session A</text>
+<text x="93" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<rect x="194" y="8" width="170" height="54" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="279" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">session B</text>
+<text x="279" y="50" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">reading again</text>
+<path d="M350 64 L350 252 Q350 260 342 260 L324 260" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#mv-ub)" />
+<text x="338" y="84" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13">B sees (0,3)</text>
+<rect x="40" y="304" width="292" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="326" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14">pg_xact:  856 committed</text>
 </svg>
 :::
 :::
@@ -869,6 +1008,31 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <rect x="14" y="192" width="612" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">100,000 live rows, freshly vacuumed</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 1">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="96" y="31" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">not started</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 12 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 1539 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="310" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="310" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">100,000 live rows, freshly vacuumed</text>
+</svg>
 :::
 :::step "R opens a Repeatable Read transaction and runs one SELECT. Its snapshot stays open."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 2">
@@ -895,6 +1059,32 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <rect x="14" y="192" width="612" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">R runs one SELECT and never commits</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">the horizon is now pinned</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 2">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">snapshot taken</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 12 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 1539 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="310" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<rect x="310" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--line)" stroke-width="0.8" stroke-dasharray="5 4" />
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">R runs one SELECT and never commits</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the horizon is now pinned</text>
 </svg>
 :::
 :::step "Five full-table updates. Every one leaves 100,000 old versions behind."
@@ -933,6 +1123,42 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">A updates every row five times</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">old versions pile up behind the new ones</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 3">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle in transaction</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 72 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 9231 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="276.6" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="310" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="337" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="276.6" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="310" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="337" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">A updates every row five times</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">old versions pile up behind the new ones</text>
+</svg>
 :::
 :::step "VACUUM runs and reports success, but R might still need every old version."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 4">
@@ -969,6 +1195,42 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <rect x="14" y="192" width="612" height="58" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3"/>
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">VACUUM: 0 removed, cutoff 945</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">500000 are dead but not yet removable</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 4">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle in transaction</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 72 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 9231 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="276.6" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="310" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="337" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="276.6" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="310" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="337" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">VACUUM: 0 removed, cutoff 945</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">500000 are dead but not yet removable</text>
 </svg>
 :::
 :::step "R commits. Nothing on disk changes yet, but the cutoff is free to move."
@@ -1007,6 +1269,42 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">R commits, the horizon moves forward</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">the dead versions are now removable</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 5">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="96" y="31" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">committed</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 72 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 9231 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="276.6" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="310" y="76" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="337" y="109" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="35" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="95.4" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="155.8" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.2" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="276.6" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="310" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="337" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">R commits, the horizon moves forward</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the dead versions are now removable</text>
+</svg>
 :::
 :::step "VACUUM now removes all 500,000. The table is still 72 MB and the scan still reads 9231 buffers."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 6">
@@ -1044,6 +1342,42 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">VACUUM: 500000 removed, cutoff 950</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">space is reusable, the file does not shrink</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 6">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="96" y="31" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">committed</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 72 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">seq scan: 9231 buffers</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="35" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="155.8" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="216.2" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="276.6" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="310" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="337" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="35" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="95.4" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="155.8" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="216.2" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="276.6" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="310" y="138" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="337" y="171" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">VACUUM: 500000 removed, cutoff 950</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">space is reusable, the file does not shrink</text>
+</svg>
 :::
 :::step "Another full update fills the free space instead of growing the file. Bloat stops, it does not reverse."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 7">
@@ -1080,6 +1414,42 @@ Here is the failure from the introduction. R takes a Repeatable Read snapshot, t
 <rect x="14" y="192" width="612" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <text x="320" y="216" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">one more full-table update</text>
 <text x="320" y="237" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12">new versions reuse the holes: still 72 MB</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 314" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Horizon and vacuum, step 7">
+<rect x="8" y="8" width="176" height="52" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="96" y="31" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">session R</text>
+<text x="96" y="49" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">committed</text>
+<text x="364" y="28" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="20" font-weight="700">heap 72 MB</text>
+<text x="364" y="49" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">size unchanged</text>
+<rect x="8" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="35" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="68.4" y="76" width="54" height="56" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="95.4" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">live</text>
+<rect x="128.8" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="155.8" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="189.2" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="216.2" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="249.6" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="276.6" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="310" y="76" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="337" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="35" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="68.4" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="95.4" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="128.8" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="155.8" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="189.2" y="138" width="54" height="56" rx="5" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="216.2" y="171" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">free</text>
+<rect x="249.6" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="276.6" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<rect x="310" y="138" width="54" height="56" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="337" y="171" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">dead</text>
+<text x="8" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13">schematic: each box stands</text>
+<text x="8" y="233.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">for about 6 MB of heap</text>
+<rect x="8" y="246" width="356" height="58" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="271" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">one more full-table update</text>
+<text x="186" y="291" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new versions reuse the holes: still 72 MB</text>
 </svg>
 :::
 :::

@@ -371,7 +371,7 @@ function WritingRail({
     if (key) postsByTopic.set(key, [...(postsByTopic.get(key) ?? []), post]);
   }
   const description = new Map(topics.map((t) => [t.key, t.description]));
-  const topicRows = [...postsByTopic.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const topicRows = [...postsByTopic.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "en"));
   const shownSeries = series.filter((s) => s.parts.length > 0);
 
   return (
@@ -687,7 +687,7 @@ function PostGrid({ posts, pinned, lookup, history, now }: { posts: PostItem[]; 
 }
 
 function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup }) {
-  const byNewest = [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const byNewest = [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "", "en"));
   return (
     <div className="wri-tl k-stag">
       {groupByYear(byNewest).map(({ year, posts: yearPosts }) => (

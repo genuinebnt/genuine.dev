@@ -290,8 +290,16 @@ export function applyPostTopic(topic: string) {
   }
   // The `[data-topic]` rule the layout generates from the topic record sets the
   // accent; an inline accent left by an earlier page would outrank it.
-  root.setAttribute("data-topic", normalized);
+  if (root.dataset.topic !== normalized) root.dataset.topic = normalized;
   for (const prop of ["--acc", "--acc-bg", "--sel"]) root.style.removeProperty(prop);
+}
+
+/**
+ * `applyPostTopic` for the page's first load, run while its HTML arrives: set after that, the colour has the browser style the whole
+ * article a second time. The boot script has put the reader's accent on `html` by then.
+ */
+export function postTopicBootScript(topic: string): string {
+  return `(function(d){var a=d.dataset.accent;if(!a||a==='custom'||'accentDefault'in d.dataset)d.dataset.topic=${scriptSafeJson(topic.toLowerCase())}})(document.documentElement)`;
 }
 
 export function clearPostTopic() {

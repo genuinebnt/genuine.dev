@@ -8,14 +8,17 @@
   b { display: block; font-size: 13px; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; margin-top: 2px; font: 500 11.5px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
 }
-// Narrow (a phone, or two panels side by side): the text takes the whole width under its tag, count and age.
-.ox-list { container-type: inline-size; }
-@container (max-width: 440px) {
-  .ox-row:not(.mail) {
-    grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px;
-    > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; } }
-  }
+.ox-row .k-btn { margin-block: 6px 4px; }
+.ox-row .ox-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@mixin text-below {
+  grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px;
+  > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
 }
+// An error's message is a sentence or more: it takes the whole width under its tag, count and age.
+.ox-row.said { @include text-below; }
+// So does every row where it is narrow (a phone, or beside the assistant).
+.ox-list { container-type: inline-size; }
+@container (max-width: 560px) { .ox-row:not(.mail) { @include text-below; } }
 // An email that did not go out: what it was, when, and its Retry.
 .ox-row.mail { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
 .ox-n { font: 600 12px var(--mono); color: var(--fg); text-align: right; }

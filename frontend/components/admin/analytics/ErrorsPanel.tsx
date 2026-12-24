@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLoadError } from "../../../hooks/useLoadError";
 import { useScrollToHash } from "../../../hooks/useScrollToHash";
 import EmptyState from "../../ui/EmptyState";
@@ -29,7 +29,7 @@ export default function ErrorsPanel() {
 
   if (!groups && loadError) {
     return (
-      <section id="errors" className="ly-pn">
+      <section id="errors" className="ly-pn ax-all">
         <h5 className="ly-pnh">
           <span>Errors</span>
         </h5>
@@ -40,7 +40,7 @@ export default function ErrorsPanel() {
   if (!groups) return null;
   const now = new Date();
   return (
-    <section id="errors" className="ly-pn">
+    <section id="errors" className="ly-pn ax-all">
       <h5 className="ly-pnh">
         <span>Errors</span>
         {groups.length > 0 && <span className="ax-leg">most recent first</span>}
@@ -51,17 +51,7 @@ export default function ErrorsPanel() {
         <>
           <div className="ox-list">
             {groups.map((group) => (
-              <div key={group.fingerprint} className="ox-row">
-                <span>
-                  <em className="ax-st exited">{sourceLabel(group.source)}</em>
-                </span>
-                <span>
-                  <b>{group.message}</b>
-                  <small>{groupDetail(group, now)}</small>
-                </span>
-                <span className="ox-n">×{group.count}</span>
-                <span className="ox-ago">{timeAgo(group.last_seen, now)}</span>
-              </div>
+              <ErrorRow key={group.fingerprint} group={group} now={now} />
             ))}
           </div>
           <p className="ox-cap">
@@ -71,5 +61,40 @@ export default function ErrorsPanel() {
         </>
       )}
     </section>
+  );
+}
+
+/** One group. A message of more than three lines is cut there, with a button for the rest, so one long message does not push the others away. */
+function ErrorRow({ group, now }: { group: ErrorGroup; now: Date }) {
+  const message = useRef<HTMLElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isCut, setIsCut] = useState(false);
+  useLayoutEffect(() => {
+    const text = message.current;
+    if (!text || isOpen) return;
+    const watch = new ResizeObserver(() => setIsCut(text.scrollHeight > text.clientHeight + 1));
+    watch.observe(text);
+    return () => watch.disconnect();
+  }, [isOpen]);
+
+  return (
+    <div className="ox-row said">
+      <span>
+        <em className="ax-st exited">{sourceLabel(group.source)}</em>
+      </span>
+      <span>
+        <b ref={message} className={isOpen ? undefined : "ox-cut"}>
+          {group.message}
+        </b>
+        {(isCut || isOpen) && (
+          <button type="button" className="k-btn xs" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? "Show less" : "Show all"}
+          </button>
+        )}
+        <small>{groupDetail(group, now)}</small>
+      </span>
+      <span className="ox-n">×{group.count}</span>
+      <span className="ox-ago">{timeAgo(group.last_seen, now)}</span>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 /** Client-only site extras: reading prefs, status line, clock TZ. */
 
+import { holdPlace, readersPlace } from "./scrollMemory";
 import type { CoverFocus } from "./cover/focus";
 import type { CoverSpec } from "./cover/spec";
 import { storedRecord } from "./storedRecord";
@@ -134,7 +135,10 @@ export function writeReadingPrefs(prefs: Partial<ReadingPrefs>) {
   } catch {
     // Private windows can refuse storage; the change still applies to this page.
   }
+  // A new size or font lays the whole text out again: what the reader was looking at stays where it was.
+  const place = window.scrollY > 0 ? readersPlace() : null;
   applyReadingPrefs(next);
+  if (place) holdPlace(place);
   window.dispatchEvent(new Event("reading-prefs-updated"));
 }
 
@@ -157,18 +161,13 @@ export function writeGrammarCheckEnabled(enabled: boolean) {
   window.dispatchEvent(new Event("grammar-check-enabled-changed"));
 }
 
+/** What the stylesheet reads from `html` by the same name. */
+const ON_PAGE = ["proseWidth", "fontScale", "fontFamily", "letterSpacing", "wordSpacing", "lineSpacing", "paragraphSpacing", "notes", "codeLines", "codeTheme"] as const;
+
 export function applyReadingPrefs(prefs = readReadingPrefs()) {
+  // Writing one anew, even as it was, makes the browser restyle a long article; the boot script has written them all before the page shows.
   const root = document.documentElement;
-  root.dataset.proseWidth = prefs.proseWidth;
-  root.dataset.fontScale = prefs.fontScale;
-  root.dataset.fontFamily = prefs.fontFamily;
-  root.dataset.letterSpacing = prefs.letterSpacing;
-  root.dataset.wordSpacing = prefs.wordSpacing;
-  root.dataset.lineSpacing = prefs.lineSpacing;
-  root.dataset.paragraphSpacing = prefs.paragraphSpacing;
-  root.dataset.notes = prefs.notes;
-  root.dataset.codeLines = prefs.codeLines;
-  root.dataset.codeTheme = prefs.codeTheme;
+  for (const key of ON_PAGE) if (root.dataset[key] !== prefs[key]) root.dataset[key] = prefs[key];
   root.classList.toggle("nolig", !prefs.ligatures);
   root.classList.toggle("focus-mode", prefs.focusMode);
   root.classList.toggle("focus-para", prefs.focusParagraph);

@@ -27,7 +27,10 @@ export function places(seed: number, w: number, gap: number, draw: (x: number, q
     draw((i + 0.2 + q() * 0.6) * gap, q, i);
   }
 }
-/** Where the one who travels is: at the line's end, and at the end of the page beside what waits there. */
-export const traveller = (w: number, p: number, room = 27) => w * p - smooth((p - 0.9) / 0.1) * room;
+/**
+ * Where the one who travels is: at the line's end, and at the end of the page `room` before it, beside what waits there. `behind` is how
+ * far their drawing reaches back from that place, so the screen's edge never cuts them at the start.
+ */
+export const traveller = (w: number, p: number, room = 27, behind = 12) => Math.max(behind, w * p - smooth((p - 0.9) / 0.1) * room);
 /** 0 before the line's end has come to `x`, 1 once it is `over` further. */
 export const passed = (x: number, tip: number, over = 14) => smooth((tip - x) / over);

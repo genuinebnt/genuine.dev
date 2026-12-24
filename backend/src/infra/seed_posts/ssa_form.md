@@ -248,6 +248,36 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="178" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Two definitions.</text>
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Where do they meet?</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 1">
+<defs><marker id="ssaphi1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi1)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">[B0, B3]</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Two definitions.</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Where do they meet?</text>
+</svg>
 :::
 :::step "Take B0. Its dominance frontier is empty, because it dominates everything. Nothing to add."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 2">
@@ -280,6 +310,37 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="178" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">DF(B0) = {}</text>
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Nothing escapes the</text>
 <text x="446" y="218" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">entry block's region.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 2">
+<defs><marker id="ssaphi2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi2)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">[B3]</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">DF(B0) = {}</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Nothing escapes the</text>
+<text x="18" y="456" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry block's region.</text>
 </svg>
 :::
 :::step "Take B3. Its frontier is B4, where control can also arrive straight from B2. B4 gets a phi and joins the worklist."
@@ -314,6 +375,38 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="178" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">DF(B3) = {B4}</text>
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">k = 2 and the old k</text>
 <text x="446" y="218" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">collide at B4.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 3">
+<defs><marker id="ssaphi3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi3)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi3)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi3)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi3)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssaphi3)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssaphi3)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi3)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="280" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<text x="172" y="297.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">[B4]</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{B4}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">DF(B3) = {B4}</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k = 2 and the old k</text>
+<text x="18" y="456" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">collide at B4.</text>
 </svg>
 :::
 :::step "The new phi is itself a definition. The frontier of B4 is the loop header B1, so B1 gets a phi too."
@@ -350,6 +443,39 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">The source never assigns</text>
 <text x="446" y="218" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">k here. A phi does.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 4">
+<defs><marker id="ssaphi4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssaphi4)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi4)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi4)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi4)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi4)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi4)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssaphi4)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="87.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<text x="172" y="105.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="280" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<text x="172" y="297.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">[B1]</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{B1, B4}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">DF(B4) = {B1}</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">The source never assigns</text>
+<text x="18" y="456" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k here. A phi does.</text>
+</svg>
 :::
 :::step "Take B1. Its frontier is B1 itself, which already has a phi. The worklist is empty."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 5">
@@ -385,6 +511,39 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Already placed.</text>
 <text x="446" y="218" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Fixed point.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 5">
+<defs><marker id="ssaphi5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi5)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssaphi5)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="87.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<text x="172" y="105.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="280" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<text x="172" y="297.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">[]</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{B1, B4}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">DF(B1) = {B1}</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Already placed.</text>
+<text x="18" y="456" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Fixed point.</text>
+</svg>
 :::
 :::step "Two phis for k: one in the header, one at the end of the if. That is the iterated dominance frontier of B0 and B3."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 6">
@@ -418,6 +577,38 @@ Step through it. The right hand panel is the worklist.
 <text x="446" y="136" text-anchor="start" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">{B1, B4}</text>
 <text x="446" y="178" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">DF+({B0, B3})</text>
 <text x="446" y="198" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">  = {B1, B4}</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Phi placement step 6">
+<defs><marker id="ssaphi6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--fnc)" stroke-width="2.2" marker-end="url(#ssaphi6)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi6)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi6)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#ssaphi6)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--fnc)" stroke-width="2.2" marker-end="url(#ssaphi6)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--fnc)" stroke-width="2.2" marker-end="url(#ssaphi6)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--fnc)" stroke-width="2.2" marker-end="url(#ssaphi6)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="87.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: i &lt; n ?</text>
+<text x="172" y="105.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="280" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: s = s + k</text>
+<text x="172" y="297.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k = phi(..)</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s</text>
+<rect x="4" y="322" width="364" height="144" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">placing phis for k</text>
+<text x="18" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">worklist</text>
+<text x="18" y="388" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">done</text>
+<text x="190" y="368" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">blocks with a phi</text>
+<text x="190" y="388" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">{B1, B4}</text>
+<text x="18" y="416" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">DF+({B0, B3})</text>
+<text x="18" y="436" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">  = {B1, B4}</text>
 </svg>
 :::
 :::
@@ -899,6 +1090,54 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">⊤</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 1">
+<defs><marker id="ssacp1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp1)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<rect x="12" y="354" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="12" y="379" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+</svg>
 :::
 :::step "The header is reached only from B0, so k2 meets just k1 and is 1. The loop test depends on n1, so both exits open."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 2">
@@ -951,6 +1190,56 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">⊤</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 2">
+<defs><marker id="ssacp2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp2)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp2)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp2)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp2)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp2)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp2)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp2)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="12" y="404" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="12" y="429" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="12" y="454" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="12" y="479" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+</svg>
 :::
 :::step "In B2, moved1 is 1 != 1, which is false. Only the edge to B4 opens. B3 stays unreached."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 3">
@@ -999,6 +1288,53 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <text x="606" y="228" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">⊤</text>
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">⊤</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 3">
+<defs><marker id="ssacp3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp3)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp3)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp3)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp3)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp3)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp3)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp3)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="190" y="354" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">⊤</text>
 </svg>
 :::
 :::step "In B4 the phi meets only the argument on the live edge, so k4 is 1. The argument k3 = 2 is ignored."
@@ -1051,6 +1387,56 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <rect x="440" y="234" width="180" height="19" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">1</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 4">
+<defs><marker id="ssacp4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp4)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp4)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp4)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp4)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp4)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp4)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp4)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="190" y="379" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="190" y="404" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="190" y="429" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="190" y="454" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
 </svg>
 :::
 :::step "The back edge opens. i2 and s2 meet 0 with 1 and fall to bottom, d2 follows once d3 does. k2 meets 1 with 1 and stays put."
@@ -1106,6 +1492,58 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">⊥</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 5">
+<defs><marker id="ssacp5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp5)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp5)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp5)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp5)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp5)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp5)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp5)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="12" y="404" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="12" y="429" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="12" y="454" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="190" y="404" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="190" y="429" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="190" y="454" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+</svg>
 :::
 :::step "Fixed point. k2 and k4 are 1, moved1 is false, and B3 never became reachable, so the whole if can go."
 <svg viewBox="0 0 640 284" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 6">
@@ -1156,6 +1594,55 @@ Watch both facts grow together. Dashed edges have not been shown to execute; the
 <text x="606" y="228" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">⊥</text>
 <text x="452" y="248" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">i3</text>
 <text x="606" y="248" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">⊥</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 518" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SCCP step 6">
+<defs><marker id="ssacp6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M172 50.9 L172 68.5" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp6)" />
+<path d="M172 112.8 L172 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp6)" />
+<path d="M232 79.6 Q315 79.6 315 132.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp6)" />
+<path d="M112 154.8 Q52 154.8 52 196.8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp6)" />
+<path d="M172 176.9 L172 260.9" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp6)" />
+<path d="M52 241 Q52 283 112 283" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="3 4" opacity=".55" marker-end="url(#ssacp6)" />
+<path d="M232 283 C262 283 262 101.7 232 101.7" fill="none" stroke="var(--acc)" stroke-width="2.2" marker-end="url(#ssacp6)" />
+<rect x="112" y="6.6" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="33.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B0: k1 = 1</text>
+<rect x="112" y="68.5" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="95.4" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B1: k2 = phi</text>
+<rect x="112" y="132.7" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B2: k2 != 1 ?</text>
+<rect x="4" y="196.8" width="96" height="44.2" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" />
+<text x="52" y="223.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">B3: k3 = 2</text>
+<rect x="112" y="260.9" width="120" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="172" y="287.8" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B4: k4 = phi</text>
+<rect x="262" y="132.7" width="106" height="44.2" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="315" y="159.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B5: return s2</text>
+<rect x="4" y="322" width="364" height="186" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="186" y="344" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">lattice values</text>
+<text x="24" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">n1</text>
+<text x="170" y="371" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">k1</text>
+<text x="170" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="24" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2</text>
+<text x="170" y="421" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s2</text>
+<text x="170" y="446" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="24" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d2</text>
+<text x="170" y="471" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<rect x="12" y="479" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="24" y="495.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">k2</text>
+<text x="170" y="496" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<rect x="190" y="354" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="370.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">moved1</text>
+<text x="348" y="371" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">0</text>
+<rect x="190" y="379" width="170" height="23" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="202" y="395.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">k4</text>
+<text x="348" y="396" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">1</text>
+<text x="202" y="420.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">s3</text>
+<text x="348" y="421" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="202" y="445.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">d3</text>
+<text x="348" y="446" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
+<text x="202" y="470.5" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i3</text>
+<text x="348" y="471" text-anchor="end" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">⊥</text>
 </svg>
 :::
 :::

@@ -129,6 +129,18 @@ async function openInspector(p, { tab, sheet }) {
 const readBefore = (slug, percent = 100) => ({ "folio-progress": JSON.stringify({ [slug]: { percent, updatedAt: 1 } }) });
 
 const page = (name, route, extra = {}) => ({ name, route, ...extra });
+/** What the site hit, with a message long enough to be cut and one that is a single word without a place to break. */
+const errorGroup = (fingerprint, source, message, place, count) => ({
+  fingerprint, source, message, place, count, first_seen: "2026-12-20T08:00:00Z", last_seen: "2026-12-24T02:00:00Z", sample: { kind: "render" },
+});
+const SITE_ERRORS = {
+  "/api/admin/errors": [
+    errorGroup("a", "browser", `The drawing library did not answer in 15 seconds. ${"It was asked for the second time after the first answer was cut off. ".repeat(6)}`, "/writing/building-ssa-form-by-hand", 4),
+    errorGroup("b", "server", "connection reset by peer", "GET /api/posts/a-ring-buffer-file-by-file", 128),
+    errorGroup("c", "panic", `index_out_of_bounds_${"in_the_page_cache_".repeat(9)}`, "backend/src/infra/cache.rs:118", 1),
+  ],
+};
+
 const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
 
 const settings = (tab) => admin(`settings-${tab}`, `/admin/settings/${tab}`, { widths: [DESKTOP, PHONE] });
@@ -166,7 +178,8 @@ const wordsInTheMiddle = (words, bar) => async (p) => {
   }
 };
 const IN_ZEN = { readingPrefs: JSON.stringify({ focusMode: true }) };
-const readInZen = wordsInTheMiddle("#reading-target .px", ".zen-bar");
+// A phone has no bar of zen's own: its reading bar has the way out.
+const readInZen = (p) => wordsInTheMiddle("#reading-target .px", p.viewportSize().width > 760 ? ".zen-bar" : ".hdr.reading .hd-rd")(p);
 const ZEN = [
   page("zen-post", MVCC, { storage: IN_ZEN, open: readInZen }),
   page("zen-post-christmas", `${MVCC}?festival=christmas`, { storage: IN_ZEN, open: readInZen }),
@@ -552,6 +565,7 @@ export const SCREENS = [
     ["screens", "/admin/screens"],
     ["tools", "/admin/tools"],
   ].map(([name, route]) => admin(name, route)),
+  admin("analytics-server-errors", "/admin/analytics/server", { mock: SITE_ERRORS, open: (p) => p.locator(".ox-cut").first().waitFor() }),
   admin("analytics-ai", "/admin/analytics/ai", { mock: AI_USE, open: (p) => p.locator(".aiu-pl").waitFor() }),
   admin("analytics-ai-log", "/admin/analytics/ai?view=log&features=assistant,search,editor", { mock: AI_USE, open: (p) => p.locator(".aiu-lr").first().waitFor() }),
   admin("analytics-speed", "/admin/analytics/speed", { mock: SPEED_USE, open: (p) => p.locator(".spd-chart").waitFor() }),

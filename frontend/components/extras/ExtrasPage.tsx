@@ -1,15 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { extrasTabs, fetchExtrasCounts, type ExtrasKey } from "../../lib/extras";
-import { fetchSiteFeatures, fetchSiteWords } from "../../lib/siteTheme";
 import { ExtrasHead } from "./ExtrasHead";
-import { ExtrasSwitcher } from "./ExtrasSwitcher";
 
 /**
  * The frame the glossary, guestbook, short notes and changelog share (docs/redesign board 53): a title with one large
- * number beside it, the way to the others, then the page. `colour` is the page's own, used on the number and the switcher.
+ * number beside it, then the page. The header has the way to the others (on a phone, Explore's "Also here"). `colour` is the page's own.
  */
-export async function ExtrasPage({
-  page,
+export function ExtrasPage({
   eyebrow,
   title,
   lede,
@@ -17,7 +13,6 @@ export async function ExtrasPage({
   colour,
   children,
 }: {
-  page: ExtrasKey;
   eyebrow: string;
   title: string;
   lede?: string;
@@ -25,12 +20,10 @@ export async function ExtrasPage({
   colour: string;
   children: ReactNode;
 }) {
-  const [counts, features, words] = await Promise.all([fetchExtrasCounts(), fetchSiteFeatures(), fetchSiteWords()]);
   return (
     <div className="ly-page">
       <div className="xt" style={{ "--c": colour } as CSSProperties}>
         <ExtrasHead eyebrow={eyebrow} title={title} lede={lede} aside={aside} />
-        <ExtrasSwitcher tabs={extrasTabs(counts, features, words)} current={page} />
         {children}
       </div>
     </div>

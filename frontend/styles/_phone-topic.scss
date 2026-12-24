@@ -1,0 +1,25 @@
+@use "tokens" as *;
+
+// One topic on a phone (ADR 2026-12-24-topic-page-on-a-phone). Its cards and rows are those of the other phone pages.
+.tp-top {
+  h1 { color: var(--c); }
+  > :first-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+}
+// The year of posts behind the topic, as in its row of the stack.
+.tp-year { display: grid; block-size: 46px; margin-block-start: 18px; border-block-end: 1px solid var(--line2); }
+.tp-newest { margin-block: -8px 14px; > * + * { border-block-start: 1px solid var(--line2); } }
+.tp-tags {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  :is(a, button) {
+    display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding-inline: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font: 500 14px/1.3 var(--mono); color: var(--fg); text-decoration: none; cursor: pointer;
+    &:active { background: var(--raise); }
+  }
+  button { border-style: dashed; background: none; color: var(--mut); }
+  small { font-size: 13px; color: var(--mut); }
+}
+.tp-follow {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-block-start: 26px; padding: 16px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+  b { display: block; font: 700 17px/1.3 var(--sans); letter-spacing: -0.012em; color: var(--fg); }
+  small { display: block; margin-block-start: 3px; font: 400 15px/1.45 var(--sans); color: var(--mut); }
+  .k-btn { flex: none; block-size: 44px; padding-inline: 18px; border-radius: 9px; font: 600 16px/1 var(--sans); }
+}

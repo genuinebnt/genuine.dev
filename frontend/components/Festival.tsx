@@ -19,6 +19,7 @@ const LOOK = ["data-theme", "data-motion", "data-festival-motion", "data-slow-mo
 function undressRoot() {
   delete document.documentElement.dataset.festival;
   delete document.documentElement.dataset.festivalReady;
+  document.querySelector<HTMLElement>(".hdr")?.style.removeProperty("--fest-avatar");
 }
 
 /**
@@ -59,8 +60,10 @@ export default function Festival({ settings }: { settings: FestivalSettings }) {
     let stop = () => {};
     let gone = false;
     let isDressed = false;
+    // Asked for before anything is drawn, so a slow line brings them while the page comes in.
+    const drawings = Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
     const dress = async () => {
-      const [{ wear }, costume] = await Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]);
+      const [{ wear }, costume] = await drawings;
       if (gone || !back.current || !front.current) return;
       stop();
       const reader = readerNow();

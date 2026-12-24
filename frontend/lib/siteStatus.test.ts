@@ -16,8 +16,9 @@ describe("siteState", () => {
   it("does not claim the site is up when checks stopped arriving", () => {
     expect(siteState(history({ at: "2026-11-02T11:00:00Z", ok: true, latency_ms: 40 }), now)).toBe("stale");
   });
-  it("is stale before any check exists", () => {
-    expect(siteState(history(null), now)).toBe("stale");
+  it("is unchecked before any check exists, and stale when checks of another day are all there is", () => {
+    expect(siteState(history(null), now)).toBe("unchecked");
+    expect(siteState({ ...history(null), days: [{ day: "2026-11-01", uptime: 100 }] }, now)).toBe("stale");
   });
 });
 

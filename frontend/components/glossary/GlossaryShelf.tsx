@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { filterTerms, glossaryLetters, relatedTerms, usedInLabel, type Appearance, type Appearances, type GlossaryTerm } from "../../lib/glossary";
 import { motionIsReduced } from "../../lib/motion";
+import { followPage } from "../../lib/pageFrame";
 import { plural } from "../../lib/plural";
 import { Fold } from "../extras/Fold";
 import { PageSearch } from "../extras/PageSearch";
@@ -61,12 +62,27 @@ function Uses({ uses, inks }: { uses: Appearance[]; inks: Record<string, string>
 /** The A–Z of terms (docs/redesign board 53): a letter ruler, a search, and one term open with where it is used. */
 export function GlossaryShelf({ terms, appearances, topicInks }: { terms: GlossaryTerm[]; appearances: Appearances; topicInks: Record<string, string> }) {
   const [query, setQuery] = useState("");
-  const { open, setOpen, toggle } = useOneOpen(terms[0]?.id ?? null);
+  const { open, setOpen, toggle } = useOneOpen(glossaryLetters(terms)[0]?.terms[0].id ?? null);
   const shown = useMemo(() => filterTerms(terms, query), [terms, query]);
   const groups = useMemo(() => glossaryLetters(shown), [shown]);
   const suggestions = useMemo(() => terms.map((entry) => ({ value: entry.term })), [terms]);
   const openLetter = groups.find((group) => group.terms.some((entry) => entry.id === open))?.letter;
+  const [letterHere, setLetterHere] = useState<string | null>(null);
+  const litLetter = letterHere ?? openLetter;
   const letters = groups.some((group) => group.letter === "#") ? [...ALPHABET, "#"] : ALPHABET;
+
+  const ruler = useRef<HTMLElement>(null);
+
+  // On a phone the letters stay in sight, and the lit one is the letter being read. Before the first has gone up under them it is the
+  // one with the open term.
+  useEffect(
+    () =>
+      followPage(() => {
+        const edge = ruler.current?.getBoundingClientRect().bottom ?? 0;
+        return groups.filter(({ letter }) => (document.getElementById(groupId(letter))?.getBoundingClientRect().top ?? Infinity) <= edge + 1).at(-1)?.letter ?? null;
+      }, setLetterHere),
+    [groups],
+  );
 
   // A hovercard or a shared link lands on `/glossary#<id>`: that term opens and comes to the middle.
   useEffect(() => {
@@ -93,14 +109,14 @@ export function GlossaryShelf({ terms, appearances, topicInks }: { terms: Glossa
   return (
     <>
       <div className="xt-tools">
-        <nav className="gl-ruler" aria-label="Jump to a letter">
-          <ScrollStrip className="gl-ruler-row" selected={openLetter}>
+        <nav ref={ruler} className="gl-ruler" aria-label="Jump to a letter">
+          <ScrollStrip className="gl-ruler-row" selected={litLetter}>
             {letters.map((letter) => (
               <button
                 key={letter}
                 type="button"
                 disabled={!groups.some((group) => group.letter === letter)}
-                aria-current={letter === openLetter ? "true" : undefined}
+                aria-current={letter === litLetter ? "true" : undefined}
                 onClick={() => jumpTo(letter)}
               >
                 {letter}

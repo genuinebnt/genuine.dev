@@ -37,8 +37,8 @@ export interface ReaderState {
   readonly split: string | null;
   /** The block is open as the full-size popup. */
   readonly expanded: boolean;
-  /** On a narrow screen the popup shows one of its three parts at a time. */
-  readonly pane: "code" | "files" | "steps";
+  /** On a narrow screen the popup shows one of its parts at a time. */
+  readonly pane: "code" | "files" | "steps" | "output";
   /** The typeahead or the project search over the code, or `null`. */
   readonly overlay: "quickOpen" | "find" | null;
   /** Files opened lately, newest first. */
@@ -201,6 +201,7 @@ export function reduce(state: ReaderState, action: ReaderAction): ReaderState {
     case "showLines":
       return {
         ...unfoldedFor(showFile(state, action.file), action.file, action.ranges),
+        pane: "code",
         step: null,
         focus: { file: action.file, ranges: action.ranges },
         playing: false,

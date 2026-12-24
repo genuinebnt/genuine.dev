@@ -148,7 +148,7 @@ fn view_box(root: &Element) -> Option<Area> {
 }
 
 /// A declaration from the inline style, or else the attribute of the same name.
-fn property<'a>(element: &'a Element, name: &str) -> Option<&'a str> {
+pub(super) fn property<'a>(element: &'a Element, name: &str) -> Option<&'a str> {
     element
         .attribute("style")
         .and_then(|style| {

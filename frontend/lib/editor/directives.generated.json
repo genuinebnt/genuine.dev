@@ -290,7 +290,7 @@
       "name": "diagram",
       "since": 1,
       "summary": "A hand-drawn inline SVG in the site's colours.",
-      "syntax": "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG.",
+      "syntax": "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG. A drawing wider than a phone may bring its phone layout: a second `<svg data-for=\"phone\" viewBox=\"0 0 372 H\">` after the first, the same picture rearranged to run down the page, text 13 or larger. Never the same drawing made smaller.",
       "whenToUse": "A small static figure no other block draws: a data layout, a shape, a curve. For boxes and arrows use flow."
     },
     {
@@ -372,7 +372,7 @@
       "name": "diagram-sequence",
       "since": 1,
       "summary": "A diagram the reader steps through (Back, Next, Play).",
-      "syntax": "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step.",
+      "syntax": "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step. When one step has a phone layout, every step has one, all with the same viewBox.",
       "whenToUse": "A process that is clearer one stage at a time: an algorithm, a request path, a state change."
     },
     {

@@ -35,7 +35,7 @@ function drop(panel: HTMLElement) {
   panel.style.removeProperty("transform");
 }
 
-type Part = { element: HTMLElement; style: { transform: string } | { opacity: string } };
+type Part = { element: HTMLElement; style: { transform: string } | { opacity: string; visibility: string } };
 
 const pageOf = () => document.querySelector<HTMLElement>("main [data-panel-main]");
 
@@ -50,7 +50,7 @@ function partsAt(place: number, scrim: HTMLElement | null): Part[] {
   }
   const page = pageOf();
   if (page) parts.push({ element: page, style: { transform: place === 0 ? "none" : `translateX(${place * PAGE_SHARE}px)` } });
-  if (scrim) parts.push({ element: scrim, style: { opacity: String(SCRIM * Math.min(1, Math.abs(place) / Math.max(1, scrim.offsetWidth * 0.86))) } });
+  if (scrim) parts.push({ element: scrim, style: { opacity: String(SCRIM * Math.min(1, Math.abs(place) / Math.max(1, scrim.offsetWidth * 0.86))), visibility: place === 0 ? "hidden" : "visible" } });
   return parts;
 }
 

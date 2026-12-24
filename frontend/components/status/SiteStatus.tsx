@@ -23,6 +23,11 @@ const HEADLINES: Record<SiteState, { tone: string; title: ReactNode; lede: strin
     title: <>Waiting for the next <em className="rgb">check.</em></>,
     lede: "No check has arrived in the last few minutes, so the site's state is not known.",
   },
+  unchecked: {
+    tone: "var(--fnc)",
+    title: <>What answers <em className="rgb">right now.</em></>,
+    lede: "Nothing checks this site from outside yet, so there is no history. These are the site's own answers.",
+  },
 };
 
 const OUTCOME_LABEL: Record<DeployOutcome, { label: string; className: string }> = {
@@ -46,6 +51,7 @@ function dayAndLength(startedAt: string, endedAt: string | null): string {
 export function SiteStatus({ history, now }: { history: StatusHistory; now: number }) {
   const state = siteState(history, now);
   const { tone, title, lede } = HEADLINES[state];
+  const hasHistory = state !== "unchecked";
   const probe = history.latest_probe;
   const running = history.deploys.find((deploy) => deploy.outcome === "live");
 
@@ -58,7 +64,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
       <h1 className="ly-h1">{title}</h1>
       <p className="su-lede">{probe ? `${lede} Last check ${relativeAge(probe.at, now)}.` : lede}</p>
 
-      <div className="ax-kpis">
+      {hasHistory && <div className="ax-kpis">
         <div className="ax-kpi"><em>Uptime · 30 days</em><strong>{formatUptime(history.uptime_30)}</strong></div>
         <div className="ax-kpi"><em>Uptime · 90 days</em><strong>{formatUptime(history.uptime_90)}</strong></div>
         <div className="ax-kpi">
@@ -73,11 +79,11 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
           <strong>{running?.sha ?? "–"}</strong>
           {running && <small>deployed {relativeAge(running.finished_at, now)}</small>}
         </div>
-      </div>
+      </div>}
 
       <LiveHealth siteMs={probe?.ok && probe.latency_ms !== null ? probe.latency_ms : null} />
 
-      <section className="ly-pn">
+      {hasHistory && <section className="ly-pn">
         <h5 className="ly-pnh">
           <span>Last 90 days</span>
           <span className="ax-leg"><i style={{ background: "var(--grn)" }} />up <i style={{ background: "var(--bad)" }} />down</span>
@@ -93,7 +99,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
           ))}
         </div>
         <div className="k-axis"><span>90 days ago</span><span>today</span></div>
-      </section>
+      </section>}
 
       <div className="ax-grid">
         <section className="ly-pn">
@@ -121,7 +127,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
         <section className="ly-pn">
           <h5 className="ly-pnh"><span>Incidents</span><span className="ax-leg">last 90 days</span></h5>
           {history.incidents.length === 0 ? (
-            <EmptyState className="su-none" title="No incidents" text="The site has answered every check for the last 90 days." />
+            <EmptyState className="su-none" title="No incidents" text={hasHistory ? "The site has answered every check for the last 90 days." : "None has been recorded."} />
           ) : (
             history.incidents.map((incident) => (
               <div key={incident.started_at} className={incident.ended_at ? "su-inc" : "su-inc open"}>

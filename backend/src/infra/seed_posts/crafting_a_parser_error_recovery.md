@@ -152,6 +152,47 @@ two-statement program where the first statement is nonsense.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">an expression is required here, and ")" cannot start one</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='an expression is required here, and ")" cannot start one'>
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="119.4" y1="80" x2="119.4" y2="63" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="119.4" y="94" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">peek</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: ?</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="286.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">empty</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">an expression is required</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">here, and ")" cannot start one</text>
+</svg>
 :::
 :::step "Record the problem as data and leave a placeholder node"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="record one diagnostic, put an Error node where the value goes">
@@ -178,6 +219,48 @@ two-statement program where the first statement is nonsense.
 <rect x="390" y="126" width="230" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="505.0" y="143.0" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="600">expected expression</text><text x="505.0" y="158.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">span: the ")" token</text>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11.5">record one diagnostic, put an Error node where the value goes</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="record one diagnostic, put an Error node where the value goes">
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="119.4" y1="80" x2="119.4" y2="63" stroke="var(--warn)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="119.4" y="94" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">error</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: Error</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="278" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">expected expression</text>
+<text x="186" y="296" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">span: the ")" token</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">record one diagnostic, put an</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">Error node where the value goes</text>
 </svg>
 :::
 :::step "Synchronize: skip tokens until a statement boundary"
@@ -206,6 +289,48 @@ two-statement program where the first statement is nonsense.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">panic mode: discard ")" and "+" in silence until ";"</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='panic mode: discard ")" and "+" in silence until ";"'>
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="186" y1="80" x2="186" y2="63" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="186" y="94" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">sync point</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: Error</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="278" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">expected expression</text>
+<text x="186" y="296" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">span: the ")" token</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">panic mode: discard ")" and</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">"+" in silence until ";"</text>
+</svg>
 :::
 :::step "Cross the boundary and switch error reporting back on"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="eat the &quot;;&quot; and leave panic mode: the next statement starts clean">
@@ -232,6 +357,48 @@ two-statement program where the first statement is nonsense.
 <rect x="390" y="126" width="230" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="505.0" y="143.0" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="600">expected expression</text><text x="505.0" y="158.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">span: the ")" token</text>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">eat the ";" and leave panic mode: the next statement starts clean</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label='eat the ";" and leave panic mode: the next statement starts clean'>
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<line x1="219.3" y1="80" x2="219.3" y2="63" stroke="var(--acc)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="219.3" y="94" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">resume</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: Error</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="278" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">expected expression</text>
+<text x="186" y="296" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">span: the ")" token</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">eat the ";" and leave panic mode:</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">the next statement starts clean</text>
 </svg>
 :::
 :::step "Carry on: later code gets a normal parse"
@@ -260,6 +427,50 @@ two-statement program where the first statement is nonsense.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">the second statement parses as if nothing had happened</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the second statement parses as if nothing had happened">
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: Error</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<rect x="112" y="176" width="256" height="48" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="240" y="196" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">Let b</text>
+<text x="240" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: 2</text>
+<path stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" d="M58 154 L58 192 Q58 200 66 200 L109 200" fill="none" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="278" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">expected expression</text>
+<text x="186" y="296" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">span: the ")" token</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">the second statement parses</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">as if nothing had happened</text>
+</svg>
 :::
 :::step "One typo, one diagnostic, one usable tree"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="result: a whole tree, two bindings, exactly one message">
@@ -286,6 +497,50 @@ two-statement program where the first statement is nonsense.
 <rect x="390" y="126" width="230" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="505.0" y="143.0" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="12" font-weight="600">expected expression</text><text x="505.0" y="158.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10">span: the ")" token</text>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5">result: a whole tree, two bindings, exactly one message</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 376" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="result: a whole tree, two bindings, exactly one message">
+<defs><marker id="er-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TOKENS</text>
+<rect x="4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="19.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="37.3" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="52.8" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="70.6" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="86.1" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="103.9" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="119.4" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">)</text>
+<rect x="137.2" y="26" width="31" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="152.7" y="47.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">+</text>
+<rect x="170.5" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<rect x="203.8" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="219.3" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">let</text>
+<rect x="237.1" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="252.6" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="270.4" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="285.9" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">=</text>
+<rect x="303.7" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="319.2" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">2</text>
+<rect x="337" y="26" width="31" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="352.5" y="47.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">;</text>
+<text x="4" y="112" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">TREE SO FAR</text>
+<rect x="4" y="120" width="76" height="34" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="141.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Block</text>
+<rect x="112" y="120" width="256" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="240" y="140" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">Let a</text>
+<text x="240" y="158" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: Error</text>
+<line x1="80" y1="137" x2="109" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" />
+<rect x="112" y="176" width="256" height="48" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="240" y="196" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">Let b</text>
+<text x="240" y="214" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value: 2</text>
+<path stroke="var(--dim)" stroke-width="1.4" marker-end="url(#er-a)" d="M58 154 L58 192 Q58 200 66 200 L109 200" fill="none" />
+<text x="4" y="250" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">DIAGNOSTICS</text>
+<rect x="4" y="258" width="364" height="48" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="186" y="278" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">expected expression</text>
+<text x="186" y="296" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">span: the ")" token</text>
+<rect x="4" y="320" width="364" height="46" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="338.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">result: a whole tree, two</text>
+<text x="186" y="356.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">bindings, exactly one message</text>
 </svg>
 :::
 :::

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_ZOOM, MIN_ZOOM, clampPan, pictureCaption, readableZoom, stepPicture } from "./lightboxMath";
+import { MAX_ZOOM, MIN_ZOOM, clampPan, liesOnItsSide, pictureCaption, readableZoom, stepPicture } from "./lightboxMath";
 
 describe("stepPicture", () => {
   it("wraps from the last picture to the first and back", () => {
@@ -21,6 +21,21 @@ describe("readableZoom", () => {
     expect(readableZoom({ width: 640, height: 170 }, { width: 340, height: 90 })).toBeCloseTo(1.6);
     expect(readableZoom({ width: 300, height: 200 }, { width: 300, height: 200 })).toBe(MIN_ZOOM);
     expect(readableZoom({ width: 9000, height: 100 }, { width: 340, height: 4 })).toBe(MAX_ZOOM);
+  });
+  it("never opens a drawing smaller than the page has it", () => {
+    expect(readableZoom({ width: 640, height: 170 }, { width: 340, height: 90 }, 670)).toBeCloseTo(670 / 340);
+  });
+});
+
+describe("liesOnItsSide", () => {
+  const phone = { width: 402, height: 714 };
+  it("turns a wide drawing on an upright phone, and nothing that fits or is tall", () => {
+    expect(liesOnItsSide({ width: 670, height: 272 }, phone)).toBe(true);
+    expect(liesOnItsSide({ width: 360, height: 200 }, phone)).toBe(false);
+    expect(liesOnItsSide({ width: 640, height: 1100 }, phone)).toBe(false);
+  });
+  it("turns nothing on a phone that is held sideways already", () => {
+    expect(liesOnItsSide({ width: 1200, height: 272 }, { width: 714, height: 402 })).toBe(false);
   });
 });
 

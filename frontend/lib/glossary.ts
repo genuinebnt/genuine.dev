@@ -46,7 +46,7 @@ export function relatedTerms(term: GlossaryTerm, terms: GlossaryTerm[], appearan
       return { other, score: (named ? 1000 : 0) + shared };
     })
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.other.term.localeCompare(b.other.term))
+    .sort((a, b) => b.score - a.score || a.other.term.localeCompare(b.other.term, "en"))
     .slice(0, limit)
     .map((entry) => entry.other);
 }
@@ -71,7 +71,7 @@ export function glossaryLetters(terms: GlossaryTerm[]): GlossaryLetter[] {
     byLetter.set(letter, [...(byLetter.get(letter) ?? []), term]);
   }
   return [...byLetter.entries()]
-    .sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b)))
+    .sort(([a], [b]) => (a === "#" ? 1 : b === "#" ? -1 : a.localeCompare(b, "en")))
     .map(([letter, group]) => ({ letter, terms: group }));
 }
 

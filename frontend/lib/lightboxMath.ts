@@ -20,9 +20,19 @@ export type Size = { width: number; height: number };
 /** The share of its drawn size at which a diagram's small lettering is still comfortable. */
 const READABLE_SCALE = 0.85;
 
-/** The zoom a drawing opens at: enough to read its lettering, when fitting it to the screen made that too small. */
-export function readableZoom(natural: Size, fitted: Size): number {
-  return fitted.width > 0 ? clampZoom((natural.width * READABLE_SCALE) / fitted.width) : MIN_ZOOM;
+/** The zoom a drawing opens at: enough to read its lettering, when fitting it to the screen made that too small, and never smaller than the page has it (`onPage` wide). */
+export function readableZoom(natural: Size, fitted: Size, onPage = 0): number {
+  return fitted.width > 0 ? clampZoom(Math.max(natural.width * READABLE_SCALE, onPage) / fitted.width) : MIN_ZOOM;
+}
+
+/** How much larger a drawing has to come out turned before it is worth turning the phone for. */
+const WORTH_TURNING = 1.3;
+
+/** Whether a drawing too wide for an upright screen is shown lying on its side, where it has the screen's length. */
+export function liesOnItsSide(natural: Size, screen: Size): boolean {
+  const fit = (room: Size) => Math.min(1, room.width / natural.width, room.height / natural.height);
+  const upright = fit(screen);
+  return screen.height > screen.width && upright < 1 && fit({ width: screen.height, height: screen.width }) > upright * WORTH_TURNING;
 }
 
 /** Keeps a zoomed picture over the screen: it moves only as far as the part of it that is out of view. */

@@ -54,7 +54,7 @@ html:has(.k-sheet-layer[data-open][data-modal]) { overflow: hidden; }
 .k-sheet-menu {
   display: grid;
   :is(a, button) {
-    display: flex; align-items: center; gap: 14px; min-block-size: 52px; padding: 0; border: 0; border-block-end: 1px solid var(--line2); background: none; color: var(--fg); font: 400 17px/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; gap: 14px; min-block-size: 52px; padding: 0; border: 0; border-block-end: 1px solid var(--line2); background: none; color: var(--fg); font: 400 17px/1.3 var(--sans); text-align: start; text-decoration: none; cursor: pointer;
     &:last-child { border: 0; }
     &:active { opacity: 0.6; }
     svg { flex: none; inline-size: 21px; block-size: 21px; color: var(--mut); }

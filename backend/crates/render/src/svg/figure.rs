@@ -38,22 +38,43 @@ pub(crate) fn measure(svg: &str) -> Option<Measure> {
 /// The `style` attribute that hands the sizes of one figure's drawings to the stylesheet (`.fig-strip`), or nothing. The steps
 /// of a player share one width, so it is the step that needs the most room that counts.
 pub(crate) fn size_style(drawings: &[Measure]) -> String {
+    size_properties(drawings, "fig")
+        .map(|sizes| format!(r#" style="{sizes}""#))
+        .unwrap_or_default()
+}
+
+/// [`size_style`] of a figure that is drawn twice, for a wide column and for a phone; the stylesheet picks the pair that shows.
+pub(crate) fn both_sizes_style(wide: &[Measure], phone: &[Measure]) -> String {
+    let sizes: Vec<_> = [(wide, "wide"), (phone, "tall")]
+        .into_iter()
+        .filter_map(|(drawings, name)| size_properties(drawings, name))
+        .collect();
+    format!(r#" style="{}""#, sizes.join("; "))
+}
+
+/// The most a drawing for a phone may measure: at that width its text is hardly smaller than drawn on any phone.
+const MOST_PHONE_WIDTH: f64 = 400.0;
+
+impl Measure {
+    pub(crate) fn fits_a_phone(&self) -> bool {
+        self.width <= MOST_PHONE_WIDTH
+    }
+}
+
+fn size_properties(drawings: &[Measure], name: &str) -> Option<String> {
     let needs = |drawing: &Measure| drawing.text.map_or(0.0, |text| drawing.width / text);
-    let Some(widest) = drawings.iter().copied().reduce(|most, next| {
+    let widest = drawings.iter().copied().reduce(|most, next| {
         if (needs(&next), next.width) > (needs(&most), most.width) {
             next
         } else {
             most
         }
-    }) else {
-        return String::new();
-    };
-    let mut style = format!(r#" style="--fig-w: {}px"#, widest.width);
+    })?;
+    let mut sizes = format!("--{name}-w: {}px", widest.width);
     if let Some(text) = widest.text {
-        let _ = write!(style, "; --fig-text: {text}");
+        let _ = write!(sizes, "; --{name}-text: {text}");
     }
-    style.push('"');
-    style
+    Some(sizes)
 }
 
 fn smallest_text(element: &Element, inherited: f64) -> Option<f64> {

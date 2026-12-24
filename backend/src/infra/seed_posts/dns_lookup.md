@@ -144,6 +144,32 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">A www.example.com ?   RD=1</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The stub asks the recursive resolver">
+<defs><marker id="dns-walk1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<text x="86" y="180.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(only root hints)</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk1)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk1)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk1)" />
+<path d="M86 60 L86 97" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk1)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">A www.example.com ?   RD=1</text>
+</svg>
 :::
 :::step "The cache is cold, so the resolver asks a root server. With QNAME minimisation it asks only about com."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The resolver asks a root server">
@@ -171,6 +197,32 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <path d="M118 118 L180 118" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk2)"/>
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">where is com?</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The resolver asks a root server">
+<defs><marker id="dns-walk2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<text x="86" y="180.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(only root hints)</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk2)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk2)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk2)" />
+<path d="M86 60 L86 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk2)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">where is com?</text>
 </svg>
 :::
 :::step "The root does not answer the question. It refers the resolver to the com servers: NS records in the authority section, addresses as glue."
@@ -200,6 +252,33 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <path d="M118 118 L180 118" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk3)"/>
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">referral: com NS  +  addresses</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The root returns a referral to com">
+<defs><marker id="dns-walk3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<rect x="15.1" y="164" width="141.8" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="86" y="182.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">com NS  172800</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M218 124 L166 144" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk3)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk3)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk3)" />
+<path d="M86 60 L86 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk3)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">referral: com NS  +  addresses</text>
 </svg>
 :::
 :::step "A com server refers it again, one level down, to the servers for example.com. The delegation is cached too."
@@ -231,6 +310,35 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <path d="M118 118 L180 118" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk4)"/>
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">referral: example.com NS  +  glue</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The com server returns a referral">
+<defs><marker id="dns-walk4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<rect x="15.1" y="164" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="182.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">com NS  172800</text>
+<rect x="15.1" y="200" width="141.8" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="86" y="218.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">example.com NS</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk4)" />
+<path d="M218 196 L166 196" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk4)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk4)" />
+<path d="M86 60 L86 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk4)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">referral: example.com NS  +  glue</text>
 </svg>
 :::
 :::step "The authoritative server holds the data. It answers from the zone, with the AA flag set."
@@ -265,6 +373,37 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">www.example.com. 300 A 192.0.2.10   (AA=1)</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The authoritative server answers">
+<defs><marker id="dns-walk5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<rect x="15.1" y="164" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="182.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">com NS  172800</text>
+<rect x="15.1" y="200" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="218.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">example.com NS</text>
+<rect x="15.1" y="236" width="141.8" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="86" y="254.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">www A  300</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk5)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk5)" />
+<path d="M218 268 L166 248" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk5)" />
+<path d="M86 60 L86 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk5)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">www.example.com. 300 A 192.0.2.10   (AA=1)</text>
+</svg>
 :::
 :::step "The resolver hands the finished answer back with RA set. AA is normally clear on this relayed copy."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The answer returns to the stub">
@@ -298,6 +437,37 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">answer relayed to the stub   RA=1  AA=0</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The answer returns to the stub">
+<defs><marker id="dns-walk6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<rect x="15.1" y="164" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="182.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">com NS  172800</text>
+<rect x="15.1" y="200" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="218.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">example.com NS</text>
+<rect x="15.1" y="236" width="141.8" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="86" y="254.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">www A  300</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk6)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk6)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk6)" />
+<path d="M86 98 L86 61" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk6)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">answer relayed to the stub   RA=1  AA=0</text>
+</svg>
 :::
 :::step "Someone asks again 100 seconds later. Nothing leaves the resolver, and the TTL it hands out has counted down."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A second question is served from cache">
@@ -330,6 +500,37 @@ Press Play, or use Next and Back. Watch the cache in the middle fill up.
 <path d="M180 118 L118 118" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk7)"/>
 <rect x="10" y="220" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="240" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">served from cache:  www.example.com. 200 A</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 346" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A second question is served from cache">
+<defs><marker id="dns-walk7" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="160" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="86" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Stub</text>
+<text x="86" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">your machine</text>
+<rect x="6" y="100" width="160" height="192" rx="10" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="86" y="122.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Recursive resolver</text>
+<path d="M16.9 134 L155.1 134" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="152.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cache</text>
+<rect x="15.1" y="164" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="182.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">com NS  172800</text>
+<rect x="15.1" y="200" width="141.8" height="28" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="86" y="218.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">example.com NS</text>
+<rect x="15.1" y="236" width="141.8" height="28" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="86" y="254.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">www A  200</text>
+<rect x="218" y="98" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="120.3" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Root server</text>
+<text x="292" y="136.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: com</text>
+<rect x="218" y="170" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="192.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">com server</text>
+<text x="292" y="208.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: example.com</text>
+<rect x="218" y="242" width="148" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="292" y="264.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">example.com server</text>
+<text x="292" y="280.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">knows: www</text>
+<path d="M166 144 L218 124" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk7)" />
+<path d="M166 196 L218 196" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk7)" />
+<path d="M166 248 L218 268" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-walk7)" />
+<path d="M86 98 L86 61" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-walk7)" />
+<rect x="6" y="304" width="360" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="324.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">served from cache:  www.example.com. 200 A</text>
 </svg>
 :::
 :::
@@ -915,6 +1116,25 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">A api.example.com ?</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A lookup for a name that does not exist yet">
+<defs><marker id="dns-neg1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">is api free?</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">cache miss</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">(empty)</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">no api record</text>
+<path d="M170 58 L170 97" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg1)" />
+<path d="M170 170 L170 209" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg1)" />
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">A api.example.com ?</text>
+</svg>
 :::
 :::step "NXDOMAIN comes back with the zone SOA. The resolver files the 'no' away for min(3600, 900) seconds."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The resolver caches the NXDOMAIN">
@@ -936,6 +1156,26 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="180" width="12" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">NXDOMAIN + SOA   negative TTL = 900</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The resolver caches the NXDOMAIN">
+<defs><marker id="dns-neg2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">gets NXDOMAIN</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">now caching:</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api: NXDOMAIN</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">no api record</text>
+<path d="M170 98 L170 59" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg2)" />
+<path d="M170 210 L170 171" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg2)" />
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="298" width="6.9" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">NXDOMAIN + SOA   negative TTL = 900</text>
 </svg>
 :::
 :::step "Now you create the record, with a short TTL of 60. The authoritative server knows. Nobody tells the resolver."
@@ -959,6 +1199,26 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">record published: api 60 A 192.0.2.20</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The record is created at the authoritative server">
+<defs><marker id="dns-neg3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">adds record</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">still holds</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api: NXDOMAIN</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api A, TTL 60</text>
+<path d="M170 58 L170 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-neg3)" />
+<path d="M170 170 L170 209" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-neg3)" />
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="298" width="53.4" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">record published: api 60 A 192.0.2.20</text>
+</svg>
 :::
 :::step "You look it up again and the answer is still NXDOMAIN, straight from cache. The authoritative server is never asked."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The cached NXDOMAIN is served again">
@@ -980,6 +1240,26 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="180" width="217" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">still NXDOMAIN. The TTL of 60 plays no part.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The cached NXDOMAIN is served again">
+<defs><marker id="dns-neg4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">gets NXDOMAIN</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">cache hit</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api: NXDOMAIN</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">api A, TTL 60</text>
+<path d="M170 98 L170 59" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg4)" />
+<path d="M170 170 L170 209" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-neg4)" />
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="298" width="124.6" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">still NXDOMAIN. The TTL of 60 plays no part.</text>
 </svg>
 :::
 :::step "Asking the authoritative server directly shows the record is there. So the change is published, and what you see elsewhere is a cache."
@@ -1005,6 +1285,29 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">aa flag set: api 60 A 192.0.2.20</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Querying the authoritative server directly">
+<defs><marker id="dns-neg5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">dig @ns1</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">bypassed</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api: NXDOMAIN</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api A, TTL 60</text>
+<path d="M170 58 L170 97" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-neg5)" />
+<path d="M170 170 L170 209" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" marker-end="url(#dns-neg5)" />
+<path d="M303 32 L346 32 Q354 32 354 40 L354 228 Q354 236 346 236 L303 236" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg5)" marker-start="url(#dns-neg5)" />
+<text x="184" y="76" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">ask the source</text>
+<text x="184" y="93.5" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">directly</text>
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="298" width="195.8" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">aa flag set: api 60 A 192.0.2.20</text>
+</svg>
 :::
 :::step "After up to 900 seconds the negative entry expires. The next question goes to the source and the new address appears."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The negative entry expires and the record resolves">
@@ -1026,6 +1329,26 @@ This produces a classic trap. You are about to create `api.example.com`. To chec
 <rect x="10" y="180" width="620" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3"/>
 <rect x="10" y="216" width="620" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="236" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">entry expired: the name finally resolves</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The negative entry expires and the record resolves">
+<defs><marker id="dns-neg6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="40" y="8" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="29" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">You</text>
+<text x="170" y="48" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">gets the A</text>
+<rect x="40" y="100" width="260" height="68" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="170" y="121" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Resolver</text>
+<text x="170" y="140" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">asks again</text>
+<text x="170" y="158" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api: 192.0.2.20</text>
+<rect x="40" y="212" width="260" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="170" y="233" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Authoritative</text>
+<text x="170" y="252" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">api A, TTL 60</text>
+<path d="M170 98 L170 59" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg6)" />
+<path d="M170 210 L170 171" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#dns-neg6)" />
+<text x="8" y="288" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">negative TTL: 900 s</text>
+<rect x="8" y="298" width="356" height="14" rx="7" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="298" width="356" height="14" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="324" width="356" height="32" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="344.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry expired: the name finally resolves</text>
 </svg>
 :::
 :::

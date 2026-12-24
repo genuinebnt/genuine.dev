@@ -1,9 +1,10 @@
 import { pinchView, zoomAround, type CameraView, type Point } from "./graphCamera";
 import { openLayer } from "./layerHistory";
 import { leaveMotion } from "./leaveMotion";
-import { MIN_ZOOM, clampPan, clampZoom, pictureCaption, readableZoom, stepPicture, type Size } from "./lightboxMath";
+import { MIN_ZOOM, clampPan, clampZoom, liesOnItsSide, pictureCaption, readableZoom, stepPicture, type Size } from "./lightboxMath";
 import { motionIsReduced, motionScale } from "./motion";
 import { DURATION_MS, EASING } from "./motionTokens";
+import { PHONE_QUERY } from "./phone";
 
 const ZOOM_KEY_STEP = 0.5;
 const DOUBLE_TAP_ZOOM = 2.5;
@@ -17,6 +18,8 @@ type Picture = {
   caption: string;
   /** Set for a drawing, whose lettering has to be readable as it opens; a photo opens whole. */
   natural?: Size;
+  /** How wide the page draws it. */
+  onPage?: number;
   /** The class its styles are written against in the article. */
   dress?: string;
 };
@@ -49,6 +52,7 @@ function drawingOf(svg: SVGSVGElement, caption: string): Picture {
     },
     caption,
     natural,
+    onPage: svg.getBoundingClientRect().width,
     dress: svg.closest(".mermaid-wrap") ? "mermaid-wrap" : undefined,
   };
 }
@@ -130,6 +134,24 @@ function openViewer(
   overlay.append(stage, caption, ...(pictures.length > 1 ? [counter] : []), ...controls);
 
   let fitted: Size = { width: 0, height: 0 };
+  // The steps of a player are drawn at one size, and only the one on show has a size on the page.
+  const onPage = Math.max(0, ...pictures.map((picture) => picture.onPage ?? 0));
+
+  /** Set while the viewer lies on its side (`.turned`): its left is then the screen's top. */
+  let turned = false;
+  const lay = () => {
+    const { natural } = pictures[index];
+    turned = natural !== undefined && window.matchMedia(PHONE_QUERY).matches && liesOnItsSide(natural, { width: window.innerWidth, height: window.innerHeight });
+    overlay.classList.toggle("turned", turned);
+  };
+  /** A point and a box of the screen, as the viewer sees them. */
+  const seen = ({ x, y }: Point): Point => (turned ? { x: y, y: window.innerWidth - x } : { x, y });
+  const boxOf = (element: Element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return turned
+      ? { left: top, right: bottom, top: window.innerWidth - right, bottom: window.innerWidth - left }
+      : { left, top, right, bottom };
+  };
 
   const paint = () => {
     pan = clampPan(pan, zoom, fitted, { width: stage.clientWidth, height: stage.clientHeight });
@@ -152,12 +174,13 @@ function openViewer(
     stage.replaceChildren(view);
     caption.textContent = picture.caption;
     caption.hidden = picture.caption === "";
+    lay();
     counter.textContent = `${index + 1} / ${pictures.length}`;
     zoom = MIN_ZOOM;
     pan = { x: 0, y: 0 };
     measure();
     if (picture.natural) {
-      zoom = readableZoom(picture.natural, fitted);
+      zoom = readableZoom(picture.natural, fitted, onPage);
       // Reading starts at the top left: `clampPan` stops this at the drawing's corner.
       pan = { x: Infinity, y: Infinity };
     }
@@ -173,8 +196,9 @@ function openViewer(
   };
   /** A point of the screen as the camera has it: from where the middle of the picture is when nothing has moved it. */
   const fromMiddle = (at: Point): Point => {
-    const { left, top, width, height } = stage.getBoundingClientRect();
-    return { x: at.x - left - width / 2, y: at.y - top - height / 2 };
+    const { left, top, right, bottom } = boxOf(stage);
+    const { x, y } = seen(at);
+    return { x: x - (left + right) / 2, y: y - (top + bottom) / 2 };
   };
   /** Zooms around a point of the screen, or around the middle for the keys, which point at nothing. */
   const zoomTo = (to: number, at?: Point) => look(zoomAround(camera(), to / zoom, at ? fromMiddle(at) : { x: 0, y: 0 }, clampZoom));
@@ -197,8 +221,12 @@ function openViewer(
     layer.release();
   };
 
-  // Turning the phone changes how the picture fits: its zoom stays, and its edges are found again.
+  // Turning the phone changes how the picture fits: its zoom stays, and its edges are found again. A drawing that lay on its side is
+  // upright now, and starts over at the size it is read at.
   function refit() {
+    const wasTurned = turned;
+    lay();
+    if (turned !== wasTurned) return show(index);
     measure();
     paint();
   }
@@ -251,7 +279,8 @@ function openViewer(
       look(pinchView(pinch.view, pinch.from, fingers, clampZoom));
     } else if (pointers.size === 1 && zoom > MIN_ZOOM) {
       dragged = true;
-      pan = { x: pan.x + e.clientX - last.x, y: pan.y + e.clientY - last.y };
+      const [from, to] = [seen(last), seen({ x: e.clientX, y: e.clientY })];
+      pan = { x: pan.x + to.x - from.x, y: pan.y + to.y - from.y };
       paint();
     }
   });
@@ -261,8 +290,9 @@ function openViewer(
     hold();
     swipeFrom = null;
     if (from && e.type === "pointerup" && pictures.length > 1) {
-      const dx = e.clientX - from.x;
-      if (Math.abs(dx) >= SWIPE_MIN_DISTANCE_PX && Math.abs(dx) > Math.abs(e.clientY - from.y) * 1.8) step(dx < 0 ? 1 : -1);
+      const [began, ended] = [seen(from), seen({ x: e.clientX, y: e.clientY })];
+      const dx = ended.x - began.x;
+      if (Math.abs(dx) >= SWIPE_MIN_DISTANCE_PX && Math.abs(dx) > Math.abs(ended.y - began.y) * 1.8) step(dx < 0 ? 1 : -1);
     }
   };
   stage.addEventListener("pointerup", release);
@@ -277,10 +307,10 @@ function openViewer(
   overlay.addEventListener("click", (e) => {
     if (dragged || (e.target !== overlay && e.target !== stage)) return;
     // Only what the stage shows of a zoomed picture counts; the rest of it lies unseen under the caption and the bars.
-    const [at, room] = [view.getBoundingClientRect(), stage.getBoundingClientRect()];
+    const [at, room, press] = [boxOf(view), boxOf(stage), seen({ x: e.clientX, y: e.clientY })];
     const onPicture =
-      e.clientX >= Math.max(at.left, room.left) && e.clientX <= Math.min(at.right, room.right) &&
-      e.clientY >= Math.max(at.top, room.top) && e.clientY <= Math.min(at.bottom, room.bottom);
+      press.x >= Math.max(at.left, room.left) && press.x <= Math.min(at.right, room.right) &&
+      press.y >= Math.max(at.top, room.top) && press.y <= Math.min(at.bottom, room.bottom);
     if (onPicture) return;
     dismiss();
   });

@@ -4,7 +4,7 @@ import { ProgressLine } from "../ui/ProgressLine";
 import IconButton from "../ui/IconButton";
 import type { ReadAloud } from "../post/useSpeech";
 
-/** What a phone keeps on the page while the article is read aloud (Refresh board 55): pause, how much is left, and the way back to the full panel. */
+/** What a phone keeps on the page while the article is read aloud (Refresh board 55): pause, how much is left, the way back to the full panel, and stop. */
 export function ListenBar({ listen, onOpen }: { listen: ReadAloud; onOpen: () => void }) {
   return (
     <div className="rdr-player" role="group" aria-label="Listening">
@@ -16,9 +16,14 @@ export function ListenBar({ listen, onOpen }: { listen: ReadAloud; onOpen: () =>
       <button type="button" className="at" aria-haspopup="dialog" onClick={onOpen}>
         <b>{listen.playing ? "Listening" : "Paused"}</b>
         <span>
-          {listen.minutesLeft} min left, {listen.speed}×
+          {listen.minutesLeft} min to hear, {listen.speed}×
         </span>
       </button>
+      <IconButton label="Stop listening" className="shut" onClick={listen.close}>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="m4 4 8 8M12 4l-8 8" />
+        </svg>
+      </IconButton>
       <ProgressLine percent={listen.count > 0 ? (listen.index / listen.count) * 100 : 0} />
     </div>
   );

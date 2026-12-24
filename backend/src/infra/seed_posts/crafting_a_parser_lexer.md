@@ -347,6 +347,92 @@ calls is `pos`.
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">bytes 0..3 form a word; the keyword table turns it into Let</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 1">
+<defs><marker id="cpl-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<g opacity=".45">
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<g opacity=".45">
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+</g>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<g opacity=".45">
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<g opacity=".45">
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+</g>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<g opacity=".45">
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<g opacity=".45">
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+</g>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<g opacity=".45">
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+</g>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<g opacity=".45">
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+</g>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<g opacity=".45">
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+</g>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="18.2" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M18.2 20 L18.2 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="63" y="145" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<g opacity=".45">
+<rect x="127" y="126" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="126" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="4" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="63" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="127" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="245.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">bytes 0..3 form a word; the</text>
+<text x="186" y="263.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">keyword table turns it into Let</text>
+</svg>
 :::
 :::step "The space is trivia and is skipped. x starts an identifier one character long, and it is not a keyword."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 2">
@@ -429,6 +515,87 @@ calls is `pos`.
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">skip trivia, then scan: bytes 4..5 are an ordinary Ident</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 2">
+<defs><marker id="cpl-s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<g opacity=".45">
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<g opacity=".45">
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+</g>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<g opacity=".45">
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<g opacity=".45">
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+</g>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<g opacity=".45">
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+</g>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<g opacity=".45">
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+</g>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<g opacity=".45">
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+</g>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="140.2" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M140.2 20 L140.2 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<rect x="127" y="126" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="145" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Ident</text>
+<text x="186" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5</text>
+<g opacity=".45">
+<rect x="250" y="126" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="4" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="63" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="127" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="245.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">skip trivia, then scan: bytes</text>
+<text x="186" y="263.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5 are an ordinary Ident</text>
+</svg>
 :::
 :::step "The equals sign is peeked: a second = would make EqEq. The next byte is a space, so it is a plain Eq."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 3">
@@ -506,6 +673,82 @@ calls is `pos`.
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">look one character ahead before deciding between = and ==</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 3">
+<defs><marker id="cpl-s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<g opacity=".45">
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+</g>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<g opacity=".45">
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+</g>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<g opacity=".45">
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+</g>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<g opacity=".45">
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+</g>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<g opacity=".45">
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+</g>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="201.2" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M201.2 20 L201.2 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<rect x="127" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Ident</text>
+<text x="186" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5</text>
+<rect x="250" y="126" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="309" y="145" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Eq</text>
+<text x="309" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6..7</text>
+<g opacity=".45">
+<rect x="4" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="63" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="127" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="245.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">look one character ahead before</text>
+<text x="186" y="263.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">deciding between = and ==</text>
+</svg>
 :::
 :::step "A digit starts a number, and the lexer consumes digits until something else shows up."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 4">
@@ -576,6 +819,75 @@ calls is `pos`.
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">one token, two bytes: the text stays in the source</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 4">
+<defs><marker id="cpl-s4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<g opacity=".45">
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+</g>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<g opacity=".45">
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+</g>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="262.2" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M262.2 20 L262.2 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<rect x="127" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Ident</text>
+<text x="186" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5</text>
+<rect x="250" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="309" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Eq</text>
+<text x="309" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6..7</text>
+<rect x="4" y="176" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="63" y="195" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Number</text>
+<text x="63" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8..10</text>
+<g opacity=".45">
+<rect x="127" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="245.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">one token, two bytes: the</text>
+<text x="186" y="263.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">text stays in the source</text>
+</svg>
 :::
 :::step "The semicolon is a single-character token, the cheapest case there is."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 5">
@@ -643,6 +955,71 @@ calls is `pos`.
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">punctuation is decided by one byte</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 5">
+<defs><marker id="cpl-s5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<g opacity=".45">
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+</g>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="323.2" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M323.2 20 L323.2 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<rect x="127" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Ident</text>
+<text x="186" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5</text>
+<rect x="250" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="309" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Eq</text>
+<text x="309" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6..7</text>
+<rect x="4" y="176" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="195" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Number</text>
+<text x="63" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8..10</text>
+<rect x="127" y="176" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="195" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Semi</text>
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10..11</text>
+<g opacity=".45">
+<rect x="250" y="176" width="118" height="44" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">…</text>
+</g>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="254.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">punctuation is decided by one byte</text>
+</svg>
 :::
 :::step "No characters are left, so the lexer returns Eof with an empty span. It will keep returning Eof if asked again."
 <svg viewBox="0 0 640 214" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 6">
@@ -706,6 +1083,68 @@ calls is `pos`.
 <text x="580" y="145" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400" xml:space="preserve">11..11</text>
 <rect x="10" y="180" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="198" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">Eof is a real token with a real position</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 282" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scanning step 6">
+<defs><marker id="cpl-s6-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="18.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">l</text>
+<text x="18.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0</text>
+<rect x="34.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="48.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">e</text>
+<text x="48.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">1</text>
+<rect x="65" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="79.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">t</text>
+<text x="79.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">2</text>
+<rect x="95.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="109.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="109.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">3</text>
+<rect x="126" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="140.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">x</text>
+<text x="140.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4</text>
+<rect x="156.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="170.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="170.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">5</text>
+<rect x="187" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="201.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">=</text>
+<text x="201.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6</text>
+<rect x="217.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="231.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">·</text>
+<text x="231.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">7</text>
+<rect x="248" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="262.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">4</text>
+<text x="262.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8</text>
+<rect x="278.5" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="292.8" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<text x="292.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">9</text>
+<rect x="309" y="34" width="28.5" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="323.2" y="59" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">;</text>
+<text x="323.2" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10</text>
+<rect x="339.5" y="34" width="28.5" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="353.8" y="59" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">∅</text>
+<text x="353.8" y="92" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11</text>
+<text x="353.8" y="14" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">pos</text>
+<path d="M353.8 20 L353.8 32" fill="none" stroke="var(--acc)" stroke-width="2" />
+<text x="4" y="116" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tokens so far</text>
+<rect x="4" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Let</text>
+<text x="63" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">0..3</text>
+<rect x="127" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Ident</text>
+<text x="186" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">4..5</text>
+<rect x="250" y="126" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="309" y="145" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Eq</text>
+<text x="309" y="162" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">6..7</text>
+<rect x="4" y="176" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="195" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Number</text>
+<text x="63" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">8..10</text>
+<rect x="127" y="176" width="118" height="44" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="195" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Semi</text>
+<text x="186" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10..11</text>
+<rect x="250" y="176" width="118" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="309" y="195" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Eof</text>
+<text x="309" y="212" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">11..11</text>
+<rect x="4" y="228" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="254.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">Eof is a real token with a real position</text>
 </svg>
 :::
 :::

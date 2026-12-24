@@ -1,14 +1,24 @@
 "use client";
 
-import { Children, useRef, type ReactNode } from "react";
+import { Children, useEffect, useRef, type ReactNode } from "react";
 import { FestivalLayer } from "../FestivalLayer";
 
-/** Cards beside each other, one to a swipe, with the next one's edge in sight. `onShow` says which card has come to the front. */
-export function Deck({ label, onShow, children }: { label: string; onShow?: (index: number) => void; children: ReactNode }) {
+/**
+ * Cards beside each other, one to a swipe, with the next one's edge in sight. `onShow` says which card has come to the front, and
+ * `startAt` is the one that stands there first.
+ */
+export function Deck({ label, startAt = 0, onShow, children }: { label: string; startAt?: number; onShow?: (index: number) => void; children: ReactNode }) {
+  const deck = useRef<HTMLDivElement>(null);
   const front = useRef(0);
+  useEffect(() => {
+    const cards = deck.current?.children;
+    const [first, start] = [cards?.[0], cards?.[startAt]];
+    if (deck.current?.scrollLeft === 0 && first instanceof HTMLElement && start instanceof HTMLElement) deck.current.scrollLeft = start.offsetLeft - first.offsetLeft;
+  }, [startAt]);
   const cards = Children.count(children);
   return (
     <div
+      ref={deck}
       className="pa-deck"
       role="group"
       aria-label={label}

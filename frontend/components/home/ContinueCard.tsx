@@ -6,6 +6,7 @@ import { displayTitle } from "../../lib/displayTitle";
 import { postPath } from "../../lib/cmsPages";
 import { minutesLeft, trackStops, type ContinueItem } from "../../lib/homeProgress";
 import { READ_PERCENT } from "../../lib/readHistory";
+import { resumeReading } from "../../lib/resumeReading";
 import type { SeriesPart, SeriesRecord } from "../../lib/series";
 import { PostCover } from "../cover/PostCover";
 import NumberReels from "../ui/NumberReels";
@@ -48,7 +49,7 @@ export function ContinueCard({
         <div className="cr-body">
           <span className="kind">{peeked ? `Part ${peeked.part} of ${series?.parts.length}` : kind}</span>
           <h5>
-            <Link className="cr-title" href={postPath(item.slug)}>
+            <Link className="cr-title" href={postPath(item.slug)} onNavigate={() => resumeReading(item.slug)}>
               {displayTitle(peeked ? peeked.title : post.title)}
             </Link>
           </h5>

@@ -21,7 +21,6 @@ export default timed(async function Til() {
   const [notes, topics] = await Promise.all([fetchTils(), fetchTopics()]);
   return (
     <ExtrasPage
-      page="til"
       eyebrow={words.til}
       title="Short notes, between posts"
       colour="var(--acc)"

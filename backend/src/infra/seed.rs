@@ -1177,8 +1177,6 @@ async fn insert(
     record_seed_body(repo.pool(), &ledger_key, markdown).await
 }
 
-/// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
-/// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
 /// A refresh replaces a seed post's metadata, which must not drop a cover the owner's editor already set.
 fn keep_existing_cover(
     mut metadata: serde_json::Value,
@@ -1191,7 +1189,9 @@ fn keep_existing_cover(
     metadata
 }
 
-async fn seed_body_replaces(
+/// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
+/// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
+pub(crate) async fn seed_body_replaces(
     pool: &PgPool,
     ledger_key: &str,
     stored: &Document,
@@ -1248,7 +1248,11 @@ async fn sha_of(pool: &PgPool, text: &str) -> Result<String, AppError> {
     Ok(sha)
 }
 
-async fn record_seed_body(pool: &PgPool, ledger_key: &str, markdown: &str) -> Result<(), AppError> {
+pub(crate) async fn record_seed_body(
+    pool: &PgPool,
+    ledger_key: &str,
+    markdown: &str,
+) -> Result<(), AppError> {
     let sha = sha_of(pool, markdown).await?;
     sqlx::query("update seeded_items set content_sha = $2 where key = $1")
         .bind(ledger_key)

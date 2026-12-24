@@ -44,7 +44,7 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 
 Most posts under a thousand words carry one or two figures. When more lines are filled in, keep the ones whose claims the post is about and name the others as left out.
 
-A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use `:::flow`, which the site lays out again for a phone. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
+A figure has to read on a phone, where the column is about 340 px wide. A Mermaid sequence diagram shows two or three participants at that width and the reader scrolls for the rest, so with four or more use `:::flow`, which the site lays out again for a phone. A hand-drawn `:::diagram` or step wider than 400 needs that layout from its author: a second `<svg data-for="phone">` after the first, about 372 across, with the same parts and words, text of 13 and the arrows running down the page. In a `:::diagram-sequence` every step has one or none has. Never rely on colour alone: a failed or missing part also gets a word, a dash or a cross.
 
 ## Making a figure better
 A change is better only when a reader learns something from the figure that they could not before. Read the section it stands in, write down what the section wants the reader to take away, and look for what stands in the way, in this order:

@@ -396,6 +396,7 @@ export function ReadingTools({
     ...(listen.supported ? [{ id: "listen", name: PANEL_TITLES.listen, note: readingMin ? `${readingMin} min` : undefined, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFrom("menu", "listen") }] : []),
     { id: "highlights", name: PANEL_TITLES.highlights, note: String(highlights.length), icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFrom("menu", "highlights") },
     { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFrom("menu", "companion") },
+    { id: "search", name: "Search", icon: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3 13.5 13.5", run: () => leaveSheetFor(() => window.dispatchEvent(new Event("open-cmdk"))) },
     ...(appearance ? [{ id: "appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFrom("menu", "appearance") }] : []),
     ...(typeof navigator !== "undefined" && "share" in navigator ? [{ id: "share", name: "Share", icon: "M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5v5h10v-5", run: share }] : []),
     { id: "link", name: said("Copy link", { which: "link", done: "Link copied" }), icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: copyLink },
@@ -467,7 +468,7 @@ export function ReadingTools({
     <>
       <PhoneReader headings={headings} readingMin={readingMin} />
       {phone && listen.count > 0 && sheetView !== "listen" && <ListenBar listen={listen} onOpen={() => (setCameFrom(null), setOpen(true), setPanel("listen"))} />}
-      <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
+      <ZenMode prefs={prefs} title={title} readingMin={readingMin} hasBar={!phone} onExit={leaveZen} />
       <Sheet
         open={sheetView !== null}
         onClose={closeSheet}
