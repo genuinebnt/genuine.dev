@@ -17,4 +17,8 @@ describe("crumbSteps", () => {
   it("starts at the page when there is no area", () => {
     expect(crumbSteps(null, [], "Overview")).toEqual([{ label: "Overview", href: null }]);
   });
+
+  it("ends at the area while the page has not said its name", () => {
+    expect(crumbSteps({ label: "Home", href: "/" }, [], undefined)).toEqual([{ label: "Home", href: "/" }]);
+  });
 });

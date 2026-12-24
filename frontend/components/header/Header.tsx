@@ -236,7 +236,9 @@ export default function Header() {
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const writing = useMemo(() => new Set(summary?.writing), [summary]);
   const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
-  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
+  // A page of no area (not found, offline, the site's status) sits under Home, whose tabs are parts of the home page itself.
+  const outsideAreas = area === "home" && pathname !== "/";
+  const tabs = outsideAreas ? [] : tabsFor(area, summary, { library: adminCounts?.collections ?? null, started, guestbookWaiting });
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   // Follow shows both of its parts at once, so neither of its tabs is the current one.
@@ -461,11 +463,11 @@ export default function Header() {
                   {crumbSteps(
                     area in PUBLIC_AREAS
                       ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href }
-                      : area === "follow"
+                      : area === "follow" || outsideAreas
                         ? { label: "Home", href: "/" }
                         : { label: areaLabel(area, navigation), href: "" },
                     place?.trail ?? [],
-                    place?.here ?? current?.label ?? (area === "follow" ? areaLabel(area, navigation) : "Overview"),
+                    place?.here ?? current?.label ?? (area === "follow" ? areaLabel(area, navigation) : outsideAreas ? undefined : "Overview"),
                   ).map((step, i) => (
                     <Fragment key={i}>
                       {i > 0 && <i>/</i>}
@@ -473,7 +475,7 @@ export default function Header() {
                     </Fragment>
                   ))}
                 </nav>
-                <SubTabs key={area} tabs={tabs} current={current} color={areaColor(area)} />
+                {tabs.length > 0 && <SubTabs key={area} tabs={tabs} current={current} color={areaColor(area)} />}
                 {paged && <PhoneTabs key={`${area}-phone`} tabs={paged.tabs} current={paged.current} color={areaColor(area)} />}
                 <span className="hd-sp" />
                 <div className="hd-chips">

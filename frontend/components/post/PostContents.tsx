@@ -96,6 +96,7 @@ export function PostContents({
 
   const states = sectionStates(headings.length, current);
   const percent = Math.round(progress);
+  const left = minutesLeft(readingMin, progress);
 
   return (
     <>
@@ -104,7 +105,14 @@ export function PostContents({
         <div className="t">
           <span>On this page</span>
           <b>
-            {percent}% · <RollingNumber value={minutesLeft(readingMin, progress)} countUp={false} /> min left
+            {percent}% ·{" "}
+            {left === 0 ? (
+              "Done"
+            ) : (
+              <>
+                <RollingNumber value={left} countUp={false} /> min left
+              </>
+            )}
           </b>
         </div>
         <PageLine />
