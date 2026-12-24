@@ -47,7 +47,7 @@ function Sources({ of, pages, onOpen }: { of: string; pages: IndexDocument[]; on
  * The assistant inside ⌘K (docs/redesign/Refresh54-Palette-one-window.html): the palette's box is the question and the answer stands
  * where the results were, written as it comes. Owner-only. What can be done with an answer is behind ⌘K, as it is for a row.
  */
-export function AskPanel({ talk, pages, onOpenPage, onOpenPanel }: { talk: AskConversation; pages: IndexDocument[]; onOpenPage: (href: string) => void; onOpenPanel: (() => void) | null }) {
+export function AskPanel({ talk, pages, onOpenPage, goOnIn, onGoOn }: { talk: AskConversation; pages: IndexDocument[]; onOpenPage: (href: string) => void; /** Where the conversation goes on: beside this page, or in the chat this page is. */ goOnIn: "panel" | "chat"; onGoOn: (() => void) | null }) {
   const { messages, view, error } = talk;
   const feed = useRef<HTMLDivElement>(null);
   const following = useRef(true);
@@ -97,9 +97,9 @@ export function AskPanel({ talk, pages, onOpenPage, onOpenPanel }: { talk: AskCo
           {wants.length > 0 ? (
             <>
               <Status>It wants to change something and needs your yes first.</Status>
-              {onOpenPanel && (
-                <button type="button" className="k-btn" onClick={onOpenPanel}>
-                  Look at it in the panel
+              {onGoOn && (
+                <button type="button" className="k-btn" onClick={onGoOn}>
+                  Look at it in the {goOnIn}
                 </button>
               )}
             </>

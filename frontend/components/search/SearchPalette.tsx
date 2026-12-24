@@ -73,7 +73,7 @@ import { Preview } from "./Preview";
 import ScheduleForm from "./ScheduleForm";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
-import { dockAvailable, openAssistant } from "../../lib/agent/dock";
+import { dockAvailable, handToAssistant, openAssistant } from "../../lib/agent/dock";
 import { resumeReading } from "../../lib/resumeReading";
 import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
@@ -408,13 +408,14 @@ export default function SearchPalette({
 
   // What can be done with the last answer, or with the selected row. The keys of each work with the list closed too.
   const answer = asking && !sending ? talk.messages.at(-1) : undefined;
-  const panelThread = talk.thread && dockAvailable(pathname) && (!talk.view || waitingForOwner(talk.view).length > 0) ? talk.thread : null;
+  const inPanel = dockAvailable(pathname);
+  const panelThread = talk.thread && (!talk.view || waitingForOwner(talk.view).length > 0) ? talk.thread : null;
   const selectedPin = selected ? pinIdOf(selected) : null;
   const pinned = selectedPin !== null && pins.includes(selectedPin);
   const actions = useMemo<RowAction[]>(() => {
-    if (answer?.role === "assistant") return answerActions({ insertable, panel: panelThread !== null });
+    if (answer?.role === "assistant") return answerActions({ insertable, goOnIn: panelThread === null ? null : inPanel ? "panel" : "chat" });
     return selected ? rowActions(selected, { signedIn, canAsk: askGate.ready, insertable, pinned }) : [];
-  }, [answer, insertable, panelThread, selected, signedIn, askGate.ready, pinned]);
+  }, [answer, insertable, panelThread, inPanel, selected, signedIn, askGate.ready, pinned]);
   // ⌘K with nothing to act on opens nothing: the keyboard stays with the results.
   const nothingToDo = state.actions !== null && actions.length === 0;
   useEffect(() => {
@@ -476,7 +477,7 @@ export default function SearchPalette({
   function openInPanel() {
     if (!panelThread) return;
     close();
-    openAssistant({ thread: panelThread });
+    handToAssistant({ thread: panelThread }, pathname, openPage);
   }
 
   const copy = (text: string) => void copyWithToast(text, "Copied", text.length > 60 ? `${text.slice(0, 60)}…` : text);
@@ -498,7 +499,7 @@ export default function SearchPalette({
   /** What ↵ or a press does with a row; with ⌘ it opens beside this page, or writes a result into the post being edited. */
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "chat") {
-      talk.open(item.chat.id);
+      void talk.open(item.chat.id);
       return;
     }
     if (item.type === "card") {
@@ -628,7 +629,7 @@ export default function SearchPalette({
     e.stopPropagation();
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(e: React.KeyboardEvent<HTMLElement>) {
     if (onResizeKey(e)) {
       e.preventDefault();
       return;
@@ -701,6 +702,19 @@ export default function SearchPalette({
         }
         break;
     }
+  }
+
+  /** Keys pressed after a click beside the box still reach it; those with ⌘, ⌃ or ⌥ are left to the text selected in an answer. */
+  function onPaletteKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.defaultPrevented || state.scheduling || e.target instanceof HTMLInputElement) return;
+    if (e.key !== "Escape" && (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift")) return;
+    // The page's own one-letter keys are not meant while the window is over it.
+    e.stopPropagation();
+    inputRef.current?.focus();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      stepBack();
+    } else onKeyDown(e);
   }
 
   if (!state.open && !phone) return null;
@@ -859,7 +873,7 @@ export default function SearchPalette({
         </ul>
       </div>
     ) : asking && (talk.active || talk.error) ? (
-      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} onOpenPanel={panelThread ? openInPanel : null} />
+      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} goOnIn={inPanel ? "panel" : "chat"} onGoOn={panelThread ? openInPanel : null} />
     ) : (
       <div data-own-motion="" className={`sp-main${beside ? " pv" : ""}${bare && cards.length > 0 ? " has-cards" : ""}`}>
         {bare && cards.length > 0 && (
@@ -983,7 +997,7 @@ export default function SearchPalette({
   }
   return (
     <Scrim ref={leaveMotion} className="sp-veil" onClose={close}>
-      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search">
+      <div ref={paletteRef} className={`sp-pal${state.actions ? " acting" : ""}`} style={paletteStyle} role="dialog" aria-modal="true" aria-label="Search" tabIndex={-1} onKeyDown={onPaletteKeyDown}>
         {form || (
           <>
             {field}

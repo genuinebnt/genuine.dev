@@ -7,6 +7,7 @@ import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer"
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
 import { rememberedThread, rememberThread } from "../../../lib/agent/currentThread";
+import { onNewTurn, tellOtherTabs } from "../../../lib/agent/newTurns";
 import { threadFromSearch } from "../../../lib/agent/handoff";
 import { answerCall } from "../../../lib/agent/clientActions";
 import { readPageContent } from "../../../lib/agent/pageContent";
@@ -86,6 +87,8 @@ export function useAssistant() {
   const naming = useRef<Promise<string | null>>(Promise.resolve(null));
   /** Counts up whenever the list of conversations changed, so an open list knows to load again. */
   const [listVersion, setListVersion] = useState(0);
+  /** The open conversation got a question elsewhere (⌘K, another tab) that is not on screen yet. */
+  const [outdated, setOutdated] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** The conversation left open before a reload is still being loaded; a message typed meanwhile waits for it. */
   const [restoring, setRestoringState] = useState(false);
@@ -133,9 +136,9 @@ export function useAssistant() {
     setTurns((all) => all.map((item) => (item.id === turn && item.role === "bot" ? { ...item, view } : item)));
   }, []);
 
-  /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. */
+  /** Shows the frames `listen` brings on `turn` until the run ends or this browser stops listening. One run at a time. `watching`: another window asked, and does what the run asks of a browser. */
   const follow = useCallback(
-    async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>) => {
+    async (turn: number, listen: (onFrame: (frame: Frame, past?: boolean) => void, signal: AbortSignal, onQuiet: () => void) => Promise<unknown>, watching = false) => {
       const mine: Active = { turn };
       active.current = mine;
       const controller = new AbortController();
@@ -169,7 +172,7 @@ export function useAssistant() {
             });
         }
         // A tool this browser runs: answer from the registry, so the run never waits on a tool that cannot be done here.
-        if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run) {
+        if (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" && mine.run && !watching) {
           const run = mine.run;
           const call = frame.effect.call;
           // Asked before this page was listening: most likely done then, and doing it now could move the owner to another page.
@@ -200,13 +203,13 @@ export function useAssistant() {
 
   /** Shows `run` on `turn` from its first frame and follows it to its end; one the server no longer holds is shown as it was kept (`stored` until then). */
   const join = useCallback(
-    (turn: number, run: string, stored?: StoredTurn) => {
+    (turn: number, run: string, stored?: StoredTurn, watching = false) => {
       return follow(turn, async (onFrame, signal, onQuiet) => {
         if (await followRun(run, onFrame, signal, onQuiet)) return;
         const thread = threadId.current;
         const kept = (thread ? (await getThread(thread)).turns_list.find((one) => one.run_id === run) : undefined) ?? stored;
         if (kept) setView(turn, viewFromStored(kept));
-      });
+      }, watching);
     },
     [follow, setView],
   );
@@ -318,7 +321,9 @@ export function useAssistant() {
         const mine = active.current;
         const heard = (frame: Frame) => {
           onFrame(frame);
-          if (frame.t === "started" && threadId.current) void learn(threadId.current);
+          if (frame.t !== "started" || !threadId.current) return;
+          tellOtherTabs({ thread: threadId.current, run: frame.run });
+          void learn(threadId.current);
         };
         try {
           return await startRun({ ...request, thread: threadId.current, onThread }, heard, signal, onQuiet);
@@ -468,10 +473,10 @@ export function useAssistant() {
     // The conversation left open may still be loading: it is no longer wanted, and nothing has to wait for it.
     setRestoring(false);
     setQueued([]);
+    setOutdated(false);
   }, [setRestoring]);
 
-  /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
-  const openThread = useCallback(async (id: string) => {
+  const load = useCallback(async (id: string, watching: boolean) => {
     // Showing another conversation over one that is still answering would cut the answer off the screen.
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     const mine = (asked.current += 1);
@@ -480,6 +485,7 @@ export function useAssistant() {
     if (active.current) throw new Error("The assistant is still answering here. Open that conversation when it finishes.");
     threadId.current = detail.id;
     rememberThread(detail.id);
+    setOutdated(false);
     setThread({ id: detail.id, title: detail.title, pinned: detail.pinned, leftOut: detail.left_out ?? [], contextLimit: detail.context_limit_chars ?? 0 });
     const loaded: Turn[] = detail.turns_list.flatMap((stored): Turn[] => {
       const me = nextId.current++;
@@ -500,8 +506,11 @@ export function useAssistant() {
     const [stored, shown] = [detail.turns_list.at(-1), loaded.at(-1)];
     if (stored?.status !== "running" || shown?.role !== "bot") return;
     setView(shown.id, { ...emptyView, status: "streaming", runId: stored.run_id });
-    void join(shown.id, stored.run_id, stored);
+    void join(shown.id, stored.run_id, stored, watching);
   }, [join, setView]);
+
+  /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
+  const openThread = useCallback((id: string) => load(id, false), [load]);
 
   // A reload comes back to the conversation that was open, and joins its answer if it is still being written.
   useEffect(() => {
@@ -535,6 +544,20 @@ export function useAssistant() {
       });
     });
   }, [busy, restoring, queued, follow, learn, show, waitAndFollow]);
+
+  useEffect(
+    () =>
+      onNewTurn(({ thread, run }) => {
+        setListVersion((n) => n + 1);
+        if (thread === threadId.current && answerAt(turnsNow.current, run) < 0) setOutdated(true);
+      }),
+    [],
+  );
+  // Not over an answer that is being written here: it is taken up when that one has ended.
+  useEffect(() => {
+    if (!outdated || busy || restoring || !threadId.current) return;
+    void load(threadId.current, true).catch(() => undefined);
+  }, [outdated, busy, restoring, load]);
 
   /** Lets the conversation the owner paused go on. */
   const resume = useCallback(() => {

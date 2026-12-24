@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { askAssistant } from "../agent/ask";
+import { askAssistant, rejoinAnswer } from "../agent/ask";
 import { cancelRun } from "../agent/client";
 import { pageBackground } from "../agent/background";
 import { contextOpen, type OpenPage } from "../agent/context";
+import { rememberedThread } from "../agent/currentThread";
+import { sentence } from "../agent/messages";
 import { emptyView, type RunView } from "../agent/reducer";
 import { getThread } from "../agent/threads";
 import { aiErrorMessage } from "../editor/aiErrorMessage";
@@ -16,6 +18,8 @@ export type AskMessage = { role: "user"; content: string } | { role: "assistant"
 export type AskAbout = { label: string; sentence: string; open?: OpenPage; page: boolean };
 
 type Talk = { thread: string | null; messages: AskMessage[]; view: RunView | null; error: string | null };
+
+const NOT_ANSWERED = sentence({ id: "answer_unfinished" });
 
 const EMPTY: Talk = { thread: null, messages: [], view: null, error: null };
 
@@ -34,49 +38,63 @@ export function useAskConversation() {
   // What the last question was about, for asking it again.
   const lastAbout = useRef<AskAbout | null>(null);
 
+  // Counts what the owner asked to see, so a conversation that loads after they moved on is not shown.
+  const wanted = useRef(0);
+
   const reset = useCallback(() => {
+    wanted.current += 1;
     running.current?.abort();
     running.current = null;
     setTalk(EMPTY);
   }, []);
 
+  /** Shows an answer as `ask` brings it, then keeps it as the conversation's last message; what it brings after a reset is dropped. */
+  const answering = useCallback(async (ask: (signal: AbortSignal, onView: (view: RunView, thread: string | null) => void) => Promise<Omit<Extract<AskMessage, { role: "assistant" }>, "role">>) => {
+    const request = new AbortController();
+    running.current = request;
+    const show = (change: (now: Talk) => Talk) => {
+      if (running.current === request) setTalk(change);
+    };
+    show((now) => ({ ...now, view: { ...emptyView, status: "streaming" }, error: null }));
+    try {
+      const answer = await ask(request.signal, (view, thread) => show((now) => ({ ...now, view, thread })));
+      show((now) => ({ ...now, messages: [...now.messages, { role: "assistant", ...answer }] }));
+    } catch (error) {
+      show((now) => ({ ...now, error: aiErrorMessage(error) }));
+    } finally {
+      show((now) => ({ ...now, view: null }));
+      if (running.current === request) running.current = null;
+    }
+  }, []);
+
   const send = useCallback(
     async (text: string, { about = null, smallModel }: { about?: AskAbout | null; smallModel?: boolean } = {}) => {
-      const asked = text.trim();
-      if (!asked || running.current) return;
-      const request = new AbortController();
-      running.current = request;
+      const content = text.trim();
+      if (!content || running.current) return;
+      wanted.current += 1;
       lastAbout.current = about;
       const started = performance.now();
-      let looked = 0;
-      setTalk((now) => ({ ...now, messages: [...answered(now.messages), { role: "user", content: asked }], view: emptyView, error: null }));
-      try {
+      setTalk((now) => ({ ...now, messages: [...answered(now.messages), { role: "user", content }] }));
+      await answering(async (signal, onView) => {
+        let looked = 0;
         const answer = await askAssistant(
-          asked,
+          content,
           {
             thread: talk.thread,
             context: about?.page ? pageBackground(about.sentence) : about ? { text: about.sentence, outside: false } : undefined,
             open: about?.page ? (contextOpen() ?? about.open) : about?.open,
             smallModel,
-            signal: request.signal,
+            signal,
           },
           (view, thread) => {
             looked = view.steps.length;
-            if (running.current === request) setTalk((now) => ({ ...now, view, thread }));
+            onView(view, thread);
           },
         );
-        if (running.current !== request) return;
-        setTalk((now) => ({ ...now, thread: answer.thread, messages: [...now.messages, { role: "assistant", content: answer.text, took: Math.round(performance.now() - started), looked }] }));
-      } catch (error) {
-        if (running.current === request) setTalk((now) => ({ ...now, error: aiErrorMessage(error) }));
-      } finally {
-        if (running.current === request) {
-          running.current = null;
-          setTalk((now) => ({ ...now, view: null }));
-        }
-      }
+        return { content: answer.text, took: Math.round(performance.now() - started), looked };
+      });
     },
-    [talk.thread],
+    [answering, talk.thread],
   );
 
   /** Asks the last question once more, as a new turn of the same conversation. */
@@ -94,23 +112,31 @@ export function useAskConversation() {
     if (run) void cancelRun(run).catch(() => undefined);
   }, [run]);
 
+  /** Shows an earlier conversation. One still being answered goes on here, as it does in the chat. */
   const open = useCallback(
-    (id: string) => {
+    async (id: string) => {
       reset();
-      getThread(id)
-        .then((detail) =>
-          setTalk({
-            ...EMPTY,
-            thread: detail.id,
-            messages: detail.turns_list.flatMap((turn): AskMessage[] => [
-              { role: "user", content: turn.prompt },
-              ...(turn.answer ? [{ role: "assistant" as const, content: turn.answer }] : []),
-            ]),
-          }),
-        )
-        .catch(() => setTalk({ ...EMPTY, error: "Couldn't load that conversation. Try again." }));
+      const mine = wanted.current;
+      // Known before its messages are, so a question typed meanwhile goes on in it.
+      setTalk({ ...EMPTY, thread: id });
+      try {
+        const { turns_list: turns } = await getThread(id);
+        if (mine !== wanted.current) return;
+        const last = turns.at(-1);
+        const messages = turns.flatMap((turn): AskMessage[] => [
+          { role: "user", content: turn.prompt },
+          ...(turn.answer && turn.status !== "running" ? [{ role: "assistant" as const, content: turn.answer }] : []),
+        ]);
+        setTalk({ ...EMPTY, thread: id, messages, error: last && !last.answer && last.status !== "running" ? NOT_ANSWERED : null });
+        if (last?.status !== "running") return;
+        // The chat on this page follows its own conversation already, and does what an answer asks of the browser.
+        const watching = rememberedThread() === id;
+        await answering(async (signal, onView) => ({ content: await rejoinAnswer(last.run_id, id, { signal, watching }, (view) => onView(view, id)) }));
+      } catch {
+        if (mine === wanted.current) setTalk({ ...EMPTY, error: "Couldn't load that conversation. Try again." });
+      }
     },
-    [reset],
+    [answering, reset],
   );
 
   const fail = useCallback((error: string) => setTalk((now) => ({ ...now, error })), []);

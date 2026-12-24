@@ -86,15 +86,15 @@ export function rowActions(item: PaletteItem, { signedIn, canAsk, insertable, pi
   return actions;
 }
 
-/** What can be done with the last answer. `panel` is whether the page has the assistant's panel beside it. */
-export function answerActions({ insertable, panel }: { insertable: boolean; panel: boolean }): RowAction[] {
+/** What can be done with the last answer. `goOnIn` is where its conversation can go on: the panel beside the page, or the chat the page is. */
+export function answerActions({ insertable, goOnIn }: { insertable: boolean; goOnIn: "panel" | "chat" | null }): RowAction[] {
   return [
     { id: "copy", label: "Copy answer", keys: "⌘↵", group: 0 },
     ...(insertable ? [{ id: "insert", label: "Insert into the open post", group: 0 } as const] : []),
     { id: "draft", label: "New draft from this", group: 0 },
     { id: "again", label: "Ask again", keys: "⌥R", group: 1 },
     { id: "again-small", label: "Ask again with the small model", group: 1 },
-    ...(panel ? [{ id: "panel", label: "Carry on in the panel", keys: "⌥J", group: 1 } as const] : []),
+    ...(goOnIn ? [{ id: "panel", label: `Carry on in the ${goOnIn}`, keys: "⌥J", group: 1 } as const] : []),
     { id: "new-chat", label: "New chat", group: 1 },
   ];
 }

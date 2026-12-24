@@ -1,15 +1,25 @@
 import type { AnswerState } from "../companion/answer";
-import { AgentRefused, sendToolResult, startRun } from "./client";
+import { AgentRefused, followRun, sendToolResult, startRun } from "./client";
 import { answerCall } from "./clientActions";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
+import { refreshJobs } from "./jobsStore";
+import { tellNewTurn } from "./newTurns";
 import { emptyView, reduce, waitingForOwner, type RunView } from "./reducer";
 import { capResetDate, refusalProblem, sentence } from "./messages";
+import { getThread, viewFromStored } from "./threads";
+import type { Frame, ToolCall } from "./wire";
 
 export type Asked = { text: string; thread: string | null };
 
 /** What goes with a question: the conversation it belongs to, what the owner has open, how much the run may do and whether the smaller model answers. */
 export type AskOptions = { thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; smallModel?: boolean; signal?: AbortSignal };
+
+/** A tool this browser runs, asked for by a frame of `run`; null for every other frame. */
+const browserCall = (frame: Frame): ToolCall | null => (frame.t === "effect" && frame.effect.effect === "run_tool" && frame.effect.site === "client" ? frame.effect.call : null);
+
+/** Frames after which the lists of what runs and what waits for the owner are out of date. */
+const changesJobs = (frame: Frame) => frame.t === "started" || frame.t === "finished" || frame.t === "failed" || (frame.t === "effect" && frame.effect.effect === "request_owner");
 
 /**
  * One question to the assistant from outside the chat, followed to its end. `onView` gets the run as it goes and the conversation
@@ -26,10 +36,12 @@ export async function followQuestion(prompt: string, options: AskOptions, onView
     { prompt, thread: options.thread, context: options.context, open: options.open, mode: options.mode, smallModel: options.smallModel, onThread: (id) => (thread = id) },
     (frame) => {
       show(reduce(view, frame));
+      if (frame.t === "started" && thread) tellNewTurn({ thread, run: frame.run });
+      if (changesJobs(frame)) refreshJobs();
       // A tool this browser runs: answered here as in the chat, or the run would wait for it forever.
-      if (frame.t !== "effect" || frame.effect.effect !== "run_tool" || frame.effect.site !== "client" || !view.runId) return;
       const run = view.runId;
-      const call = frame.effect.call;
+      const call = browserCall(frame);
+      if (!call || !run) return;
       void answerCall(call)
         .then((result) => sendToolResult(run, call.id, result))
         .catch(() => undefined)
@@ -42,7 +54,42 @@ export async function followQuestion(prompt: string, options: AskOptions, onView
   return { view, thread };
 }
 
+/**
+ * An answer of `thread` that is already being written, followed from its first word to its end. A run the server no longer holds is
+ * read from the conversation. `watching` is whether another place follows it too, which then runs the tools it asks a browser for.
+ */
+async function followAnswer(run: string, thread: string, { signal, watching }: { signal: AbortSignal; watching: boolean }, onView: (view: RunView) => void): Promise<RunView> {
+  let view: RunView = { ...emptyView, status: "streaming", runId: run };
+  const show = (next: RunView) => {
+    view = next;
+    onView(view);
+  };
+  const held = await followRun(
+    run,
+    (frame, past) => {
+      show(reduce(view, frame));
+      if (changesJobs(frame) && !past) refreshJobs();
+      const call = browserCall(frame);
+      if (!call || watching) return;
+      // Asked before anyone here was listening: doing it now could move the owner to another page.
+      const done = past ? Promise.resolve({ ok: false as const, message: "The window was closed before this was done." }) : answerCall(call);
+      void done
+        .then((result) => sendToolResult(run, call.id, result))
+        .catch(() => undefined)
+        .finally(() => show(reduce(view, { t: "answered", call: call.id })));
+    },
+    signal,
+  );
+  if (!held) {
+    const kept = (await getThread(thread)).turns_list.find((turn) => turn.run_id === run);
+    if (kept) show(viewFromStored(kept));
+  }
+  if (view.status === "streaming") show(reduce(view, { t: "connection_lost" }));
+  return view;
+}
+
 const NO_ANSWER = "The assistant did not answer. Try again.";
+const STOPPED = "Stopped before it answered.";
 const NEEDS_OK = "The assistant needs your OK for something. Open the conversation to answer.";
 
 /** Why a run gave no answer, in words for the owner; null when it did, or is still going. */
@@ -74,8 +121,18 @@ export function notStarted(error: unknown): string {
  */
 export async function askAssistant(prompt: string, options: AskOptions, onView?: (view: RunView, thread: string | null) => void): Promise<Asked> {
   const { view, thread } = await followQuestion(prompt, options, onView);
+  return { text: textOf(view), thread };
+}
+
+/** The answer of a run that has ended. Throws the sentence it ended with when there is none. */
+export function textOf(view: RunView): string {
   const message = shortfall(view);
   if (message) throw new Error(message);
-  if (!view.text.trim()) throw new Error(NO_ANSWER);
-  return { text: view.text, thread };
+  if (!view.text.trim()) throw new Error(view.status === "stopped" ? STOPPED : NO_ANSWER);
+  return view.text;
+}
+
+/** The answer of `run` in `thread` once it is written, for a place that comes back to a conversation still being answered. */
+export async function rejoinAnswer(run: string, thread: string, options: { signal: AbortSignal; watching: boolean }, onView: (view: RunView) => void): Promise<string> {
+  return textOf(await followAnswer(run, thread, options, onView));
 }

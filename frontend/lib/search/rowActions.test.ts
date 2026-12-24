@@ -30,7 +30,7 @@ describe("rowActions", () => {
   });
 
   it("gives every action of a list its own keys", () => {
-    for (const list of [rowActions(post, owner), answerActions({ insertable: true, panel: true })]) {
+    for (const list of [rowActions(post, owner), answerActions({ insertable: true, goOnIn: "panel" })]) {
       const keys = list.flatMap((action) => action.keys ?? []);
       expect(new Set(keys).size).toBe(keys.length);
     }
