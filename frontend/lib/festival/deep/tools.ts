@@ -9,8 +9,8 @@ import type { Life } from "./life";
 const ROUND = 2.8;
 /** Seconds in which everything beside the Articles title is back where it was. */
 const PERIOD = 60;
-/** The submarine's way, from out in the open to over the diver, and how much of it there already is at the start. */
-const SAILS = { from: -380, to: 190, begun: 0.21 };
+/** The submarine's way, level and well over the spires, from out in the open to over the diver, and how much of it there already is at the start. */
+const SAILS = { from: -380, to: 190, high: 79, begun: 0.21 };
 /** Over how much water it comes out of the blue, and goes back into it. */
 const INTO_THE_BLUE = 34;
 
@@ -101,21 +101,19 @@ export function deepTools(look: Look, sea: Life, { spire, dome, house, tree, tub
     at(g, 0, 0, 1, () => dome(g, 0, -3, 19, (c) => (house(c, -5, 7, 10, ink.brass), tree(c, 6, 2.4, ink.kelp))));
   };
 
-  /** How high it sails at `x`: low out in the open, and well over the spires of the town. */
-  const depthAt = (x: number) => -53 - 26 * smooth((x + 272) / 150);
-  /** The city's bus on its round. It climbs with its nose up, and what its screw stirs up stays behind. */
+  /** The city's bus on its round. What its screw stirs up stays where it was, and rises. */
   const sailing = (g: Pen, t: number, from: number) => {
     const west = Math.max(SAILS.from, from + 36);
     const x = west + ((t / PERIOD + SAILS.begun) % 1) * (SAILS.to - west);
     g.save();
     g.globalAlpha = smooth((x - west) / INTO_THE_BLUE) * smooth((SAILS.to - x) / INTO_THE_BLUE);
-    at(g, x, depthAt(x), 1.2, () => {
+    at(g, x, -SAILS.high, 1.2, () => {
       for (let i = 0; i < 4; i++) {
         const u = (t / 4 + 0.2 + i / 4) % 1;
-        bubble(g, -25 - u * 20, -7 - u * 15, 1 + u * 1.2, Math.sin(u * Math.PI));
+        bubble(g, -25 - u * 32, -7 - u * 5 - u * u * 13 + Math.sin(i * 2.4) * 1.6, 1 + u * 1.2, Math.sin(u * Math.PI));
       }
       submarine(g, 0, 0, 1, 0, 0.9 + (t / PERIOD) * TAU * 50);
-    }, Math.atan2(depthAt(x + 4) - depthAt(x - 4), 8));
+    });
     g.restore();
   };
   /** A few fish between the lamp and the shell, to and fro, each turning when it gets there. */

@@ -7,6 +7,8 @@ import { fadeScene } from "../world";
 import type { Life } from "./life";
 
 const FLOOR = 172;
+/** Where the submarine sails, over the first spire and the domes. It is too heavy to swim: it keeps level all the way, and nothing that swims comes into it. */
+const SUBMARINE_DEPTH = 66;
 /**
  * One coral for each finished post, in the order they are planted: all along the sand, each with room round it and clear of the anchor,
  * the clam, the reef and the feet of the domes.
@@ -222,21 +224,21 @@ export function city(look: Look, sea: Life) {
     const turn = t / period;
     const q = turn * TAU;
     const rising = Math.round(4 * HOW_MANY[own.bubbles]);
-    // A shoal that keeps together and turns as one.
+    // A shoal that keeps together and turns as one. It is at its highest when the submarine passes under it.
     const r = seeded(5);
-    const [sx, sy] = [1110 + Math.sin(q) * 130, 46 + Math.sin(q * 2) * 14];
+    const [sx, sy] = [1110 + Math.sin(q) * 130, 45 + Math.sin(q * 2 - 0.94) * 12];
     const way = Math.cos(q) >= 0 ? 1 : -1;
     if (own.shoal) for (let i = 0; i < 17; i++) fish(g, sx + (((i * 0.618) % 1) - 0.5) * 104 * Math.sqrt(1.1 - (i / 8 - 1) ** 2), sy + (i / 16 - 0.5) * 38 + Math.sin(q * 6 + i) * 1.6, way * (0.5 + r() * 0.26), i % 4 ? ink.brass : ink.coral, Math.sin(q * 30 + i));
-    for (const [x, y, s, colour, k] of [[1002, 78, 0.9, ink.pink, 0], [1330, 40, 1.1, ink.violet, 2], [1398, 38, 0.7, ink.glow, 4]] as const) jelly(g, x, y + Math.sin(q * 3 + k) * 6, s, colour, Math.sin(q * 12 + k));
+    for (const [x, y, s, colour, k] of [[976, 114, 0.9, ink.pink, 0], [1338, 90, 1.1, ink.violet, 2], [1424, 38, 0.7, ink.glow, 4]] as const) jelly(g, x, y + Math.sin(q * 3 + k) * 6, s, colour, Math.sin(q * 12 + k));
     for (const [x, y, k] of [[1062, 128, 0], [1248, 96, 0.3], [1386, 116, 0.6], [964, 160, 0.8]])
       for (let i = 0; i < rising; i++) {
         const u = (turn * 8 + k + i / rising) % 1;
         bubble(g, x + Math.sin(u * 7 + i) * 3, y - u * 70, 1 + u * 1.4, Math.sin(Math.PI * u));
       }
-    if (!moving) return submarine(g, 1160, 96, 0.72, 0.4, 0.6);
+    if (!moving) return submarine(g, 1160, SUBMARINE_DEPTH, 0.74, light ? 0 : 0.4, 0.6);
     const u = turn % 1;
     g.globalAlpha = Math.min(1, Math.min(u, 1 - u) * 14);
-    submarine(g, 930 + u * 470, 100 - Math.sin(u * Math.PI) * 26 + Math.sin(q * 9) * 1.4, 0.74, 0.5, q * 60);
+    submarine(g, 930 + u * 470, SUBMARINE_DEPTH, 0.74, light ? 0 : 0.5, q * 60);
     g.globalAlpha = 1;
   };
   return { still, move, spire, dome, house, tree, tube, white, glass, ground };

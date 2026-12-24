@@ -78,8 +78,14 @@ export function life(look: Look) {
         beam.addColorStop(1, `rgba(${ink.lamp},0)`);
         form(g, "M15-9L50-19L50 6L15-6Z", beam, 0);
       }
-      form(g, "M-15-8L-19-12L-19-3L-15-6Z", wash(ink.coral, 0.6), 0.5);
-      disc(g, -20.6, -7.4, 0.9, wash(ink.brass, 0.9), 0.4, 4.4 * Math.abs(Math.cos(spin)) + 0.6);
+      // Seen from the side, each of the screw's four blades is as long as it stands upright and as broad as it lies towards us.
+      for (let i = 0; i < 4; i++) {
+        const blade = spin + (i * TAU) / 4;
+        const [tip, broad] = [-7.4 - Math.cos(blade) * 6.4, 0.5 + Math.abs(Math.sin(blade)) * 1.1];
+        form(g, `M-20.4-7.4Q${-20.4 - broad} ${tip} -20.4 ${tip}Q${-20.4 + broad} ${tip} -20.4-7.4Z`, wash(ink.brass, 0.9), 0.4);
+      }
+      form(g, "M-12-11.4L-21-8.5V-6.5L-12-3.6Z", wash(ink.brass, 0.8), 0.5);
+      plate(g, -17.6, -11.4, 2.8, 8, 0.5, wash(ink.brass, 0.95), 0.5);
       plate(g, -4, -20, 9, 7, 2, wash(ink.brass, 0.7), 0.55);
       draw(g, "M2-20L2-25L5-25", 1.1);
       form(g, "M-15-7.6C-14-13-6-14.4 1-14.4C10-14.4 16-12 16-7.6C16-3 10-1.6 1-1.6C-7-1.6-14-3-15-7.6Z", wash(ink.brass, light ? 0.62 : 0.66), 0.65);

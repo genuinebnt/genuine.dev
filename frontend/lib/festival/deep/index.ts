@@ -48,7 +48,7 @@ export const deep: MakeCostume = (look, moving) => {
         (g, x, on, since) => sea.hermit(g, x, 0.6, 1.2, on, since),
         (g, x, on, since) => sea.diver(g, x, 0.6, 1.02, on, since),
         (g, x, on) => sea.clam(g, x, 0.6, 1.3, on),
-        (g, x, on, since) => sea.submarine(g, x, -2 - on * 5 - Math.sin(since * 2) * on, 0.94, on, since * 14 * on),
+        (g, x, on, since) => sea.submarine(g, x, -2 - on * 5, 0.94, on, since * 14 * on),
       ],
       edge: (g, x, i, aside) => {
         pebbles(g, x + aside * 0.4, 0.6, [52, 34, 44, 28][i % 4], i);
