@@ -93,7 +93,7 @@ export const easter: MakeCostume = (look, moving) => {
   const hunt = ({ box, index, ...part }: Part): Growth => {
     const isLarge = box.w > 500;
     // Where words stand right over both ends of a card, as over the first part of a series, there is only short grass.
-    const stands = standingRoom({ box, index, ...part }, index % 2 ? box.w - HUNT : HUNT, HUNT, 20);
+    const stands = standingRoom({ box, index, ...part }, index % 2 ? box.w - HUNT : HUNT, HUNT, 22);
     return {
       fromRight: stands !== null && stands > box.w / 2,
       h: stands === null ? 4 : isLarge ? 9 : 7,

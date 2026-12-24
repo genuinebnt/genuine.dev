@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
-import { framedBlocks } from "./blocks";
+import { framedBlocks, quietOnes } from "./blocks";
 import { twoDigits } from "../dates";
 import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
@@ -16,15 +16,18 @@ const CHARTS = ".sn-weeks";
 const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
 /** An error in place of a page keeps that page's address, Home's too. */
 export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
-/** What an author wrote. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
+/** What an author wrote. It has a switch of its own in the settings. */
 const ARTICLE = ".px-body";
+/** What is read from top to bottom: an article, and a series with its list beside it, on a phone all in one page. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
+const READ = `${ARTICLE}, .sr-page :is(.ly-cp, .rail-list), .php-page:has(> .sq-parts)`;
+const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)"],
+  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)${NOT_READ}`],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
-  ["card", "main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .sq-part, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)"],
-  ["button", `main .k-btn:not(.k-kbar *, ${ARTICLE} *)`],
+  ["card", `main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)${NOT_READ}`],
+  ["button", `main .k-btn:not(.k-kbar *)${NOT_READ}`],
   ["numeral", "main :is(.ft-num, .pa-no)"],
   ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
@@ -134,7 +137,7 @@ function isClearOver(element: Element, area: Area): boolean {
 }
 /** Boxes further over a part than this take no room from what stands on it. */
 const NEAR = 40;
-/** How much is free over a part up to the box above it, or for a part of the header up to the edge of the window. */
+/** How much is free over a part up to the box above it, up to the header, or for a part of the header up to the edge of the window. */
 function roomOver(element: Element): number {
   const { top, left, width } = placeOf(element);
   const header = element.closest(".hdr");
@@ -155,7 +158,10 @@ function roomOver(element: Element): number {
       const gap = Math.min(gapToBox(before), ...Array.from(before.querySelectorAll("*"), gapToBox));
       if (gap < NEAR) return gap;
     }
-  return Infinity;
+  // The header lies over whatever reaches out of the page's top.
+  const main = element.closest("main");
+  const underHeader = main ? top - placeOf(main).top : Infinity;
+  return underHeader < NEAR ? underHeader : Infinity;
 }
 /** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
 const overCard = (element: Element): string => Array.from(upFrom(element), ({ previousElementSibling: before }) => (before ? Math.round(placeOf(before).height) : "")).join();
@@ -204,7 +210,7 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: element.closest(ARTICLE) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -220,8 +226,11 @@ export function partsHere(admin: boolean, days: readonly string[], off: Readonly
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  const blocks = Array.from(document.querySelectorAll(`main ${ARTICLE}`), framedBlocks).flat();
-  return find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
+  const blocks = Array.from(document.querySelectorAll(`main :is(${READ})`), framedBlocks).flat();
+  const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
+  const worn = found.filter(({ isBlock }) => isBlock).sort((one, other) => one.place.top - other.place.top);
+  const quiet = quietOnes(worn.map(({ place }) => place.top));
+  return found.map((part) => (part.isBlock ? { ...part, isQuiet: quiet[worn.indexOf(part)] } : part));
 }
 
 /**

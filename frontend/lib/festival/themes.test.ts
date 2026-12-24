@@ -33,8 +33,8 @@ const [DUSK, DAWN] = [new Date(2027, 2, 20, 18), new Date(2027, 2, 20, 6)];
 /** How a reader who has finished a few posts sees a scene. */
 const wornAt = (light: boolean, hour: Hour, own: OwnChoices = {}) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour, finished: 5, series: { finished: 1, posts: 3 }, own });
 const costumes = new Map<Outfit, (light: boolean, hour?: Hour, own?: OwnChoices, moving?: boolean) => Costume>();
-/** In an article: between the cards of one block, and from a line of words to the block under it. */
-const [ROW_GAP, LINE_GAP] = [10, 20];
+/** In an article: between two blocks, and from a line of words to the block under it. */
+const [BLOCK_GAP, LINE_GAP] = [18, 20];
 const isLeftOut = (part: unknown): part is LeftOut => drawnFor(part) === null;
 
 beforeAll(async () => {
@@ -61,7 +61,7 @@ const partOf = (kind: PartKind, index: number): Part => ({
   kind,
   element: { matches: () => false, querySelector: () => null } as unknown as HTMLElement,
   box: { x: 0, y: 0, w: kind === "avatar" ? 34 : 620, h: kind === "avatar" ? 34 : kind === "parts" ? 700 : 150, r: 12 },
-  index, sheetX: 400, isBlock: false, share: 0.6, fresh: false,
+  index, sheetX: 400, isBlock: false, isQuiet: false, share: 0.6, fresh: false,
   rows: [60, 180, 300].map((y, i) => ({ y, read: i < 2 })),
   room: { x: 200, w: 400, floor: 150, tall: 140, free: 400 },
   row: { x: 0, w: 620, after: index },
@@ -146,13 +146,13 @@ describe.each(THEMES)("the theme %s", (theme) => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });
 
-  it("puts something on every block of an article, next to another block and under words too", () => {
+  it("puts something on every block of an article, next to another block, close to something that stands and under words too", () => {
     const box = { x: 0, y: 0, w: 720, h: 120, r: 8 };
     const { parts } = costumes.get(theme)!(false);
-    for (const over of [Infinity, ROW_GAP])
+    for (const [over, isQuiet] of [[Infinity, false], [BLOCK_GAP, false], [Infinity, true]] as const)
       for (const free of [Infinity, LINE_GAP])
         for (let index = 0; index < 8; index++) {
-          const part = { kind: "card", isBlock: true, box, index, sheetX: 0, share: 0, rows: [], room: null, row: null, roomOver: () => over, isEmpty: () => true, isBare: () => true, isClearOver: ({ h }: Area) => h <= free } as unknown as Part;
+          const part = { kind: "card", isBlock: true, isQuiet, box, index, sheetX: 0, share: 0, rows: [], room: null, row: null, roomOver: () => over, isEmpty: () => true, isBare: () => true, isClearOver: ({ h }: Area) => h <= free } as unknown as Part;
           expect(dressed(parts, part), `block ${index}, ${over} under a block, ${free} under words`).not.toBeNull();
         }
   });
