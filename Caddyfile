@@ -16,6 +16,12 @@
 # laid out to mirror these URLs. Caddy reads them per request, so publishing a
 # page change is `git pull` in that repo — no reload.
 
+# A deploy stops the blog's containers before it starts the new ones. A request that cannot connect in that window
+# waits for them instead of answering 502; nothing that already reached the app is sent twice.
+(wait_for_deploy) {
+	lb_try_duration 30s
+}
+
 (hardening) {
 	encode gzip zstd
 	header {
@@ -121,10 +127,13 @@ blog.{$DOMAIN} {
 	@run path /api/run
 	reverse_proxy @run backend:3001 {
 		flush_interval -1
+		import wait_for_deploy
 	}
 
 	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
-	reverse_proxy @backend backend:3001
+	reverse_proxy @backend backend:3001 {
+		import wait_for_deploy
+	}
 
 	# Cloudflare may keep public pages (docs/EDGE-COPIES.md), by their address alone. The page server answers one address with
 	# the page or with only its data, by what the request's headers say, and so data kept in place of a page would reach
@@ -138,7 +147,9 @@ blog.{$DOMAIN} {
 	}
 
 	# Everything else → Next.js frontend.
-	reverse_proxy frontend:3000
+	reverse_proxy frontend:3000 {
+		import wait_for_deploy
+	}
 }
 
 # Shut down 2026-09-28; point old links at the project page. 302 in case it comes back.
