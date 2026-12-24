@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { asItComes, isOn, layoutOff, placesOff, switchPart } from "./themeChoices";
+import { asItComes, isOn, layoutOff, placesOf, placesOff, switchPart } from "./themeChoices";
 import { ownOf, setOption } from "./themeOptions";
 
 describe("the switches of a theme's parts", () => {
   it("come on, but for the line beside a series", () => {
     expect([...placesOff({}, "christmas")]).toEqual(["beside"]);
+  });
+
+  it("have none for being calmer where that looks the same: there every card is dressed", () => {
+    expect(placesOf("christmas")).toContain("calm");
+    expect(placesOf("autumn")).not.toContain("calm");
+    expect(isOn({}, "autumn", "calm")).toBe(false);
   });
 
   it("are kept only where they differ from how the theme comes", () => {

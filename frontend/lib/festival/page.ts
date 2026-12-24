@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
-import { framedBlocks, onTop, quietOnes } from "./blocks";
+import { framedBlocks, onTop } from "./blocks";
 import { twoDigits } from "../dates";
 import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
@@ -22,17 +22,17 @@ const ARTICLE = ".px-body";
 const END = ".post-end";
 /** The parts of a series in the middle of its page, or all of that page on a phone. */
 const SERIES = ".sr-page .ly-cp, .php-page:has(> .sq-parts)";
-/** The cards beside an article and a series. */
-const PANEL = ".post-rail.r, .sr-page .rail-list";
+/** The cards of the panels left and right of a page. What the graph says about a node is one card. */
+const PANEL = ".post-rail.r, .ly-lp .rail-list, .ly-rp:not(.gr-insp-card)";
 /** What is read from top to bottom. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
 const READ = [ARTICLE, END, SERIES, PANEL].join();
-/** Where only the first of a stack is dressed and figures keep a screen apart, while the owner has it calm. Every card at the side is dressed all the time. */
+/** Where only the first of a stack is dressed while the owner has it calm. Every card at the side is dressed all the time. */
 const CALM = [ARTICLE, END, SERIES].join();
 const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)${NOT_READ}`],
+  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .wri-table)${NOT_READ}`],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
   ["card", `main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)${NOT_READ}`],
   ["button", `main .k-btn:not(.k-kbar *)${NOT_READ}`],
@@ -222,7 +222,7 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -238,20 +238,11 @@ export function partsHere(admin: boolean, days: readonly string[], off: Readonly
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  // Each column by itself: one that stays in sight moves along the others while the page scrolls.
-  const columns = Array.from(document.querySelectorAll(`main :is(${READ})`), (column) => {
+  const columns = Array.from(document.querySelectorAll(`main :is(${admin ? CALM : READ})`), (column) => {
     const blocks = framedBlocks(column);
     return !off.has("calm") && column.matches(CALM) ? onTop(blocks, placeOf) : blocks;
   });
-  const found = find([...page, ["card", columns.flat()], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
-  const quiet = new Set(
-    columns.flatMap((column) => {
-      const worn = found.filter(({ element, isCalm }) => isCalm && column.includes(element)).sort((one, other) => one.place.top - other.place.top);
-      const areQuiet = quietOnes(worn.map(({ place }) => place.top));
-      return worn.filter((_, i) => areQuiet[i]).map(({ element }) => element);
-    }),
-  );
-  return found.map((part) => (part.isCalm ? { ...part, isQuiet: quiet.has(part.element) } : part));
+  return find([...page, ["card", columns.flat()], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
 }
 
 /**
@@ -311,8 +302,11 @@ export function sceneStrip(main: Element): PagePlace | null {
   return at?.width ? at : null;
 }
 
-/** How far something drifting in a margin may reach out of it. */
+/** How far something drifting beside an article may reach out of the gap there. */
 const OVERHANG = 14;
+/** In a margin narrower than this nothing drifts, and in a wide one it keeps this near to the window's edge. */
+const NARROWEST = 12;
+const DRIFTS = 44;
 export type PageAir = Air & {
   /** The columns something can drift in while Home's scene is out of sight. */
   columns: { x: number; w: number }[];
@@ -339,13 +333,14 @@ export function measureAir(main: Element, home: boolean): PageAir {
   /** How far down the page the scene goes, with the ground under it. */
   const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
-  // In a phone's narrow margin they keep to the outer edge: half of one is as wide as the way to the words.
-  const inMargin = (margin: number) => (margin < 12 ? null : margin < 24 ? { x: 5, sway: 2 } : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
-  const [atLeft, atRight] = [inMargin(left), inMargin(right)];
+  /** How far from the window's edge something may drift in a margin. */
+  const reachOf = (margin: number) => Math.min(margin - 1, DRIFTS);
+  const margins = [left < NARROWEST ? null : { from: 0, to: reachOf(left) }, right < NARROWEST ? null : { from: w - reachOf(right), to: w }];
   const air: PageAir = {
     home,
     reading: gaps.length > 0,
-    sides: gaps.length ? gaps.map(([from, to]) => ({ x: (from + to) / 2, sway: (to - from) * 0.3 })) : [atLeft, atRight && { ...atRight, x: w - atRight.x }],
+    margins,
+    sides: gaps.length ? gaps.map(([from, to]) => ({ from, to })) : margins,
     overScene: scroll < sceneEnds,
     // Nothing is drawn past a margin, where the words begin.
     columns: [[0, left - OVERHANG - 1], ...gaps, [w - right + OVERHANG + 1, w]].flatMap(([from, to]) => {

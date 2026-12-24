@@ -1,3 +1,4 @@
+import type { Part } from "../costume";
 import { TAU, seeded, type Box, type Look, type Pen } from "../look";
 import { winterInks } from "./inks";
 
@@ -97,14 +98,16 @@ export function crystals(look: Look) {
     g.restore();
   };
 
-  /** The ice water has left on a box: a thin clear rim along its top, and icicles under its lower edge towards the right corner. */
-  const glaze = (g: Pen, { x, y, w, h, r }: Box, seed: number, { longest = 11, thick = 2.2 }: { longest?: number; thick?: number } = {}) => {
+  /** How far a box's rounded corner takes its edge in at X. */
+  const cornerAt = ({ x, w, r }: Box, X: number) => {
+    const d = X < x + r ? x + r - X : X > x + w - r ? X - (x + w - r) : 0;
+    return r - Math.sqrt(Math.max(0, r * r - d * d));
+  };
+  /** The ice water has left on a box: a thin clear rim along its top. */
+  const icyRim = (g: Pen, box: Box, seed: number, thick = 2.2) => {
+    const { x, y, w, r } = box;
     const [x0, x1] = [x + r * 0.3, x + w - r * 0.3];
-    /** How far a rounded corner takes the edge in at X. */
-    const corner = (X: number) => {
-      const d = X < x + r ? x + r - X : X > x + w - r ? X - (x + w - r) : 0;
-      return r - Math.sqrt(Math.max(0, r * r - d * d));
-    };
+    const corner = (X: number) => cornerAt(box, X);
     const ends = (X: number) => Math.min(1, Math.max(0, X - x0) / 12, Math.max(0, x1 - X) / 12) ** 0.6;
     const top = (X: number) => y + corner(X) - thick * ends(X) * (0.45 + 0.55 * ripple(X, seed));
     const front = (X: number) => y + corner(X) + thick * ends(X) * (0.25 + 0.6 * ripple(X + 40, seed));
@@ -121,9 +124,25 @@ export function crystals(look: Look) {
     g.strokeStyle = shine;
     g.stroke(along(x0 + 3, x1 - 3, 2, (X) => top(X) + 0.6));
     g.restore();
+  };
+  /** Icicles under the lower edge of a box towards its right corner. */
+  const icicles = (g: Pen, box: Box, seed: number, longest: number) => {
+    const { x, y, w, h, r } = box;
     const to = x + w - Math.max(3, r * 0.75);
-    const from = Math.max(x0 + 3, to - Math.min(longest * 9, w * 0.5));
-    drips(g, hang(seed, [from, to], longest, (share) => Math.min(1, Math.max(0, share)) ** 0.7), (X) => y + h - corner(X) - 0.4);
+    const from = Math.max(x + r * 0.3 + 3, to - Math.min(longest * 9, w * 0.5));
+    drips(g, hang(seed, [from, to], longest, (share) => Math.min(1, Math.max(0, share)) ** 0.7), (X) => y + h - cornerAt(box, X) - 0.4);
+  };
+  /** That rim and those icicles. */
+  const glaze = (g: Pen, box: Box, seed: number, { longest = 11, thick = 2.2 }: { longest?: number; thick?: number } = {}) => {
+    icyRim(g, box, seed, thick);
+    icicles(g, box, seed, longest);
+  };
+
+  /** A few small icicles where water ran over the top edge of a box round `middle`. None where they would touch a button. */
+  const fringe = (g: Pen, box: Box, middle: number, seed: number, isEmpty: Part["isEmpty"]) => {
+    const [half, longest] = [16 + (seed % 3) * 7, 6.5];
+    if (!isEmpty({ x: middle - half, y: 0, w: half * 2, h: longest + 2 })) return;
+    drips(g, hang(seed, [middle - half, middle + half], longest, (share) => Math.sin(share * Math.PI) ** 0.6), (X) => box.y + cornerAt(box, X) + 0.6);
   };
 
   /** Ferns of frost spreading from one upper corner of a box over its front. */
@@ -171,5 +190,5 @@ export function crystals(look: Look) {
     g.restore();
   };
 
-  return { fern, glaze, cornerFrost, flake };
+  return { fern, glaze, icyRim, icicles, fringe, cornerFrost, flake };
 }

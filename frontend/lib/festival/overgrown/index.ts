@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { adrift } from "../adrift";
 import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, seeded, type Pen } from "../look";
@@ -14,14 +16,16 @@ const PERIOD = 60;
 /** A city many years after its people: plants have taken it back, and one small robot keeps a garden in the street. Each finished post is something more that grows there. */
 export const overgrown: MakeCostume = (look) => {
   const alive = overgrownAlive(look);
-  const { light, tone } = look;
+  const { light } = look;
+  const { animals } = ownOf("overgrown", look);
   const plants = overgrownPlants(look);
   const garden = overgrownGarden(plants);
   const city = overgrownCity(plants, garden);
-  const { ink, pens, c, close, white, stem, greens, leaf, tuft, flower, fern, umbel, tree, seedling, bird } = plants;
+  const { ink, pens, c, close, white, dark, stem, greens, leaf, tuft, flower, umbel, tree, seedling, bird } = plants;
   const { robot, barrow, bench, pumpkin, sunflower } = garden;
   const { meter, screen, hydrant, shelter, lampPost, deer, fox, hedgehog, mushrooms } = city;
   const { line, form, draw, disc, plate, at } = pens;
+  const seed = adrift(look).dandelionSeed(9);
   const { still, move } = overgrownStreet(plants, garden, city);
   const [deep, middling, , fresh] = greens(0.86);
 
@@ -30,6 +34,45 @@ export const overgrown: MakeCostume = (look) => {
     for (let i = 0; i < petals; i++) leaf(g, x, y, r, r * 0.34, (i / petals) * TAU + 0.2, tint, 0.3);
     disc(g, x, y, r * 0.32, c(ink.sun, 0.95), 0.3);
   };
+
+  /** A poppy on its stem, 15 high, with two leaves at its foot. */
+  const poppy = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
+    stem(g, close(ink.leaf, light ? 1 : 0.9), 1.6, 0, 0, 0.6, -5, 0, -10);
+    for (const turn of [-0.3, -2.84]) leaf(g, 0, -0.4, 6, 1.7, turn, close(ink.leaf, 0.95), 0.35);
+    const petal = close(ink.coral, 1);
+    g.translate(0, -2.4);
+    for (const side of [-1, 1]) at(g, 0, -7.4, side, () => form(g, "M0 .4C3.4 1 5.8-1.2 5.2-4.2C3.6-5.8 1-5.4 0-3.6Z", petal, 0.5));
+    form(g, "M0-6.9C-3.2-7.8-3.4-11-2.2-12.2C-1-13.2 1-13.2 2.2-12.2C3.4-11 3.2-7.8 0-6.9Z", petal, 0.5);
+    disc(g, 0, -10.8, 1.5, dark, 0, 1.1);
+  });
+
+  /** Grass, highest in its middle and gone after `half` to each side, with a small round flower at each of `heads`. */
+  const patch = (g: Pen, half: number, seed: number, heads: readonly (readonly [dx: number, h: number])[] = [], petal = "", eye = "") => {
+    const q = seeded(seed);
+    for (let dx = -half; dx <= half; dx += 1.6 + q() * 1.4) {
+      const h = 2 + 4.4 * (1 - (dx / half) ** 2) * (0.5 + q() * 0.5);
+      draw(g, `M${dx.toFixed(1)} .2q0-${(h * 0.6).toFixed(1)} ${((q() - 0.5) * 4).toFixed(1)} -${h.toFixed(1)}`, 1.1, close(q() < 0.65 ? ink.leaf : ink.fresh, light ? 1 : 0.9));
+    }
+    for (const [dx, h] of heads) {
+      stem(g, deep, 0.7, dx, 0, dx, -h);
+      for (let p = 0; p < 5; p++) disc(g, dx + Math.cos((p / 5) * TAU) * 1.4, Math.sin((p / 5) * TAU) * 1.4 - h, 1.1, petal, light ? 0.3 : 0);
+      disc(g, dx, -h, 0.9, eye, 0);
+    }
+  };
+  /** What lies along an edge, by turns: what came up there, and who lives in it. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => patch(g, 23, 2, [[-9, 3.8], [4, 4.6]], white, close(ink.sun, 1)),
+    (g) => (at(g, -10, 0, 1, () => patch(g, 7, 5)), mushrooms(g, 3, 0, 0.8, seeded(3))),
+    (g) => patch(g, 15, 8, [[-3, 4.6], [7, 3.6]], close(ink.coral, 1), dark),
+    (g) => {
+      if (!animals) return patch(g, 19, 4, [[2, 4.6]], close(ink.sun, 1), close(ink.wood, 1));
+      // A snail on its way.
+      form(g, "M-10 0C-7-1.8 2-1.8 4-1.6C5-3.4 7-4 8.4-3C9.4-1.6 8 0 6 0Z", close(ink.cream, 0.9), 0.45);
+      draw(g, "M7.4-3.4L8-6M8.6-3L10.4-5", 0.7);
+      disc(g, -1.4, -3.6, 3.2, close(ink.brick, 0.95), 0.5);
+      draw(g, "M-1.4-3.6C-.4-4.8 .8-3.4-.2-2.2C-1.6-1-3.8-2.4-3.2-4.4", 0.6);
+    },
+  ];
 
   return worldCostume(look, {
     ...alive,
@@ -52,12 +95,7 @@ export const overgrown: MakeCostume = (look) => {
         (g, x) => barrow(g, x + 1, 0.4, 0.98),
         (g, x, on, since) => hydrant(g, x, 0.4, 1, on, since),
       ],
-      edge: (g, box, x, i) => {
-        const q = seeded(i * 13 + 2);
-        const way = x > box.w / 2 ? -1 : 1;
-        for (let k = 0; k < 5; k++) tuft(g, x + way * (27 + k * 6 + q() * 4), 0.6, 7 - k + q() * 2, 7, q, 0.8);
-        if (i % 2) flower(g, x + way * 38, 0.4, 9, i % 4 === 1 ? "poppy" : "buttercup", q);
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0.4, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, { r, w }, i) => {
       // Ivy has come round the corner.
@@ -78,11 +116,7 @@ export const overgrown: MakeCostume = (look) => {
       seedling(g, x + 3, 0.4, 9);
       seedling(g, x + 11, 0.4, 6);
     },
-    bar: (g, x, big, i) => {
-      if (i % 2) return fern(g, x, 0.6, big ? 9 : 7);
-      // There is little room over the header's bars.
-      hedgehog(g, x - 2, 0.4, big ? 0.8 : 0.72);
-    },
+    bar: (g, x, big, i) => (i % 2 || !animals ? poppy(g, x, 0.4, big ? 1 : 0.9) : hedgehog(g, x - 1, 0.4, big ? 1 : 0.9)),
     avatar: (g) => {
       // A straw hat, for whoever is out in the garden.
       const [straw, shade] = [close([232, 204, 136], 0.94), close([190, 154, 92], 0.94)];
@@ -198,24 +232,17 @@ export const overgrown: MakeCostume = (look) => {
       face(g, x, y - 7.4, 3.4, c([ink.coral, ink.sun, ink.plum][(i / 3) % 3], 0.92, 0.7), 6);
     },
     air: {
-      count: 12, rounds: 1, rises: true,
-      draw: (g, x, y, i, size, turn) => {
-        const a = turn * TAU;
-        const sway = x + Math.sin(a * 3 + i) * 9;
-        // By night every other one is a firefly.
-        if (!light && i % 2) {
-          const on = 0.5 + 0.5 * Math.sin(a * 9 + i * 2);
-          glow(g, sway, y, 9, [214, 240, 130], 0.5 * on);
-          return disc(g, sway, y, 1, `rgba(244,255,196,${0.3 + 0.7 * on})`, 0);
-        }
-        // The seed of a dandelion.
-        at(g, sway, y, 0.8 + size * 0.5, () => {
-          const thread = tone(light ? 0.4 : 0.46, ink.steel);
-          stem(g, thread, 0.5, 0, 5, 0, -1);
-          disc(g, 0, 5.6, 0.7, c(ink.wood, 0.9), 0, 1.4);
-          for (let k = -3; k <= 3; k++) stem(g, thread, 0.4, 0, -1, k * 1.5, -5 + Math.abs(k) * 0.7);
-        }, Math.sin(a * 2 + i) * 0.4);
-      },
+      count: 12, rounds: 1, waves: 3, rises: true,
+      // By night every other one is a firefly.
+      one: (i, size) => (light || i % 2 === 0 ? seed(i, size) : {
+        half: 9,
+        sway: 9,
+        draw: (g, turn) => {
+          const on = 0.5 + 0.5 * Math.sin(turn * TAU * 9 + i * 2);
+          glow(g, 0, 0, 9, [214, 240, 130], 0.5 * on);
+          disc(g, 0, 0, 1, `rgba(244,255,196,${0.3 + 0.7 * on})`, 0);
+        },
+      }),
     },
   });
 };

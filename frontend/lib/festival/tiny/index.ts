@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
-import { TAU, glow, haze, type Pen } from "../look";
+import { TAU, glow, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
 import { tinyAlive } from "./alive";
 import { tinyBuildings } from "./buildings";
@@ -18,21 +18,63 @@ export const tiny: MakeCostume = (look, moving) => {
   const { fans: hasFans } = ownOf("tiny", look);
   const things = tinyThings(look);
   const buildings = tinyBuildings(look, things);
-  const { ink, pens, ledLamp, bus, fluff, via, track, bench, sweeper, cart, waiting } = things;
+  const { ink, pens, ledLamp, bus, fluff, via, track, bench, sweeper, cart, little, waiting } = things;
   const { tower, terraces, blades, shop, clock, kiosk } = buildings;
   const { line, wash, form, draw, disc, plate, at, lamp } = pens;
   const { still, move } = square(look, things, buildings);
 
-  const led = (g: Pen, x: number, i: number, s: number, on = 1) => at(g, x, 0.4, s, () => {
+  const led = (g: Pen, x: number, i: number, s: number, y = 0.4) => at(g, x, y, s, () => {
     const colour = [ink.leaf, ink.yellow, ink.red][i % 3];
     for (const dx of [-1.8, 1.8]) draw(g, `M${dx} 0l0-5`, 1, wash(ink.tin, 1));
-    if (!light) glow(g, 0, -9, 13, colour, 0.5 * on);
+    if (!light) glow(g, 0, -9, 13, colour, 0.5);
     form(g, "M-3.8-5L-3.8-10C-3.8-15 3.8-15 3.8-10L3.8-5Z", wash(colour, 0.86), 0.5);
     plate(g, -4.6, -5.8, 9.2, 1.8, 0.6, wash(colour, 1), 0.4);
     draw(g, "M-2-10.4C-1.8-12.2-.8-12.8 0-12.8", 0.7, "rgba(255,255,255,.85)");
   });
   /** A resistor on the edge, its worth in ohms on its back. */
   const resistor = (g: Pen, x: number, code: string, s: number) => at(g, x, 0.4, s, () => bench(g, -13, 0, 26, code));
+
+  /** What there is along an edge, by turns: parts of the machine, and those who live between them. */
+  const lying: ((g: Pen) => void)[] = [
+    (g) => {
+      // A resistor on its two wires, and somebody who has to go round it.
+      draw(g, "M-20 0L-11 0L-7.6-3.9L7.6-3.9L11 0L16 0", 1.5, wash(ink.copper, 1));
+      plate(g, -7, -6.4, 14, 5, 1.6, wash(ink.gold, 0.8), 0.5);
+      for (const [dx, colour] of [[-4.4, ink.red], [-1.4, ink.plum], [1.6, ink.orange]] as const) plate(g, dx, -6.2, 1.6, 4.6, 0, wash(colour, 0.95), 0);
+      little(g, 22, 0.2, ink.blue);
+    },
+    (g) => {
+      // The 64 on its way past a chip.
+      for (let u = -21; u <= -5; u += 4) draw(g, `M${u}-2.4L${u} 0`, 1.3, wash(ink.tin, 1));
+      plate(g, -24, -6.4, 22, 4.4, 0.6, wash(ink.slate, 0.95), 0.5);
+      disc(g, -21, -4.2, 0.9, wash(ink.tin, 0.9), 0);
+      bus(g, 12, 0.2, 0.23);
+    },
+    (g) => {
+      // Two who pull a plug along by its cable.
+      draw(g, "M-26-2.6C-20-3.4-16-3-8-3", 1.8, wash(ink.slate, 0.95));
+      plate(g, -9, -6, 12, 6, 1.2, wash(ink.slate, 1), 0.5);
+      plate(g, 3, -5.2, 9.6, 4.4, 0.3, wash(ink.tin, 0.95), 0.5);
+      for (const v of [-4.4, -2.2]) plate(g, 6.4, v, 2.2, 1.1, 0, wash(ink.slate, 1), 0);
+      little(g, -15, 0.2, ink.orange, [2.6, 1]);
+      little(g, -22, 0.2, ink.plum, [2.6, 1]);
+    },
+    (g) => {
+      // A battery as long as a garden wall, and who lives behind it.
+      plate(g, -16, -6, 24, 6.2, 1, wash(ink.slate, 0.95), 0.5);
+      plate(g, 1, -6, 7, 6.2, 1, wash(ink.copper, 1), 0.5);
+      plate(g, 8, -4.2, 1.8, 2.6, 0.4, wash(ink.tin, 0.95), 0.4);
+      draw(g, "M-13-3L-10-3M-5-3L-1.6-3M-3.3-4.7L-3.3-1.3", 0.9, "#ffffff");
+      little(g, 17, 0.2, ink.leaf, [-2.6, 0.6]);
+    },
+  ];
+  /** Who is about on the parts with little room over them, by turns. */
+  const small: ((g: Pen, x: number, i: number) => void)[] = [
+    (g, x) => (resistor(g, x, "10k", 0.72), waiting(g, x, 0.4, 0.76)),
+    (g, x, i) => (led(g, x - 4, i, 0.94), at(g, x + 5.5, 0.4, 1.1, () => little(g, 0, 0, ink.orange))),
+    (g, x) => (cart(g, x - 5, 0.4, 0.54), sweeper(g, x + 8, 0.4, 0.66)),
+    (g, x) => bus(g, x, 0.6, 0.5, 1, false),
+  ];
 
   return worldCostume(look, {
     ...alive,
@@ -56,24 +98,18 @@ export const tiny: MakeCostume = (look, moving) => {
         }),
         (g, x, on) => at(g, x + 6, 0.4, 0.47, () => clock(g, 0, 0, on)),
       ],
-      edge: (g, box, x, i) => {
-        // A track comes up from under the card and goes along its edge.
-        const way = x > box.w / 2 ? -1 : 1;
-        const from = x + way * 30;
-        track(g, `M${from} .2L${from + way * (22 + (i % 3) * 9)} .2`, 1.5);
-        via(g, from, 0.2, 2.2);
-        via(g, from + way * (22 + (i % 3) * 9), 0.2, 2.2);
-      },
+      edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
     },
     tile: (g, { r, w }, i) => {
       // Two tracks go round the corner together, as tracks do: in straight lines.
       track(g, `M.2 ${r + 15}L.2 ${r * 0.7}L${r * 0.7} .2L${r + 21} .2`, 1.8);
       track(g, `M-3.6 ${r + 9}L-3.6 ${r * 0.7 - 1.6}L${r * 0.7 - 1.6}-3.6L${r + 13}-3.6`, 1.2);
       for (const [x, y, size] of [[0.2, r + 16, 2.4], [r + 22, 0.2, 2.4], [-3.6, r + 10, 1.8], [r + 14, -3.6, 1.8]]) via(g, x, y, size);
-      led(g, w - r - 12, i / 2, 0.72);
+      led(g, w - r - 16, i / 2, 0.86);
+      little(g, w - r - 8, 0.4, ink.plum);
     },
-    button: (g, x) => resistor(g, x + 9, "220", 0.62),
-    bar: (g, x, big, i) => (i % 2 ? led(g, x, i, big ? 0.86 : 0.68) : resistor(g, x - 4, "10k", big ? 0.8 : 0.6)),
+    button: (g, x) => (resistor(g, x + 9, "220", 0.62), little(g, x + 9, -5.8, ink.red)),
+    bar: (g, x, _, i) => small[i % small.length](g, x, i),
     avatar: (g) => {
       // The one who writes here is a part of the machine too: legs on both sides, and a dot where the first one is.
       for (const side of [-1, 1]) for (const y of [-9, -3, 3, 9]) {
@@ -89,12 +125,13 @@ export const tiny: MakeCostume = (look, moving) => {
     },
     rule: (g, w, q, i) => {
       // The ribbon cable out of town, its first wire red, and the 64 on it.
+      g.translate(0, -3);
       for (let k = 0; k < 4; k++) {
         g.fillStyle = fadingEnds(g, w, k ? ink.tin : ink.red, light ? 0.95 : 0.7);
         g.fillRect(0, 1.4 + k * 1.3, w, 0.9);
       }
       bus(g, w * (0.26 + q() * 0.46), 2.2, 0.38);
-      if (w > 200) led(g, w * (i % 2 ? 0.16 : 0.84), i, 0.7);
+      if (w > 200) led(g, w * (i % 2 ? 0.16 : 0.84), i, 0.7, 1.6);
     },
     ring: (g, R, share) => {
       // A coil. Its copper has been wound as far as the reader has come.
@@ -165,16 +202,20 @@ export const tiny: MakeCostume = (look, moving) => {
       at(g, bar.x + bar.w / 2, bar.y - 0.4, 1, () => led(g, 0, i, 0.62));
     },
     air: {
-      count: 14, rounds: 1, rises: false,
-      draw: (g, x, y, i, size, turn) => {
-        const sway = x + Math.sin(turn * TAU * 3 + i) * 9;
-        // Dust. Here it is as large as a hat.
-        const s = 0.8 + size * 0.7;
-        if (!light && i % 3 === 0) haze(g, sway, y, 9, 9, 0, tone(1, ink.lamp), 0.1);
-        at(g, sway, y, s, () => {
-          disc(g, 0, 0, 2.4, wash(ink.dust, light ? 0.34 : 0.3), 0.3, 1.9);
-          draw(g, "M-2-1q2-3 4-1M-1 1.6q2 1 3-.6M-3 .6q-1.4 1-.6 2", 0.4, tone(0.5, ink.dust));
-        }, turn * TAU * (i % 2 ? 2 : -2) + i);
+      count: 14, rounds: 1, waves: 3, rises: false,
+      // Dust. Here it is as large as a hat, and some fly with it.
+      one: (i, size) => {
+        const colour = [ink.blue, ink.orange, ink.plum, ink.leaf][i % 4];
+        const s = 1 + size * 0.4;
+        const fluff = (g: Pen) => {
+          if (i % 3) {
+            draw(g, "M0 2.6L0 6.8", 0.5);
+            little(g, 0, 12.4, colour, [-0.6, -2.4]);
+          }
+          for (const [dx, dy, r] of [[-2.2, 0.6, 2.2], [2.2, 0.4, 2.4], [0, -1.4, 2.8]]) disc(g, dx, dy, r, tone(light ? 0.42 : 0.6, colour), 0);
+          draw(g, "M-3-.8q1.6-2.4 3.6-1.2t3 0M-2.6 1.6q2.4 1.6 4.6 0", 0.6, tone(light ? 0.9 : 0.95, colour));
+        };
+        return { half: 5 * s, sway: 9, draw: (g, turn) => at(g, 0, 0, s, () => fluff(g), Math.sin(turn * TAU * 3 + i) * 0.24) };
       },
     },
   });

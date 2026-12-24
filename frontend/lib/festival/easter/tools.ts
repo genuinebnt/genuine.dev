@@ -13,7 +13,8 @@ import type { orchard } from "./orchard";
 /** Seconds in which the egg round the assistant's star gets its bands. */
 const PAINTED_IN = 3;
 
-export type Growth = { length?: number; h?: number; eggs?: number; eggHeight?: number; canes?: number; fromRight?: boolean };
+/** `clearOf` is where something stands in it that no daisy may hide. */
+export type Growth = { length?: number; h?: number; eggs?: number; eggHeight?: number; canes?: number; fromRight?: boolean; clearOf?: number | null };
 type Drawn = {
   shells: ReturnType<typeof eggs>;
   grown: ReturnType<typeof meadow>;

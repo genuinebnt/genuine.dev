@@ -13,6 +13,8 @@ const IRON: Rgb = [70, 78, 98];
 const GOLD: Rgb = [214, 160, 60];
 const GREEN: Rgb = [84, 138, 108];
 const CREAM: Rgb = [244, 230, 200];
+/** How deep something small lies in the snow. */
+const SUNK = 1;
 
 /**
  * What stands in the snow on a card here and there: parcels that were left at the door, a robin on a spade, a snow globe, firewood with a hot drink
@@ -24,7 +26,7 @@ export function keepsakes(look: Look) {
   const { wash, form, draw, disc, plate, at, lamp } = kit(look, light ? OUTLINE : [196, 176, 164]);
   const { fir } = firs(look);
   const { ball, starOn, parcel } = trims(look);
-  const { sprig } = holly(look);
+  const { sprig, lyingSprig } = holly(look);
   const warm = warmInk(look);
   const white = light ? "#ffffff" : tone(0.88, snow);
   const rim = light ? tone(0.5, snowEdge) : tone(0.55, [150, 172, 206]);
@@ -64,7 +66,7 @@ export function keepsakes(look: Look) {
 
   /** A robin, its feet at 0, 0, facing right. 10 high. */
   const robin = (g: Pen, hop: number) =>
-    at(g, 0, -hop, 0.86, () => {
+    at(g, 0, -hop, 0.96, () => {
       const back = wash([146, 112, 84], light ? 0.92 : 0.8);
       draw(g, "M-.6 -1.6 V0 M1.4 -1.6 V0", 0.6, tone(light ? 0.8 : 0.7, [120, 84, 60]));
       form(g, "M-4.4 -4.6 L-10.4 -4.2 L-10 -2.8 L-4 -2.6 Z", back, 0.35);
@@ -79,11 +81,12 @@ export function keepsakes(look: Look) {
   /** A spade left standing after the path was cleared, and a robin on its handle that hops. */
   const spade: Standing = (g, x, on, since) => {
     at(g, x, 0, 1, () => {
-      form(g, "M-4.6 0 V-7 Q-4.6 -8.4 -3 -8.4 H3 Q4.6 -8.4 4.6 -7 V0 Z", wash(IRON, light ? 0.6 : 0.7), 0.5);
-      form(g, "M-.9 -8 V-17 H.9 V-8 Z", wash(WOOD, 0.85), 0.45);
-      form(g, "M-4 -17 H4 L3.2 -19.4 H-3.2 Z", wash(WOOD, 0.95), 0.45);
+      form(g, "M-4.6 0 V-5.4 Q-4.6 -6.6 -3 -6.6 H3 Q4.6 -6.6 4.6 -5.4 V0 Z", wash(IRON, light ? 0.6 : 0.7), 0.5);
+      form(g, "M-1 -5 L-.8 -16.6 H.8 L1 -5 Z", wash(WOOD, 0.85), 0.45);
+      draw(g, "M0 -16 C-.4 -17.4 -3 -17.4 -3 -19.8 H3 C3 -17.4 .4 -17.4 0 -16", 2, tone(light ? 0.9 : 0.6, [120, 78, 48]));
+      draw(g, "M0 -16 C-.4 -17.4 -3 -17.4 -3 -19.8 H3 C3 -17.4 .4 -17.4 0 -16", 1.2, wash(WOOD, 0.95));
     });
-    at(g, x, -19.3, 1, () => robin(g, on * Math.abs(Math.sin(since * 7)) * 1.8));
+    at(g, x, -20.8, 0.86, () => robin(g, on * Math.abs(Math.sin(since * 7)) * 1.8));
   };
 
   /** A fir and a hut under glass, on a wooden foot. The snow in it whirls. */
@@ -224,10 +227,15 @@ export function keepsakes(look: Look) {
     g.fill();
   };
 
-  /** A ball or holly lying on the snow of an edge at y: on what is too small to hold more. */
+  /** Two balls or holly lying on snow whose top is at y, and sunk a little into it: on what is too small to hold more. One ball alone looks like a speck. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) => {
-    if (i % 2) return at(g, x, y - 3.2, size, () => ball(g, 0, 0, 3.2, i >> 1));
-    sprig(g, x, y - 4.2, 0.74 * size);
+    if (i % 2) {
+      return at(g, x, y + SUNK, size, () => {
+        ball(g, 3.4, -2.5, 2.5, (i >> 1) + 1);
+        ball(g, -2.2, -3.2, 3.2, i >> 1);
+      });
+    }
+    lyingSprig(g, x, y + SUNK, 0.78 * size);
   };
   /** A small red cap for the top of a bar in the footer's timeline, `w` wide. */
   const barCap = (g: Pen, x: number, y: number, w: number) =>

@@ -21,7 +21,7 @@ type Drawn = { sky: ReturnType<typeof stars>; hill: ReturnType<typeof standing>;
 export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
   const { light, tone, ground: page } = look;
   const { blue, gold, lamp, moonlight, coat } = nightInks(look);
-  const { spark, figure, chain, drawChain, dust } = sky;
+  const { spark, figure, overEdge, drawJoined, dust } = sky;
   const { pines, observatory, watcher } = hill;
   const { tent, telescope, globeTable, chair, stargazer, hearth, flame, starry, farRidge, turf } = site;
   const starInk = light ? tone(0.72, blue) : "#eef3ff";
@@ -74,10 +74,10 @@ export function tools(look: Look, { sky, hill, ground: site }: Drawn) {
 
   // ── ⌘K and the assistant's panel ──
   const starPanel = ({ box, index }: Part): Drawing => ({
-    area: edge(box, 20, 4),
+    area: edge(box, 30, 4),
     still: (g) => {
       dust(g, box, index + 31, box.w > 500 ? 14 : 8);
-      if (box.w > 500) drawChain(g, chain({ ...box, w: box.w * 0.5 }, 5, 6));
+      if (box.w > 500) drawJoined(g, overEdge({ ...box, w: box.w * 0.5 }, 6, null, () => 26));
     },
   });
   /** On ⌘K's top edge stands the observatory, with somebody at a telescope beside it. */

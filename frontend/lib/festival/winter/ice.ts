@@ -170,6 +170,20 @@ export function lakeIce(look: Look) {
     return best;
   };
 
+  /** Rime along a crack that has closed again, thick at the line and gone a little beside it, and snow caught here and there. Without it a crack looks like broken glass. */
+  const frosted = (g: Pen, q: Rand, on: (d: number, down?: number) => Point, length: number) => {
+    for (let i = 0; i < length * 1.6; i++) {
+      const d = q() * length * 0.94;
+      const out = q() ** 2.2;
+      const left = 1 - d / length;
+      g.fillStyle = ink(RIM, (light ? 0.4 : 0.55) * (1 - out) * (0.25 + left * 0.75));
+      g.beginPath();
+      g.arc(...on(d, (q() < 0.65 ? -1 : 1) * out * (3 + left * 6)), 0.3 + q() ** 2 * 0.8, 0, TAU);
+      g.fill();
+    }
+    for (const share of [0.1 + q() * 0.1, 0.36 + q() * 0.16]) snowAt(g, q, ...on(length * share, -1), 2.2 + q() * 1.2);
+  };
+
   /** Long cracks through a card, where it is empty. */
   const cracks = (g: Pen, holder: Holder, seed: number) => {
     const q = seeded(seed * 71 + 13);
@@ -179,93 +193,81 @@ export function lakeIce(look: Look) {
     const { from, turn, length } = way;
     const deep = Math.min(17, 5 + length * 0.055);
     const side = q() < 0.5 ? 1 : -1;
-    const { on } = sheet(g, q, from, turn, length, deep, side);
+    const { on } = sheet(g, q, from, turn, length, deep, side, light ? 0.62 : 0.9);
+    frosted(g, q, on, length);
     for (let i = 0; i < Math.min(3, length / 70); i++) {
       const d = length * (0.22 + q() * 0.42);
-      hairline(g, q, on(d), turn + (q() < 0.5 ? 1 : -1) * (0.22 + q() * 0.3), Math.min(length * 0.3, 16 + q() * 30), light ? 0.6 : 0.5);
+      hairline(g, q, on(d), turn + (q() < 0.5 ? 1 : -1) * (0.22 + q() * 0.3), Math.min(length * 0.3, 16 + q() * 30), light ? 0.36 : 0.42);
     }
     if (length > 120) {
       // A second, fainter one that ran beside it, deeper down.
       const [x, y] = on(length * (0.1 + q() * 0.1));
-      sheet(g, q, [x, y], turn + (q() < 0.5 ? 1 : -1) * (0.13 + q() * 0.14), length * (0.42 + q() * 0.16), deep * 0.5, -side, 0.6, length * 0.2);
+      sheet(g, q, [x, y], turn + (q() < 0.5 ? 1 : -1) * (0.13 + q() * 0.14), length * (0.42 + q() * 0.16), deep * 0.5, -side, light ? 0.4 : 0.55, length * 0.2);
       const [bx, by] = on(length * 0.5);
       bubbles(g, q, bx + Math.sin(turn) * 16 * side, by - Math.cos(turn) * 16 * side, 3);
     }
   };
 
-  /** Where a pick went in: ice crushed white, thin flakes lifted round it, short uneven cracks, powder, and parts of a ring. */
-  const pickMark = (g: Pen, x: number, y: number, size: number, seed: number) => {
+  /** A star of frost that has grown on the ice: soft, with six feathered arms of uneven length and a little snow caught at its heart. */
+  const frostStar = (g: Pen, x: number, y: number, size: number, seed: number) => {
     const q = seeded(seed * 37 + 5);
     const lean = q() * TAU;
-    const polar = (a: number, r: number): Point => [Math.cos(a) * r, Math.sin(a) * r * 0.92];
     g.save();
     g.translate(x, y);
-    const arms: { a: number; long: number }[] = [];
-    let a = lean;
-    for (const long of [1.3, 0.46, 0.8, 0.34, 1.02, 0.56, 0.7]) {
-      arms.push({ a, long: size * long * (0.85 + q() * 0.3) });
-      a += 0.62 + q() * 0.56;
-    }
-    // Between two cracks the ice has come loose from what is under it, more in one place than in the next.
-    for (const [i, { a, long }] of arms.entries()) {
-      const next = arms[(i + 1) % arms.length];
-      for (const share of [0.34, 0.62, 0.95]) {
-        const near = Math.min(long, size * 0.8) * share * (0.8 + q() * 0.4);
-        const far = Math.min(next.long, size * 0.8) * share * (0.8 + q() * 0.4);
-        const mid = a + (((next.a - a + TAU) % TAU) * (0.3 + q() * 0.4));
-        const G = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(near, far));
-        G.addColorStop(0, ink(FACE, 0.3));
-        G.addColorStop(1, ink(FACE, 0.03 + q() * 0.13));
-        g.fillStyle = G;
-        g.beginPath();
-        g.moveTo(0, 0);
-        g.lineTo(...polar(a, near));
-        g.lineTo(...polar(mid, (near + far) * (0.4 + q() * 0.12)));
-        g.lineTo(...polar(next.a, far));
-        g.fill();
-        // Part of a ring, where the loose ice ends.
-        if (share !== 0.62 || i % 3 === 1) continue;
-        g.strokeStyle = ink(RIM, 0.22 + q() * 0.16);
-        g.lineWidth = 0.45;
-        g.beginPath();
-        g.moveTo(...polar(a, near));
-        g.lineTo(...polar(mid, (near + far) * 0.47));
-        if (i % 2) g.lineTo(...polar(next.a, far));
-        g.stroke();
-      }
-    }
-    for (const { a, long } of arms) {
-      hairline(g, q, polar(a, size * 0.06), a, long, light ? 0.8 : 0.75, 0.8);
-      if (long > size * 0.75) hairline(g, q, polar(a, long * 0.4), a + (q() < 0.5 ? 0.6 : -0.6), long * 0.26, 0.5, 0.5);
-    }
-    // Crushed ice: a heap of splinters, white where they lie thick.
-    for (let i = 0; i < 34; i++) {
-      const [sx, sy] = polar(q() * TAU, size * 0.2 * q() ** 0.7);
-      const r = size * (0.03 + q() * 0.065);
-      const turn = q() * TAU;
-      g.fillStyle = light ? ink(i % 3 ? [255, 255, 255] : [140, 178, 220], i % 3 ? 0.9 : 0.75) : ink([238, 246, 255], 0.25 + q() * 0.6);
-      g.beginPath();
-      for (const [k, w] of [[0, 1.5], [2.1, 0.8], [3.4, 1], [4.7, 0.7]]) g.lineTo(sx + Math.cos(turn + k) * r * w, sy + Math.sin(turn + k) * r * w);
-      g.fill();
-    }
-    // Powder, thrown to the side the pick went.
-    for (let i = 0; i < 60; i++) {
-      const [px, py] = polar(lean + (q() - 0.5) * (i < 44 ? 1.3 : TAU), size * (0.12 + q() ** 1.6 * (i < 44 ? 1.05 : 0.45)));
-      const near = 1 - Math.hypot(px, py) / (size * 1.25);
-      g.fillStyle = ink(light ? [120, 164, 212] : [236, 244, 254], near * (0.25 + q() * 0.55));
-      g.beginPath();
-      g.arc(px, py, 0.18 + q() ** 2 * 0.5, 0, TAU);
-      g.fill();
-    }
-    g.fillStyle = ink(light ? [78, 118, 166] : [30, 48, 74], 0.8);
+    const breath = g.createRadialGradient(0, 0, 0, 0, 0, size * 1.15);
+    breath.addColorStop(0, ink(FACE, light ? 0.26 : 0.2));
+    breath.addColorStop(0.5, ink(FACE, light ? 0.13 : 0.09));
+    breath.addColorStop(1, ink(FACE, 0));
+    g.fillStyle = breath;
     g.beginPath();
-    g.ellipse(0, 0, size * 0.045, size * 0.036, 0.4, 0, TAU);
+    g.arc(0, 0, size * 1.15, 0, TAU);
     g.fill();
+    g.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      const long = size * (0.66 + q() * 0.36);
+      g.save();
+      g.rotate(lean + (i * TAU) / 6 + (q() - 0.5) * 0.16);
+      const fading = g.createLinearGradient(0, 0, long, 0);
+      fading.addColorStop(0, ink(RIM, light ? 0.52 : 0.72));
+      fading.addColorStop(1, ink(RIM, light ? 0.2 : 0.16));
+      g.strokeStyle = fading;
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(long * 0.5, (q() - 0.5) * 2.4, long, 0);
+      g.stroke();
+      g.lineWidth = 0.5;
+      g.beginPath();
+      for (let d = long * 0.22; d < long * 0.95; d += 1.7) {
+        const barb = (long - d) * 0.42 * (0.7 + q() * 0.5) + 0.8;
+        for (const side of [-1, 1]) {
+          g.moveTo(d, 0);
+          g.quadraticCurveTo(d + barb * 0.62, side * barb * 0.42, d + barb * 0.8, side * barb * 0.86);
+        }
+      }
+      g.stroke();
+      g.restore();
+    }
+    snowAt(g, q, 0, 0, size * 0.11);
     g.restore();
   };
+  /** A pinch of snow. On a white card it is seen by the shade under it. */
+  const snowAt = (g: Pen, q: Rand, x: number, y: number, size: number) => {
+    for (let i = 0; i < 5; i++) {
+      const [dx, dy, r] = [(q() - 0.5) * size * 2, (q() - 0.5) * size, size * (0.3 + q() * 0.4)];
+      g.fillStyle = ink(light ? [150, 180, 212] : [120, 146, 180], 0.55);
+      g.beginPath();
+      g.ellipse(x + dx, y + dy + r * 0.3, r, r * 0.72, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = light ? "#ffffff" : ink([232, 240, 250], 0.92);
+      g.beginPath();
+      g.ellipse(x + dx, y + dy, r * 0.94, r * 0.7, 0, 0, TAU);
+      g.fill();
+    }
+  };
 
-  /** A place for a pick mark: near an edge, with nothing round it. */
-  const placeForPick = ({ box, isBare }: Holder, q: Rand, size: number): Point | null => {
+  /** A place for a star of frost: near an edge, with nothing round it. */
+  const placeForStar = ({ box, isBare }: Holder, q: Rand, size: number): Point | null => {
     for (let i = 0; i < 40; i++) {
       const x = q() < 0.7 ? box.w - size * (0.8 + q() * 1.6) : size * (0.8 + q() * 1.6);
       const y = q() < 0.5 ? size * (0.7 + q() * 0.8) : box.h - size * (0.7 + q() * 0.8);
@@ -274,7 +276,7 @@ export function lakeIce(look: Look) {
     return null;
   };
 
-  /** A card of ice. Its rim holds a little colour, and it has cracked where it is empty; now and then somebody tried it with a pick. */
+  /** A card of ice. Its rim holds a little colour, and it has cracked where it is empty; now and then a star of frost has grown on it. */
   const pane = (g: Pen, holder: Holder) => {
     const { box, index } = holder;
     g.save();
@@ -290,8 +292,8 @@ export function lakeIce(look: Look) {
     }
     const q = seeded(index * 29 + 3);
     const size = Math.min(24, box.h * 0.2);
-    const spot = index % 3 === 1 && box.h > 60 ? placeForPick(holder, q, size) : null;
-    if (spot) pickMark(g, spot[0], spot[1], size, index);
+    const spot = index % 3 === 1 && box.h > 60 ? placeForStar(holder, q, size) : null;
+    if (spot) frostStar(g, spot[0], spot[1], size, index);
     if (box.h > 56) {
       const isBare: Holder["isBare"] = (area) =>
         holder.isBare(area) && !(spot && Math.hypot(area.x + area.w / 2 - spot[0], area.y + area.h / 2 - spot[1]) < size * 1.6);
@@ -300,5 +302,5 @@ export function lakeIce(look: Look) {
     g.restore();
   };
 
-  return { pane, pickMark, sheet, hairline, bubbles, cracks };
+  return { pane, sheet, hairline, bubbles, cracks };
 }
