@@ -27,6 +27,7 @@ import { cents, stepLabel } from "../../../lib/agent/steps";
 import type { ToolCall } from "../../../lib/agent/wire";
 import { runAction } from "../../../lib/actions/registry";
 import { describeBlock } from "../../../lib/editor/blocks";
+import { isLayerOpen } from "../../../lib/leaveMotion";
 import { motionIsReduced } from "../../../lib/motion";
 import { DURATION_MS } from "../../../lib/motionTokens";
 import { diffWords } from "../../../lib/editor/wordDiff";
@@ -505,7 +506,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
     if (!running || !isWatched || pausedBy) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.target instanceof HTMLInputElement) return;
-      if (document.querySelector("[aria-modal='true'], .ed-scrim, [role='menu'], [role='listbox']")) return;
+      if (isLayerOpen("[aria-modal='true'], .ed-scrim, [role='menu'], [role='listbox']")) return;
       event.preventDefault();
       event.stopPropagation();
       pause("you");

@@ -1,4 +1,4 @@
-//! The run log in Postgres.
+//! What the harness keeps, in Postgres: the run log, the ledger and the stores of `agent_ports::stores`.
 //!
 //! One row per event in `agent_run_steps`, ordered by `(run_id, seq)`. The adapter appends only the next sequence
 //! number: a record that repeats one is a duplicate and a record that skips one is a gap, and both are refused, so a
@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 
 mod grouped;
+mod proposals;
 
 pub use grouped::GroupedRunStore;
 
@@ -17,11 +18,16 @@ use agent_ports::{
 };
 use sqlx::PgPool;
 
+pub use proposals::PgProposals;
+
 /// The SQL that creates the tables. A host adds it to its own numbered migrations.
 pub const MIGRATION_SQL: &str = include_str!("../migrations/0001_agent_runs.sql");
 
 /// The SQL for the ledger table, applied after [`MIGRATION_SQL`].
 pub const LEDGER_MIGRATION_SQL: &str = include_str!("../migrations/0002_agent_ledger.sql");
+
+/// The SQL for the table of [`PgProposals`].
+pub const PROPOSALS_MIGRATION_SQL: &str = include_str!("../migrations/0003_agent_proposals.sql");
 
 /// The run log, over a connection pool the host owns.
 #[derive(Debug, Clone)]

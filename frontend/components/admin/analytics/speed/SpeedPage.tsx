@@ -1,5 +1,6 @@
 "use client";
 
+import { choicesOf, usePageList } from "@/lib/actions/lists";
 import { useCallback, useState, type CSSProperties } from "react";
 import { usePageContext } from "../../../../hooks/usePageContext";
 import { RANGES, countText, type Range } from "../../../../lib/admin/figures";
@@ -13,7 +14,7 @@ import AnalyticsHead from "../AnalyticsHead";
 import Panel from "../Panel";
 import Segments from "../Segments";
 import { useAddressView, useFigures } from "../figuresHooks";
-import SpeedLogView from "./SpeedLogView";
+import SpeedLogView, { SHOWN } from "./SpeedLogView";
 import SpeedOverview from "./SpeedOverview";
 import { FestivalLayer } from "../../../FestivalLayer";
 
@@ -53,6 +54,23 @@ export default function SpeedPage() {
 
   const log = view.view === "log";
   const opened = data !== null && data.first_at !== null;
+  usePageList(
+    data && opened
+      ? {
+          id: "speed",
+          label: "opened pages",
+          filters: [
+            { id: "view", label: "View", value: view.view, cleared: "overview", choices: choicesOf(VIEWS), set: (value) => show({ ...WHOLE_LOG, view: value as SpeedView["view"] }) },
+            { id: "range", label: "Range", value: range, cleared: range, choices: choicesOf(RANGE_NAMES), set: (value) => show({ range: value as Range }) },
+            { id: "who", label: "Who opened it", value: who ?? "everyone", cleared: "everyone", choices: WHO.map((group) => ({ value: group.who ?? "everyone", label: group.name })), set: (value) => show({ who: value === "everyone" ? null : (value as OpenedBy) }) },
+            { id: "device", label: "Device", value: device ?? "all", cleared: "all", choices: choicesOf(DEVICES), set: (value) => show({ device: value === "all" ? null : (value as Device) }) },
+            ...(log ? [{ id: "felt", label: "Show", value: view.shown, cleared: "all", choices: choicesOf(SHOWN), set: (value: string) => show({ shown: value as SpeedView["shown"] }) }] : []),
+          ],
+          rows: [],
+          total: data.opened.everyone,
+        }
+      : null,
+  );
   const ranges = <Segments className="mono ax-seg" label="Range" names={RANGE_NAMES} value={range} onChange={(next) => show({ range: next })} />;
   const count = (key: keyof SpeedReport["opened"]) => (data ? countText(data.opened[key]) : "");
 

@@ -249,6 +249,12 @@
   > small { grid-column: 1; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
   > .c { grid-row: 1 / 3; grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; }
   &.changed { border-bottom-color: var(--acc); }
+  // The assistant typed this in and nobody saved it yet (board AssistantForms).
+  &.filled {
+    border-bottom-color: var(--by-ai);
+    .k-inp, .k-select, .k-seg { border-color: var(--by-ai); }
+  }
+  > .set-was { grid-column: 1 / -1; min-width: 0; margin-block-start: 6px; font-size: 12.5px; overflow-wrap: anywhere; s { color: var(--mut); } }
   // A text field or area takes the full row, under the label.
   &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; margin-block-start: 6px; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
   > .set-err { grid-column: 1 / -1; margin-block-start: 4px; font: 500 11.5px var(--sans); color: var(--bad); }
@@ -269,6 +275,15 @@
     &:has(> .c > .k-switch) > .c { display: contents; }
     // A plain value stands beside its label, as on a wide screen.
     &:has(> .c > .set-val) { --help-column: 1; > .c { grid-row: 1 / 3; grid-column: 2; margin-block-start: 0; } }
+    // What the assistant replaced and the way back to it share a line, under a control as wide as before.
+    &.filled {
+      grid-template-columns: minmax(0, 1fr) auto;
+      > .c { display: contents; }
+      > .c > :not(.k-switch, .set-undo) { grid-column: 1 / -1; margin-block-start: 6px; }
+      > .set-was { order: 1; grid-column: 1; }
+      > .c > .set-undo { order: 2; grid-column: 2; align-self: center; margin-block-start: 6px; }
+      > .set-err { order: 3; }
+    }
   }
 }
 // A right panel taller than the window sticks by its end, so its last cards come into view as the page scrolls.
@@ -300,6 +315,8 @@
   background: var(--grn-bg); font: 400 13.5px/1.5 var(--sans); color: var(--fg);
   button { min-height: 32px; border: 0; background: none; font: 700 13.5px var(--sans); color: var(--grn); cursor: pointer; }
 }
+.set-f.filled { --by-ai: color-mix(in oklab, var(--vio) 62%, var(--line)); }
+.set-by { font: 600 10.5px var(--mono); font-style: normal; color: var(--vio); }
 .set-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); flex: none; }
 .set-anchor {
   font: 500 11px var(--mono); color: var(--dim); text-decoration: none; opacity: 0;

@@ -6,6 +6,7 @@
 
 pub mod cassette;
 pub mod conformance;
+pub mod stores;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;

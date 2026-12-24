@@ -8,11 +8,13 @@ mod support;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use agent_ports::BoxFuture;
+use agent_ports::stores::{ProposalId, ProposalState};
 use genuine_dev::app::ports::{AiRequest, AiUsage, ModelAnswer, TextModel};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::admin_pack::{AdminDispatch, WriteVerb};
 use genuine_dev::infra::agent::glossary_harvest::{Scan, scan_next};
 use genuine_dev::infra::agent::inbox_settings::{self, InboxSettings};
+use genuine_dev::infra::agent::stores::Stores;
 use genuine_dev::infra::agent::{inbox, journal, proposals};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -139,20 +141,31 @@ async fn a_page_is_read_once_and_again_only_when_its_words_change() {
     publish(&pool, "durability", SENTENCE).await;
     let model = Scripted::naming("write-ahead log");
 
-    let first = scan_next(&pool, &model).await.expect("scanned");
+    let first = scan_next(&pool, &Stores::postgres(&pool), &model)
+        .await
+        .expect("scanned");
     assert_eq!(first, Scan::Read { suggested: 1 });
-    assert_eq!(scan_next(&pool, &model).await.expect("scanned"), Scan::Idle);
+    assert_eq!(
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned"),
+        Scan::Idle
+    );
 
     save_again(&pool, "durability", SENTENCE).await;
     assert_eq!(
-        scan_next(&pool, &model).await.expect("scanned"),
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned"),
         Scan::Unchanged
     );
     assert_eq!(model.times(), 1, "the same words are not paid for twice");
 
     save_again(&pool, "durability", &format!("{SENTENCE} It is fsynced.")).await;
     assert_eq!(
-        scan_next(&pool, &model).await.expect("scanned"),
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned"),
         Scan::Read { suggested: 0 },
         "a term already waiting is not suggested again"
     );
@@ -163,12 +176,16 @@ async fn a_page_is_read_once_and_again_only_when_its_words_change() {
 async fn a_suggestion_waits_in_the_inbox_and_accepting_it_defines_the_term() {
     let pool = fresh_database().await;
     publish(&pool, "durability", SENTENCE).await;
-    scan_next(&pool, &Scripted::naming("write-ahead log"))
-        .await
-        .expect("scanned");
+    scan_next(
+        &pool,
+        &Stores::postgres(&pool),
+        &Scripted::naming("write-ahead log"),
+    )
+    .await
+    .expect("scanned");
 
     let mut waiting = Vec::new();
-    inbox::add_proposals(&pool, &mut waiting)
+    inbox::add_proposals(&pool, &Stores::postgres(&pool), &mut waiting)
         .await
         .expect("inbox");
     assert_eq!(waiting[0].tool, "glossary.add");
@@ -179,13 +196,21 @@ async fn a_suggestion_waits_in_the_inbox_and_accepting_it_defines_the_term() {
         .expect("counted");
     assert_eq!(defined, 0, "nothing is public before the owner says so");
 
-    let proposal = proposals::pending(&pool).await.expect("pending").remove(0);
-    assert_eq!(proposal.payload["quote"], SENTENCE);
-    let accepted = proposals::accept(&pool, &Desk(pool.clone()), proposal.id)
+    let proposal = proposals::pending(&*Stores::postgres(&pool).proposals)
         .await
-        .expect("accepted");
+        .expect("pending")
+        .remove(0);
+    assert_eq!(proposal.payload["quote"], SENTENCE);
+    let accepted = proposals::accept(
+        &pool,
+        &Stores::postgres(&pool),
+        &Desk(pool.clone()),
+        proposal.id,
+    )
+    .await
+    .expect("accepted");
 
-    assert_eq!(accepted.state, "accepted");
+    assert_eq!(accepted.state, ProposalState::Accepted);
     assert!(accepted.journal_id.is_some(), "Undo has a row to work from");
     let term: String = sqlx::query_scalar("select term from glossary_terms")
         .fetch_one(&pool)
@@ -199,10 +224,17 @@ async fn a_turned_down_term_is_not_suggested_from_another_page() {
     let pool = fresh_database().await;
     publish(&pool, "durability", SENTENCE).await;
     let model = Scripted::naming("write-ahead log");
-    scan_next(&pool, &model).await.expect("scanned");
-    let proposal = proposals::pending(&pool).await.expect("pending").remove(0);
+    scan_next(&pool, &Stores::postgres(&pool), &model)
+        .await
+        .expect("scanned");
+    let proposal = proposals::pending(&*Stores::postgres(&pool).proposals)
+        .await
+        .expect("pending")
+        .remove(0);
     assert!(
-        proposals::reject(&pool, proposal.id)
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(proposal.id))
             .await
             .expect("rejected")
     );
@@ -210,7 +242,9 @@ async fn a_turned_down_term_is_not_suggested_from_another_page() {
     publish(&pool, "recovery", SENTENCE).await;
 
     assert_eq!(
-        scan_next(&pool, &model).await.expect("scanned"),
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned"),
         Scan::Read { suggested: 0 }
     );
 }
@@ -225,7 +259,9 @@ async fn a_page_whose_answer_is_never_readable_is_given_up_until_its_words_chang
     };
 
     for _ in 0..5 {
-        scan_next(&pool, &model).await.expect("scanned");
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned");
         sqlx::query("update glossary_scans set scanned_at = now() - interval '7 hours'")
             .execute(&pool)
             .await
@@ -234,7 +270,9 @@ async fn a_page_whose_answer_is_never_readable_is_given_up_until_its_words_chang
     assert_eq!(model.times(), 3);
 
     save_again(&pool, "durability", &format!("{SENTENCE} It is fsynced.")).await;
-    scan_next(&pool, &model).await.expect("scanned");
+    scan_next(&pool, &Stores::postgres(&pool), &model)
+        .await
+        .expect("scanned");
     assert_eq!(model.times(), 4, "new words are a new chance");
 }
 
@@ -249,9 +287,18 @@ async fn a_rate_limit_is_not_held_against_the_page() {
     let pool = fresh_database().await;
     publish(&pool, "durability", SENTENCE).await;
 
-    assert!(scan_next(&pool, &Limited).await.is_err());
+    assert!(
+        scan_next(&pool, &Stores::postgres(&pool), &Limited)
+            .await
+            .is_err()
+    );
 
-    let next = scan_next(&pool, &Scripted::naming("write-ahead log")).await;
+    let next = scan_next(
+        &pool,
+        &Stores::postgres(&pool),
+        &Scripted::naming("write-ahead log"),
+    )
+    .await;
     assert_eq!(next.expect("scanned"), Scan::Read { suggested: 1 });
 }
 
@@ -266,6 +313,11 @@ async fn no_page_is_read_while_suggestions_from_publishing_are_off() {
     inbox_settings::save(&pool, &off).await.expect("saved");
     let model = Scripted::naming("write-ahead log");
 
-    assert_eq!(scan_next(&pool, &model).await.expect("scanned"), Scan::Off);
+    assert_eq!(
+        scan_next(&pool, &Stores::postgres(&pool), &model)
+            .await
+            .expect("scanned"),
+        Scan::Off
+    );
     assert_eq!(model.times(), 0);
 }

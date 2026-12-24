@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import ScrollStrip from "./ScrollStrip";
+import { useFieldControl } from "./fieldControl";
 
 /** A segmented choice (`.seg`). */
 export default function Segmented<T extends string>({
@@ -19,6 +20,7 @@ export default function Segmented<T extends string>({
   color?: string;
   mono?: boolean;
 }) {
+  useFieldControl({ kind: "choice", value, choices: options, set: (chosen) => onChange(chosen as T) });
   return (
     <ScrollStrip selected={value}>
       <div className={`k-seg wide${mono ? " mono" : ""}`} role="radiogroup" aria-label={label}>

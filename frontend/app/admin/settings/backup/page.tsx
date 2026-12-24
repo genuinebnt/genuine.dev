@@ -225,6 +225,7 @@ export default function BackupSettingsPage() {
           id="backup-repo"
           label="Private repository"
           labelFor="backup-repo-input"
+          ownerOnly
           help="Use a private repo. Everything you write, drafts included, is copied there as Markdown."
           wide
           changed={isChanged(savedDraft, draft, "repo")}

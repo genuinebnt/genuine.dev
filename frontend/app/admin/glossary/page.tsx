@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageList } from "@/lib/actions/lists";
 import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -96,6 +97,17 @@ export default function AdminGlossaryPage() {
     setEditing(entry.id);
     setDraft({ term: entry.term, definition: entry.definition });
   };
+
+  usePageList(
+    terms && {
+      id: "glossary",
+      label: "terms",
+      filters: [],
+      rows: terms.map((entry) => ({ id: entry.id, title: entry.term })),
+      total: terms.length,
+      ticks: { ticked: picked, set: setPicked },
+    },
+  );
 
   return (
     <div className="ly-page set-page">

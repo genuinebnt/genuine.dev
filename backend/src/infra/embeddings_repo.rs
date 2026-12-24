@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
+use agent_ports::stores::PageScope;
 use pgvector::Vector;
 use sqlx::PgPool;
 use sqlx::types::time::OffsetDateTime;
@@ -69,16 +70,6 @@ impl From<NearestChunkRow> for RetrievedChunk {
     }
 }
 
-/// Which documents a similarity search may read. The scope is part of the query, never a filter on its
-/// results: a draft that is cut after retrieval has already taken a place among the nearest chunks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Scope {
-    /// Only what a reader can open; the scope of every public surface.
-    PublishedOnly,
-    /// Drafts and scheduled posts too, for the owner's own tools.
-    EveryDocument,
-}
-
 /// The `limit` chunks nearest to `query` by cosine distance, among rows embedded
 /// with `model` only: vectors from a since-changed provider live in a different
 /// space, so comparing across models would rank noise.
@@ -94,7 +85,7 @@ pub async fn nearest_chunks(
     query: Vec<f32>,
     model: &str,
     limit: i64,
-    scope: Scope,
+    scope: PageScope,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
     let rows: Vec<NearestChunkRow> = sqlx::query_as(
         "select e.chunk_text, d.title, d.slug, d.kind, d.status, d.published_at, d.metadata, \
@@ -109,13 +100,13 @@ pub async fn nearest_chunks(
     .bind(model)
     .bind(Vector::from(query))
     .bind(limit.max(0))
-    .bind(scope == Scope::EveryDocument)
+    .bind(scope == PageScope::EveryPage)
     .fetch_all(pool)
     .await?;
     let chunks: Vec<RetrievedChunk> = rows.into_iter().map(RetrievedChunk::from).collect();
     match scope {
-        Scope::PublishedOnly => still_published(pool, chunks).await,
-        Scope::EveryDocument => Ok(chunks),
+        PageScope::PublishedOnly => still_published(pool, chunks).await,
+        PageScope::EveryPage => Ok(chunks),
     }
 }
 

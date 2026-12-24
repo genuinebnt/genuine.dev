@@ -39,6 +39,7 @@ import LoadError from "../LoadError";
 import Segmented from "../../ui/Segmented";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
+import { choicesOf, usePageList } from "@/lib/actions/lists";
 
 /** Where the page stacks its columns: the details open in a sheet instead of under a long grid. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -83,6 +84,26 @@ export default function ImagesBoard() {
   // The first image is open beside the grid until another is picked; on a phone nothing opens by itself.
   const open = found.find((asset) => asset.url === picked) ?? (phone ? undefined : found[0]);
 
+  const all = assets ?? [];
+  const uses = [
+    { value: "all" as const, label: `All ${all.length}` },
+    { value: "used" as const, label: `Used ${all.length - unused.length}` },
+    { value: "unused" as const, label: `Not used ${unused.length}` },
+  ];
+  usePageList(
+    assets && {
+      id: "images",
+      label: "images",
+      filters: [
+        { id: "search", label: "Find an image", value: query, cleared: "", set: setQuery },
+        { id: "used", label: "Show", value: filter, cleared: "all", choices: uses, set: (value) => setFilter(value as ImageFilter) },
+        { id: "sort", label: "Sort by", value: sort, cleared: "newest", choices: choicesOf(IMAGE_SORTS), set: (value) => setSort(value as ImageSort) },
+      ],
+      rows: found.slice(0, shown).map((asset) => ({ id: asset.url, title: asset.original_name })),
+      total: found.length,
+    },
+  );
+
   const upload = async (files: FileList) => {
     setBusy(true);
     try {
@@ -115,7 +136,6 @@ export default function ImagesBoard() {
     setBusy(false);
   };
 
-  const all = assets ?? [];
   const cleanUp = unused.length > 0 && (
     <button type="button" className="k-btn xs" disabled={busy} onClick={() => void discard(unused)}>
       Move {unused.length} {phone && "unused "}to the Trash
@@ -156,11 +176,7 @@ export default function ImagesBoard() {
                 <Segmented
                   label="Show"
                   value={filter}
-                  options={[
-                    { value: "all", label: `All ${all.length}` },
-                    { value: "used", label: `Used ${all.length - unused.length}` },
-                    { value: "unused", label: `Not used ${unused.length}` },
-                  ]}
+                  options={uses}
                   onChange={setFilter}
                 />
                 <Select ariaLabel="Sort by" value={sort} onChange={(key) => setSort(key as ImageSort)} options={Object.entries(IMAGE_SORTS).map(([value, label]) => ({ value, label }))} />

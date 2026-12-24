@@ -104,6 +104,7 @@ export const TOOL_TOPICS: Readonly<Record<string, readonly Topic[]>> = {
   "tags.merge": ["tags", "documents"],
   "tags.remove": ["tags", "documents"],
   // What these change lives in the browser, and the action that makes the change shows it.
+  "ui.fill_field": [],
   "ui.move_view": [],
   "ui.set_grammar": [],
   "ui.set_typewriter": [],

@@ -80,6 +80,7 @@ import { Typeahead } from "@/components/ui/Typeahead";
 import { usePageContext } from "../../../hooks/usePageContext";
 import { holdsImportedWords } from "../../../lib/imported";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import { choicesOf, usePageList } from "@/lib/actions/lists";
 
 const PAGE_SIZE = 10;
 
@@ -89,6 +90,8 @@ const STATUS_CHIPS: { value: StatusFilter; label: string; color: string }[] = [
   { value: "scheduled", label: "Scheduled", color: "var(--vio)" },
   { value: "published", label: "Live", color: "var(--grn)" },
 ];
+
+const pageChoices = (rows: number) => Array.from({ length: Math.ceil(rows / PAGE_SIZE) }, (_, at) => ({ value: String(at + 1), label: `Page ${at + 1}` }));
 
 type View = "list" | "board";
 
@@ -189,6 +192,26 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   );
   const tagsInUse = useMemo(() => tagCounts(items ?? []).map(({ tag }) => tag), [items]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
+  const shownPage = clampPage(page, visible.length, PAGE_SIZE);
+  const table = !phone && view === "list" && collection !== "wiki" && collection !== "series";
+  usePageList(
+    items && {
+      id: "library",
+      label: "documents",
+      filters: [
+        { id: "search", label: "Search the library", value: query, cleared: "", set: setQuery },
+        { id: "status", label: "Status", value: status, cleared: "all", choices: STATUS_CHIPS, set: (value) => setStatus(value as StatusFilter) },
+        { id: "changed_since", label: "Changed since", value: since, cleared: "", example: "2026-12-10", set: setSince },
+        { id: "sort", label: "Sort by", value: sort, cleared: "updated", choices: choicesOf(SORT_LABELS), set: (value) => setSort(value as SortKey) },
+        ...(table && visible.length > PAGE_SIZE
+          ? [{ id: "page", label: "Page of the list", value: String(shownPage), cleared: "1", choices: pageChoices(visible.length), set: (value: string) => setPage(Number(value)) }]
+          : []),
+      ],
+      rows: (table ? pageRows : visible).map((row) => ({ id: row.slug, title: row.title })),
+      total: visible.length,
+      ticks: table ? { ticked: [...selected], set: (slugs) => setSelected(new Set(slugs)) } : undefined,
+    },
+  );
   const bookTitles = useMemo(
     () => new Map(rows.filter((r) => r.kind === "wiki").map((r) => [r.slug, r.title])),
     [rows],

@@ -5,9 +5,11 @@
 
 mod support;
 
+use agent_ports::stores::ProposalId;
 use genuine_dev::infra::agent::inbox_settings::{self, InboxSettings};
 use genuine_dev::infra::agent::proposals;
 use genuine_dev::infra::agent::publish_links::PublishLinks;
+use genuine_dev::infra::agent::stores::Stores;
 use genuine_dev::infra::events::{Consumer, Event};
 use serde_json::json;
 use sqlx::PgPool;
@@ -38,7 +40,7 @@ async fn announce(pool: &PgPool, slug: &str) {
         aggregate_id: None,
         payload: json!({ "slug": slug }),
     };
-    PublishLinks::new(pool.clone())
+    PublishLinks::new(pool.clone(), Stores::postgres(pool))
         .handle(&event)
         .await
         .expect("handled");
@@ -46,7 +48,7 @@ async fn announce(pool: &PgPool, slug: &str) {
 
 /// The waiting proposals as (post, replacement), in a stable order.
 async fn waiting(pool: &PgPool) -> Vec<(String, String)> {
-    let mut found: Vec<(String, String)> = proposals::pending(pool)
+    let mut found: Vec<(String, String)> = proposals::pending(&*Stores::postgres(pool).proposals)
         .await
         .expect("pending")
         .into_iter()
@@ -118,8 +120,13 @@ async fn a_suggestion_turned_down_is_not_left_again() {
     let pool = fresh_database().await;
     three_posts(&pool).await;
     announce(&pool, "hazard").await;
-    for proposal in proposals::pending(&pool).await.expect("pending") {
-        proposals::reject(&pool, proposal.id)
+    for proposal in proposals::pending(&*Stores::postgres(&pool).proposals)
+        .await
+        .expect("pending")
+    {
+        Stores::postgres(&pool)
+            .proposals
+            .reject(ProposalId(proposal.id))
             .await
             .expect("rejected");
     }

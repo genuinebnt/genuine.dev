@@ -8,9 +8,10 @@
 
 mod support;
 
+use agent_ports::stores::PageScope;
 use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::infra::ai::embeddings;
-use genuine_dev::infra::embeddings_repo::Scope;
+use genuine_dev::infra::page_index::PgPageIndex;
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::retrieval::{self, QueryEmbedder};
 use genuine_dev::infra::seed;
@@ -215,9 +216,15 @@ async fn with_embeddings_off_questions_still_find_their_article() {
     let (mut passages, mut keywords) = (Score::default(), Score::default());
     let (mut right_section, mut section_of) = (0, 0);
     for (question, slug, headings) in QUESTIONS {
-        let found = retrieval::passages(&pool, question, Scope::PublishedOnly, 5, none)
-            .await
-            .expect("search");
+        let found = retrieval::passages(
+            &PgPageIndex::new(pool.clone()),
+            question,
+            PageScope::PublishedOnly,
+            5,
+            none,
+        )
+        .await
+        .expect("search");
         let place = found.passages.iter().position(|p| p.slug == slug);
         passages.add(place);
         keywords.add(
@@ -253,9 +260,15 @@ async fn with_embeddings_off_questions_still_find_their_article() {
 
     let mut answered = 0;
     for question in OFF_TOPIC {
-        let found = retrieval::passages(&pool, question, Scope::PublishedOnly, 5, none)
-            .await
-            .expect("search");
+        let found = retrieval::passages(
+            &PgPageIndex::new(pool.clone()),
+            question,
+            PageScope::PublishedOnly,
+            5,
+            none,
+        )
+        .await
+        .expect("search");
         answered += usize::from(!found.passages.is_empty());
     }
     println!(

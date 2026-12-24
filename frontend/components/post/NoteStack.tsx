@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { getDoc, type PostDetail } from "../../lib/api";
 import { noteRef, openNote, readStack, writeStack } from "../../lib/noteStack";
+import { isLayerOpen } from "../../lib/leaveMotion";
 import { useMediaQuery } from "../../lib/phone";
 import IconButton from "../ui/IconButton";
 import { PostBody } from "./PostBody";
@@ -150,7 +151,7 @@ export function NoteStack({ children }: { children: ReactNode }) {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector('[role="dialog"], .hc')) return;
+      if (isLayerOpen('[role="dialog"], .hc')) return;
       change(stackRef.current.slice(0, -1));
     };
     window.addEventListener("keydown", onKey);

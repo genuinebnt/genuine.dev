@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageList } from "@/lib/actions/lists";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useLoadError } from "../../../hooks/useLoadError";
@@ -130,6 +131,15 @@ export default function TrashBoard() {
   const items = trash?.items ?? [];
   const counts = trashCounts(items);
   const shown = items.filter((item) => filter === "all" || filterOf(item) === filter);
+  usePageList(
+    trash && {
+      id: "trash",
+      label: "things in the Trash",
+      filters: [{ id: "kind", label: "Show", value: filter, cleared: "all", choices: FILTERS, set: (value) => setFilter(value as TrashFilter) }],
+      rows: shown.map((item) => ({ id: item.id, title: trashTitle(item) })),
+      total: shown.length,
+    },
+  );
   const now = new Date();
   const emptyButton = (
     <button type="button" className="k-btn xs bad" disabled={busy} onClick={() => void empty(items.length)}>

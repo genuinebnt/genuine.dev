@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageList } from "@/lib/actions/lists";
 import { fieldProps } from "@/lib/fieldKinds";
 import ItemAssist from "../assistant/ItemAssist";
 import BulkEditWithAi, { BulkBar } from "../editAi/BulkEditWithAi";
@@ -109,6 +110,15 @@ export default function IdeasLane({
     const ok = await confirm({ title: `Delete the idea "${name}"?`, body: "It leaves the lane for good.", confirmLabel: "Delete", danger: true });
     if (ok) await attempt(async () => { await adminDeleteIdea(id); onChanged(); }, "Couldn't delete that idea.");
   }
+
+  usePageList({
+    id: "ideas",
+    label: "ideas",
+    filters: [],
+    rows: lane.ideas.map((idea) => ({ id: idea.id, title: idea.title })),
+    total: lane.ideas.length,
+    ticks: { ticked: picked, set: setPicked },
+  });
 
   return (
     <div className="c-card ct-ideas">

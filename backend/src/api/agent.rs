@@ -535,7 +535,8 @@ pub(super) async fn begin(
         }
     }
     let left_out = LeftOut::from_names(&threads::left_out(&pool, thread).await?);
-    let mut earlier = context::assemble(&pool, thread, before, &left_out).await?;
+    let mut earlier =
+        context::assemble(&pool, &state.run_stores, thread, before, &left_out).await?;
     let background = req.context.as_deref().map(super::ai::fit_context);
     let recalled = if left_out.has(GivenKind::Memories) {
         Vec::new()
@@ -1601,7 +1602,7 @@ async fn waiting_for_owner(
         .map(|tool| tool.descriptor().name.to_string())
         .collect();
     let mut waiting = inbox::waiting(pool, |tool| needs_owner.contains(tool)).await?;
-    inbox::add_proposals(pool, &mut waiting).await?;
+    inbox::add_proposals(pool, &state.stores, &mut waiting).await?;
     if check_current {
         inbox::mark_out_of_date(&mut waiting, &roster.tools).await;
         based_on::note_on(pool, &mut waiting).await?;

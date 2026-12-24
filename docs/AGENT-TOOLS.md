@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-116 tools in 34 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+119 tools in 34 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -275,11 +275,14 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | Tool | What it does | Asks you | Readers' helper |
 |---|---|---|---|
 | `ui.close_panels` | Closes both side panels so the draft has the whole screen | no |  |
+| `ui.fill_field` | Types a value into one field of the form on the open admin page | no |  |
 | `ui.find` | Opens the editor's Find panel with these words in it, so the owner sees every match | no |  |
 | `ui.go_to_heading` | Puts the cursor at a heading of the open draft and scrolls it into view | no |  |
 | `ui.move_view` | Moves Outline, Checks or AI to the left or the right panel in this browser | no |  |
 | `ui.open_page` | Takes the owner to another page of the admin area | no |  |
 | `ui.open_panel` | Opens one of the editor's panels: files, outline, find, history, block, document, checks, ai, tools or start (only while Start a post is open) | no |  |
+| `ui.select_rows` | Ticks these rows of the list on the open admin page and unticks the others, so the owner can use the page's own buttons on them | no |  |
+| `ui.set_filter` | Sets one filter, the search or the sort of the list on the open admin page, as the owner would. ui.snapshot names the filters and their choices | no |  |
 | `ui.set_grammar` | Turns the editor's grammar and style underlines on or off | no |  |
 | `ui.set_preview` | Shows the draft as readers would see it, or goes back to editing | no |  |
 | `ui.set_typewriter` | Turns the editor's typewriter mode (the line being written stays centred, the rest dims) on or off in this browser | no |  |

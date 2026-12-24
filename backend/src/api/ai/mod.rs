@@ -65,8 +65,8 @@ use crate::api::ApiError;
 use crate::domain::AiSettings;
 use crate::infra::ai;
 use crate::infra::ai_usage::{Call, CallKind};
-use crate::infra::embeddings_repo::Scope;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
+use agent_ports::stores::PageScope;
 
 /// Every AI call site is admin-only already, but "authenticated" isn't "free
 /// to hammer" — each request costs real money against a real provider, and
@@ -216,7 +216,7 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
         &settings,
         query,
         RETRIEVAL_TOP_K,
-        Scope::EveryDocument,
+        PageScope::EveryPage,
         &Call::by_owner(pool, CallKind::Embeddings, "Looked up related posts"),
     )
     .await

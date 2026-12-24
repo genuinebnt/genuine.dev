@@ -9,8 +9,9 @@ mod support;
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use agent_ports::stores::PageScope;
 use genuine_dev::app::ports::ContentRepository;
-use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow, Scope};
+use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::search;
 use support::fresh_database;
@@ -133,12 +134,17 @@ async fn a_vector_search_for_readers_leaves_unpublished_chunks_out_of_the_candid
     let pool = site_with_unpublished_text().await;
 
     // The query is identical to every chunk, so a draft would tie for first place if it were a candidate.
-    let public =
-        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 1, Scope::PublishedOnly)
-            .await
-            .unwrap();
+    let public = embeddings_repo::nearest_chunks(
+        &pool,
+        unit_vector(0),
+        "current",
+        1,
+        PageScope::PublishedOnly,
+    )
+    .await
+    .unwrap();
     let owners =
-        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10, Scope::EveryDocument)
+        embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10, PageScope::EveryPage)
             .await
             .unwrap();
 
