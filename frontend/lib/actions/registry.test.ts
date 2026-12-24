@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { uiContract } from "./contract";
-import { ACTIONS, runAgentAction } from "./registry";
+import { allActions, runAgentAction } from "./registry";
 import { registerSurface } from "./surfaces";
 import { AGENT_TIERS } from "./types";
+
+const ACTIONS = allActions();
 
 const ids = (tier: string) => ACTIONS.filter((entry) => entry.action.tier === tier).map((entry) => entry.action.id);
 

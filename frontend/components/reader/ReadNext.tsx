@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useReadingBar } from "../../lib/phone";
-import { PostCover } from "../cover/PostCover";
 
 export type NextRead = {
   href: string;
@@ -13,7 +12,6 @@ export type NextRead = {
   kicker: string;
   detail: string;
   color: string;
-  metadata?: Record<string, unknown>;
 };
 
 /** How far the page is pulled past its end before letting go opens the next article. */
@@ -23,9 +21,9 @@ const LIFT_PX = 34;
 
 /**
  * What to read next, as the last thing on a phone's page (Refresh board 55): the whole card is the link, and pulling the page up past
- * its end, once it rests there, opens it too. A larger screen has `NextUp` in its place.
+ * its end, once it rests there, opens it too. A larger screen has `NextUp` in its place. `cover` is its drawing, made by the server.
  */
-export function ReadNext({ next }: { next: NextRead }) {
+export function ReadNext({ next, cover }: { next: NextRead; cover?: ReactNode }) {
   const phone = useReadingBar();
   const router = useRouter();
   const card = useRef<HTMLAnchorElement>(null);
@@ -75,11 +73,11 @@ export function ReadNext({ next }: { next: NextRead }) {
 
   return (
     <Link ref={card} className="rdr-next" href={next.href} style={{ "--c": next.color } as CSSProperties}>
-      {next.metadata?.cover ? (
+      {cover && (
         <span className="cv" aria-hidden="true">
-          <PostCover metadata={next.metadata} />
+          {cover}
         </span>
-      ) : null}
+      )}
       <span className="in">
         <small>{next.kicker}</small>
         <b data-vt-title>{next.title}</b>

@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/precompress.mjs",
+    "build": "next build && node scripts/backupScene.mjs && node scripts/precompress.mjs",
     "start": "next start",
     "clean": "rm -rf .next",
     "lint": "eslint . && npm run -s lint:css",

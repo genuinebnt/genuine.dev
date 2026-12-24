@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getDoc } from "../../../../lib/api";
 import { SITE_URL } from "../../../../lib/site";
 import { fetchSeries, totalReadingMin } from "../../../../lib/series";
+import { typesetFormulas } from "../../../../lib/typeset";
 import { SeriesPrint } from "../../../../components/series/SeriesPrint";
 import { timed } from "../../../../lib/speed/timed";
 
@@ -24,7 +25,7 @@ export default timed(async function SeriesPrintPage({ params }: Params) {
   const bodies = await Promise.all(series.parts.map((part) => getDoc("posts", part.slug)));
   const chapters = series.parts.flatMap((part, index) => {
     const body = bodies[index]?.body_html;
-    return body ? [{ part: part.part, title: part.title, html: body, url: `${SITE_URL}/writing/${part.slug}` }] : [];
+    return body ? [{ part: part.part, title: part.title, html: typesetFormulas(body), url: `${SITE_URL}/writing/${part.slug}` }] : [];
   });
   return <SeriesPrint name={series.name} description={series.description} minutes={totalReadingMin(series)} chapters={chapters} />;
 });

@@ -22,6 +22,22 @@
 	lb_try_duration 15s
 }
 
+# The page readers get while the site cannot answer or is closed (docs/DEPLOY.md, "When the site cannot answer"). What the owner wrote and
+# which theme is on are in the files the API leaves in /gateway-notes (`infra::gateway_notes`).
+(unavailable_page) {
+	header {
+		Cache-Control no-store
+		# Its scripts are its own or this site's. The only words on it from outside are the owner's, escaped by the template.
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		X-Robots-Tag noindex
+	}
+	root * /etc/caddy
+	rewrite * /unavailable.html
+	templates {
+		root /gateway-notes
+	}
+}
+
 (hardening) {
 	encode gzip zstd
 	header {
@@ -146,7 +162,11 @@ blog.{$DOMAIN} {
 	}
 	handle @buildfile {
 		root * /kept-build-files
-		header Cache-Control "public, max-age=31536000, immutable"
+		# Two files keep their names from version to version (frontend/scripts/backupScene.mjs).
+		@samename path /_next/static/backup/scene.js /_next/static/backup/files.json
+		header @samename Cache-Control no-cache
+		@ownname not path /_next/static/backup/scene.js /_next/static/backup/files.json
+		header @ownname Cache-Control "public, max-age=31536000, immutable"
 		file_server {
 			precompressed br
 		}
@@ -163,9 +183,52 @@ blog.{$DOMAIN} {
 		-Cloudflare-CDN-Cache-Control
 	}
 
+	# Closed for maintenance (Settings → Site notice): the API leaves this file while it is. The owner's browser, by its sign-in cookie, sees
+	# the site as usual, and so does what the admin, the sign-in page and an open page still need. The cookie only opens the site, so it is
+	# not checked here; the API checks it for everything that is the owner's.
+	@closed {
+		file {
+			root /gateway-notes
+			try_files /closed.json
+		}
+		not header_regexp Cookie (?:^|;\s*)(?:__Host-owner|owner)=
+		# A deploy looks whether the new version works, closed or not (deploy/deploy.sh).
+		not header X-Deploy-Check *
+		not path /admin /admin/* /api/* /uploads/* /_next/* /icons/* /fonts/* /sw.js /favicon.ico /healthz /unavailable
+	}
+	vars state away
+	vars @closed state closed
+	error @closed 503
+
+	# The same page with nothing wrong: for the preview in Settings, and for browsers that keep it for when the whole server is gone.
+	handle /unavailable {
+		import unavailable_page
+		file_server
+	}
+
 	# Everything else → Next.js frontend.
 	reverse_proxy frontend:3000 {
 		import wait_for_deploy
+	}
+
+	# Nobody behind the gateway answered. 503 whatever the reason: Cloudflare puts a page of its own in place of a 502 or a 504.
+	handle_errors 502 503 504 {
+		import hardening
+		header Retry-After 60
+		@api path /api/*
+		handle @api {
+			header Cache-Control no-store
+			header Content-Type application/json
+			respond `{"error":"The site is not answering right now. Try again in a minute."}` 503
+		}
+		handle {
+			import unavailable_page
+			# For the service worker, which gives a saved page more readily when the site is gone than when it is closed (`public/sw.js`).
+			header X-Site-State {vars.state}
+			file_server {
+				status 503
+			}
+		}
 	}
 }
 

@@ -5,7 +5,7 @@ import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 import { registerSurface } from "../../lib/actions/surfaces";
 import type { EditorSurface } from "../../lib/actions/editor";
-import "../../lib/actions/registry";
+import "../../lib/actions/editor";
 import { keepsBrowserMenu } from "../../lib/editor/contextMenu";
 import { schemaExtensions } from "../../lib/editor/schema";
 import { h, p, text } from "../../lib/editor/testing";

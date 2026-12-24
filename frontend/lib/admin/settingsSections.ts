@@ -24,7 +24,7 @@ export const SETTINGS_SECTIONS: SectionDef[] = [
   { id: "history", group: "Site", title: "Settings history", why: "What changed, and when, with Undo for the latest change.", color: "var(--acc)" },
   { id: "writing", group: "Content", title: "Writing defaults", why: "Topic and template for new posts, how soon drafts save.", color: "var(--grn)" },
   { id: "search", group: "Site", title: "Search", why: "What is searched, words that mean the same, pinned results.", color: "var(--acc)" },
-  { id: "notice", group: "Site", title: "Site notice", why: "A bar with an end date, and read-only mode while a deploy runs.", color: "var(--warn)" },
+  { id: "notice", group: "Site", title: "Site notice", why: "A bar with an end date, read-only mode while a deploy runs, and closing the site for maintenance.", color: "var(--warn)" },
   { id: "time", group: "Site", title: "Time and dates", why: "Time zone, how a day is written, the clock, the first day of the week.", color: "var(--acc)" },
   { id: "insights", group: "Site", title: "Insights", why: "Which checks point things out on Articles, the Library and the admin home.", color: "var(--vio)" },
   { id: "features", group: "Site", title: "Features and words", why: "Turn the guestbook, short notes, glossary, newsletter and code runner on or off, and rename sections.", color: "var(--acc)" },

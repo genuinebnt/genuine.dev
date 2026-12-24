@@ -19,7 +19,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | Feeds | `/admin/settings/feeds` | Summary or full text, how many items, topic and series feeds. | Summary or full text in feeds, Newest items per feed, Topic and series feeds |
 | Settings history | `/admin/settings/history` | What changed, and when, with Undo for the latest change. |  |
 | Search | `/admin/settings/search` | What is searched, words that mean the same, pinned results. | Words that mean the same, Pinned search results |
-| Site notice | `/admin/settings/notice` | A bar with an end date, and read-only mode while a deploy runs. | Show a site notice, Hide the notice after, Read-only while a deploy runs |
+| Site notice | `/admin/settings/notice` | A bar with an end date, read-only mode while a deploy runs, and closing the site for maintenance. | Show a site notice, Hide the notice after, Read-only while a deploy runs, Close the site for maintenance, Open the site again at |
 | Time and dates | `/admin/settings/time` | Time zone, how a day is written, the clock, the first day of the week. | Time zone, How a day is written, 12 or 24 hour clock, First day of the week |
 | Insights | `/admin/settings/insights` | Which checks point things out on Articles, the Library and the admin home. |  |
 | Features and words | `/admin/settings/features` | Turn the guestbook, short notes, glossary, newsletter and code runner on or off, and rename sections. |  |

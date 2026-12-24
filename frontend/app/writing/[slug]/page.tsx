@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getPosts } from "../../../lib/api";
+import { typeset } from "../../../lib/typeset";
 import { fetchSeries, fetchSeriesList } from "../../../lib/series";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
@@ -76,5 +77,5 @@ export default timed(async function Post({
   // The whole list only matters to the completion card's "Next:" under a series' last part.
   const [series, seriesList] = doc.series ? await Promise.all([fetchSeries(doc.series.slug), fetchSeriesList()]) : [null, []];
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
-  return <PostPage nonce={nonce} doc={doc} posts={withDefaultCovers(posts, topics)} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled && Boolean(profile.discussions_repo)} brand={profile.brand} />;
+  return <PostPage nonce={nonce} doc={typeset(doc)} posts={withDefaultCovers(posts, topics)} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled && Boolean(profile.discussions_repo)} brand={profile.brand} />;
 });

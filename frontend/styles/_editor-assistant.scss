@@ -112,9 +112,9 @@
   .ag-df {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line2); border-radius: 12px; overflow: hidden; background: var(--panel);
     > div { padding: 12px 14px; font-size: 13.5px; line-height: 1.65; color: var(--mut); display: grid; gap: 6px; align-content: start; }
-    > div + div { border-inline-start: 1px solid var(--line2); }
+    > div:not(:first-child) { border-inline-start: 1px solid var(--line2); }
     .lb { font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-    @media (max-width: 560px) { grid-template-columns: minmax(0, 1fr); > div + div { border-inline-start: 0; border-block-start: 1px solid var(--line2); } }
+    @media (max-width: 560px) { grid-template-columns: minmax(0, 1fr); > div:not(:first-child) { border-inline-start: 0; border-block-start: 1px solid var(--line2); } }
   }
   .ag-tw {
     flex-wrap: wrap;

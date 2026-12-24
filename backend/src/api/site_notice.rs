@@ -27,12 +27,15 @@ pub async fn current(
 /// switch itself, so read-only mode can always be turned off.
 const DEPLOY_PREFIX: &str = "/api/admin/deploy";
 const NOTICE_PATH: &str = "/api/admin/site-notice";
+/// Nor may a deploy keep the owner from opening a closed site.
+const MAINTENANCE_PATH: &str = "/api/admin/maintenance";
 
 fn is_admin_write(method: &Method, path: &str) -> bool {
     !matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS)
         && path.starts_with("/api/admin/")
         && !path.starts_with(DEPLOY_PREFIX)
         && path != NOTICE_PATH
+        && path != MAINTENANCE_PATH
 }
 
 /// Refuses an admin change while the deploy agent says a deploy is running and the owner asked
@@ -72,6 +75,7 @@ mod tests {
         assert!(!is_admin_write(&Method::GET, "/api/admin/documents/x"));
         assert!(!is_admin_write(&Method::POST, "/api/admin/deploys/head"));
         assert!(!is_admin_write(&Method::PUT, "/api/admin/site-notice"));
+        assert!(!is_admin_write(&Method::PUT, "/api/admin/maintenance"));
         assert!(!is_admin_write(&Method::POST, "/api/subscribe"));
         assert!(!is_admin_write(&Method::POST, "/api/auth/login"));
     }

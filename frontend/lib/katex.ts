@@ -1,3 +1,4 @@
+import { formulaHtml } from "./formula";
 import { patientLoad } from "./patientLoad";
 
 type Katex = typeof import("katex")["default"];
@@ -12,7 +13,9 @@ export async function loadKatex(): Promise<Katex> {
 
 /** Draws `tex` into `into`: at once when KaTeX is here already, else the TeX itself stands until it is. */
 export function drawFormula(into: HTMLElement, tex: string, display: boolean): void {
-  const draw = (by: Katex) => by.render(tex, into, { displayMode: display, throwOnError: false });
+  const draw = (by: Katex) => {
+    into.innerHTML = formulaHtml(by, tex, display);
+  };
   if (katex) {
     draw(katex);
     return;

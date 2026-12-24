@@ -34,7 +34,7 @@ const rendering = read([
 ]);
 
 /** Classes added by libraries or composed at runtime, which a text search cannot see. */
-const NOT_OURS = /^(hljs-|ProseMirror|mermaid|edge|node|label|flowchart|arrow|actor|message|divider|class_|function_|grammar-|column-resize|has-focus|is-empty|exited|hl-|media-error|selectedCell|tableWrapper|cov-|k-st-|ctf-diff|callout-)/;
+const NOT_OURS = /^(hljs-|ProseMirror|mermaid|katex-|edge|node|label|flowchart|arrow|actor|message|divider|class_|function_|grammar-|column-resize|has-focus|is-empty|exited|hl-|media-error|selectedCell|tableWrapper|cov-|k-st-|ctf-diff|callout-)/;
 
 const problems = [];
 const classes = new Set(

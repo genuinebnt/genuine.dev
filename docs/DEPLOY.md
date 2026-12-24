@@ -72,6 +72,21 @@ Nothing, in the order `deploy.sh` replaces things (ADR 2026-12-24-deploys-withou
 A page that was open before the deploy finds its scripts in the `kept_build_files` volume, where every version leaves its own for a week.
 The Caddy version is pinned: files packed ahead must be sent with their length, which older versions leave out.
 
+### When the site cannot answer
+
+The gateway then gives `gateway/unavailable.html` with a 503 (ADR 2026-12-24-site-closed-by-the-gateway). Settings → Site notice →
+Maintenance gives the same page on purpose, with your words and a time to open again. Closed or not, you see the site while signed in, and
+the check at the end of a deploy gets through by its `X-Deploy-Check` header.
+
+| What is down | What a reader gets |
+|---|---|
+| The page server, the API or both, or the site is closed | The page, in the theme that is on |
+| The whole server | A returning reader: the article they saved, or the page kept in their browser. A new one: Cloudflare's own page |
+
+If the API is stopped while the site is closed, it stays closed until the API runs again, past its time too.
+
+To look at the page: `/unavailable`, or with a theme `/unavailable?festival=halloween`.
+
 To try a change to any of this, start Docker, build stand-in images with two commits' tags, and run `FOLIO_SKIP_PULL=1 deploy/deploy.sh <sha>`
 in a clone with a loop of requests beside it.
 

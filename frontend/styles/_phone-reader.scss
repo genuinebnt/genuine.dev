@@ -6,6 +6,9 @@
 
 .rdr-hero, .rdr-next, .rdr-scrim, .rdr-foot, .rdr-bar, .rdr-pill, .rdr-player, .hd-rd { display: none; }
 
+// A finger drags these sideways to the pages beside them (`useSideSwipe`); up, down and a pinch stay the browser's.
+.post-frame, .wiki-page, .php { touch-action: pan-y pinch-zoom; }
+
 @media (max-width: $phone-max), #{$landscape-phone} {
   $gutter: 20px;
   $bar: 54px;
