@@ -66,11 +66,11 @@ function useLook(): Look {
   return look;
 }
 
-function ModeField({ mode: current, label }: { mode: ThemeMode; label: string }) {
+function ModeField({ mode: current }: { mode: ThemeMode }) {
   return (
     <div className="thp-fld">
-      <span className="k-lab">{label}</span>
-      <div className="thp-seg" role="group" aria-label={label}>
+      <span className="k-lab">Page</span>
+      <div className="thp-seg" role="group" aria-label="Page">
         {MODES.map(({ mode, label }) => (
           <button key={mode} type="button" className={current === mode ? "on" : ""} aria-pressed={current === mode} onClick={(event) => setReaderMode(mode, event.currentTarget)}>
             {label}
@@ -157,7 +157,7 @@ export function QuickLook() {
   const look = useLook();
   return (
     <div className="thp-body">
-      <ModeField mode={look.mode} label="Page" />
+      <ModeField mode={look.mode} />
       <FontField font={look.font} />
       <AccentField accent={look.accent} />
     </div>
@@ -188,9 +188,10 @@ export function SceneryGallery() {
 }
 
 /**
- * A reader's own look (Themes board): mode, theme family, font, scenery where the owner lets readers choose it, accent, motion and comfort,
+ * A reader's own look (Themes board): theme family, font, scenery where the owner lets readers choose it, accent, motion and comfort,
  * all kept in this browser. The owner's
- * defaults live in Settings → Appearance. It is drawn only once someone has opened it, so it can read the browser straight away.
+ * defaults live in Settings → Appearance. Light, dark and system are not in it: they are the header's button (`ModeButton`), a phone's
+ * `QuickLook` and a post's text sheet. It is drawn only once someone has opened it, so it can read the browser straight away.
  * Whatever shows it also shows `SceneryGallery` in its place, with the way back, once `onScenery` is called.
  */
 export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
@@ -200,7 +201,6 @@ export function AppearancePanel({ onScenery }: { onScenery: () => void }) {
 
   return (
     <div className="thp-body">
-      <ModeField mode={look.mode} label="Mode" />
       <div className="thp-fld">
         <span className="k-lab">Theme</span>
         <FamilyCards label="Theme" families={pickableFamilies()} light={look.light} value={look.family} onChange={setReaderFamily} />

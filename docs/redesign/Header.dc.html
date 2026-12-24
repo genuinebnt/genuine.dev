@@ -52,6 +52,7 @@
         <button class="hd-ib" type="button" onClick="{{toggleTheme}}" title="{{themeTitle}} · T" aria-label="{{themeTitle}}">
           <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></sc-if>
           <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></sc-if>
+          <sc-if value="{{isSystem}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5"></rect><path d="M8 11.25v2.5M5.25 13.75h5.5"></path></svg></sc-if>
         </button>
         <a class="hd-ib bell" href="Notifications.dc.html" title="Notifications" aria-label="Notifications, 4 new"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1.5H3z"></path><path d="M6.5 14.5h3"></path></svg><span class="n">4</span></a>
         <a class="hd-cta go" href="Editor.dc.html"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>New post<small>N</small></a>
@@ -63,13 +64,13 @@
         <button class="hd-ib" type="button" onClick="{{toggleTheme}}" title="{{themeTitle}} · T" aria-label="{{themeTitle}}">
           <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></sc-if>
           <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></sc-if>
+          <sc-if value="{{isSystem}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="8.5" rx="1.5"></rect><path d="M8 11.25v2.5M5.25 13.75h5.5"></path></svg></sc-if>
         </button>
         <span class="thp-wrap">
           <button class="hd-ib" type="button" onClick="{{togglePicker}}" title="Theme and accent" aria-label="Theme and accent" aria-expanded="{{pickerOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none"></path></svg></button>
           <sc-if value="{{pickerOpen}}" hint-placeholder-val="{{ false }}">
             <div class="thp-pop" role="dialog" aria-label="Theme and accent">
               <div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 14px">Appearance</b><a class="cap" href="Themes.dc.html">all themes →</a></div>
-              <div class="seg" style="width: 100%"><button type="button" class="{{mDark}}" onClick="{{toDark}}">Dark</button><button type="button" class="{{mLight}}" onClick="{{toLight}}">Light</button></div>
               <div class="fam"><sc-for list="{{fams}}" as="f" hint-placeholder-count="7"><button type="button" class="{{f.cls}}" onClick="{{f.go}}"><i style="{{f.sw}}"></i>{{f.l}}</button></sc-for></div>
               <div class="acs" role="group" aria-label="Accent"><sc-for list="{{accs}}" as="a" hint-placeholder-count="7"><button type="button" class="{{a.cls}}" style="{{a.sw}}" onClick="{{a.go}}" aria-label="{{a.l}}"></button></sc-for></div>
             </div>
@@ -110,11 +111,18 @@
 <script type="text/x-dc" data-dc-script data-props='{"area":{"editor":"enum","options":["home","writing","series","wiki","explore","library","analytics","settings","editor"],"default":"home"},"tab":{"editor":"text","default":""},"here":{"editor":"text","default":""},"progress":{"editor":"int","default":0},"signedin":{"editor":"boolean","default":true},"embed":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":103}}'>
 class Component extends DCLogic {
   readMode() {
-    try { return localStorage.getItem('folio-mode') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+    try { const kept = localStorage.getItem('folio-mode'); return ['light', 'system'].includes(kept) ? kept : 'dark'; } catch (e) { return 'dark'; }
+  }
+  deviceLook() { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
+  lookOf(mode) { return mode === 'system' ? this.deviceLook() : mode; }
+  // system -> the look the device is not in -> the one it is in -> system
+  nextMode(mode) {
+    const device = this.deviceLook(), other = device === 'light' ? 'dark' : 'light';
+    return mode === 'system' ? other : mode === other ? device : 'system';
   }
   setMode(mode) {
     // one switch for the whole site: html[data-theme] remaps every board's dark tokens (folio.css)
-    document.documentElement.dataset.theme = mode;
+    document.documentElement.dataset.theme = this.lookOf(mode);
     try { localStorage.setItem('folio-mode', mode); } catch (e) { /* private window: still works for this page */ }
     this.setState({ mode });
   }
@@ -128,7 +136,7 @@ class Component extends DCLogic {
   componentDidMount() {
     if (!this.props.embed) {
       const mode = this.readMode();
-      document.documentElement.dataset.theme = mode;
+      document.documentElement.dataset.theme = this.lookOf(mode);
       this.setState({ mode });
       this.onMode = (e) => this.setState({ mode: e.detail });
       let fam = 'family', acc = 'theme';
@@ -229,14 +237,13 @@ class Component extends DCLogic {
     const chips = admin
       ? [{ a: 'scheduled', b: '2', style: '--c:var(--vio)' }, { a: 'drafts', b: '6', style: '--c:var(--warn)' }]
       : [{ a: 'new this week', b: '2', style: '--c:var(--acc)' }];
+    const mode = this.state.mode || 'dark';
     return {
       rootCls: 'fx t-' + theme, admin, pub: !admin,
-      isLight: this.state.mode === 'light', isDark: this.state.mode !== 'light',
-      themeTitle: this.state.mode === 'light' ? 'Light mode: switch to dark' : 'Dark mode: switch to light',
-      toggleTheme: () => this.setMode(this.state.mode === 'light' ? 'dark' : 'light'),
+      isLight: mode === 'light', isDark: mode === 'dark', isSystem: mode === 'system',
+      themeTitle: { light: 'Light mode', dark: 'Dark mode', system: 'System, ' + this.lookOf(mode) + ' now' }[mode] + ': switch to ' + this.nextMode(mode),
+      toggleTheme: () => this.setMode(this.nextMode(mode)),
       pickerOpen: !!this.state.picker, togglePicker: () => this.setState({ picker: !this.state.picker }),
-      mDark: this.state.mode !== 'light' ? 'on' : '', mLight: this.state.mode === 'light' ? 'on' : '',
-      toDark: () => this.setMode('dark'), toLight: () => this.setMode('light'),
       fams: [['family', 'genuine', '#0e1218', '#d99a5b'], ['nord', 'Nord', '#2e3440', '#88c0d0'], ['gruvbox', 'Gruvbox', '#1d2021', '#fe8019'], ['rose', 'Rosé', '#191724', '#ebbcba'], ['catppuccin', 'Catppuccin', '#1e1e2e', '#f5c2e7'], ['one', 'One', '#21252b', '#e5c07b'], ['paper', 'Paper', '#f6f1e7', '#a8521c']].map(([id, l, b, a]) => ({ l, sw: '--tb:' + b + ';--ta:' + a, cls: (this.state.family || 'family') === id ? 'on' : '', go: () => this.applyLook(id, this.state.accent || 'theme') })),
       accs: [['theme', 'Theme default', 'conic-gradient(var(--acc),var(--vio),var(--grn),var(--acc))'], ['copper', 'Copper', 'oklch(0.76 0.11 55)'], ['teal', 'Teal', 'oklch(0.76 0.12 165)'], ['violet', 'Violet', 'oklch(0.72 0.14 290)'], ['blue', 'Blue', 'oklch(0.74 0.12 240)'], ['rose', 'Rose', 'oklch(0.74 0.14 10)'], ['gold', 'Gold', 'oklch(0.82 0.13 85)']].map(([id, l, c]) => ({ l, sw: '--sw:' + c, cls: (this.state.accent || 'theme') === id ? 'on' : '', go: () => this.applyLook(this.state.family || 'family', id) })),
       skip: (e) => { e.preventDefault(); const m = document.querySelector('main'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); m.scrollIntoView(); } },

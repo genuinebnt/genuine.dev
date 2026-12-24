@@ -6,7 +6,8 @@ import { editHref } from "./navigation";
 import { revealPanelOf } from "./panels";
 import type { ShortcutAction } from "./shortcuts";
 import { readReadingPrefs, writeReadingPrefs } from "./siteExtras";
-import { toggleMode } from "./theme";
+import { cycleMode } from "./theme";
+import { showToast } from "./toast";
 
 /**
  * Performs a shortcut action. The single-key shortcuts and the ⌘K commands both
@@ -32,7 +33,8 @@ export function useRunAction(): (action: ShortcutAction) => void {
           window.dispatchEvent(new CustomEvent("open-kbd-help"));
           break;
         case "toggle-mode":
-          toggleMode();
+          // The step back to system can look the same, and no pointer is on the button to read its tooltip.
+          if (cycleMode() === "system") showToast({ text: "System mode", detail: "Light or dark, as your device is." });
           break;
         case "toggle-zen":
           writeReadingPrefs({ focusMode: !readReadingPrefs().focusMode });
