@@ -5,6 +5,7 @@ import {
   featuredSlots,
   filterPosts,
   isNewPost,
+  newestNewPosts,
   relativeDays,
   weeklyDensity,
   writingSinceLine,
@@ -100,6 +101,16 @@ describe("filterPosts", () => {
   it("narrows to a topic and sorts", () => {
     expect(filterPosts(posts, { query: "", topic: "rust", sort: "oldest" }).map((p) => p.slug)).toEqual(["pin", "queue"]);
     expect(filterPosts(posts, { query: "", topic: null, sort: "shortest" }).map((p) => p.slug)).toEqual(["pin", "raft", "queue"]);
+  });
+});
+
+describe("newestNewPosts", () => {
+  it("marks the three newest at most, and none that is older than two weeks", () => {
+    const now = new Date("2026-12-20T12:00:00Z");
+    const dated = (slug: string, date: string) => post(slug, date);
+    const recent = ["19", "18", "17", "16"].map((day) => dated(`d${day}`, `2026-12-${day}T08:00:00Z`));
+    expect([...newestNewPosts(recent, now)]).toEqual(["d19", "d18", "d17"]);
+    expect([...newestNewPosts([dated("old", "2026-11-01T08:00:00Z"), recent[3]], now)]).toEqual(["d16"]);
   });
 });
 

@@ -60,6 +60,12 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
 
   const months = notesByMonth(notes, pending[0]?.sent);
   const composer = <GuestbookComposer onSent={onSent} />;
+  const isBlank = months.length === 0;
+  const sign = (className: string) => (
+    <button className={className} type="button" onClick={() => setSigning(true)}>
+      Sign the book
+    </button>
+  );
 
   return (
     <div className="gb-grid">
@@ -70,10 +76,11 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
         </div>
       )}
       <div className="xt-panel gb-book">
-        {months.length === 0 && (
+        {isBlank && (
           <div className="gb-blank">
             <b aria-hidden data-n="01" />
             <p>No notes yet. The first page is yours.</p>
+            {phone && sign("k-btn go")}
           </div>
         )}
         {months.map((entry, index) => (
@@ -99,9 +106,7 @@ export function GuestbookBoard({ notes }: { notes: GuestbookNote[] }) {
       </div>
       {phone && (
         <>
-          <button className="k-btn go gb-sign-fab" type="button" onClick={() => setSigning(true)}>
-            Sign the book
-          </button>
+          {!isBlank && sign("k-btn go gb-sign-fab")}
           <Sheet open={signing} onClose={() => setSigning(false)} title="Sign the book">
             {composer}
           </Sheet>

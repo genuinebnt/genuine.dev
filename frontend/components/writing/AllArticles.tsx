@@ -94,11 +94,11 @@ export function AllArticles({
 
       <div className="pa-tools">
         <span className="pa-filter" data-on={plain ? undefined : ""}>
-          <button type="button" aria-label={`Filter and sort: ${filterWords(query)}`} aria-haspopup="dialog" aria-expanded={sheet === "filter"} onClick={() => setSheet("filter")}>
+          <button type="button" aria-label={`Filter and sort: ${filterWords(query, topic?.label)}`} aria-haspopup="dialog" aria-expanded={sheet === "filter"} onClick={() => setSheet("filter")}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
               <path d="M2.7 4.700h10.600M4.7 8h6.600M6.7 11.300h2.6" />
             </svg>
-            <span>{filterWords(query)}</span>
+            <span>{plain ? "Filter" : filterWords(query, topic?.label)}</span>
           </button>
           {!plain && (
             <IconButton label="Show all posts" size="lg" onClick={clear}>
@@ -143,7 +143,7 @@ export function AllArticles({
                 <span>{countOf(group.posts.length)}</span>
               </div>
               {own.map((post) => (
-                <Reflow key={post.slug}>
+                <Reflow key={post.slug} still={sheet !== null}>
                   {query.view === "grid" ? <PostCard item={describe(post)} /> : query.view === "time" ? <PostTick item={describe(post)} /> : <PostRow item={describe(post)} topicSaid={Boolean(topic)} />}
                 </Reflow>
               ))}

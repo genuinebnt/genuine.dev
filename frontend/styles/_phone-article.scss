@@ -54,6 +54,8 @@
     :is(.comm-matrix-wrap, .tbl-x) {
       table { font-size: var(--a-cell); line-height: 1.45; }
       th, th code { font-size: var(--a-tag); }
+      // A long name over short values goes on over two lines, so that the values keep the room (`table_frame` in the renderer counts on it).
+      th { white-space: normal; vertical-align: bottom; }
       td :is(code, a) { font-size: inherit; }
       td code { font-size: 0.9em; }
     }
@@ -87,7 +89,10 @@
       tr { display: block; padding: 16px 18px; + tr { border-block-start: 1px solid var(--line2); } }
       td {
         padding: 0; border: 0; text-align: start; white-space: normal; overflow-wrap: break-word; color: var(--mut);
-        &:first-child { color: var(--fg); font-size: var(--a-name); font-weight: 700; line-height: 1.35; }
+        &:first-child {
+          color: var(--fg); font-size: var(--a-name); font-weight: 700; line-height: 1.35;
+          &::before { content: var(--c1, ""); display: block; font: 500 var(--a-tag)/1.55 var(--mono); color: var(--dim); }
+        }
         &:not(:first-child) {
           // The column's name is a float in the cell's own margin: a cell can hold words, code and links on one line.
           --label: calc(var(--a-cell) * 8.2);

@@ -1,16 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { FestivalLayer } from "../FestivalLayer";
 import type { Heading } from "../../lib/api";
 import { jumpToHeading, leaveSheetFor } from "../../lib/jumpTo";
 import { closeTopLayer } from "../../lib/layerHistory";
-import { OPEN_CONTENTS_EVENT } from "../../lib/navigation";
+import { OPEN_CONTENTS_EVENT, readableSlug } from "../../lib/navigation";
 import { minutesLeft } from "../../lib/postOutline";
 import { useReadingBar } from "../../lib/phone";
 import { CHROME_AT_START, readerChromeIsAway, setReaderChrome, stepReaderChrome } from "../../lib/readerChrome";
 import type { Side } from "../../lib/panels";
+import { readingPlace } from "../../lib/resumeReading";
+import { headingOver, holdPlace, offsetOf, type Place } from "../../lib/scrollMemory";
 import { useCurrentSection, usePageFrame, useScrollProgress } from "../../lib/useReadingPosition";
 import { ReaderScrub } from "./ReaderScrub";
 import { useSideDrawers } from "./useSideDrawers";
@@ -19,10 +21,13 @@ import { useSideDrawers } from "./useSideDrawers";
 const PRESSABLE = "a, button, summary, label, input, select, textarea, img, video, audio, mark, [role=button], [role=slider], [role=tab], [data-named], [data-field], .gl-term, .dw";
 /** A smooth jump is on its way for about this long; what the page scrolls meanwhile is not the reader's. */
 const JUMP_MS = 900;
-/** How long the way back is offered after a jump. */
+/** How long the way back after a jump is offered in words. It stays as an arrow until the reader has read on from where they landed. */
 const RETURN_MS = 6000;
-const HINT_KEY = "readerHintSeen";
-const HINTS = ["Swipe right for the contents", "Tap the page for the controls"];
+const READ_ON_SCREENS = 2;
+/** Holds how many of them this browser has shown. */
+const HINT_KEY = "readerHintsSeen";
+/** In the order they are met, each said when it first helps. */
+const HINTS = ["Tap the page for the controls", "Swipe right for the contents"];
 const HINT_MS = 3200;
 /** From here on the text is read and only the end of the page is left. */
 const DONE_SHARE = 0.985;
@@ -36,22 +41,57 @@ function PanelIcon({ side }: { side: Side }) {
   );
 }
 
-/** One hint after the other, the first time this browser reads an article by touch. Nothing depends on having seen them. */
-function useFirstHints(): string | null {
-  const [at, setAt] = useState(-1);
+/**
+ * How to steer, said the first time this browser reads an article by touch: a tap once the bars have left, the swipe at the first new
+ * section after that. Nothing depends on having seen them.
+ */
+function useFirstHints(barsLeft: boolean, section: number): string | null {
+  const [next, setNext] = useState(HINTS.length);
+  const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
     if (!window.matchMedia("(pointer: coarse)").matches) return;
     try {
-      if (localStorage.getItem(HINT_KEY)) return;
-      localStorage.setItem(HINT_KEY, "1");
+      setNext(Number(localStorage.getItem(HINT_KEY) ?? 0));
     } catch {
-      return;
+      // Without storage they would come back on every page.
     }
-    const timers = HINTS.map((_, index) => window.setTimeout(() => setAt(index), 1200 + index * HINT_MS));
-    timers.push(window.setTimeout(() => setAt(-1), 1200 + HINTS.length * HINT_MS));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
-  return HINTS[at] ?? null;
+  const due = shown === null && ((next === 0 && barsLeft) || (next === 1 && section > 0));
+  useEffect(() => {
+    if (!due) return;
+    setShown(HINTS[next]);
+    setNext(next + 1);
+    localStorage.setItem(HINT_KEY, String(next + 1));
+  }, [due, next]);
+  useEffect(() => {
+    if (shown === null) return;
+    const timer = window.setTimeout(() => setShown(null), HINT_MS);
+    return () => window.clearTimeout(timer);
+  }, [shown]);
+  return shown;
+}
+
+/** How far down the opening of an article goes, in screens: further on the reader has chosen to read it from there. */
+const OPENING_SCREENS = 1.2;
+
+/** Where this reader stopped the last time, offered while they are at the article's opening. */
+function useGoOn(): { place: Place; /** The id of the section it is in. */ in: string | null } | null {
+  const slug = readableSlug(usePathname());
+  const [stopped, setStopped] = useState<{ place: Place; in: string | null } | null>(null);
+  const [offered, setOffered] = useState(false);
+  useEffect(() => {
+    const place = slug === null ? null : readingPlace(slug);
+    setStopped(place && { place, in: headingOver(place) });
+  }, [slug]);
+  usePageFrame(
+    () => (stopped ? offsetOf(stopped.place) : null),
+    (to, { top }) => {
+      const opening = window.innerHeight * OPENING_SCREENS;
+      setOffered(to !== null && to > opening && top < opening);
+    },
+    stopped,
+  );
+  return offered ? stopped : null;
 }
 
 /**
@@ -69,9 +109,16 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
   const lastY = useRef(0);
   const heldUntil = useRef(0);
   const [returnTo, setReturnTo] = useState<number | null>(null);
-  const hint = useFirstHints();
+  const [returnSmall, setReturnSmall] = useState(false);
+  /** How far the reader has scrolled since the jump, in pixels. */
+  const readOn = useRef(0);
   const progress = useScrollProgress();
   const current = useCurrentSection(headings);
+  const [barsLeft, setBarsLeft] = useState(false);
+  const hint = useFirstHints(barsLeft, current);
+
+  const goOn = useGoOn();
+  const stoppedIn = headings.find(({ id }) => id === goOn?.in)?.text;
 
   const setAway = useCallback((away: boolean) => {
     chrome.current = { away, up: 0 };
@@ -88,6 +135,9 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
     if (performance.now() < heldUntil.current || now === from || from > most) return;
     chrome.current = stepReaderChrome({ ...chrome.current, away: readerChromeIsAway() }, from, now);
     setReaderChrome(chrome.current.away);
+    if (chrome.current.away) setBarsLeft(true);
+    readOn.current += Math.abs(now - from);
+    if (readOn.current > window.innerHeight * READ_ON_SCREENS) setReturnTo(null);
   }, headings);
   useEffect(() => {
     lastY.current = window.scrollY;
@@ -96,9 +146,20 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
     return () => setReaderChrome(false);
   }, [hideBars]);
 
+  // The page is laid out anew and brought back to its place, which is not scrolling either.
+  useEffect(() => {
+    const hold = () => {
+      heldUntil.current = performance.now() + JUMP_MS;
+    };
+    window.addEventListener("reading-prefs-updated", hold);
+    return () => window.removeEventListener("reading-prefs-updated", hold);
+  }, []);
+
   useEffect(() => {
     if (returnTo === null) return;
-    const timer = window.setTimeout(() => setReturnTo(null), RETURN_MS);
+    readOn.current = 0;
+    setReturnSmall(false);
+    const timer = window.setTimeout(() => setReturnSmall(true), RETURN_MS);
     return () => window.clearTimeout(timer);
   }, [returnTo]);
 
@@ -171,6 +232,8 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
         type="button"
         className="rdr-pill"
         data-on={(returnTo !== null && !away) || undefined}
+        data-small={returnSmall || undefined}
+        aria-label="Back to where you were"
         inert={returnTo === null}
         onClick={() => {
           if (returnTo === null) return;
@@ -179,9 +242,26 @@ function Reader({ headings, readingMin }: { headings: Heading[]; readingMin?: nu
           setReturnTo(null);
         }}
       >
-        Back to where you were
+        <span>Back to where you were</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
       </button>
-      <div className="rdr-pill hint" role="status" data-on={(hint !== null && returnTo === null && !away) || undefined}>
+      <button
+        type="button"
+        className="rdr-pill"
+        data-on={(goOn !== null && returnTo === null && !away) || undefined}
+        inert={goOn === null}
+        onClick={() => {
+          if (goOn === null) return;
+          heldUntil.current = performance.now() + JUMP_MS;
+          hideBars();
+          holdPlace(goOn.place);
+        }}
+      >
+        <span>{stoppedIn ? `Go on at ${stoppedIn}` : "Go on where you stopped"}</span>
+      </button>
+      <div className="rdr-pill hint" role="status" data-on={(hint !== null && returnTo === null && goOn === null && !away) || undefined}>
         {hint}
       </div>
     </>

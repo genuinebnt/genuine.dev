@@ -51,7 +51,7 @@ export function tilTopics(notes: Pick<PostItem, "metadata">[]): { key: string; c
     const key = deriveTopic(note.metadata);
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  return [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, "en"));
 }
 
 /** Notes in `topic` (any when null) whose title or summary holds every word of `query`, order kept. */

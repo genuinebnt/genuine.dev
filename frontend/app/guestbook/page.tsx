@@ -18,7 +18,6 @@ export default timed(async function Guestbook() {
   const notes = await fetchGuestbook();
   return (
     <ExtrasPage
-      page="guestbook"
       eyebrow={words.guestbook}
       title="Say hello"
       lede="Leave a short note. I read each one before it appears here."

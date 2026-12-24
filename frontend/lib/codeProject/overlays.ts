@@ -373,6 +373,8 @@ export interface ViewMenuHost {
   set(patch: Partial<ViewOptions>): void;
   /** Whether any file has added or removed lines; "Changes" is only offered then. */
   hasChanges: boolean;
+  /** Whether the project names a repository; "Open in GitHub" is only offered then. */
+  hasRepo: boolean;
 }
 
 export interface ViewMenu extends Overlay {
@@ -402,9 +404,22 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
   result.addEventListener("click", () => host.set({ changes: "result" }));
   const changes = el("div", { class: "o", hidden: !host.hasChanges }, el("b", {}, "Changes"), el("span", { class: "seg" }, diff, result));
 
+  // On a phone the header keeps only what is pressed most, and what else it does is said in words here.
+  const errand = (name: string, label: string) => el("button", { type: "button", class: "o", "data-errand": name }, el("b", {}, label));
+  const errands = el(
+    "div",
+    { class: "cp-errands" },
+    errand("find", "Find in project"),
+    errand("copy", "Copy all files"),
+    errand("zip", "Download .zip"),
+    ...(host.hasRepo ? [el("a", { class: "o cp-gh", target: "_blank", rel: "noopener noreferrer" }, el("b", {}, "Open in GitHub"))] : []),
+    el("div", { class: "sep" }),
+  );
+
   const element = el(
     "div",
     { class: "cp-menu", role: "dialog", "aria-label": "View options", hidden: true },
+    errands,
     ...switches.map((s) => s.button),
     el("div", { class: "sep" }),
     size,
@@ -432,7 +447,7 @@ export function createViewMenu(host: ViewMenuHost): ViewMenu {
     open() {
       sync();
       element.hidden = false;
-      element.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+      Array.from(element.querySelectorAll<HTMLElement>("button:not(:disabled)")).find((button) => button.offsetParent !== null)?.focus({ preventScroll: true });
     },
     close() {
       element.hidden = true;

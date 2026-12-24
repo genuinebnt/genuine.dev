@@ -81,8 +81,17 @@ export function PostContents({
       nav.dataset.marker = "on";
     };
     place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    // Beside a phone's page the outline has no size until it is brought in; then it opens at the section being read.
+    let shown = nav.offsetWidth > 0;
+    const resized = new ResizeObserver(() => {
+      const shows = nav.offsetWidth > 0;
+      if (!shows) return void (shown = false);
+      place();
+      if (!shown) link.scrollIntoView({ block: "center", behavior: "instant" });
+      shown = true;
+    });
+    resized.observe(nav);
+    return () => resized.disconnect();
   }, [current, headings]);
 
   const states = sectionStates(headings.length, current);

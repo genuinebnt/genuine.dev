@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegments } from "next/navigation";
 import { isAssistantScreen } from "../lib/agent/dock";
 import { isLibraryRoute } from "../lib/library";
 import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
@@ -56,6 +56,8 @@ function PageChrome({
   footer: React.ReactNode;
 }) {
   const here = usePathname();
+  // Not the address: the tabs of a phone's page write their own over it without leaving the page (`PhonePages`).
+  const route = useSelectedLayoutSegments().join("/");
   const slowPage = useSlowPage();
   const waitingFor = slowPage?.startsWith("/admin") ? null : slowPage;
   // The skeleton stands in the frame of the page to come, so nothing moves when that arrives.
@@ -65,7 +67,7 @@ function PageChrome({
   // Admin pages get the same transition from their own layout, which must stay mounted between them.
   const page = waitingFor ? (
     <PageTransition id={`to ${waitingFor}`}><PageSkeleton path={waitingFor} /></PageTransition>
-  ) : path.startsWith("/admin") ? children : <PageTransition id={path}>{children}</PageTransition>;
+  ) : path.startsWith("/admin") ? children : <PageTransition id={route}>{children}</PageTransition>;
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.

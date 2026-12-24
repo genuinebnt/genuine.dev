@@ -33,7 +33,7 @@
     position: absolute; inset-block: -7px; inset-inline: -17px; overflow: hidden; opacity: 0.55; background: var(--tipc, var(--acc));
     // Half as strong on a light page, where the darker colours would stain the words under them.
     --core: light-dark(color-mix(in srgb, black 45%, transparent), black);
-    -webkit-mask: radial-gradient(closest-side, var(--core), transparent); mask: radial-gradient(closest-side, var(--core), transparent);
+    -webkit-mask: radial-gradient(closest-side, var(--core), transparent) no-repeat; mask: radial-gradient(closest-side, var(--core), transparent) no-repeat;
   }
 }
 .k-line[data-filled] .k-line-tip { opacity: 1; }

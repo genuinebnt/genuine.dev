@@ -7,6 +7,7 @@ import { seriesStage, seriesStep } from "../../lib/homeProgress";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { totalReadingMin, type SeriesRecord } from "../../lib/series";
 import { formatMinutes } from "../../lib/topicPage";
+import { resumeReading } from "../../lib/resumeReading";
 import { FollowSeries } from "../series/FollowSeries";
 import TopicPill from "../ui/TopicPill";
 
@@ -57,7 +58,7 @@ export function SeriesCard({ series, cover }: { series: SeriesRecord; cover: Rea
           <span>{series.parts.length > 0 ? formatMinutes(totalReadingMin(series)) : "All parts planned"}</span>
           {step?.kind === "follow" && <FollowSeries series={series} label="Notify me" />}
           {step?.kind === "open" && (
-            <Link className="k-btn" href={postPath(series.parts[step.index].slug)} aria-label={`${step.verb}: ${series.parts[step.index].title}`}>
+            <Link className="k-btn" href={postPath(series.parts[step.index].slug)} onNavigate={() => resumeReading(series.parts[step.index].slug)} aria-label={`${step.verb}: ${series.parts[step.index].title}`}>
               {step.verb === "Continue" ? "Go on" : step.verb} →
             </Link>
           )}

@@ -44,7 +44,7 @@ export type TopicSeries = { slug: string; name: string; slugs: string[]; parts: 
 export const START_HERE_LENGTH = 3;
 
 function byNewest(a: { date: string | null }, b: { date: string | null }): number {
-  return (b.date ?? "").localeCompare(a.date ?? "");
+  return (b.date ?? "").localeCompare(a.date ?? "", "en");
 }
 
 // A topic's own key as a tag ("rust" on every Rust post) filters nothing, so it is dropped.
@@ -72,7 +72,7 @@ export function tagCounts(posts: { tags: string[] }[]): TagCount[] {
   }
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "en"));
 }
 
 /**
@@ -99,7 +99,7 @@ export function buildTopicRail(posts: PostItem[], topics: Topic[]): TopicRailEnt
         slugs: own.map((post) => post.slug),
       };
     })
-    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "en"));
 }
 
 /** Rail entries whose name, description or tags contain the typed text. */
@@ -237,7 +237,7 @@ export function relatedTopics(rail: TopicRailEntry[], key: string, limit = 5): R
       shared: entry.tags.filter((tag) => ownTags.has(tag) && tag !== key && tag !== entry.key),
     }))
     .filter((entry) => entry.shared.length > 0)
-    .sort((a, b) => b.shared.length - a.shared.length || b.count - a.count || a.label.localeCompare(b.label))
+    .sort((a, b) => b.shared.length - a.shared.length || b.count - a.count || a.label.localeCompare(b.label, "en"))
     .slice(0, limit);
 }
 
@@ -260,7 +260,7 @@ export function topicFacts(posts: TopicPost[]): TopicFacts {
   return {
     totalMinutes: posts.reduce((sum, post) => sum + post.readingMin, 0),
     since: dates[0] ?? null,
-    perYear: [...years.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([year, count]) => ({ year, count })),
+    perYear: [...years.entries()].sort((a, b) => a[0].localeCompare(b[0], "en")).map(([year, count]) => ({ year, count })),
   };
 }
 
@@ -356,8 +356,8 @@ export function topicCards(posts: PostItem[], series: SeriesRecord[], rail: Topi
       slugs: entry.slugs,
     };
   });
-  if (sort === "newest") return cards.sort((a, b) => (b.recent[0]?.date ?? "").localeCompare(a.recent[0]?.date ?? ""));
-  if (sort === "az") return cards.sort((a, b) => a.label.localeCompare(b.label));
+  if (sort === "newest") return cards.sort((a, b) => (b.recent[0]?.date ?? "").localeCompare(a.recent[0]?.date ?? "", "en"));
+  if (sort === "az") return cards.sort((a, b) => a.label.localeCompare(b.label, "en"));
   return cards;
 }
 
@@ -406,7 +406,7 @@ const normalized = (text: string) => text.trim().toLowerCase();
 export function allTags(cards: TopicCard[]): TopicSearchHit[] {
   const hits = cards
     .flatMap((card) => card.tagCounts.map(({ tag, count }) => ({ tag, topicKey: card.key, topicLabel: card.label, color: card.color, count })))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "en"));
   const seen = new Set<string>();
   return hits.filter((hit) => !seen.has(hit.tag) && seen.add(hit.tag));
 }

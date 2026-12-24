@@ -97,7 +97,7 @@
   .ts-posts { grid-template-columns: minmax(0, 1fr); }
   .ts-next { display: none; }
 }
-// A phone (Refresh board 55): the numeral and the name over what the topic is about, its newest post and two more.
+// A phone (Refresh board 55): the numeral and the name over what the topic is about, its newest post and the next ones.
 @container (max-width: 760px) {
   .ts-band { --ts-h: 78px; --ts-o: 494px; --ts-no: 80px; --ts-no-s: 0.46; --ts-name: 29px; --ts-name-s: 0.8; --ts-x: 18px; --ts-pad: 18px; small { font-size: 13px; color: var(--mut); } }
   .ts-no { transform: translate(18px, calc((var(--ts-h) - var(--ts-no) * var(--ts-no-s)) / 2)) scale(var(--ts-no-s)); }
@@ -110,12 +110,12 @@
   .ts-body { inset-block: 146px 18px; gap: 10px; }
   .ts-facts { font-size: 13px; color: var(--mut); }
   .ts-why { font-size: 16px; line-height: 1.5; }
-  .ts-posts { gap: 0; padding-block-start: 6px; }
+  .ts-posts { grid-template-rows: auto minmax(0, 1fr); gap: 0; padding-block-start: 6px; }
   .ts-newest { padding-block-end: 12px; b { font-size: 18px; line-height: 1.25; } > span { display: none; } }
   .ts-next {
-    display: block;
-    li, li + li { border-block-start: 1px solid var(--line2); }
-    li:nth-child(n + 3) { display: none; }
+    // As many as there is room for: one that does not fit goes to a second column, past the edge.
+    display: flex; flex-flow: column wrap; overflow: clip;
+    li, li + li { box-sizing: border-box; inline-size: 100%; border-block-start: 1px solid var(--line2); }
     a, li:first-child a { padding-block: 11px; }
     b { font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
   }

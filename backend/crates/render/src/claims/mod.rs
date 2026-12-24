@@ -123,6 +123,15 @@ pub fn plain_text(markdown: &str) -> String {
         .join("\n\n")
 }
 
+/// The prose of `part`, a stretch of `markdown` that starts and ends between two paragraphs. A part cannot be read by itself:
+/// it may start inside a listing or a drawing that was opened above it. `None` when `markdown` does not hold it.
+pub fn plain_text_of_part(markdown: &str, part: &str) -> Option<String> {
+    let start = markdown.find(part.trim())?;
+    let before = plain_text(&markdown[..start]);
+    let with_part = plain_text(&markdown[..start + part.trim().len()]);
+    Some(with_part.strip_prefix(&before)?.trim().to_owned())
+}
+
 /// Every claim in `markdown`, in reading order.
 pub fn extract(markdown: &str) -> Vec<Claim> {
     let mut claims = Vec::new();
@@ -193,6 +202,18 @@ mod tests {
         assert_eq!(claims[1].kind, ClaimKind::Version);
         assert!(claims[1].cited.is_empty());
         assert_eq!(claims[1].paragraph, 1);
+    }
+
+    #[test]
+    fn a_part_that_starts_inside_a_listing_gives_only_its_prose() {
+        let markdown =
+            "First.\n\n```py\ndef a():\n\n    return 1\n```\n\n## Then\n\nSecond *here*.";
+        let part = "    return 1\n```\n\n## Then\n\nSecond *here*.";
+        assert_eq!(
+            plain_text_of_part(markdown, part).as_deref(),
+            Some("Second here.")
+        );
+        assert_eq!(plain_text_of_part(markdown, "not in it"), None);
     }
 
     #[test]

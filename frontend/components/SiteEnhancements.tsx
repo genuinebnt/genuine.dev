@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
 import { runLoops, type Loops } from "../lib/loops";
+import { applyTheme } from "../lib/theme";
 import { installPressEffects } from "../lib/pressEffects";
 import { watchPresses } from "../lib/pressMotion";
 import { Suspense } from "react";
@@ -16,6 +17,8 @@ import { TooltipLayer } from "./ui/TooltipLayer";
 /** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips and lets loops rest off screen. */
 export default function SiteEnhancements() {
   useEffect(() => {
+    // Where the server's page and the browser's differ, React draws the page again without what the boot script wrote on it.
+    if (!document.documentElement.dataset.theme) applyTheme();
     applyReadingPrefs();
     const onPrefs = () => applyReadingPrefs();
     window.addEventListener("reading-prefs-updated", onPrefs);

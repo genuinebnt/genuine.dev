@@ -15,7 +15,8 @@ describe("articlesPageAt", () => {
 describe("filterWords", () => {
   it("says what is shown, and only what differs from the plain list", () => {
     expect(filterWords(DEFAULT_QUERY)).toBe("All posts");
-    expect(filterWords({ ...DEFAULT_QUERY, topic: "web" })).toBe("All posts");
+    expect(filterWords({ ...DEFAULT_QUERY, topic: "web" }, "Web")).toBe("Web");
+    expect(filterWords({ ...DEFAULT_QUERY, topic: "web", state: "unread" }, "Web")).toBe("Unread, Web");
     expect(filterWords({ ...DEFAULT_QUERY, state: "unread", length: "short", sort: "oldest" })).toBe("Unread, short, oldest first");
     expect(filterWords({ ...DEFAULT_QUERY, sort: "shortest" })).toBe("Shortest first");
     expect(filterWords({ ...DEFAULT_QUERY, tag: "cache" })).toBe("#cache");

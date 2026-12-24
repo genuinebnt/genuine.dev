@@ -16,9 +16,9 @@ const LONG: Record<WritingQuery["length"], string | null> = { any: null, short: 
 const PART: Record<WritingQuery["kind"], string | null> = { all: null, series: "in a series", standalone: "standalone" };
 const ORDER: Record<WritingQuery["sort"], string | null> = { newest: null, oldest: "oldest first", shortest: "shortest first", longest: "longest first" };
 
-/** What the list shows, in words, for the button that changes it: "Unread, short, oldest first". The topic is the page's title. */
-export function filterWords(query: WritingQuery): string {
-  const words = [query.q && `“${query.q}”`, query.tag && `#${query.tag}`, LONG[query.length], PART[query.kind], query.week && "one week", ORDER[query.sort]].filter((word) => Boolean(word));
+/** What the list shows, in words, for the button that changes it: "Unread, systems, oldest first". `topic` is the name of the one asked for. */
+export function filterWords(query: WritingQuery, topic?: string): string {
+  const words = [topic, query.q && `“${query.q}”`, query.tag && `#${query.tag}`, LONG[query.length], PART[query.kind], query.week && "one week", ORDER[query.sort]].filter((word) => Boolean(word));
   if (query.state !== "all" || words.length === 0) words.unshift(SHOWN[query.state]);
   const text = words.join(", ");
   return text[0].toUpperCase() + text.slice(1);

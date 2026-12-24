@@ -44,7 +44,7 @@ export function ArticlePages({ posts, topics, ranked, series, popular, tagNotes 
   const pathname = usePathname();
   const params = useSearchParams();
   const at = articlesPageAt(pathname, new URLSearchParams(params));
-  const { history, saved, nameOf, describe } = usePhonePosts(topics);
+  const { history, saved, nameOf, describe } = usePhonePosts(posts, topics);
 
   // The list keeps its filters while another page is read; the address then says nothing about them.
   const asked = at === ARTICLE_PAGES.all ? params.toString() : null;

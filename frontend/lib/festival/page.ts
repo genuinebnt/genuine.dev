@@ -2,6 +2,7 @@ import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { twoDigits } from "../dates";
+import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
 
@@ -107,10 +108,13 @@ const LAIN_ON = new Set<PartKind>(["card", "tile", "bar", "button"]);
 const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
 /** The parts with a scene beside a title. */
 export const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
+/** The line under a phone's tabs, which stand so close over it that someone going along it would be hidden behind them. */
+const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
 
 function find(kinds: [PartKind, string][]): Found[] {
+  const onPhone = window.matchMedia(PHONE_QUERY).matches;
   const beside = kinds.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, selector]) => Array.from(document.querySelectorAll<HTMLElement>(selector)));
   const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
   const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
@@ -125,7 +129,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
       return { kind, element, index, share, fresh, rows, room, row, place, isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
@@ -224,16 +228,19 @@ export function measureAir(main: Element, home: boolean): PageAir {
   /** How far down the page the scene goes, with the ground under it. */
   const sceneEnds = strip && stripTop !== null ? stripTop + strip.height : headline ? sceneTop + SCENE.height * 2.7 : 0;
   let scrolled = scroll;
-  const inMargin = (margin: number) => (margin < 12 ? null : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
+  // In a phone's narrow margin they keep to the outer edge: half of one is as wide as the way to the words.
+  const inMargin = (margin: number) => (margin < 12 ? null : margin < 24 ? { x: 5, sway: 2 } : { x: Math.min(margin / 2, 20), sway: Math.min(13, margin * 0.3) });
   const [atLeft, atRight] = [inMargin(left), inMargin(right)];
   const air: PageAir = {
     home,
     reading: gaps.length > 0,
     sides: gaps.length ? gaps.map(([from, to]) => ({ x: (from + to) / 2, sway: (to - from) * 0.3 })) : [atLeft, atRight && { ...atRight, x: w - atRight.x }],
     overScene: scroll < sceneEnds,
-    columns: [[0, left - 10], ...gaps, [w - right + 10, w]].flatMap(([from, to]) => {
+    // Nothing is drawn past a margin, where the words begin.
+    columns: [[0, left - OVERHANG - 1], ...gaps, [w - right + OVERHANG + 1, w]].flatMap(([from, to]) => {
       const x = Math.max(0, Math.floor(from - OVERHANG));
-      return to > from ? [{ x, w: Math.min(w, Math.ceil(to + OVERHANG)) - x }] : [];
+      const ends = Math.min(w, Math.ceil(to + OVERHANG));
+      return ends - x > OVERHANG ? [{ x, w: ends - x }] : [];
     }),
     follow: () => {
       scrolled = pageScroll();

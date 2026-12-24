@@ -6,6 +6,8 @@
 // The widest screen that gets the phone layout (the dock, the reading bar, a full-width assistant). TypeScript reads it from lib/phone.ts.
 $phone-max: 760px;
 // The row of an area's tabs under a phone's header; it stays when the first row leaves.
+// As high as the tallest who goes along the progress line of a theme, with air over them.
+$strip-band: 20px;
 $page-tabs: 50px;
 // The least room a docked side panel leaves the page. It is wider than a phone on purpose: phone rules can then stay on the
 // window, and every breakpoint above them measures the room the page has (`@container room`).
@@ -71,7 +73,18 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
   @media (max-width: $phone-max) {
     html[data-chrome="away"] & { inset-block-start: var(--safe-top); }
     html[data-chrome="away"]:has(.hdr.paged) & { inset-block-start: calc(#{$page-tabs} + 1px + var(--safe-top)); }
+    @include under-strip;
   }
+}
+// With a theme on, a header that left keeps a band at the top for who goes along its line (`_festival.scss`).
+@mixin under-strip {
+  html[data-chrome="away"]:has(.hdr:not(.paged) > .k-line[data-worn]) & { inset-block-start: calc(#{$strip-band} + var(--safe-top)); }
+}
+
+// An icon on its own for a thumb, with no box until it is pressed.
+@mixin thumb-icon {
+  display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--fg); cursor: pointer;
+  &:active { background: var(--raise); }
 }
 
 // A part that a class or an attribute on something else shows (`display` from none) fades in. One that is added to the page or loses its
@@ -164,6 +177,9 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
 
 // A step player on a phone, the diagram's and the code project's: the buttons in one row the thumb always finds in the same place, the
 // ticks and the counter on the line under it, and the step's words last, where a longer step moves nothing.
+@mixin quiet-steps {
+  :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { flex: 0 0 44px; > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
+}
 @mixin player-foot {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 12px;
   button:not(.pl-tick) { flex: 1 1 auto; justify-content: center; min-inline-size: 0; block-size: 44px; padding: 0 8px; }
@@ -172,7 +188,7 @@ $text-link: "a[href]:where(:not([class], [aria-hidden], sup *, svg *, :has(img, 
   .pl-keys { display: none; }
   // One row for all of them: the two that are pressed least are their icons, and a step without "Changes" keeps its place, so the
   // buttons beside it do not move.
-  :is(.pl-restart, [data-act="restart"], [data-act="changes"]) { flex: 0 0 44px; > svg { display: block; inline-size: 16px; block-size: 16px; } > span { @include spoken-only; } }
+  @include quiet-steps;
   [data-act="changes"][data-idle] { display: inline-flex; visibility: hidden; }
   @media (max-width: 360px) { .pl-ctl[data-full] :is([data-act="back"], [data-act="next"]) > span { @include spoken-only; } }
 }

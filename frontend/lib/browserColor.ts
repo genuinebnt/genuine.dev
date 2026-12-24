@@ -31,23 +31,14 @@ function metaTag(name: string, id: string): HTMLMetaElement {
   return meta;
 }
 
-/** Computed colour of `property` on the page, resolved through `var()` and `color-mix()`. */
-function resolvedColor(property: "color" | "background-color", value: string): string {
-  const probe = document.createElement("span");
-  probe.style.setProperty(property, value);
-  probe.style.position = "absolute";
-  probe.style.visibility = "hidden";
-  document.documentElement.appendChild(probe);
-  const resolved = getComputedStyle(probe).getPropertyValue(property);
-  probe.remove();
-  return resolved;
-}
-
-/** Writes the browser bar colour and the iOS status bar style for what the page shows right now. */
-export function syncBrowserColor(): void {
+/**
+ * Writes the browser bar colour and the iOS status bar style for what the page shows right now. `probe` has the page's colour as its
+ * background and the accent as its text, so both are read resolved. It is part of the page: one put in for the reading and taken out
+ * again would have the browser style a long article twice.
+ */
+export function syncBrowserColor(probe: Element): void {
   const root = document.documentElement;
-  const page = resolvedColor("background-color", "var(--bg)");
-  const accent = resolvedColor("background-color", "var(--acc)");
+  const { backgroundColor: page, color: accent } = getComputedStyle(probe);
   const scheme = getComputedStyle(root).colorScheme === "light" ? "light" : "dark";
   metaTag("theme-color", BROWSER_COLOR_META_ID).content = browserColor({
     page,

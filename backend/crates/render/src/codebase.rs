@@ -881,10 +881,11 @@ fn render_panels(
         } else {
             ""
         };
+        let signs = if file.marks.changes() { " signs" } else { "" };
         let lines = renderer.highlighted_lines(file.code, &file.language, &file.marks);
         let width = file.line_count.to_string().len().max(2);
         out.push_str(&format!(
-            r#"<div class="cp-file" id="{uid}-p{i}" role="tabpanel" aria-labelledby="{uid}-t{i}" data-path="{path}" data-lines="{count}" data-lang="{lang}"{hidden}><div class="cp-path"><span>{title} › {crumbs}</span><b>{leaf}</b><span class="sp"></span><span>{lang}</span><button type="button" class="cb-cp" data-copy="{copy}">Copy file</button></div><pre class="cp-code{lit}" tabindex="0" aria-label="{leaf}, {lang}, {size}" style="--code-ln-col:{width}ch">{lines}</pre></div>"#,
+            r#"<div class="cp-file" id="{uid}-p{i}" role="tabpanel" aria-labelledby="{uid}-t{i}" data-path="{path}" data-lines="{count}" data-lang="{lang}"{hidden}><div class="cp-path"><span>{title} › {crumbs}</span><b>{leaf}</b><span class="sp"></span><span>{lang}</span><button type="button" class="cb-cp" data-copy="{copy}">Copy file</button></div><pre class="cp-code{lit}{signs}" tabindex="0" aria-label="{leaf}, {lang}, {size}" style="--code-ln-col:{width}ch">{lines}</pre></div>"#,
             path = escape_html(&file.path),
             count = file.line_count,
             size = lines_label(file.line_count),

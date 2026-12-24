@@ -25,6 +25,9 @@ export function discard(canvas: HTMLCanvasElement) {
 
 type Frame = (seconds: number, elapsed: number) => void;
 
+/** The shortest time between two pictures on a phone, in ms. What drifts and flickers looks the same at half the screen's rate and leaves the battery alone. */
+const HELD_IN_THE_HAND_MS = 1000 / 32;
+
 /**
  * One clock for everything that moves. It runs on elapsed time, so the motion is the same at 60, 120 and 144 Hz, and only
  * while something it draws is on screen; a hidden tab gets no frames from the browser.
@@ -34,9 +37,11 @@ export function clock(period: number, slowdown: number) {
   const start = performance.now();
   let last = start;
   let request = 0;
+  const pause = window.matchMedia("(pointer: coarse)").matches ? HELD_IN_THE_HAND_MS : 0;
   const at = () => ((performance.now() - start) / 1000 / slowdown) % period;
   const tick = (now: number) => {
     request = 0;
+    if (now - last < pause) return void (request = requestAnimationFrame(tick));
     const elapsed = Math.min(0.1, (now - last) / 1000) / slowdown;
     last = now;
     const t = ((now - start) / 1000 / slowdown) % period;

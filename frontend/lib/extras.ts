@@ -1,4 +1,3 @@
-import type { SiteFeatures, SiteWords } from "./siteFeatures";
 import { askApi } from "./speed/answers";
 
 /** How many things each Extras page holds (`GET /api/extras`). */
@@ -13,19 +12,4 @@ export async function fetchExtrasCounts(): Promise<ExtrasCounts> {
   } catch {
     return NO_COUNTS;
   }
-}
-
-export type ExtrasKey = keyof ExtrasCounts;
-
-export type ExtrasTab = { key: ExtrasKey; label: string; href: string; count: number };
-
-/** The switcher across the Extras pages, without the ones the owner has switched off. */
-export function extrasTabs(counts: ExtrasCounts, features: SiteFeatures, words: SiteWords): ExtrasTab[] {
-  const tabs: (ExtrasTab | false)[] = [
-    features.glossary && { key: "glossary", label: "Glossary", href: "/glossary", count: counts.glossary },
-    features.guestbook && { key: "guestbook", label: words.guestbook, href: "/guestbook", count: counts.guestbook },
-    features.til && { key: "til", label: words.til, href: "/til", count: counts.til },
-    { key: "changelog", label: "Changelog", href: "/changelog", count: counts.changelog },
-  ];
-  return tabs.filter((tab): tab is ExtrasTab => tab !== false);
 }

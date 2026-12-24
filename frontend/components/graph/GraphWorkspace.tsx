@@ -335,7 +335,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void wrapRef.current?.requestFullscreen();
   };
-  const titleOptions = useMemo(() => [...graph.nodes].sort((a, b) => a.title.localeCompare(b.title)).map((n) => ({ value: n.slug, label: n.title })), [graph.nodes]);
+  const titleOptions = useMemo(() => [...graph.nodes].sort((a, b) => a.title.localeCompare(b.title, "en")).map((n) => ({ value: n.slug, label: n.title })), [graph.nodes]);
   const odd = useMemo(() => looksOff(graph), [graph]);
 
   const node = selected ? bySlug.get(selected) : undefined;

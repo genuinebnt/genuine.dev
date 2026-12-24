@@ -56,7 +56,7 @@ export function LiveHealth({ siteMs }: { siteMs: number | null }) {
         <span className="ax-leg">{reachable ? `every ${HEALTH_BEAT_MS / 1000} s` : "not answering"}</span>
       </h5>
       <div className="su-hl" role="list">
-        {ROWS.map(({ layer, label }) => {
+        {ROWS.filter(({ layer }) => layer !== "site" || site !== null).map(({ layer, label }) => {
           const ms = layer === "site" ? site : reading ? reading[layer] : null;
           const tone = reachable ? healthTone(layer, ms) : "none";
           return (

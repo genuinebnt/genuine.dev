@@ -62,6 +62,11 @@ impl LineMarks {
         !(self.highlighted.is_empty() && self.inserted.is_empty() && self.deleted.is_empty())
     }
 
+    /// Whether a line was added or removed, which puts a sign beside its number.
+    pub(crate) fn changes(&self) -> bool {
+        !(self.inserted.is_empty() && self.deleted.is_empty())
+    }
+
     /// Writes one source line as the page draws it. Added and removed lines carry a `+` or `−` in the
     /// gutter and hidden text for screen readers, so colour is never the only cue.
     pub(crate) fn push_line(&self, out: &mut String, line_no: usize, text_html: &str) {

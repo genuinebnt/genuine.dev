@@ -32,7 +32,7 @@ export default function BackupsPanel() {
   if (!runs && !loadError) return null;
   const now = new Date();
   return (
-    <section id="backups" className="ly-pn">
+    <section id="backups" className="ly-pn ax-all">
       <h5 className="ly-pnh">
         <span>Database backups</span>
       </h5>

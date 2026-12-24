@@ -10,6 +10,7 @@ import { newestFirst, type TopicCount } from "../../lib/home";
 import type { HomeSectionKey } from "../../lib/homeLayout";
 import { continueItems, minutesLeft } from "../../lib/homeProgress";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
+import { resumeReading } from "../../lib/resumeReading";
 import { unfinished, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
@@ -71,7 +72,7 @@ export function HomePhone({
   year: { name: number; posts: number; weeks: number[] };
   sections: HomeSectionKey[];
 }) {
-  const { nameOf, describe } = usePhonePosts(topics);
+  const { nameOf, describe } = usePhonePosts(posts, topics);
   const { lead, last } = splitTagline(tagline);
 
   const drawn: Partial<Record<HomeSectionKey, ReactNode>> = {
@@ -145,7 +146,7 @@ function Resume({ posts, series }: { posts: PostItem[]; series: SeriesRecord[] }
   const isPost = item.kind === "post";
   const said = isPost ? `${target}% read` : `Part ${item.part} of ${item.total} in ${item.seriesName}`;
   return (
-    <Link className="hp-resume" href={postPath(post.slug)} style={colour(post)} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
+    <Link className="hp-resume" href={postPath(post.slug)} onNavigate={() => resumeReading(post.slug)} style={colour(post)} aria-label={`Go on reading ${displayTitle(post.title)}, ${said}`}>
       <span className="pa-cv">
         <PostCover metadata={post.metadata} />
         <span className="hp-far">

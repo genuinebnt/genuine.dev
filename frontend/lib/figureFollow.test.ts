@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedParts, followTo, partWeight, type Part } from "./figureFollow";
+import { changedParts, followTo, partWeight, stopsAlong, type Part } from "./figureFollow";
 
 const part = (look: string, left: number, right: number, weight = 1, strength = 1): Part => ({ look, left, right, weight, strength });
 const strip = (scroll: number) => ({ scroll, width: 360, content: 680 });
@@ -66,6 +66,20 @@ describe("followTo", () => {
     const box = [part("first box", 216, 368)];
     expect(followTo(box, strip(0))).toBe(0);
     expect(followTo(box, strip(0), 0)).toBe(36);
+  });
+});
+
+describe("stopsAlong", () => {
+  it("stands at one place when that shows all that changed", () => {
+    expect(stopsAlong([part("arrow", 420, 500, 3), part("job", 510, 560)], strip(0))).toHaveLength(1);
+  });
+
+  it("goes from the first changed part to the last when they are too far apart", () => {
+    expect(stopsAlong([part("worker B", 520, 640), part("worker A", 40, 160)], strip(0))).toEqual([12, 320]);
+  });
+
+  it("does not set out for what only went dim", () => {
+    expect(stopsAlong([part("worker A", 40, 160), part("old arrow", 520, 640, 0)], strip(0))).toEqual([0]);
   });
 });
 

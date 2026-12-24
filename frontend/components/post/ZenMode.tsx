@@ -98,11 +98,14 @@ export function ZenMode({
   prefs,
   title,
   readingMin,
+  hasBar,
   onExit,
 }: {
   prefs: ReadingPrefs;
   title?: string;
   readingMin?: number;
+  /** Not on a phone: its reading bar comes back with a tap and has the way out (`ReaderBar`). */
+  hasBar: boolean;
   onExit: () => void;
 }) {
   const active = prefs.focusMode;
@@ -110,7 +113,7 @@ export function ZenMode({
   useMarginNotes(active, prefs.proseWidth);
   useFocusedParagraph(active && prefs.focusParagraph);
   useZenPage(active, prefs.zenPage);
-  return active ? <ZenBar title={title} readingMin={readingMin} onExit={onExit} /> : null;
+  return active && hasBar ? <ZenBar title={title} readingMin={readingMin} onExit={onExit} /> : null;
 }
 
 function ZenBar({ title, readingMin, onExit }: { title?: string; readingMin?: number; onExit: () => void }) {

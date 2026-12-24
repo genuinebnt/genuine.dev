@@ -19,6 +19,8 @@ export type ReadAloud = {
   speed: Speed;
   toggle: () => void;
   stop: () => void;
+  /** Stops for good: the next press of play starts at what is on screen. */
+  close: () => void;
   skip: (delta: 1 | -1) => void;
   setSpeed: (speed: Speed) => void;
 };
@@ -48,6 +50,13 @@ export function useSpeech({ collect, show }: { collect: () => { passages: Passag
     setPlaying(false);
     show(null);
   }, [show]);
+
+  const close = useCallback(() => {
+    stop();
+    current.current = [];
+    setPassages([]);
+    setIndex(0);
+  }, [stop]);
 
   const speakFrom = useCallback(
     (start: number, rate: Speed) => {
@@ -111,6 +120,7 @@ export function useSpeech({ collect, show }: { collect: () => { passages: Passag
     speed,
     toggle: () => (playing ? stop() : play()),
     stop,
+    close,
     skip: (delta) => {
       if (passages.length > 0) speakFrom(Math.min(Math.max(index + delta, 0), passages.length - 1), speed);
     },

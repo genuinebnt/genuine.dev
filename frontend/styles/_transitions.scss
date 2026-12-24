@@ -15,6 +15,10 @@
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
+// Nor does a phone's bottom bar, where the pill goes to the area that was tapped. An article has none: there it fades.
+::view-transition-group(site-dock) { animation: none; z-index: 100; }
+::view-transition-old(site-dock):not(:only-child) { display: none; }
+::view-transition-new(site-dock):not(:only-child) { animation: none; }
 
 // The one headline of a page; the clicked title takes the same name, so it grows into it.
 .vt-headline { view-transition-name: vt-title; }
@@ -40,7 +44,7 @@
 // ── Light and dark open from the control (M80) ───────────────────────────────
 // One picture of the whole page, so nothing else may be captured on its own while it plays. The parts with a name of their own are
 // listed: `body *` made the browser restyle every element before the circle could start.
-html[data-reveal] :is(.hdr, .vt-headline, [data-vt-title]) { view-transition-name: none !important; }
+html[data-reveal] :is(.hdr, .dock, .vt-headline, [data-vt-title]) { view-transition-name: none !important; }
 html[data-reveal]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 // `revealChange` cuts the circle out of the new look (lib/motion.ts).
 html[data-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -69,6 +73,9 @@ html[data-recolour] :is(*, *::before, *::after) { transition: none !important; }
 // keeps that one. Only what is pressed is named: words inside it inherit its colour, and would trail behind with one of their own.
 :where(a, button, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="radio"]) {
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+  // Under a finger it dims in its own shape, where the browser would lay a grey box over it.
+  -webkit-tap-highlight-color: transparent;
+  @media (pointer: coarse) { &:active { opacity: 0.7; } }
 }
 
 // ── Menus, dialogs and toasts (M137, M119) ──────────────────────────────────

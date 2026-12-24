@@ -59,6 +59,7 @@ export function Timeline({ marks, slots, months, topics }: Tape) {
 
   return (
     <div className="ft2-time">
+      <p className="ft2-say">Posts of the last year. Touch a bar to see which.</p>
       <div className="ft2-out" style={{ "--c": topicColor(mark.topic) } as CSSProperties}>
         <Link className="ft2-out-t" href={mark.href}>{mark.title}</Link>
         <p className="ft2-out-m">

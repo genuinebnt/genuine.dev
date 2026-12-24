@@ -11,7 +11,7 @@ import { formatDay, DAY_MS } from "./dates";
 
 /** Posts newest first; undated posts sort last. */
 export function newestFirst(posts: PostItem[]): PostItem[] {
-  return [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  return [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "", "en"));
 }
 
 /** How long ago, in the words the eyebrow uses: "today", "yesterday", "3 days ago", "2 weeks ago". */
@@ -96,7 +96,7 @@ export function topicCounts(posts: PostItem[]): TopicCount[] {
   }
   return [...counts.entries()]
     .map(([key, count]) => ({ key, count }))
-    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key, "en"));
 }
 
 export const POST_SORTS = ["newest", "oldest", "shortest", "longest"] as const;
@@ -163,4 +163,12 @@ const NEW_POST_DAYS = 14;
 export function isNewPost(date: string | null, now: Date): boolean {
   if (!date) return false;
   return (now.getTime() - new Date(date).getTime()) / DAY_MS < NEW_POST_DAYS;
+}
+
+/** In a list where every post is marked new the mark says nothing. */
+const MARKED_NEW_AT_MOST = 3;
+
+/** The slugs of the few newest posts, as far as they are new. */
+export function newestNewPosts(posts: PostItem[], now: Date): Set<string> {
+  return new Set(newestFirst(posts).slice(0, MARKED_NEW_AT_MOST).filter((post) => isNewPost(post.date, now)).map((post) => post.slug));
 }

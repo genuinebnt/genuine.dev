@@ -45,7 +45,7 @@ const isRead = (history: ReadHistory, slug: string) => percentOf(history, slug) 
  */
 export function articleInsights(posts: PostItem[], series: SeriesRecord[], history: ReadHistory, labelOf: (topic: string) => string = (topic) => topic): ArticleInsight[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
-  const newestFirst = [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const newestFirst = [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "", "en"));
   const found: ArticleInsight[] = [];
 
   const unfinished = Object.entries(history)
@@ -104,7 +104,7 @@ export function articleInsights(posts: PostItem[], series: SeriesRecord[], histo
   const partWay = [...byTopic.entries()]
     .map(([key, list]) => ({ key, left: list.filter((p) => !isRead(history, p.slug)).length, read: list.filter((p) => isRead(history, p.slug)).length, total: list.length }))
     .filter((topic) => topic.read > 0 && topic.left > 0)
-    .sort((a, b) => b.read - a.read || a.left - b.left || a.key.localeCompare(b.key))[0];
+    .sort((a, b) => b.read - a.read || a.left - b.left || a.key.localeCompare(b.key, "en"))[0];
   if (partWay) {
     found.push({
       key: `topic:${partWay.key}`,
@@ -118,7 +118,7 @@ export function articleInsights(posts: PostItem[], series: SeriesRecord[], histo
 
   const short = [...posts]
     .filter((post) => !history[post.slug] && post.reading_min <= SHORT_MIN)
-    .sort((a, b) => a.reading_min - b.reading_min || (b.date ?? "").localeCompare(a.date ?? ""))[0];
+    .sort((a, b) => a.reading_min - b.reading_min || (b.date ?? "").localeCompare(a.date ?? "", "en"))[0];
   if (short) {
     found.push({
       key: `short:${short.slug}`,

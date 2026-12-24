@@ -1,5 +1,5 @@
 import { moveDot } from "./flowDot";
-import { changedParts, followTo, partWeight, type Part } from "./figureFollow";
+import { changedParts, partWeight, stopsAlong, type Part } from "./figureFollow";
 import { motionIsReduced } from "./motion";
 import { stepHoldMs } from "./stepPace";
 
@@ -60,7 +60,12 @@ export function lightParts(figure: HTMLElement, ids: readonly string[] | null) {
   }
 }
 
-/** Glides a strip that is narrower than its drawing to what the step changed. A touch stops the glide, and the strip then stays put until the next step. */
+/** How long the strip stands at one part of a step before it goes on to the next, its glide included. */
+const LOOK_MS = 1500;
+/** The look at the next part that each strip is waiting for. */
+const looks = new WeakMap<HTMLElement, () => void>();
+
+/** Glides a strip that is narrower than its drawing to what the step changed, part by part. A touch stops it, and the strip then stays put until the next step. */
 function followStep(previous: HTMLElement, next: HTMLElement) {
   const strip = next.closest<HTMLElement>(".fig-strip");
   if (!strip || previous === next || strip.scrollWidth <= strip.clientWidth) return;
@@ -69,8 +74,22 @@ function followStep(previous: HTMLElement, next: HTMLElement) {
 }
 
 function glide(strip: HTMLElement, parts: readonly Part[]) {
-  const left = followTo(parts, { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
-  if (left !== strip.scrollLeft) strip.scrollTo({ left, behavior: motionIsReduced() ? "instant" : "smooth" });
+  looks.get(strip)?.();
+  const isStill = motionIsReduced();
+  const stops = stopsAlong(parts, { scroll: strip.scrollLeft, width: strip.clientWidth, content: strip.scrollWidth });
+  const goTo = (left: number) => {
+    if (left !== strip.scrollLeft) strip.scrollTo({ left, behavior: isStill ? "instant" : "smooth" });
+  };
+  goTo(stops[0]);
+  if (stops.length === 1) return;
+  const timers = stops.slice(1).map((left, at) => window.setTimeout(() => goTo(left), LOOK_MS * (at + 1)));
+  const callOff = () => {
+    timers.forEach((timer) => window.clearTimeout(timer));
+    strip.removeEventListener("pointerdown", callOff);
+    looks.delete(strip);
+  };
+  strip.addEventListener("pointerdown", callOff);
+  looks.set(strip, callOff);
 }
 
 const DRAWN = "line, path, polyline, polygon, rect, circle, ellipse, text";

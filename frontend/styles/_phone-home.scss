@@ -8,14 +8,14 @@
 }
 
 .hp-hero {
-  padding-block: 6px 24px;
+  padding-block: 6px 4px;
   p { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 500 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--mut); }
   p::before { content: ""; flex: none; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--grn); }
   h1 { margin: 0; font: 800 38px/1.02 var(--sans); letter-spacing: -0.04em; color: var(--fg); overflow-wrap: anywhere; em { font-style: normal; padding-inline-end: 0.06em; } }
 }
 
 .hp-resume, .hp-pick {
-  display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: var(--mut); text-decoration: none; overflow: hidden; transition: transform var(--dur-fast) var(--ease); -webkit-tap-highlight-color: transparent;
+  display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: var(--mut); text-decoration: none; overflow: hidden; transition: transform var(--dur-fast) var(--ease);
   &:active { transform: scale(0.985); }
   &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
   .pa-cv { flex: none; border: 0; border-radius: 0; }

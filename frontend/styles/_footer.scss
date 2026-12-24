@@ -16,6 +16,8 @@
   max-width: 1360px; margin: 0 auto; padding: 44px 24px 32px;
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 40px; align-items: end;
 }
+// What the field and the bars are, where a phone hides what says so on a desktop.
+.ft2-say { display: none; }
 .ft2-join { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .ft2-brand {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0;
@@ -137,17 +139,19 @@ body:has(.fo-form) .ft2 .ft2-nl-wrap { display: none; }
 // every "Subscribe" link and the phone header has no Subscribe button.
 @media (max-width: $phone-max) {
   .ft2 {
-    margin-top: 18px; padding: 20px 16px 0; border-top: 1px solid var(--line2); background: none;
+    margin-top: 18px; padding: 20px 16px 16px; border-top: 1px solid var(--line2); background: none;
     display: grid; gap: 16px;
     &::before { display: none; }
   }
   .ft2-top { display: block; max-width: none; padding: 0; }
   .ft2-brand, .ft2-feeds { display: none; }
   .ft2-time { max-width: none; padding: 0; }
-  .ft2-out { display: block; }
+  // Always as tall as a title of two lines, so that the bars stay where they are under a finger that goes along them.
+  .ft2-out { display: block; min-block-size: 68px; }
+  .ft2-say { display: block; margin: 0 0 10px; font: 500 14px/1.4 var(--sans); color: var(--mut); }
   .ft2-out-t {
     display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-    font-size: 15px; line-height: 1.35; min-height: 2.7em;
+    font-size: 15px; line-height: 1.35;
   }
   .ft2-out-m { margin-top: 6px; }
   .ft2-out-s, .ft2-key { display: none; }

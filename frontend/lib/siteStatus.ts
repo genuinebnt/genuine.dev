@@ -32,10 +32,12 @@ export async function fetchStatusHistory(): Promise<StatusSnapshot | null> {
 /** Checks arrive every minute; a newest check older than this means the probe itself has stopped. */
 const STALE_AFTER_MS = 5 * 60 * 1000;
 
-export type SiteState = "operational" | "down" | "stale";
+/** `unchecked`: nothing has ever checked this site from outside, so there is no history to show. */
+export type SiteState = "operational" | "down" | "stale" | "unchecked";
 
 export function siteState(history: StatusHistory, now: number): SiteState {
   const latest = history.latest_probe;
+  if (!latest && history.days.every(({ uptime }) => uptime === null)) return "unchecked";
   if (!latest || now - Date.parse(latest.at) > STALE_AFTER_MS) return "stale";
   return latest.ok ? "operational" : "down";
 }

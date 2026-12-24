@@ -943,6 +943,14 @@ html[data-code-theme="warm"] .px .cb {
   .hc-open { font: 600 11.5px var(--sans); color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
 }
 
+// Under a thumb a card is read at the size of the text beside it.
+@media (max-width: $phone-max) {
+  .hc:not(.hc-link) {
+    padding: 14px 16px; gap: 8px; &:is(.hc-gl, .hc-sym) { inline-size: min(320px, calc(100vw - 16px)); }
+    b { font-size: 17px; } .hc-k { font-size: 12px; } .hc-def { font-size: 16px; line-height: 1.5; } .hc-open { padding-block: 4px; font-size: 15px; } .hc-code { font-size: 13px; }
+  }
+}
+
 // The link card (Refresh board 55): the post's own drawing, title, summary and how much is left to read. It unfolds from the link's edge,
 // which `--from-start` and `--from-end` place along the card. Over ⌘K too, whose answers have links.
 .hc.hc-link {

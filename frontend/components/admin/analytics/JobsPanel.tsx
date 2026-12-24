@@ -9,7 +9,7 @@ import { adminJobs, adminRunJob, jobsNeedingALook, nearTime, tookInWords, type J
 import { showToast } from "../../../lib/toast";
 import LoadError from "../LoadError";
 
-const COLUMNS = { "--cols": "minmax(0, 1.5fr) 118px 128px 84px 128px 96px" } as CSSProperties;
+const COLUMNS = { "--cols": "minmax(0, 1fr) 96px 112px 112px 76px" } as CSSProperties;
 /** Often enough that "in 6 s" stays true for the quick jobs, and quicker while one is running. */
 const REFRESH_MS = 10_000;
 const REFRESH_RUNNING_MS = 1500;
@@ -71,21 +71,22 @@ export default function JobsPanel() {
             <span>Job</span>
             <span>Runs</span>
             <span>Last run</span>
-            <span>Took</span>
             <span>Next</span>
             <span />
           </div>
           {jobs.map((job) => {
             const failures = / failed$/.test(job.note) || job.error ? FAILURES[job.key] : undefined;
             return (
-              <div key={job.key} className="ad-row wide" style={COLUMNS}>
+              <div key={job.key} className="ad-row wide facts" style={COLUMNS}>
                 <span>
                   <b>{job.title}</b>
                   {job.error ? <small className="bad">{job.error}</small> : job.note && <small>{job.note}</small>}
                 </span>
                 <span className="n" data-label="Runs">{job.runs}</span>
-                <span className="n" data-label="Last run">{job.running ? "running now" : job.last_at ? nearTime(job.last_at, now) : "not yet"}</span>
-                <span className="n" data-label="Took">{job.took_ms !== null && !job.running ? tookInWords(job.took_ms) : ""}</span>
+                <span className="n" data-label="Last run">
+                  {job.running ? "running now" : job.last_at ? nearTime(job.last_at, now) : "not yet"}
+                  {job.took_ms !== null && !job.running && <small>took {tookInWords(job.took_ms)}</small>}
+                </span>
                 <span className="n" data-label="Next">{job.next_at ? nearTime(job.next_at, now) : ""}</span>
                 {(job.by_hand || failures) && (
                   <span className="r">

@@ -74,6 +74,7 @@ import ScheduleForm from "./ScheduleForm";
 import { actionsFor, type AgentAction } from "../../lib/agent/actions";
 import { useAssistantOn } from "../../lib/agent/available";
 import { dockAvailable, openAssistant } from "../../lib/agent/dock";
+import { resumeReading } from "../../lib/resumeReading";
 import { KeyHint } from "../KeyHint";
 import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
@@ -475,7 +476,9 @@ export default function SearchPalette({ openedByLauncher, onListening }: { opene
     return item.type === "tag" ? `/writing?tag=${encodeURIComponent(item.tag)}` : null;
   }
 
-  function openCard({ href }: PaletteCard) {
+  function openCard({ id, href }: PaletteCard) {
+    const slug = id === "continue" && href ? readableSlug(href) : null;
+    if (slug) resumeReading(slug);
     if (href) openPage(href);
     else void closeTopLayer().then(() => window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT)));
   }

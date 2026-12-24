@@ -10,6 +10,12 @@ describe("withProgress", () => {
     expect(withProgress(first!, "a", 140, 30)).toEqual({ a: { percent: 100, updatedAt: 30 } });
   });
 
+  it("moves the place on within one percent of a long article, and never back", () => {
+    const first = withProgress({}, "a", 41.2, 10, { y: 900 });
+    expect(withProgress(first!, "a", 41.9, 20, { y: 1300 })).toEqual({ a: { percent: 41, updatedAt: 20, place: { y: 1300 } } });
+    expect(withProgress(first!, "a", 41.1, 20, { y: 850 })).toBeNull();
+  });
+
   it("ignores opening a page without scrolling", () => {
     expect(withProgress({}, "a", 0, 10)).toBeNull();
   });

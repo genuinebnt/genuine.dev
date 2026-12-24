@@ -1,7 +1,7 @@
 @use "tokens" as *;
 
 // The Extras pages (docs/redesign board 53): glossary, guestbook, short notes and changelog, and Follow (board 58), which is
-// where the newsletter and the feeds are. One frame (title, large number, switcher), one panel, rows inside it.
+// where the newsletter and the feeds are. One frame (title, large number), one panel, rows inside it.
 // `--c` is the page's own colour.
 
 @mixin panel { border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: clip; }
@@ -17,19 +17,6 @@
   display: flex; align-items: baseline; gap: 10px; margin: 0;
   b { font: 800 76px/0.85 var(--mono); letter-spacing: -0.06em; color: var(--c); }
   small { font: 500 12px var(--mono); color: var(--dim); }
-}
-
-// The header lists the same pages right above on a desktop.
-.xt-switch { display: none; margin-block-end: 16px; border-block-end: 1px solid var(--line2); }
-.xt-switch-row {
-  gap: 4px;
-  a {
-    flex: none; padding: 10px 14px; border-block-end: 2px solid transparent; font: 600 13px var(--sans); color: var(--dim);
-    white-space: nowrap; text-decoration: none; transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-    &:hover { color: var(--fg); }
-    &[aria-current="page"] { color: var(--fg); border-block-end-color: var(--c); }
-  }
-  i { margin-inline-start: 7px; font: 500 11px var(--mono); color: var(--dim); }
 }
 
 .xt-panel { @include panel; }
@@ -404,14 +391,18 @@
 }
 
 @media (max-width: $phone-max) {
-  .xt-head { gap: 12px; margin-block: 0 14px; h1 { font-size: 34px; } }
+  .xt-head { gap: 12px; margin-block: 0 14px; h1 { font-size: 35px; } }
   .xt-num { flex-direction: column; align-items: flex-end; gap: 2px; b { font-size: 52px; } small { text-align: end; } }
-  .xt-switch { display: block; margin-inline: calc(-1 * var(--frame-gutter)); padding-inline: var(--frame-gutter); }
-  .xt-switch-row a { min-height: 44px; display: inline-flex; align-items: center; padding-inline: 12px; }
   .xt-tools { flex-wrap: wrap; gap: 10px; }
   .xt-search { inline-size: 100%; margin: 0; input.k-inp { block-size: 42px; } kbd { display: none; } }
 
-  .gl-ruler { flex-basis: 100%; }
+  // The letters stay under the header for as long as the terms last, so the way to another letter is never a scroll away.
+  .xt-tools:has(> .gl-ruler) { display: contents; }
+  .gl-ruler {
+    @include under-header; z-index: 3; margin-inline: calc(-1 * var(--frame-gutter)); padding: 4px var(--frame-gutter); border-block-end: 1px solid var(--line2); background: var(--bg);
+    + .xt-search { margin-block: 12px 14px; }
+  }
+  :is(.gl-group, .gl-entry) { scroll-margin-block-start: calc(var(--nav-h) + 62px); }
   .gl-ruler-row { justify-content: flex-start; gap: 4px; button { flex: none; inline-size: 44px; block-size: 44px; } }
   .gl-group { display: block; }
   .gl-letter { padding: 9px 16px; border-block-end: 1px solid var(--line2); background: var(--bg); font-size: 30px; }
@@ -436,13 +427,13 @@
   .gb-when { display: flex; align-items: baseline; gap: 10px; padding: 16px 16px 0; b { font-size: 44px; } }
   .gb-note { padding: 16px; }
   .gb-pending { margin: 12px; }
+  .gb-blank { flex-wrap: wrap; p { flex: 1; font-size: 17px; line-height: 1.5; } .k-btn { inline-size: 100%; block-size: 50px; font-size: 16px; } }
   // Room under the book for the button that floats over it.
-  .gb-book { margin-block-end: 62px; }
+  .gb-book:has(~ .gb-sign-fab) { margin-block-end: 62px; }
   .gb-sign-fab {
     position: fixed; z-index: 30; inset-inline: 14px; inset-block-end: calc(var(--dock-h, 0px) + 10px); height: 50px; font-size: 15px;
     box-shadow: 0 12px 30px -10px var(--shadow);
   }
-  .k-btn.gb-sign-fab { position: fixed; }
   .gb-form .k-chip { height: 44px; }
 
   .sn-weeks { flex-basis: 0; gap: 2px; }

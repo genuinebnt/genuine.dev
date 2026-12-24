@@ -21,7 +21,6 @@ export default timed(async function Changelog({ searchParams }: { searchParams: 
   const [first, topics, counts] = await Promise.all([fetchChangelog(topic), fetchTopics(), fetchExtrasCounts()]);
   return (
     <ExtrasPage
-      page="changelog"
       eyebrow="Changelog"
       title="Everything that moved"
       lede="Every revision to a published post, newest first."

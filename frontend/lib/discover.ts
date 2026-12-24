@@ -140,7 +140,7 @@ export function topicRegions(points: MapPoint[]): TopicRegion[] {
         ry: spread(members.map((p) => p.y), y),
       };
     })
-    .sort((a, b) => a.topic.localeCompare(b.topic));
+    .sort((a, b) => a.topic.localeCompare(b.topic, "en"));
 }
 
 /**

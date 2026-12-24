@@ -9,6 +9,8 @@ import { showToast } from "../toast";
 import { attachIntel } from "./intel";
 import { clampTreeWidth, hintSeen, loadMemory, markHintSeen, saveMemory } from "./memory";
 import { clearMatch, markMatch } from "./highlights";
+import { OUTPUT_EVENT, type OutputChange } from "./output";
+import { attachFilesSheet } from "./filesSheet";
 import { createFindPanel, createQuickOpen, createViewMenu, el } from "./overlays";
 import { moveFrom } from "./popup";
 import { parseRanges, rangesLabel, type LineRange } from "./ranges";
@@ -221,7 +223,9 @@ function activateOne(figure: HTMLElement): () => void {
     },
     close: () => send({ type: "closeOverlay" }),
   });
+  const filesSheet = attachFilesSheet(figure, () => send({ type: "closeSheet" }));
   const viewMenu = createViewMenu({
+    hasRepo: figure.dataset.repo !== undefined,
     view: () => state.view,
     set: (patch) => send({ type: "setView", patch }),
     hasChanges: project.files.some((f) => f.panel.querySelector(".ln.add, .ln.del") !== null),
@@ -723,7 +727,7 @@ function activateOne(figure: HTMLElement): () => void {
 
     applyNarration(next);
     intel.sync();
-    figure.classList.toggle("sheet-open", next.sheet);
+    filesSheet.show(next.sheet);
 
     applyView(next);
     applyFolds(next);
@@ -764,7 +768,7 @@ function activateOne(figure: HTMLElement): () => void {
     // The Files sheet is a dialog: focus goes in when it opens and back to its button when it closes.
     if (state.sheet !== before.sheet) {
       const target = state.sheet ? '.cp-sheet .it[tabindex="0"]' : ".cp-fb";
-      figure.querySelector<HTMLElement>(target)?.focus();
+      figure.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
     }
     if (state.focus !== before.focus) clearMatch();
     if (state.view !== before.view) saveViewOptions(browserStorage(), state.view);
@@ -992,6 +996,14 @@ function activateOne(figure: HTMLElement): () => void {
       send(ranges ? { type: "showLines", file, ranges } : { type: "openFile", path: file });
       return;
     }
+    const errand = target.closest<HTMLElement>("[data-errand]")?.dataset.errand;
+    if (errand) {
+      closeMenu();
+      if (errand === "find") send({ type: "openFind" });
+      else if (errand === "copy") copyAll();
+      else if (errand === "zip") download();
+      return;
+    }
     if (target.closest(".cp-find")) return send({ type: state.overlay === "find" ? "closeOverlay" : "openFind" });
     if (target.closest(".cp-view")) return toggleMenu();
     if (target.closest(".cp-split")) return send({ type: "toggleSplit" });
@@ -1028,7 +1040,7 @@ function activateOne(figure: HTMLElement): () => void {
     if (target.closest(".cp-copyall")) return copyAll();
     if (target.closest(".cp-zip")) return download();
     const pane = target.closest<HTMLElement>(".cp-pseg [data-pane]")?.dataset.pane;
-    if (pane === "code" || pane === "files" || pane === "steps") return send({ type: "setPane", pane });
+    if (pane === "code" || pane === "files" || pane === "steps" || pane === "output") return send({ type: "setPane", pane });
     const tick = target.closest<HTMLElement>(".pl-tick[data-step], .cp-steps > li[data-step]");
     if (tick) {
       send({ type: "goToStep", step: Number(tick.dataset.step) });
@@ -1325,8 +1337,18 @@ function activateOne(figure: HTMLElement): () => void {
   main.addEventListener("touchstart", onTouchStart, { passive: true });
   main.addEventListener("touchend", onTouchEnd, { passive: true });
 
+  // What the project printed is one of the popup's parts on a phone. `runnableBlocks` says when there is something, and when it was put away.
+  const outputTab = el("button", { type: "button", role: "tab", "data-pane": "output", "aria-selected": "false" }, "Output");
+  const onOutput = (e: Event) => {
+    const { shown } = (e as CustomEvent<OutputChange>).detail;
+    if (shown) figure.querySelector(".cp-pseg")?.append(outputTab);
+    else outputTab.remove();
+    if (state.expanded) send({ type: "setPane", pane: shown ? "output" : "code" });
+  };
+
   figure.dataset.cp = "live";
   apply(state);
+  figure.addEventListener(OUTPUT_EVENT, onOutput);
   figure.addEventListener("click", onClick);
   figure.addEventListener("keydown", onKeydown);
   figure.addEventListener("contextmenu", onContextMenu);
@@ -1345,6 +1367,9 @@ function activateOne(figure: HTMLElement): () => void {
   onHash();
 
   return () => {
+    figure.removeEventListener(OUTPUT_EVENT, onOutput);
+    outputTab.remove();
+    filesSheet.dispose();
     figure.removeEventListener("click", onClick);
     figure.removeEventListener("keydown", onKeydown);
     figure.removeEventListener("contextmenu", onContextMenu);

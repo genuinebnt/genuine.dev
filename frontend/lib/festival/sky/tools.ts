@@ -325,7 +325,7 @@ export function skyTools(look: Look, things: SkyThings): WorldTools {
       draw(g, "M0 0L0-4", 0.8);
       sign(g, "200 OK", 0, -7, 5);
     });
-    at(g, traveller(w, p, 62), -0.6, 0.6, () => {
+    at(g, traveller(w, p, 62, 18), -0.6, 0.6, () => {
       plate(g, -25, -11, 50, 11, 5.4, white, 0.8);
       plate(g, -19, -8.6, 38, 4.6, 2, glass, 0.45);
       for (const dx of [-9.4, 0, 9.4]) draw(g, `M${dx} -8.6l0 4.6`, 0.8, white);

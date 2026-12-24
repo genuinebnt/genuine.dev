@@ -52,7 +52,7 @@ export function neighbourhood(adjacency: Adjacency, start: string, hops: number)
 
 /** The pages the corpus points at most: good places to start exploring. */
 export function startCandidates(nodes: GraphNode[], count = 3): GraphNode[] {
-  return [...nodes].sort((a, b) => b.rank - a.rank || a.slug.localeCompare(b.slug)).slice(0, count);
+  return [...nodes].sort((a, b) => b.rank - a.rank || a.slug.localeCompare(b.slug, "en")).slice(0, count);
 }
 
 /** Wiki pages are squares, series parts diamonds, everything else a circle (the board's legend). */
@@ -131,7 +131,7 @@ export function looksOff(graph: CorpusGraph, limit = 5): OddThing[] {
   }));
   const lonely: OddThing[] = graph.nodes
     .filter((n) => n.degree <= 1)
-    .sort((a, b) => a.degree - b.degree || a.title.localeCompare(b.title))
+    .sort((a, b) => a.degree - b.degree || a.title.localeCompare(b.title, "en"))
     .map((n) => ({
       slug: n.slug,
       label: n.title,
@@ -154,7 +154,7 @@ export function alikeByTags(page: GraphNode, nodes: GraphNode[]): Alike[] {
     .filter((n) => n.slug !== page.slug)
     .map((n) => ({ node: n, shared: n.tags.filter((t) => wanted.has(t)) }))
     .filter((x) => x.shared.length > 0)
-    .sort((a, b) => b.shared.length - a.shared.length || a.node.title.localeCompare(b.node.title))
+    .sort((a, b) => b.shared.length - a.shared.length || a.node.title.localeCompare(b.node.title, "en"))
     .slice(0, ALIKE_LIMIT)
     .map((x) => ({ node: x.node, score: x.shared.length / Math.max(1, page.tags.length), note: x.shared.join(" · ") }));
 }
@@ -170,7 +170,7 @@ export function alikeBySurroundings(page: GraphNode, nodes: GraphNode[], adjacen
       return { node: n, score: shared / Math.max(1, mine.size + theirs.size - shared), shared };
     })
     .filter((x) => x.shared > 0)
-    .sort((a, b) => b.score - a.score || a.node.title.localeCompare(b.node.title))
+    .sort((a, b) => b.score - a.score || a.node.title.localeCompare(b.node.title, "en"))
     .slice(0, ALIKE_LIMIT)
     .map((x) => ({ node: x.node, score: x.score, note: `${x.shared} shared neighbour${x.shared === 1 ? "" : "s"}` }));
 }

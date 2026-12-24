@@ -19,7 +19,7 @@
     .k-logo { min-block-size: 44px; }
     .hdr-r { gap: 0; }
     .hd-srch {
-      inline-size: 44px; block-size: 44px; border: 0; border-radius: 12px; color: var(--fg); -webkit-tap-highlight-color: transparent;
+      inline-size: 44px; block-size: 44px; border: 0; border-radius: 12px; color: var(--fg);
       svg { inline-size: 20px; block-size: 20px; }
       &:active { background: var(--raise); }
     }
@@ -27,7 +27,7 @@
     .hdr-r > .hd-mode, .thp-wrap, .hdr-r > a.k-av { display: none; }
     .hdr-r > .hd-ib { inline-size: 44px; block-size: 44px; border: 0; background: none; }
     .hd-you {
-      display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      display: grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer;
       margin: var(--fest-avatar, 0); // The whole button makes the room for a festival's hat or wings, so they stay on the screen.
       &:active { background: var(--raise); }
       .k-av { inline-size: 32px; block-size: 32px; margin: 0; font-size: 12px; pointer-events: none; }
@@ -53,8 +53,8 @@
     overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
     &::-webkit-scrollbar { display: none; }
     a {
-      position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex: none; max-inline-size: 70vw; block-size: 44px; padding-inline: 12px; font: 500 14px/1 var(--mono); color: var(--mut);
-      white-space: nowrap; text-decoration: none; transition: color var(--dur) var(--ease); -webkit-tap-highlight-color: transparent;
+      position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex: none; block-size: 44px; padding-inline: 12px; font: 500 14px/1 var(--mono); color: var(--mut);
+      white-space: nowrap; text-decoration: none; transition: color var(--dur) var(--ease);
       &.on { color: var(--fg); }
       &.on small { background: var(--fg); color: var(--bg); }
     }
@@ -88,9 +88,9 @@
   .dock {
     position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); box-sizing: border-box; block-size: var(--dock-h);
     padding: 5px 6px calc(5px + env(safe-area-inset-bottom, 0px)); border-block-start: 1px solid var(--line2); background: var(--bg); transition: transform var(--dur) var(--ease);
+    view-transition-name: site-dock;
     a {
       position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; gap: 6px; font: 600 12px/1 var(--sans); color: var(--mut); text-decoration: none; transition: color var(--dur) var(--ease);
-      -webkit-tap-highlight-color: transparent; // The highlight answers the tap.
       &.on { color: var(--fg); }
       b { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
     }

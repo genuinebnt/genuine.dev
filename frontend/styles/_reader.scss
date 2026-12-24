@@ -83,6 +83,12 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   // On a phone a player's arrows go to the two ends of the caption's line: halfway up they would cover the drawing they step.
   @media (max-width: $phone-max) {
     &:has(.drawing) {
+      padding-inline: 0;
+      // Lying on its side, so that a wide drawing has the length of the screen: its left edge is the screen's top.
+      &.turned {
+        inset: 0 auto auto 0; inline-size: 100dvh; block-size: 100dvw; box-sizing: border-box; transform-origin: 0 0; transform: translateX(100dvw) rotate(90deg);
+        padding: 8px env(safe-area-inset-bottom, 0px) 8px env(safe-area-inset-top, 0px);
+      }
       .nav:is(.l, .r) { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: none; }
       .cap { min-height: 44px; padding-inline: 44px; }
     }
@@ -171,9 +177,13 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   stroke: color-mix(in oklab, var(--dim) 65%, var(--line));
 }
 @media (max-width: $phone-max), (pointer: coarse) {
-  // Held in the hand the text has to be 11px, and a drawing is never enlarged past its own size.
-  .fig-strip { --fig-floor: 11; }
+  // Held in the hand the text has to be 11px, more for a reader who chose larger text, and a drawing is never enlarged past its own size.
+  .fig-strip { --fig-floor: calc(11 * max(1, var(--px-scale, 1))); }
   .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
+  // A finger needs more than the mark one sees: what is around it reaches over the drawing's own edge and into the space after it,
+  // so the text goes on as close under a drawing as it stands over it.
+  :is(.diagram-wrap, .mermaid-wrap) > .fig-open { margin-block: -10px -12px; }
+  :is(.diagram-wrap, .mermaid-wrap) > .fig-open ~ figcaption { grid-area: 2 / 1 / auto / 3; margin-block-start: 6px; align-self: start; text-align: start; }
 }
 
 // A `:::flow` has a layout for a wide column and one, running down, for a narrow one; which shows follows the column, not the
@@ -207,6 +217,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   @include under-header; z-index: 1; background: var(--bg); padding-block: 14px 2px;
   // An article's header leaves on a wide screen too.
   html[data-chrome="away"] & { inset-block-start: var(--safe-top); }
+  @include under-strip;
   &::after { content: ""; position: absolute; inset: 100% 0 auto; block-size: 30px; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 }
 .al-rail {

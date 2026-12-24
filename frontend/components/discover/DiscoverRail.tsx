@@ -47,7 +47,7 @@ export default function DiscoverRail({
       ...group,
       pages: matches
         .filter((page) => page.kind === group.kind)
-        .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")),
+        .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "", "en")),
     })).filter((group) => group.pages.length > 0);
   }, [pages, filter]);
 
