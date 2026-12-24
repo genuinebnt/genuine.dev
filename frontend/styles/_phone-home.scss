@@ -22,6 +22,7 @@
   b[data-vt-title] { display: block; font: 800 22px/1.18 var(--sans); letter-spacing: -0.025em; color: var(--fg); overflow-wrap: anywhere; }
 }
 .hp-resume {
+  margin-block-start: 20px;
   .pa-cv { --ct: 16px; --cb: 56px; block-size: 186px; &::after { content: ""; position: absolute; inset: auto 0 0; block-size: 90px; background: linear-gradient(transparent, var(--panel)); } }
   .pa-under { padding-block-start: 12px; }
   .pa-topic + b { margin-block-start: 6px; }

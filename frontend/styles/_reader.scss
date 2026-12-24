@@ -90,7 +90,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
         padding: 8px env(safe-area-inset-bottom, 0px) 8px env(safe-area-inset-top, 0px);
       }
       .nav:is(.l, .r) { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); translate: none; }
-      .cap { min-height: 44px; padding-inline: 44px; }
+      .cap { min-height: 44px; padding-inline: 68px; }
     }
   }
   // Room for the close button above a drawing, and beside it for the arrows that step through a player.
