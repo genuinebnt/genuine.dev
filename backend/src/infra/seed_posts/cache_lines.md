@@ -554,6 +554,80 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">set = (address / 64) mod 64</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the hardware never gets to choose a different set</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">set = (address / 64) mod 64</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the hardware never gets</text>
+<text x="186" y="437.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">to choose a different set</text>
+</svg>
 :::
 :::step "Walk along a row: consecutive lines go to consecutive sets, so the whole cache fills evenly."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -632,6 +706,84 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <rect x="575" y="182" width="41" height="24" rx="4" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">64 neighbouring lines, 64 different sets</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">a row walk can use all 768 line slots</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">L0</text>
+<rect x="8" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">L1</text>
+<rect x="70" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">L2</text>
+<rect x="132" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">L3</text>
+<rect x="194" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="335" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">L63</text>
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">64 neighbouring lines, 64 different sets</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a row walk can use all 768 line slots</text>
 </svg>
 :::
 :::step "Walk down a column with n = 8192: each step jumps 32,768 bytes, exactly 512 lines. 512 mod 64 is 0, so every row lands in set 0."
@@ -719,6 +871,91 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">rows 0 to 11 fill the 12 ways of set 0</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the other 63 sets sit empty</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r0</text>
+<rect x="8" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r1</text>
+<rect x="8" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r2</text>
+<rect x="8" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r3</text>
+<rect x="8" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r4</text>
+<rect x="8" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r5</text>
+<rect x="8" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r6</text>
+<rect x="8" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r7</text>
+<rect x="8" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r8</text>
+<rect x="8" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r9</text>
+<rect x="8" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r10</text>
+<rect x="8" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r11</text>
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">rows 0 to 11 fill the 12 ways of set 0</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the other 63 sets sit empty</text>
+</svg>
 :::
 :::step "Row 12 arrives. Set 0 is full, so something has to go, even though 756 slots elsewhere are free."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
@@ -805,6 +1042,92 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">row 12 throws out row 0 (roughly least recently used)</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">this is a conflict miss, not a capacity miss</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="37" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">r12</text>
+<rect x="8" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r1</text>
+<rect x="8" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r2</text>
+<rect x="8" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r3</text>
+<rect x="8" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r4</text>
+<rect x="8" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r5</text>
+<rect x="8" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r6</text>
+<rect x="8" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r7</text>
+<rect x="8" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r8</text>
+<rect x="8" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r9</text>
+<rect x="8" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r10</text>
+<rect x="8" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r11</text>
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">row 12 throws out row 0</text>
+<text x="186" y="396.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">(roughly least recently used)</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">this is a conflict miss, not a capacity miss</text>
+</svg>
 :::
 :::step "The next column starts again at row 0, which has just been thrown out. Nothing gets reused."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -890,6 +1213,92 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <rect x="575" y="182" width="41" height="24" rx="4" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">row 0 misses again and evicts someone else</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">with 8192 rows, every load leaves L1; L2 suffers a milder version</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="37" y="81" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">r12</text>
+<rect x="8" y="90" width="58" height="21" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="37" y="105" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">r0</text>
+<rect x="8" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r2</text>
+<rect x="8" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r3</text>
+<rect x="8" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r4</text>
+<rect x="8" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r5</text>
+<rect x="8" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r6</text>
+<rect x="8" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r7</text>
+<rect x="8" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r8</text>
+<rect x="8" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r9</text>
+<rect x="8" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r10</text>
+<rect x="8" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r11</text>
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="70" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="132" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="194" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">row 0 misses again and evicts someone else</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">with 8192 rows, every load leaves</text>
+<text x="186" y="437.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1; L2 suffers a milder version</text>
 </svg>
 :::
 :::step "Add one column (n = 8193). The stride is 4 bytes longer, so every 16 rows the start moves on to the next set."
@@ -1012,6 +1421,129 @@ A line can only be stored in its set. This L1 has 64 sets of 12 lines. Press Nex
 <rect x="575" y="182" width="41" height="24" rx="4" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">rows 0-15 share set 0, rows 16-31 set 1, and so on</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the column spreads over all sets (first 12 of each group drawn)</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 452" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">L1 data cache: 64 sets x</text>
+<text x="8" y="33.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">12 ways x 64 bytes = 48 KiB</text>
+<text x="37" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 0</text>
+<rect x="8" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r0</text>
+<rect x="8" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r1</text>
+<rect x="8" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r2</text>
+<rect x="8" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r3</text>
+<rect x="8" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r4</text>
+<rect x="8" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r5</text>
+<rect x="8" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r6</text>
+<rect x="8" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r7</text>
+<rect x="8" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r8</text>
+<rect x="8" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r9</text>
+<rect x="8" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r10</text>
+<rect x="8" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="37" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r11</text>
+<text x="99" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 1</text>
+<rect x="70" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r16</text>
+<rect x="70" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r17</text>
+<rect x="70" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r18</text>
+<rect x="70" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r19</text>
+<rect x="70" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r20</text>
+<rect x="70" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r21</text>
+<rect x="70" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r22</text>
+<rect x="70" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r23</text>
+<rect x="70" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r24</text>
+<rect x="70" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r25</text>
+<rect x="70" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r26</text>
+<rect x="70" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="99" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r27</text>
+<text x="161" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 2</text>
+<rect x="132" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r32</text>
+<rect x="132" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r33</text>
+<rect x="132" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r34</text>
+<rect x="132" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r35</text>
+<rect x="132" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r36</text>
+<rect x="132" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r37</text>
+<rect x="132" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r38</text>
+<rect x="132" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r39</text>
+<rect x="132" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r40</text>
+<rect x="132" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r41</text>
+<rect x="132" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r42</text>
+<rect x="132" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="161" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r43</text>
+<text x="223" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 3</text>
+<rect x="194" y="66" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="81" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r48</text>
+<rect x="194" y="90" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r49</text>
+<rect x="194" y="114" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="129" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r50</text>
+<rect x="194" y="138" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="153" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r51</text>
+<rect x="194" y="162" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="177" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r52</text>
+<rect x="194" y="186" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="201" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r53</text>
+<rect x="194" y="210" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="225" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r54</text>
+<rect x="194" y="234" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="249" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r55</text>
+<rect x="194" y="258" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="273" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r56</text>
+<rect x="194" y="282" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="297" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r57</text>
+<rect x="194" y="306" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="321" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r58</text>
+<rect x="194" y="330" width="58" height="21" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="223" y="345" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">r59</text>
+<text x="279" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">...</text>
+<text x="279" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">...</text>
+<text x="335" y="56" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">set 63</text>
+<rect x="306" y="66" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="90" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="114" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="138" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="162" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="186" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="210" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="234" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="258" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="282" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="306" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="306" y="330" width="58" height="21" rx="4" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="186" y="378" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">rows 0-15 share set 0,</text>
+<text x="186" y="396.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">rows 16-31 set 1, and so on</text>
+<text x="186" y="420" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the column spreads over all sets</text>
+<text x="186" y="437.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(first 12 of each group drawn)</text>
 </svg>
 :::
 :::
@@ -1382,6 +1914,22 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">one line, two unrelated variables</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="cl-pp1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="85" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="287" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="85" y="123" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(line not here)</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="287" y="123" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(line not here)</text>
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">one line, two unrelated variables</text>
+</svg>
 :::
 :::step "Thread 0 increments counter 0. Its core fetches the whole line, including the neighbour it never asked for."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -1405,6 +1953,27 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">core 0 now holds both counters</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="cl-pp2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="85" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="287" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="69" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="15" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="69" y="142" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="700">E</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="287" y="123" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(line not here)</text>
+<path d="M85 204 L85 166" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#cl-pp2)" />
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">core 0 now holds both counters</text>
+</svg>
 :::
 :::step "Thread 0 writes. The line is now Modified in core 0: the only valid copy in the machine."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
@@ -1426,6 +1995,26 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <rect x="40" y="166" width="560" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">writing needs exclusive ownership</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="cl-pp3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="85" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="287" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="69" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="15" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="69" y="142" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="287" y="123" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">(line not here)</text>
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">writing needs exclusive ownership</text>
 </svg>
 :::
 :::step "Thread 1 increments counter 1. To write it, core 1 must own the line, so core 0's copy is invalidated and the data crosses over."
@@ -1454,6 +2043,31 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">core 0 lost a line it was about to reuse</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="cl-pp4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="85" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="287" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" opacity=".35" />
+<text x="69" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="15" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" opacity=".35" />
+<text x="69" y="142" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="700">I</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="217" y="85" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="271" y="105" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="217" y="122" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="271" y="142" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="346" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<path d="M168 119 L204 119" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#cl-pp4)" />
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">core 0 lost a line it was about to reuse</text>
+</svg>
 :::
 :::step "Thread 0 comes back for its next increment and misses. The line crosses again. Neither thread ever read the other's counter."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -1480,6 +2094,31 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <rect x="40" y="166" width="560" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">a miss on data nobody else touched</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="cl-pp5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="85" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="287" y="32" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="69" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="15" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="69" y="142" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<rect x="217" y="85" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" opacity=".35" />
+<text x="271" y="105" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="217" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" opacity=".35" />
+<text x="271" y="142" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="346" y="124" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="700">I</text>
+<path d="M204 119 L168 119" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#cl-pp5)" />
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">a miss on data nobody else touched</text>
 </svg>
 :::
 :::step "Repeat millions of times. The line ping-pongs, and every locked increment waits for it to arrive."
@@ -1508,6 +2147,32 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">(drawn with both owners: in reality they alternate)</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<defs><marker id="cl-pp6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="85" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="287" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="69" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="15" y="122" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="69" y="142" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="217" y="85" width="108" height="31" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" />
+<text x="271" y="105" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<rect x="217" y="122" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="271" y="142" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="346" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<path d="M168 119 L204 119" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#cl-pp6)" marker-start="url(#cl-pp6)" />
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">(drawn with both owners:</text>
+<text x="186" y="288.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">in reality they alternate)</text>
+</svg>
 :::
 :::step "Pad each counter to its own line. Each core takes ownership once and keeps it. Same code, same counts, different addresses."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 7">
@@ -1531,6 +2196,29 @@ Each core has its own L1 and L2. If two cores hold copies of a line and one writ
 <rect x="40" y="166" width="560" height="34" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3"/>
 <text x="320" y="188" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">shared L3 and memory</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="400">two lines, two owners, no traffic between the cores</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 303" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 7">
+<defs><marker id="cl-pp7" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="6" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="85" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 0 · thread 0</text>
+<text x="8" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 0's L1</text>
+<rect x="6" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="15" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="69" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 0</text>
+<text x="69" y="142" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">padding</text>
+<text x="144" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<rect x="208" y="8" width="158" height="38" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="287" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">core 1 · thread 1</text>
+<text x="210" y="66" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">core 1's L1</text>
+<rect x="208" y="76" width="158" height="86" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<rect x="217" y="85" width="108" height="31" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="271" y="105" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">counter 1</text>
+<text x="271" y="142" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">padding</text>
+<text x="346" y="124" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">M</text>
+<rect x="6" y="206" width="360" height="36" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="400">shared L3 and memory</text>
+<text x="186" y="270" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">two lines, two owners, no</text>
+<text x="186" y="288.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">traffic between the cores</text>
 </svg>
 :::
 :::

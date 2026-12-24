@@ -334,6 +334,68 @@ operators it is willing to take.
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">every call begins with one prefix term</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 1">
+<defs><marker id="cpp-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<g opacity=".45">
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+</g>
+<g opacity=".45">
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+</g>
+<g opacity=".45">
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+</g>
+<g opacity=".45">
+<rect x="310" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+</g>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="93" y="92" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1</text>
+<g opacity=".45">
+<rect x="10" y="132" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="99" y="154" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<g opacity=".45">
+<rect x="16" y="194" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="105" y="216" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<g opacity=".45">
+<rect x="232" y="79" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+</g>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="278" y="141" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+</g>
+<g opacity=".45">
+<rect x="244" y="203" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+</g>
+<g opacity=".45">
+<rect x="312" y="203" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+</g>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="298.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">every call begins with one prefix term</text>
+</svg>
 :::
 :::step "Plus has left power 10, which is not below 0. Consume it and recurse with its right power, 11. That call reads the 2."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 2">
@@ -390,6 +452,60 @@ operators it is willing to take.
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">10 &lt; 0 is false, so keep going</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 2">
+<defs><marker id="cpp-s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<g opacity=".45">
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+</g>
+<g opacity=".45">
+<rect x="310" y="4" width="57" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+</g>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93" y="92" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1, waiting on +</text>
+<rect x="10" y="132" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="99" y="154" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 2</text>
+<g opacity=".45">
+<rect x="16" y="194" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="105" y="216" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<g opacity=".45">
+<rect x="232" y="79" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+</g>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="278" y="141" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+</g>
+<rect x="244" y="203" width="44" height="34" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<g opacity=".45">
+<rect x="312" y="203" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+</g>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="298.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">10 &lt; 0 is false, so keep going</text>
+</svg>
 :::
 :::step "Times has left power 20, not below 11. Consume it and recurse with 21. That call reads the 3."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 3">
@@ -437,6 +553,52 @@ operators it is willing to take.
 <text x="590" y="240" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600" xml:space="preserve">3</text>
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">20 &lt; 11 is false: * steals the 2 from +</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 3">
+<defs><marker id="cpp-s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="310" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93" y="92" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1, waiting on +</text>
+<rect x="10" y="132" width="178" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="99" y="154" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 2, waiting on *</text>
+<rect x="16" y="194" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="105" y="216" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 3</text>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<g opacity=".45">
+<rect x="232" y="79" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+</g>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="278" y="141" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+</g>
+<rect x="244" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="312" y="203" width="44" height="34" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="298.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">20 &lt; 11 is false: * steals the 2 from +</text>
 </svg>
 :::
 :::step "Nothing is left to consume, so the innermost call returns 3."
@@ -488,6 +650,54 @@ operators it is willing to take.
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">end of input stops the loop and returns lhs</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 4">
+<defs><marker id="cpp-s4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="310" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93" y="92" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1, waiting on +</text>
+<rect x="10" y="132" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="99" y="154" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">got rhs = 3</text>
+<g opacity=".45">
+<rect x="16" y="194" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="105" y="216" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<g opacity=".45">
+<rect x="232" y="79" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+</g>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="278" y="141" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+</g>
+<rect x="244" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="312" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="298.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">end of input stops the loop and returns lhs</text>
+</svg>
 :::
 :::step "The middle call builds 2 * 3, loops, finds no operator, and returns that node."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 5">
@@ -536,6 +746,53 @@ operators it is willing to take.
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">the multiplication exists before the addition</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 5">
+<defs><marker id="cpp-s5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="310" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93" y="92" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1, waiting on +</text>
+<rect x="10" y="132" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="99" y="154" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 2 * 3</text>
+<g opacity=".45">
+<rect x="16" y="194" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="105" y="216" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="4 4" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<g opacity=".45">
+<rect x="232" y="79" width="44" height="34" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+</g>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="278" y="141" width="44" height="34" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="244" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="312" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="289.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">the multiplication exists</text>
+<text x="186" y="307.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">before the addition</text>
+</svg>
 :::
 :::step "The outer call builds 1 + (2 * 3). Precedence fell out of two comparisons."
 <svg viewBox="0 0 640 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 6">
@@ -583,6 +840,52 @@ operators it is willing to take.
 <text x="590" y="240" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600" xml:space="preserve">3</text>
 <rect x="10" y="284" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="302" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">done: one loop, three frames, correct tree</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pratt parsing step 6">
+<defs><marker id="cpp-s6-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="32.5" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="65.2" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="93.7" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="126.4" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="154.9" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="187.6" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="216.1" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="248.8" y="4" width="57" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="277.3" y="24.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="310" y="4" width="57" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="338.5" y="24.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">eof</text>
+<text x="4" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">call stack</text>
+<text x="208" y="58" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree so far</text>
+<rect x="4" y="70" width="178" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="93" y="92" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(0)</text>
+<text x="93" y="111" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">lhs = 1 + (2 * 3)</text>
+<g opacity=".45">
+<rect x="10" y="132" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="99" y="154" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(11)</text>
+<text x="99" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<g opacity=".45">
+<rect x="16" y="194" width="178" height="52" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="105" y="216" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">expr_bp(21)</text>
+<text x="105" y="235" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">not running</text>
+</g>
+<path d="M248 113 L226 141" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M264 113 L290 141" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M294 175 L272 203" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M306 175 L328 203" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="232" y="79" width="44" height="34" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="254" y="100.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">+</text>
+<rect x="200" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="222" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="278" y="141" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="300" y="162.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">*</text>
+<rect x="244" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="266" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="312" y="203" width="44" height="34" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="334" y="224.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="4" y="272" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="298.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">done: one loop, three frames, correct tree</text>
 </svg>
 :::
 :::

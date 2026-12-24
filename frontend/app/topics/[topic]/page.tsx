@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPostsOrThrow } from "../../../lib/api";
+import { withDefaultCovers } from "../../../lib/cover/defaults";
 import { fetchSeriesList } from "../../../lib/series";
 import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
@@ -9,13 +10,17 @@ import {
   buildTopicRail,
   popularIn,
   postsInTopic,
+  rankTopics,
   relatedTopics,
   seriesInTopic,
   startHere,
   tagCounts,
+  topicCards,
   topicFacts,
 } from "../../../lib/topicPage";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
+import { seriesCovers } from "../../../components/series/seriesCovers";
+import { TopicPhone } from "../../../components/topic/TopicPhone";
 import TopicView from "../../../components/topic/TopicView";
 import { timed } from "../../../lib/speed/timed";
 
@@ -49,7 +54,20 @@ async function loadTopic(raw: string) {
     popular: popularIn(own, ranked.map((item) => item.slug)).slice(0, 5),
     facts: topicFacts(own),
     topicFeeds: feeds.topic_feeds,
+    corpus: { posts, topics, series },
   };
+}
+
+type Loaded = NonNullable<Awaited<ReturnType<typeof loadTopic>>>;
+
+/** The same topic for a phone's page, which lists posts with their drawings. */
+function forPhone({ rail, topic, posts: own, tags, path, series: ownSeries, corpus: { posts, topics, series } }: Loaded) {
+  const drawn = withDefaultCovers(posts, topics);
+  const bySlug = new Map(drawn.map((post) => [post.slug, post]));
+  const pick = (listed: { slug: string }[]) => listed.flatMap(({ slug }) => bySlug.get(slug) ?? []);
+  const ranked = rankTopics(topicCards(posts, series, rail, "posts"), posts, new Date());
+  const inTopic = series.filter(({ slug }) => ownSeries.some((entry) => entry.slug === slug));
+  return { topic: ranked.find(({ key }) => key === topic.key)!, ranked, topics, posts: pick(own), path: pick(path), tags, series: inTopic, covers: seriesCovers(inTopic, drawn) };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -81,10 +99,16 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-/** One topic: its hero, reading path, series, neighbourhood of related topics, most read and latest. */
+/** One topic: where to start, its series and its newest posts, for a phone and for a larger screen. */
 export default timed(async function TopicPage({ params }: Params) {
   const { topic } = await params;
   const loaded = await loadTopic(topic);
   if (!loaded) notFound();
-  return <TopicView {...loaded} />;
+  const { corpus: _, ...desktop } = loaded;
+  return (
+    <>
+      <TopicPhone {...forPhone(loaded)} />
+      <TopicView {...desktop} />
+    </>
+  );
 });

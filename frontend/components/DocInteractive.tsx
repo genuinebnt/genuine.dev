@@ -4,7 +4,7 @@
 import "katex/dist/katex.min.css";
 import { attachNoteHovercardControls } from "../lib/noteHovercards";
 import { fadeEdges } from "../lib/edgeFade";
-import { shownDrawing } from "../lib/figures";
+import { shownDrawing, stepDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 import { CHECK_SVG, COPIED_MS, copyText, flashCopied } from "../lib/copyCheck";
@@ -23,7 +23,7 @@ import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
 import { patientLoad } from "../lib/patientLoad";
 import { oncePageSettled } from "../lib/pageSettled";
-import { watchCharts } from "../lib/chartWatch";
+import { startCharts } from "../lib/figureStart";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
 import { onTabListKey } from "../lib/tabKeys";
@@ -159,7 +159,7 @@ function openFigureAt(target: HTMLElement): boolean {
   stopPlayer(figure);
   const captions = figure.querySelectorAll(".pl-line > span");
   const steps = [...figure.querySelectorAll(".pl-step")].flatMap((step, at) => {
-    const svg = step.querySelector("svg");
+    const svg = stepDrawing(step);
     return svg ? [{ at, svg, caption: captions[at]?.textContent?.trim() ?? "" }] : [];
   });
   openDrawings(steps, steps.findIndex((step) => step.at === playerStep(figure)), (index) => showPlayerStep(figure, steps[index].at));
@@ -242,7 +242,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   attachImageLightbox(root);
   // Each of these brings its own library, and reading one in takes longer than a frame.
   let stopLoaded = () => {};
-  const stopWatching = watchCharts(root);
+  const stopStarting = startCharts(root);
   const callOffLoading = oncePageSettled(() => {
     const stops = [activateCodeProjectsOnDemand(root), drawMermaid(root)];
     stopLoaded = () => stops.forEach((stop) => stop());
@@ -263,7 +263,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     detachPlayers();
     stopFollowing();
     callOffLoading();
-    stopWatching();
+    stopStarting();
     stopLoaded();
   };
 }

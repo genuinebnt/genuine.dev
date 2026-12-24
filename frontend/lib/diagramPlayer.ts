@@ -1,4 +1,5 @@
 import { moveDot } from "./flowDot";
+import { stepDrawing } from "./figures";
 import { changedParts, partWeight, stopsAlong, type Part } from "./figureFollow";
 import { motionIsReduced } from "./motion";
 import { stepHoldMs } from "./stepPace";
@@ -96,7 +97,7 @@ const DRAWN = "line, path, polyline, polygon, rect, circle, ellipse, text";
 
 function partsOf(step: HTMLElement, strip: HTMLElement): Part[] {
   const origin = strip.getBoundingClientRect().left - strip.scrollLeft;
-  return [...step.querySelectorAll<SVGGraphicsElement>(DRAWN)]
+  return [...(stepDrawing(step)?.querySelectorAll<SVGGraphicsElement>(DRAWN) ?? [])]
     .filter((shape) => !shape.closest("defs, marker, clipPath, mask, pattern"))
     .map((shape) => {
       const { left, right } = shape.getBoundingClientRect();

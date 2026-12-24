@@ -18,7 +18,7 @@ const CAPTION: f32 = 24.0;
 const STEPS_PER_ROW: usize = 2;
 
 /// The drawing in the rendered `html` of one block, or every step of a sequence with its number and caption. `None` when it draws
-/// no SVG on the server: a chart is HTML, and Mermaid is drawn by the reader's browser.
+/// no SVG: a `:::chart` is HTML.
 pub fn picture_of(html: &str) -> Option<Vec<u8>> {
     let page = Html::parse_fragment(html);
     let root = page.root_element();

@@ -210,6 +210,34 @@ programs.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">seed the corpus with snapshot inputs: valid, varied programs</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="seed the corpus with snapshot inputs: valid, varied programs">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">real programs</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="4" y="238" width="364" height="50" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="267.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">no crash yet</text>
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="320.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">seed the corpus with snapshot</text>
+<text x="186" y="338.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">inputs: valid, varied programs</text>
+</svg>
 :::
 :::step "Mutate"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="take one input and damage it: cut, duplicate, flip a byte">
@@ -230,6 +258,34 @@ programs.
 <rect x="20" y="162" width="440" height="44" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/><text x="240.0" y="188.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">no crash yet</text>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">take one input and damage it: cut, duplicate, flip a byte</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="take one input and damage it: cut, duplicate, flip a byte">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">real programs</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="4" y="238" width="364" height="50" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="267.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">no crash yet</text>
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="320.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">take one input and damage it:</text>
+<text x="186" y="338.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">cut, duplicate, flip a byte</text>
 </svg>
 :::
 :::step "Run the parser on the mutant"
@@ -252,6 +308,33 @@ programs.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5">the only assertion: parse() returns</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="the only assertion: parse() returns">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">real programs</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="4" y="238" width="364" height="50" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="267.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">no crash yet</text>
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="329.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">the only assertion: parse() returns</text>
+</svg>
 :::
 :::step "Coverage decides what is worth keeping"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="an input that reaches new code is saved and mutated further">
@@ -272,6 +355,34 @@ programs.
 <rect x="20" y="162" width="440" height="44" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4"/><text x="240.0" y="188.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">no crash yet</text>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">an input that reaches new code is saved and mutated further</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="an input that reaches new code is saved and mutated further">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">one more input</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="4" y="238" width="364" height="50" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="267.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">no crash yet</text>
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="320.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">an input that reaches new code</text>
+<text x="186" y="338.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">is saved and mutated further</text>
 </svg>
 :::
 :::step "A crash becomes a file on disk"
@@ -299,6 +410,44 @@ programs.
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="11.5">a panic, abort or timeout stops the run and saves the input</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="a panic, abort or timeout stops the run and saves the input">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">growing</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="262" y="238" width="106" height="50" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" />
+<text x="315" y="259" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="14" font-weight="600">artifact</text>
+<text x="315" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the bad bytes</text>
+<rect x="125" y="238" width="122" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="259" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">minimize</text>
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">cargo fuzz tmin</text>
+<rect x="4" y="238" width="106" height="50" rx="6" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="57" y="259" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">#[test]</text>
+<text x="57" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">kept forever</text>
+<line x1="313" y1="162" x2="313" y2="235" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#tf-a)" />
+<line x1="262" y1="263" x2="250" y2="263" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="125" y1="263" x2="113" y2="263" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="186" y="320.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">a panic, abort or timeout stops</text>
+<text x="186" y="338.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13">the run and saves the input</text>
+</svg>
 :::
 :::step "Minimize, fix, and pin it with a regression test"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="shrink it, fix the bug, keep the small input as a test">
@@ -324,6 +473,44 @@ programs.
 <line x1="178" y1="184" x2="142" y2="184" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)"/>
 <rect x="20" y="226" width="600" height="26" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1"/>
 <text x="320.0" y="243" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="11.5">shrink it, fix the bug, keep the small input as a test</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="shrink it, fix the bug, keep the small input as a test">
+<defs><marker id="tf-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">THE COVERAGE-GUIDED LOOP</text>
+<rect x="4" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">corpus</text>
+<text x="79" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">growing</text>
+<rect x="218" y="26" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="47" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">mutate</text>
+<text x="293" y="65" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">flip, splice</text>
+<rect x="218" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="293" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parse</text>
+<text x="293" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">your code</text>
+<rect x="4" y="112" width="150" height="50" rx="6" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="79" y="133" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">coverage</text>
+<text x="79" y="151" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new edges?</text>
+<line x1="154" y1="51" x2="215" y2="51" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="293" y1="76" x2="293" y2="109" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="218" y1="137" x2="157" y2="137" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="79" y1="112" x2="79" y2="79" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<text x="4" y="182" fill="var(--dim)" font-family="var(--mono)" font-size="13">interesting inputs go</text>
+<text x="4" y="199.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">back into the corpus</text>
+<text x="4" y="230" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600" letter-spacing="1.2">WHEN THE PARSER DIES</text>
+<rect x="262" y="238" width="106" height="50" rx="6" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="315" y="259" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">artifact</text>
+<text x="315" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the bad bytes</text>
+<rect x="125" y="238" width="122" height="50" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="186" y="259" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">minimize</text>
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">cargo fuzz tmin</text>
+<rect x="4" y="238" width="106" height="50" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.3" />
+<text x="57" y="259" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="14" font-weight="600">#[test]</text>
+<text x="57" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">kept forever</text>
+<line x1="313" y1="162" x2="313" y2="235" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 4" marker-end="url(#tf-a)" />
+<line x1="262" y1="263" x2="250" y2="263" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<line x1="125" y1="263" x2="113" y2="263" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#tf-a)" />
+<rect x="4" y="302" width="364" height="46" rx="6" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1" />
+<text x="186" y="320.7" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">shrink it, fix the bug, keep</text>
+<text x="186" y="338.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13">the small input as a test</text>
 </svg>
 :::
 :::

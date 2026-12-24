@@ -108,6 +108,34 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Thread 1 now plans: CAS(head, A, B)</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">The plan depends on both reads staying true.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Thread 1 reads head = A and next = B, then is paused</title>
+<defs><marker id="wl-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A, tag 0</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s1)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">A</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<line x1="178" y1="52" x2="192" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s1)" />
+<rect x="194" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="233.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">B</text>
+<text x="233.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<line x1="273" y1="52" x2="287" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s1)" />
+<rect x="289" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="328.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">C</text>
+<text x="328.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">seen: A, next: B</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">idle</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Thread 1 now plans: CAS(head, A, B)</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">The plan depends on both reads staying true.</text>
+</svg>
 :::
 :::step "Thread 2 pops A and frees it"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -136,6 +164,32 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The address of A is back with the allocator.</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Thread 1 knows nothing about this.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Thread 2 pops A and frees it</title>
+<defs><marker id="wl-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">B, tag 1</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s2)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">B</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<line x1="178" y1="52" x2="192" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s2)" />
+<rect x="194" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="233.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">C</text>
+<text x="233.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<rect x="99" y="88" width="79" height="34" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="138.5" y="109.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A freed</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">paused</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">popped A</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The address of A is back with the allocator.</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Thread 1 knows nothing about this.</text>
+</svg>
 :::
 :::step "Thread 2 pops B and frees it too"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -161,6 +215,32 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="475.0" y="194.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">popped B</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">B is gone, but Thread 1 still intends to install it.</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">A stale pointer is sitting in a local variable.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Thread 2 pops B and frees it too</title>
+<defs><marker id="wl-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">C, tag 2</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s3)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">C</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<rect x="99" y="88" width="79" height="34" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="138.5" y="109.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A freed</text>
+<rect x="194" y="88" width="79" height="34" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="233.5" y="109.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">B freed</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">paused</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">popped B</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">B is gone, but Thread 1</text>
+<text x="186" y="249.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">still intends to install it.</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A stale pointer is sitting</text>
+<text x="186" y="291.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">in a local variable.</text>
 </svg>
 :::
 :::step "Thread 2 pushes a new node that lands at the old address of A"
@@ -190,6 +270,32 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Same address, different node.</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Its next pointer is C, not B.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Thread 2 pushes a new node that lands at the old address of A</title>
+<defs><marker id="wl-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A, tag 3</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s4)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">A</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new node</text>
+<line x1="178" y1="52" x2="192" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s4)" />
+<rect x="194" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="233.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">C</text>
+<text x="233.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<rect x="99" y="88" width="79" height="34" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="138.5" y="109.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">B freed</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">paused</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pushed at address A</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Same address, different node.</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Its next pointer is C, not B.</text>
+</svg>
 :::
 :::step "Untagged CAS succeeds and installs the freed node B as head"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -211,6 +317,28 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="475.0" y="194.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">done</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">head == A, so the CAS says yes. The list is corrupted.</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">C is unreachable and head points at freed memory.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Untagged CAS succeeds and installs the freed node B as head</title>
+<defs><marker id="wl-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">B (bad)</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s5)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">B</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">freed!</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">CAS(A to B): success</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">head == A, so the CAS says</text>
+<text x="186" y="249.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">yes. The list is corrupted.</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">C is unreachable and head</text>
+<text x="186" y="291.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">points at freed memory.</text>
 </svg>
 :::
 :::step "With a tag, the same CAS compares (A, 0) against (A, 3) and fails"
@@ -237,6 +365,31 @@ else, then `A` again. To a comparison of values, that history is invisible. Step
 <text x="475.0" y="194.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">done</text>
 <text x="320" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Expected tag 0, found tag 3: retry with fresh reads.</text>
 <text x="320" y="250" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Nothing was written, so nothing broke.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 306" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>With a tag, the same CAS compares (A, 0) against (A, 3) and fails</title>
+<defs><marker id="wl-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13">THE LIST</text>
+<rect x="4" y="28" width="79" height="48" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="43.5" y="48" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">head</text>
+<text x="43.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A, tag 3</text>
+<line x1="83" y1="52" x2="97" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s6)" />
+<rect x="99" y="28" width="79" height="48" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="138.5" y="48" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">A</text>
+<text x="138.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">new node</text>
+<line x1="178" y1="52" x2="192" y2="52" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#wl-s6)" />
+<rect x="194" y="28" width="79" height="48" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="233.5" y="48" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">C</text>
+<text x="233.5" y="66" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node</text>
+<rect x="4" y="148" width="176" height="56" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="92" y="172" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Thread 1</text>
+<text x="92" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">CAS fails, loops</text>
+<rect x="192" y="148" width="176" height="56" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="280" y="172" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">Thread 2</text>
+<text x="280" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">done</text>
+<text x="186" y="232" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Expected tag 0, found tag</text>
+<text x="186" y="249.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">3: retry with fresh reads.</text>
+<text x="186" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Nothing was written, so nothing broke.</text>
 </svg>
 :::
 :::

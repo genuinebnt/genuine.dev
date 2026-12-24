@@ -40,7 +40,7 @@ export function keepsakes(look: Look, { flowers: { blossom, petal, pinks, bark }
   /** An iron kettle and a cup without a handle. */
   const tea: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
-      const iron = wash(IRON, light ? 0.84 : 0.76);
+      const iron = light ? wash(IRON, 0.84) : tone(0.62, [150, 152, 168]);
       plate(g, -16, -2, 32, 2, 0.8, wash(vermilion, 0.78), 0.45);
       at(g, 0, -2, 1, () => {
         draw(g, "M-10.6 -11 C-11.6 -24 3 -24 2.2 -11", 1.2, iron);
@@ -165,9 +165,10 @@ export function keepsakes(look: Look, { flowers: { blossom, petal, pinks, bark }
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
       if (i % 2) {
-        form(g, "M-3.4 -3.6 L0 -8.8 L3.4 -3.6 Z", paper, 0.4);
+        const folded = light ? tone(0.2, IRON) : paper;
+        form(g, "M-3.4 -3.6 L0 -8.8 L3.4 -3.6 Z", paper, 0.5);
         const hull = "M-7.6 -4.8 L-3 -3.4 L0 -4.4 L3 -3.4 L7.6 -4.8 L4.6 0 H-4.6 Z";
-        form(g, hull, paper, 0.45);
+        form(g, hull, folded, 0.55);
         inside(g, hull, () => draw(g, "M-8 -1.6 H8", 1, wash(vermilion, 0.7)));
         return;
       }
@@ -176,6 +177,6 @@ export function keepsakes(look: Look, { flowers: { blossom, petal, pinks, bark }
       blossom(g, 6.4, -2.8, 3.4, 1.2, 0.7, light ? 1 : 0.8);
     });
 
-  const onCards: OnCards = { things: [tea, stone, dumplings, streamers, spout, crane, tray], half: 18, tall: 31 };
+  const onCards: OnCards = { things: [tea, stone, dumplings, streamers, spout, crane, tray], half: 18, tall: 31, trifle };
   return { onCards, trifle };
 }

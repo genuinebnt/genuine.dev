@@ -19,14 +19,14 @@ const NEXT_POSTS = 3;
 const countLabel = (count: number) => plural(count, "post");
 
 /**
- * The numbered stack of the Topics page and Home (board 51): numbered rows of which exactly one is open, showing the topic's newest posts and a
+ * The numbered stack of the Topics page and Home (board 51): numbered rows of which one is open, showing the topic's newest posts and a
  * year of its posting history. Every row opens to the same height, so the stack never changes size and the pointer
  * stays on the row it opened. Resting a mouse on a row opens it, a first tap opens it on a touch screen, and a second
  * press goes to the topic; the arrow keys move between rows.
  */
-export default function TopicStack({ topics }: { topics: RankedTopic[] }) {
+export default function TopicStack({ topics, startsClosed }: { topics: RankedTopic[]; /** Rows beside a page's own subject: none is open until it is asked for. */ startsClosed?: boolean }) {
   const [chosen, setChosen] = useState<string | null>(null);
-  const openKey = topics.some((topic) => topic.key === chosen) ? chosen : topics[0]?.key;
+  const openKey = topics.some((topic) => topic.key === chosen) ? chosen : startsClosed ? null : topics[0]?.key;
   const list = useRef<HTMLOListElement>(null);
   useSlideOnReorder(list, topics.map((topic) => topic.key).join(" "));
 
@@ -141,7 +141,7 @@ function TopicBand({ topic, index, open, onOpen }: { topic: RankedTopic; index: 
 const FULL_BAR = 3;
 
 /** A topic's posts per week as a row of bars. */
-function Pulse({ weeks }: { weeks: number[] }) {
+export function Pulse({ weeks }: { weeks: number[] }) {
   const busiest = Math.max(FULL_BAR, ...weeks);
   return (
     <span className="ts-pulse" aria-hidden>

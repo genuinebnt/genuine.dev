@@ -158,6 +158,6 @@ export function keepsakes(look: Look, { flowers: { heart, rose, leaflet, bud }, 
       } else at(g, 0, -0.4, 0.84, () => letter(g), -0.12);
     });
 
-  const onCards: OnCards = { things: [roseInGlass, hamper, cups, post, chocolates, pair, jar], half: 18, tall: 30 };
+  const onCards: OnCards = { things: [roseInGlass, hamper, cups, post, chocolates, pair, jar], half: 18, tall: 30, trifle };
   return { onCards, trifle };
 }

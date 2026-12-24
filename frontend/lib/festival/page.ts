@@ -15,9 +15,9 @@ const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
   ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card, .svc-card, .cb, .aside)"],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
-  ["card", "main :is(.hp-resume, .hp-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .sq-top, .sq-part, .wk-book, .rdr-next, .ts, .xt-panel, .fo-email, .fo-form, .fo-past)"],
+  ["card", "main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .sq-part, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)"],
   ["button", "main .k-btn:not(.k-kbar *, .cb *)"],
-  ["numeral", "main :is(.ft-num, .hp-no)"],
+  ["numeral", "main :is(.ft-num, .pa-no)"],
   ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
   // The end of a post: its card, and the medal on it.
@@ -90,6 +90,31 @@ function isClearOver(element: Element, area: Area): boolean {
     else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
   return true;
 }
+/** Boxes further over a part than this take no room from what stands on it. */
+const NEAR = 40;
+/** How much is free over a part up to the box above it, or for a part of the header up to the edge of the window. */
+function roomOver(element: Element): number {
+  const { top, left, width } = placeOf(element);
+  const header = element.closest(".hdr");
+  if (header) return top - placeOf(header).top;
+  const gapTo = (other: Element) => {
+    const at = placeOf(other);
+    const gap = top - at.top - at.height;
+    return at.width && at.left < left + width && at.left + at.width > left && gap >= -1 ? gap : Infinity;
+  };
+  const gapToBox = (other: Element) => {
+    const gap = gapTo(other);
+    return gap < NEAR && hasEdge(getComputedStyle(other)) ? gap : Infinity;
+  };
+  for (const node of upFrom(element))
+    for (let before = node.previousElementSibling; before; before = before.previousElementSibling) {
+      if (gapTo(before) >= NEAR) continue;
+      // What only holds boxes, as a row of notices does, has no edge itself.
+      const gap = Math.min(gapToBox(before), ...Array.from(before.querySelectorAll("*"), gapToBox));
+      if (gap < NEAR) return gap;
+    }
+  return Infinity;
+}
 /** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
 const overCard = (element: Element): string => Array.from(upFrom(element), ({ previousElementSibling: before }) => (before ? Math.round(placeOf(before).height) : "")).join();
 
@@ -136,7 +161,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }

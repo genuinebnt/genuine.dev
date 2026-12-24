@@ -401,6 +401,48 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">visit_expr(+) asks its children before doing any work</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 1">
+<defs><marker id="cpa-w1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<g opacity=".45">
+<rect x="16" y="104" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+</g>
+<g opacity=".45">
+<rect x="181" y="104" width="110" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+</g>
+<g opacity=".45">
+<rect x="126" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+</g>
+<g opacity=".45">
+<rect x="256" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+</g>
+<g opacity=".45">
+<rect x="4" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="63" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<g opacity=".45">
+<rect x="127" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="329.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">visit_expr(+) asks its</text>
+<text x="186" y="347.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">children before doing any work</text>
+</svg>
 :::
 :::step "A literal has no children. Its value is pushed."
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 2">
@@ -440,6 +482,43 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">leaves produce values</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 2">
+<defs><marker id="cpa-w2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<rect x="16" y="104" width="100" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+<g opacity=".45">
+<rect x="181" y="104" width="110" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+</g>
+<g opacity=".45">
+<rect x="126" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+</g>
+<g opacity=".45">
+<rect x="256" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+</g>
+<rect x="4" y="252" width="118" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="63" y="277" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="127" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="338.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">leaves produce values</text>
+</svg>
 :::
 :::step "The walk moves to the right child, a multiplication, which again waits for its own children."
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 3">
@@ -477,6 +556,41 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">the tree shape already encodes precedence</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 3">
+<defs><marker id="cpa-w3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<rect x="16" y="104" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+<rect x="181" y="104" width="110" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+<g opacity=".45">
+<rect x="126" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+</g>
+<g opacity=".45">
+<rect x="256" y="186" width="100" height="32" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+</g>
+<rect x="4" y="252" width="118" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="63" y="277" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<g opacity=".45">
+<rect x="127" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="338.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">the tree shape already encodes precedence</text>
+</svg>
 :::
 :::step "Both literals under the multiplication are visited, left to right."
 <svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 4">
@@ -505,6 +619,34 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 <text x="515" y="102" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600" xml:space="preserve">3</text>
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">evaluation order is the order of the visit calls</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 4">
+<defs><marker id="cpa-w4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<rect x="16" y="104" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+<rect x="181" y="104" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+<rect x="126" y="186" width="100" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+<rect x="256" y="186" width="100" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+<rect x="4" y="252" width="118" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="277" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="127" y="252" width="118" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="277" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2</text>
+<rect x="250" y="252" width="118" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="309" y="277" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">3</text>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="329.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">evaluation order is the</text>
+<text x="186" y="347.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">order of the visit calls</text>
 </svg>
 :::
 :::step "Back in the multiplication node, the two newest values are combined."
@@ -536,6 +678,36 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 </g>
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">post-order: children first, then the node itself</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 5">
+<defs><marker id="cpa-w5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<rect x="16" y="104" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+<rect x="181" y="104" width="110" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+<rect x="126" y="186" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+<rect x="256" y="186" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+<rect x="4" y="252" width="118" height="40" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="63" y="277" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1</text>
+<rect x="127" y="252" width="118" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="277" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">2 * 3 = 6</text>
+<g opacity=".45">
+<rect x="250" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="329.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">post-order: children</text>
+<text x="186" y="347.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">first, then the node itself</text>
 </svg>
 :::
 :::step "Back at the root, the addition combines what is left. One walk, one answer."
@@ -569,6 +741,38 @@ calls `walk_expr` for the rest. An evaluator does its work after visiting the ch
 </g>
 <rect x="10" y="256" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="274" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400" xml:space="preserve">no precedence logic anywhere in the evaluator</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visitor step 6">
+<defs><marker id="cpa-w6-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">tree for 1 + 2 * 3</text>
+<text x="4" y="242" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">results held by the evaluator</text>
+<path d="M146 64 L66 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M146 64 L236 103" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L176 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<path d="M236 136 L306 185" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="91" y="32" width="110" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="146" y="52.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary +</text>
+<rect x="16" y="104" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="66" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 1</text>
+<rect x="181" y="104" width="110" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="236" y="124.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Binary *</text>
+<rect x="126" y="186" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="176" y="206.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 2</text>
+<rect x="256" y="186" width="100" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="306" y="206.7" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">Literal 3</text>
+<rect x="4" y="252" width="118" height="40" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="63" y="277" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">1 + 6 = 7</text>
+<g opacity=".45">
+<rect x="127" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<g opacity=".45">
+<rect x="250" y="252" width="118" height="40" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="309" y="277" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600" xml:space="preserve">empty</text>
+</g>
+<rect x="4" y="312" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="329.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">no precedence logic</text>
+<text x="186" y="347.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400" xml:space="preserve">anywhere in the evaluator</text>
 </svg>
 :::
 :::

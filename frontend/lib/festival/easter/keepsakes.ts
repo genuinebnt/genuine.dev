@@ -134,6 +134,6 @@ export function keepsakes(look: Look, { shells: { egg }, grown: { blades, daisy 
       blades(g, 0, 0.5, 12, 4.4, q);
     });
 
-  const onCards: OnCards = { things: [eggBasket, tulips, lamb, painting, birdBox, outOfItsShell, can], half: 17, tall: 30 };
+  const onCards: OnCards = { things: [eggBasket, tulips, lamb, painting, birdBox, outOfItsShell, can], half: 17, tall: 30, trifle };
   return { onCards, trifle };
 }

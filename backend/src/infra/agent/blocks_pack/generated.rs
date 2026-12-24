@@ -262,14 +262,9 @@ fn drawn_svg(block: &str) -> Result<Cow<'_, str>, ToolError> {
             let compiled = diagram::compile(&spec).map_err(|error| invalid(error.to_string()))?;
             Ok(Cow::Owned(compiled.svg))
         }
-        Some(":::diagram") => {
-            let start = block.find("<svg").ok_or_else(not_a_drawing)?;
-            let end = block.rfind("</svg>").ok_or_else(not_a_drawing)? + "</svg>".len();
-            block
-                .get(start..end)
-                .map(Cow::Borrowed)
-                .ok_or_else(not_a_drawing)
-        }
+        Some(":::diagram") => render::svg::first_drawing(block)
+            .map(|at| Cow::Borrowed(&block[at]))
+            .ok_or_else(not_a_drawing),
         _ => Err(not_a_drawing()),
     }
 }

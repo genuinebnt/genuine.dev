@@ -82,6 +82,22 @@ Hash every key onto the same circle, and give it to the first node you meet goin
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">C = hash(node-c)</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">one point per node</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 1">
+<circle cx="186" cy="110" r="90" fill="none" stroke="var(--line)" stroke-width="2" />
+<text x="186" y="106.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hash ring</text>
+<text x="186" y="122.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">clockwise</text>
+<circle cx="186" cy="20" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="24.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="263.9" cy="155" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="264" y="159.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="108.1" cy="155" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="108" y="159.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<rect x="4" y="226" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="248" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">A = hash(node-a)</text>
+<text x="20" y="268" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B = hash(node-b)</text>
+<text x="20" y="288" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">C = hash(node-c)</text>
+<text x="20" y="308" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one point per node</text>
+</svg>
 :::
 :::step "Each key is hashed onto the same ring and belongs to the first node found going clockwise."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 2">
@@ -112,6 +128,35 @@ Hash every key onto the same circle, and give it to the first node you meet goin
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">k5, k6      -&gt; A</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">walk right, stop</text>
 <text x="364" y="176" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">at first node</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 2">
+<circle cx="186" cy="110" r="90" fill="none" stroke="var(--line)" stroke-width="2" />
+<text x="186" y="106.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hash ring</text>
+<text x="186" y="122.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">clockwise</text>
+<circle cx="216.8" cy="25.4" r="5" fill="var(--fnc)" stroke="var(--fnc)" stroke-width="1" />
+<text x="210" y="48.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k1</text>
+<circle cx="275.7" cy="117.8" r="5" fill="var(--fnc)" stroke="var(--fnc)" stroke-width="1" />
+<text x="256" y="120.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k2</text>
+<circle cx="231" cy="187.9" r="5" fill="var(--grn)" stroke="var(--grn)" stroke-width="1" />
+<text x="221" y="175.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k3</text>
+<circle cx="134.4" cy="183.7" r="5" fill="var(--grn)" stroke="var(--grn)" stroke-width="1" />
+<text x="146" y="171.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k4</text>
+<circle cx="96.3" cy="117.8" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="116" y="120.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k5</text>
+<circle cx="141" cy="32.1" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="151" y="53.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k6</text>
+<circle cx="186" cy="20" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="24.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="263.9" cy="155" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="264" y="159.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="108.1" cy="155" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="108" y="159.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<rect x="4" y="226" width="364" height="112" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="248" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k1, k2      -&gt; B</text>
+<text x="20" y="268" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k3, k4      -&gt; C</text>
+<text x="20" y="288" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k5, k6      -&gt; A</text>
+<text x="20" y="308" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">walk right, stop</text>
+<text x="20" y="328" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">at first node</text>
 </svg>
 :::
 :::step "Node D joins between B and C. Only the keys between B and D change owner, here k3."
@@ -145,6 +190,37 @@ Hash every key onto the same circle, and give it to the first node you meet goin
 <text x="364" y="110" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">k3: C -&gt; D</text>
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">k1 k2 k4 k5 k6</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">do not move</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 3">
+<circle cx="186" cy="110" r="90" fill="none" stroke="var(--line)" stroke-width="2" />
+<text x="186" y="106.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hash ring</text>
+<text x="186" y="122.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">clockwise</text>
+<circle cx="216.8" cy="25.4" r="5" fill="var(--fnc)" stroke="var(--fnc)" stroke-width="1" />
+<text x="210" y="48.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k1</text>
+<circle cx="275.7" cy="117.8" r="5" fill="var(--fnc)" stroke="var(--fnc)" stroke-width="1" />
+<text x="256" y="120.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k2</text>
+<circle cx="231" cy="187.9" r="5" fill="var(--vio)" stroke="var(--vio)" stroke-width="1" />
+<text x="221" y="175.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="700">k3</text>
+<circle cx="231" cy="187.9" r="10" fill="none" stroke="var(--vio)" stroke-width="1.5" stroke-dasharray="5 4" />
+<circle cx="134.4" cy="183.7" r="5" fill="var(--grn)" stroke="var(--grn)" stroke-width="1" />
+<text x="146" y="171.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k4</text>
+<circle cx="96.3" cy="117.8" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="116" y="120.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k5</text>
+<circle cx="141" cy="32.1" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="151" y="53.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k6</text>
+<circle cx="186" cy="20" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="24.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="263.9" cy="155" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="264" y="159.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="108.1" cy="155" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="108" y="159.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="200" r="13" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="2" />
+<text x="186" y="204.4" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<rect x="4" y="226" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="248" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">D joins</text>
+<text x="20" y="268" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k3: C -&gt; D</text>
+<text x="20" y="288" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k1 k2 k4 k5 k6</text>
+<text x="20" y="308" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">do not move</text>
 </svg>
 :::
 :::step "Node B fails. Its keys slide clockwise to the next node, D. Everything else stays where it was."
@@ -180,6 +256,38 @@ Hash every key onto the same circle, and give it to the first node you meet goin
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">D just took all</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">of B's load</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 4">
+<circle cx="186" cy="110" r="90" fill="none" stroke="var(--line)" stroke-width="2" />
+<text x="186" y="106.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hash ring</text>
+<text x="186" y="122.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">clockwise</text>
+<circle cx="216.8" cy="25.4" r="5" fill="var(--vio)" stroke="var(--vio)" stroke-width="1" />
+<text x="210" y="48.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="700">k1</text>
+<circle cx="216.8" cy="25.4" r="10" fill="none" stroke="var(--vio)" stroke-width="1.5" stroke-dasharray="5 4" />
+<circle cx="275.7" cy="117.8" r="5" fill="var(--vio)" stroke="var(--vio)" stroke-width="1" />
+<text x="256" y="120.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="700">k2</text>
+<circle cx="275.7" cy="117.8" r="10" fill="none" stroke="var(--vio)" stroke-width="1.5" stroke-dasharray="5 4" />
+<circle cx="231" cy="187.9" r="5" fill="var(--vio)" stroke="var(--vio)" stroke-width="1" />
+<text x="221" y="175.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k3</text>
+<circle cx="134.4" cy="183.7" r="5" fill="var(--grn)" stroke="var(--grn)" stroke-width="1" />
+<text x="146" y="171.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k4</text>
+<circle cx="96.3" cy="117.8" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="116" y="120.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k5</text>
+<circle cx="141" cy="32.1" r="5" fill="var(--acc)" stroke="var(--acc)" stroke-width="1" />
+<text x="151" y="53.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k6</text>
+<circle cx="186" cy="20" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="24.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="108.1" cy="155" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="108" y="159.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="186" cy="200" r="13" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="2" />
+<text x="186" y="204.4" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">D</text>
+<circle cx="263.9" cy="155" r="13" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="264" y="159.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<rect x="4" y="226" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="248" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">B is gone</text>
+<text x="20" y="268" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">k1, k2 -&gt; D</text>
+<text x="20" y="288" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">D just took all</text>
+<text x="20" y="308" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">of B's load</text>
+</svg>
 :::
 :::step "With virtual nodes each machine appears several times, so a failure spreads its arcs over several survivors."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 5">
@@ -209,6 +317,34 @@ Hash every key onto the same circle, and give it to the first node you meet goin
 <text x="364" y="110" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">3 points each</text>
 <text x="364" y="132" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">lose B: its arcs</text>
 <text x="364" y="154" text-anchor="start" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">split between A, C</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 348" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ring step 5">
+<circle cx="186" cy="110" r="90" fill="none" stroke="var(--line)" stroke-width="2" />
+<text x="186" y="106.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">hash ring</text>
+<text x="186" y="122.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">clockwise</text>
+<circle cx="186" cy="20" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="24.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="243.9" cy="41.1" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="244" y="45.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="274.6" cy="94.4" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="275" y="98.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="263.9" cy="155" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="264" y="159.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="216.8" cy="194.6" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="217" y="199.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<circle cx="155.2" cy="194.6" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="155" y="199.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="108.1" cy="155" r="13" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="108" y="159.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">A</text>
+<circle cx="97.4" cy="94.4" r="13" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="97" y="98.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">B</text>
+<circle cx="128.1" cy="41.1" r="13" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2" />
+<text x="128" y="45.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">C</text>
+<rect x="4" y="226" width="364" height="92" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="20" y="248" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">3 machines</text>
+<text x="20" y="268" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">3 points each</text>
+<text x="20" y="288" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">lose B: its arcs</text>
+<text x="20" y="308" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">split between A, C</text>
 </svg>
 :::
 :::

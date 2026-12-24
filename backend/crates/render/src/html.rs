@@ -43,7 +43,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 44;
+pub const RENDERER_VERSION: i64 = 45;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -831,10 +831,36 @@ pub(crate) fn render_eyebrow(text: &str) -> String {
 /// `DocInteractive` wires it; the stylesheet shows it on a phone.
 pub(crate) const OPEN_FIGURE: &str = r#"<button type="button" class="fig-open" aria-label="Open the diagram larger"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>"#;
 
-pub(crate) fn render_mermaid(source: &str) -> String {
+/// `:::mermaid`, drawn. A chart that cannot be is shown as it was written, and reported on the block's line.
+#[cfg(feature = "charts")]
+pub(crate) fn render_mermaid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    static KEPT: Kept<Result<String, String>> = Kept::new();
+    let drawn = KEPT.of(block.body.trim().to_owned(), |source| {
+        let drawn = crate::mermaid::figure(source);
+        let bytes = drawn.as_ref().map_or_else(String::len, String::len);
+        (drawn, bytes)
+    });
+    match drawn.as_ref() {
+        Ok(figure) => figure.clone(),
+        Err(problem) => {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message: format!("`:::mermaid` cannot be drawn: {problem}"),
+            });
+            format!(
+                r#"<div class="mermaid-wrap"><pre class="mermaid" data-as-written>{}</pre></div>"#,
+                escape_html(block.body.trim())
+            )
+        }
+    }
+}
+
+/// `:::mermaid` for the editor, where Mermaid draws it in the browser (`lib/mermaidBlocks.ts`).
+#[cfg(not(feature = "charts"))]
+pub(crate) fn render_mermaid(block: &Block, _: &mut Vec<Diagnostic>) -> String {
     format!(
         r#"<div class="mermaid-wrap"><div class="fig-strip"><pre class="mermaid">{}</pre></div>{OPEN_FIGURE}</div>"#,
-        escape_html(source.trim())
+        escape_html(block.body.trim())
     )
 }
 
@@ -852,12 +878,15 @@ pub(crate) fn without_blank_lines(svg: &str) -> String {
         .join("\n")
 }
 
-/// The strip a drawing scrolls in where the column is narrower than the width at which its text can be read.
-fn figure_strip(sizes: &[Measure], drawings: &str) -> String {
-    format!(
-        r#"<div class="fig-strip"{}>{drawings}</div>"#,
-        figure::size_style(sizes)
-    )
+/// The strip a drawing scrolls in where the column is narrower than the width at which its text can be read. `phone` holds the sizes
+/// of the layouts for a phone among the `drawings`, where there are any.
+fn figure_strip(sizes: &[Measure], phone: &[Measure], drawings: &str) -> String {
+    let (class, style) = if phone.is_empty() {
+        ("fig-strip", figure::size_style(sizes))
+    } else {
+        ("fig-strip two", figure::both_sizes_style(sizes, phone))
+    };
+    format!(r#"<div class="{class}"{style}>{drawings}</div>"#)
 }
 
 impl MarkdownRenderer {
@@ -872,12 +901,14 @@ impl MarkdownRenderer {
         if !self.makes_safe {
             return Arc::new(Published {
                 drawing: Some(Drawing::of(&block.body)),
+                phone: None,
                 problems: Vec::new(),
             });
         }
         let published = KEPT.of(block.body.clone(), |body| {
             let published = Published::of(body);
-            let bytes = published.drawing.as_ref().map_or(0, |d| d.svg.len());
+            let drawings = published.drawing.iter().chain(&published.phone);
+            let bytes = drawings.map(|drawing| drawing.svg.len()).sum();
             (published, bytes)
         });
         diagnostics.extend(published.problems.iter().map(|problem| Diagnostic {
@@ -900,7 +931,7 @@ impl MarkdownRenderer {
     ) -> String {
         let published = self.published_drawing(block, diagnostics);
         (published.drawing.as_ref())
-            .map(|drawing| frame_drawing(&block.arg, drawing))
+            .map(|drawing| frame_drawing(&block.arg, drawing, published.phone.as_ref()))
             .unwrap_or_default()
     }
 
@@ -925,34 +956,53 @@ impl MarkdownRenderer {
         }
         let count = steps.len();
 
+        let drawn: Vec<_> = steps
+            .iter()
+            .map(|step| self.published_drawing(step, diagnostics))
+            .collect();
+        let for_phone = drawn.iter().filter(|step| step.phone.is_some()).count();
+        if for_phone > 0 && for_phone < count {
+            let without = drawn.iter().position(|step| step.phone.is_none());
+            let at = without.unwrap_or_default();
+            diagnostics.push(Diagnostic {
+                line: steps[at].line,
+                message: format!(
+                    "step {} has no drawing for a phone, so a phone shows the wide ones: give every step one or none",
+                    at + 1
+                ),
+            });
+        }
+
         let mut stage = String::new();
         let mut told = Vec::with_capacity(count);
         let mut sizes = Vec::new();
-        for (i, step) in steps.iter().enumerate() {
+        let mut phone_sizes = Vec::new();
+        for (i, (step, published)) in steps.iter().zip(&drawn).enumerate() {
             let args = Args::parse(&step.arg, step.line, diagnostics);
             let on_class = if i == 0 { " on" } else { "" };
             let n = i + 1;
-            let published = self.published_drawing(step, diagnostics);
-            let unreadable = Drawing::default();
-            let drawing = published.drawing.as_ref().unwrap_or(&unreadable);
-            sizes.extend(drawing.size);
-            // Named after what is drawn, not after its line: the editor re-wraps the text above, and the page must not change with it.
-            let scope = format!("s{n}-{:08x}-", figure::fingerprint(&drawing.svg));
+            let mut svgs = String::new();
+            if let Some(drawing) = &published.drawing {
+                sizes.extend(drawing.size);
+                svgs.push_str(&drawing.scoped(&format!("s{n}")));
+            }
+            if let Some(drawing) = published.phone.as_ref().filter(|_| for_phone == count) {
+                phone_sizes.extend(drawing.size);
+                svgs.push_str(&drawing.scoped(&format!("s{n}")));
+            }
             stage.push_str(&format!(
-                r#"<div class="pl-step{on_class}" data-index="{i}">{}</div>"#,
-                figure::scope_ids(&drawing.svg, &scope),
+                r#"<div class="pl-step{on_class}" data-index="{i}">{svgs}</div>"#
             ));
             told.push(PlayerStep {
                 caption: inline_label(args.text(0)),
                 lights: Vec::new(),
             });
         }
-        player(&figure_strip(&sizes, &stage), &told, None)
+        player(&figure_strip(&sizes, &phone_sizes, &stage), &told, None)
     }
 }
 
 /// A drawing as the page holds it.
-#[derive(Default)]
 struct Drawing {
     svg: String,
     size: Option<Measure>,
@@ -966,23 +1016,44 @@ impl Drawing {
             svg,
         }
     }
+
+    /// The drawing with ids no other one on the page has. They are named after what is drawn, not after its line: the editor re-wraps
+    /// the text above, and the page must not change with it.
+    fn scoped(&self, name: &str) -> String {
+        let scope = format!("{name}-{:08x}-", figure::fingerprint(&self.svg));
+        figure::scope_ids(&self.svg, &scope)
+    }
 }
 
 /// The drawing of a block made safe, with what was taken out of it; without one when it cannot be read.
 struct Published {
     drawing: Option<Drawing>,
+    /// The layout for a phone, where the block has one.
+    phone: Option<Drawing>,
     problems: Vec<String>,
 }
 
 impl Published {
     fn of(source: &str) -> Self {
         match crate::svg::publishable(source) {
-            Ok(made) => Self {
-                drawing: Some(Drawing::of(&made.svg)),
-                problems: made.problems,
-            },
+            Ok(made) => {
+                let phone = made.phone.as_deref().map(Drawing::of);
+                let mut problems = made.problems;
+                let fits = |drawing: &Drawing| drawing.size.is_some_and(|size| size.fits_a_phone());
+                if phone.as_ref().is_some_and(|drawing| !fits(drawing)) {
+                    problems.push(
+                        "the drawing for a phone needs a viewBox of 400 or less across".to_owned(),
+                    );
+                }
+                Self {
+                    drawing: Some(Drawing::of(&made.svg)),
+                    phone,
+                    problems,
+                }
+            }
             Err(error) => Self {
                 drawing: None,
+                phone: None,
                 problems: vec![error.to_string()],
             },
         }
@@ -1037,9 +1108,16 @@ pub(crate) fn player(stage: &str, steps: &[PlayerStep], caption: Option<&str>) -
     )
 }
 
-fn frame_drawing(arg: &str, drawing: &Drawing) -> String {
+fn frame_drawing(arg: &str, drawing: &Drawing, phone: Option<&Drawing>) -> String {
     let caption = arg.trim().trim_matches('"').trim();
-    let strip = figure_strip(drawing.size.as_slice(), &drawing.svg);
+    let strip = figure_strip(
+        drawing.size.as_slice(),
+        phone.map_or(&[], |phone| phone.size.as_slice()),
+        &phone.map_or_else(
+            || drawing.svg.clone(),
+            |phone| drawing.svg.clone() + &phone.scoped("tall"),
+        ),
+    );
     if caption.is_empty() {
         return format!(r#"<div class="diagram-wrap">{strip}{OPEN_FIGURE}</div>"#);
     }
@@ -1061,7 +1139,7 @@ pub(crate) fn render_safe_svg(block: &Block, diagnostics: &mut Vec<Diagnostic>) 
     match crate::svg::sanitize(&block.body) {
         Ok(drawing) => {
             drawing.problems.into_iter().for_each(&mut report);
-            frame_drawing(&block.arg, &Drawing::of(&drawing.svg))
+            frame_drawing(&block.arg, &Drawing::of(&drawing.svg), None)
         }
         Err(error) => {
             report(error.to_string());
@@ -3388,6 +3466,45 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::cards\n:::card a\"onclick=x \"Name\" \"Owns\"\n:::\n:::";
         let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
         assert!(!html.contains(r#""onclick"#), "{html}");
+    }
+
+    #[test]
+    fn a_player_with_a_drawing_for_a_phone_keeps_one_step_per_step() {
+        let step = |wide: &str, phone: &str| {
+            format!(
+                ":::step \"X\"\n<svg viewBox=\"0 0 640 9\"><text id=\"{wide}\" font-size=\"10\">x</text></svg>\n{phone}:::\n"
+            )
+        };
+        let phone = "<svg data-for=\"phone\" viewBox=\"0 0 372 9\"><text id=\"a\" font-size=\"13\">x</text></svg>\n";
+        let player = |steps: [String; 2]| {
+            let steps = steps.concat();
+            let md = format!(":::diagram-sequence\n{steps}:::");
+            MarkdownRenderer::new().render(&md, &NoLinkTargets)
+        };
+        let out = player([step("a", phone), step("b", phone)]);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+        assert_eq!(out.html.matches("class=\"pl-step").count(), 2);
+        assert_eq!(out.html.matches("class=\"fig-tall\"").count(), 2);
+        assert!(out.html.contains(
+            r#"<div class="fig-strip two" style="--wide-w: 640px; --wide-text: 10; --tall-w: 372px; --tall-text: 13">"#
+        ));
+        // A phone cannot switch layouts between two steps.
+        let half = player([step("a", phone), step("b", "")]);
+        assert_eq!(half.diagnostics.len(), 1, "{:?}", half.diagnostics);
+        assert!(
+            half.diagnostics[0]
+                .message
+                .starts_with("step 2 has no drawing for a phone")
+        );
+        assert!(!half.html.contains("fig-tall") && half.html.contains(r#"class="fig-strip""#));
+    }
+
+    #[test]
+    fn a_drawing_for_a_phone_that_is_not_drawn_for_one_is_reported() {
+        let md = ":::diagram \"X\"\n<svg viewBox=\"0 0 640 9\"></svg><svg data-for=\"phone\" viewBox=\"0 0 640 9\"></svg>\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.diagnostics.len(), 1, "{:?}", out.diagnostics);
+        assert!(out.html.contains("fig-strip two"));
     }
 
     #[test]

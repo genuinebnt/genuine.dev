@@ -366,6 +366,37 @@ Now step through the same five lines and watch the loan.
 <text x="520" y="132" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10">checked against</text>
 <text x="20" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">A loan is born at the borrow expression.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 1">
+<defs><marker id="bck-live1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="23.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">points2.rs, inside main</text>
+<rect x="8" y="32" width="356" height="190" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<rect x="16" y="44" width="296" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="24" y="62.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P1</text>
+<text x="58" y="62.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">let first = &amp;v[0];</text>
+<text x="24" y="96.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P2</text>
+<text x="58" y="96.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">if *first &gt; 0 {</text>
+<text x="24" y="130.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P3</text>
+<text x="87" y="130.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">v.push(4);</text>
+<text x="24" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P4</text>
+<text x="87" y="164.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">println!("{first}");</text>
+<text x="24" y="198.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<text x="58" y="198.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">}</text>
+<text x="340" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L</text>
+<rect x="333" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="146" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="234" width="356" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="256" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">loan L</text>
+<text x="352" y="256" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">place v, shared &amp;</text>
+<text x="20" y="276" fill="var(--acc)" font-family="var(--mono)" font-size="13">born at P1</text>
+<rect x="8" y="319" width="356" height="70" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="341" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">access: take &amp;v</text>
+<text x="20" y="360" fill="var(--dim)" font-family="var(--mono)" font-size="13">allowed: no other loan</text>
+<path d="M186 288 L186 315" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live1)" />
+<text x="196" y="306" fill="var(--dim)" font-family="var(--mono)" font-size="13">checked against</text>
+<text x="186" y="410" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A loan is born at the borrow expression.</text>
+</svg>
 :::
 :::step "P2: first is read right here, so L is live."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 2">
@@ -398,6 +429,37 @@ Now step through the same five lines and watch the loan.
 <path d="M510 106 L510 146" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live2)"/>
 <text x="520" y="132" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10">checked against</text>
 <text x="20" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">Live means: may still be used later.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 2">
+<defs><marker id="bck-live2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="23.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">points2.rs, inside main</text>
+<rect x="8" y="32" width="356" height="190" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="24" y="62.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P1</text>
+<text x="58" y="62.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">let first = &amp;v[0];</text>
+<rect x="16" y="78" width="296" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="24" y="96.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P2</text>
+<text x="58" y="96.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">if *first &gt; 0 {</text>
+<text x="24" y="130.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P3</text>
+<text x="87" y="130.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">v.push(4);</text>
+<text x="24" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P4</text>
+<text x="87" y="164.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">println!("{first}");</text>
+<text x="24" y="198.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<text x="58" y="198.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">}</text>
+<text x="340" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L</text>
+<rect x="333" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="146" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="234" width="356" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="256" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">loan L</text>
+<text x="352" y="256" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">place v, shared &amp;</text>
+<text x="20" y="276" fill="var(--acc)" font-family="var(--mono)" font-size="13">live: read right here</text>
+<rect x="8" y="319" width="356" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="341" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">access: read *first</text>
+<text x="20" y="360" fill="var(--acc)" font-family="var(--mono)" font-size="13">reading is fine</text>
+<path d="M186 288 L186 315" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live2)" />
+<text x="196" y="306" fill="var(--dim)" font-family="var(--mono)" font-size="13">checked against</text>
+<text x="186" y="410" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Live means: may still be used later.</text>
 </svg>
 :::
 :::step "P3: push needs v mutably. P4 still reads first, so L is live and the two conflict."
@@ -433,6 +495,38 @@ Now step through the same five lines and watch the loan.
 <text x="520" y="132" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10">checked against</text>
 <text x="20" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">A mutable access meets a live shared loan.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 3">
+<defs><marker id="bck-live3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="23.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">points2.rs, inside main</text>
+<rect x="8" y="32" width="356" height="190" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="24" y="62.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P1</text>
+<text x="58" y="62.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">let first = &amp;v[0];</text>
+<text x="24" y="96.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P2</text>
+<text x="58" y="96.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">if *first &gt; 0 {</text>
+<rect x="16" y="112" width="296" height="28" rx="5" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="24" y="130.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P3</text>
+<text x="87" y="130.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">v.push(4);</text>
+<text x="24" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P4</text>
+<text x="87" y="164.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">println!("{first}");</text>
+<text x="24" y="198.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<text x="58" y="198.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">}</text>
+<text x="340" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L</text>
+<rect x="333" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="146" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="234" width="356" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="256" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">loan L</text>
+<text x="352" y="256" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">place v, shared &amp;</text>
+<text x="20" y="276" fill="var(--acc)" font-family="var(--mono)" font-size="13">live: P4 reads it</text>
+<rect x="8" y="319" width="356" height="70" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="20" y="341" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">access: &amp;mut v</text>
+<text x="20" y="360" fill="var(--fnc)" font-family="var(--mono)" font-size="13">error: E0502</text>
+<text x="20" y="378" fill="var(--fnc)" font-family="var(--mono)" font-size="13">conflicts with live L</text>
+<path d="M186 288 L186 315" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live3)" />
+<text x="196" y="306" fill="var(--dim)" font-family="var(--mono)" font-size="13">checked against</text>
+<text x="186" y="410" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">A mutable access meets a live shared loan.</text>
+</svg>
 :::
 :::step "P4: this is the later use that kept L alive, the third label in the error message."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 4">
@@ -467,6 +561,38 @@ Now step through the same five lines and watch the loan.
 <text x="520" y="132" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10">checked against</text>
 <text x="20" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">Find the later use and you have found the fix.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 4">
+<defs><marker id="bck-live4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="23.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">points2.rs, inside main</text>
+<rect x="8" y="32" width="356" height="190" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="24" y="62.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P1</text>
+<text x="58" y="62.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">let first = &amp;v[0];</text>
+<text x="24" y="96.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P2</text>
+<text x="58" y="96.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">if *first &gt; 0 {</text>
+<text x="24" y="130.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P3</text>
+<text x="87" y="130.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">v.push(4);</text>
+<rect x="16" y="146" width="296" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="24" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P4</text>
+<text x="87" y="164.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">println!("{first}");</text>
+<text x="24" y="198.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<text x="58" y="198.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">}</text>
+<text x="340" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L</text>
+<rect x="333" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="112" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="146" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="8" y="234" width="356" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="256" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">loan L</text>
+<text x="352" y="256" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">place v, shared &amp;</text>
+<text x="20" y="276" fill="var(--acc)" font-family="var(--mono)" font-size="13">live: read right here</text>
+<rect x="8" y="319" width="356" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="341" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">access: read *first</text>
+<text x="20" y="360" fill="var(--acc)" font-family="var(--mono)" font-size="13">the "later used here"</text>
+<text x="20" y="378" fill="var(--acc)" font-family="var(--mono)" font-size="13">label points at this</text>
+<path d="M186 288 L186 315" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live4)" />
+<text x="196" y="306" fill="var(--dim)" font-family="var(--mono)" font-size="13">checked against</text>
+<text x="186" y="410" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Find the later use and you have found the fix.</text>
+</svg>
 :::
 :::step "Delete P4 and L is dead on arrival at P3. The program compiles, though first is still in scope."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 5">
@@ -500,6 +626,38 @@ Now step through the same five lines and watch the loan.
 <path d="M510 106 L510 146" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live5)"/>
 <text x="520" y="132" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="10">checked against</text>
 <text x="20" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11">Scope does not matter. Future use does.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Liveness walk, step 5">
+<defs><marker id="bck-live5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="16" y="23.1" fill="var(--dim)" font-family="var(--mono)" font-size="13">points2.rs, inside main</text>
+<rect x="8" y="32" width="356" height="190" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="24" y="62.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P1</text>
+<text x="58" y="62.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">let first = &amp;v[0];</text>
+<text x="24" y="96.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P2</text>
+<text x="58" y="96.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">if *first &gt; 0 {</text>
+<rect x="16" y="112" width="296" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="24" y="130.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P3</text>
+<text x="87" y="130.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">v.push(4);</text>
+<text x="24" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="13">P4</text>
+<text x="58" y="164.7" fill="var(--dim)" font-family="var(--mono)" font-size="14">// line deleted</text>
+<text x="24" y="198.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" />
+<text x="58" y="198.7" fill="var(--fg)" font-family="var(--mono)" font-size="14">}</text>
+<text x="340" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L</text>
+<rect x="333" y="44" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="78" width="14" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<rect x="333" y="112" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="333" y="146" width="14" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="8" y="234" width="356" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="20" y="256" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">loan L</text>
+<text x="352" y="256" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13">place v, shared &amp;</text>
+<text x="20" y="276" fill="var(--dim)" font-family="var(--mono)" font-size="13">dead after P2</text>
+<rect x="8" y="319" width="356" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="20" y="341" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">access: &amp;mut v</text>
+<text x="20" y="360" fill="var(--acc)" font-family="var(--mono)" font-size="13">allowed: nothing reads</text>
+<text x="20" y="378" fill="var(--acc)" font-family="var(--mono)" font-size="13">first again</text>
+<path d="M186 288 L186 315" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#bck-live5)" />
+<text x="196" y="306" fill="var(--dim)" font-family="var(--mono)" font-size="13">checked against</text>
+<text x="186" y="410" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Scope does not matter. Future use does.</text>
 </svg>
 :::
 :::
@@ -820,6 +978,31 @@ Step through it. The requirement comes from one path, and the error is reported 
 <rect x="20" y="220" width="600" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="241" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">signature: &amp;'m mut map in, &amp;'m mut String out</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 1">
+<defs><marker id="bck-goi1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="46" y="8" width="280" height="48" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="28" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">map.get_mut(&amp;key)</text>
+<text x="186" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">creates loan L on *map</text>
+<path d="M140 58 L94 98" fill="none" stroke="var(--line)" stroke-width="1.5" marker-end="url(#bck-goi1)" />
+<path d="M232 58 L278 98" fill="none" stroke="var(--line)" stroke-width="1.5" marker-end="url(#bck-goi1)" />
+<text x="106" y="80" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13">Some</text>
+<text x="266" y="80" fill="var(--fnc)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="4" y="102" width="176" height="104" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="92" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Some arm:</text>
+<text x="92" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">return value</text>
+<text x="92" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">value may come back</text>
+<rect x="4" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="92" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="192" y="102" width="176" height="104" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="280" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">None arm:</text>
+<text x="280" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">insert(key)</text>
+<text x="280" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">nothing returned yet</text>
+<rect x="192" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="280" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="4" y="254" width="364" height="46" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="272.1" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">signature: &amp;'m mut map</text>
+<text x="186" y="290.9" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">in, &amp;'m mut String out</text>
+</svg>
 :::
 :::step "Some path: the value is returned, so L has to last for 'm, which the caller chooses."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 2">
@@ -845,6 +1028,32 @@ Step through it. The requirement comes from one path, and the error is reported 
 <rect x="20" y="220" width="600" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="320" y="241" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">so far so good: nothing conflicts on this path</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 2">
+<defs><marker id="bck-goi2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="46" y="8" width="280" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="28" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">map.get_mut(&amp;key)</text>
+<text x="186" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">creates loan L on *map</text>
+<path d="M140 58 L94 98" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#bck-goi2)" />
+<path d="M232 58 L278 98" fill="none" stroke="var(--line)" stroke-width="1.5" marker-end="url(#bck-goi2)" />
+<text x="106" y="80" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13">Some</text>
+<text x="266" y="80" fill="var(--fnc)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="4" y="102" width="176" height="104" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="92" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Some arm:</text>
+<text x="92" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">return value</text>
+<text x="92" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L must outlive 'm</text>
+<text x="92" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">past the function end</text>
+<rect x="4" y="212" width="176" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="92" y="230.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">L live here</text>
+<rect x="192" y="102" width="176" height="104" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="280" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">None arm:</text>
+<text x="280" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">insert(key)</text>
+<text x="280" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">not visited</text>
+<rect x="192" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="280" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="4" y="254" width="364" height="46" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="272.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">so far so good: nothing</text>
+<text x="186" y="290.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">conflicts on this path</text>
+</svg>
 :::
 :::step "None path: no reference from get_mut exists. By hand, L is dead here and insert is safe."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 3">
@@ -869,6 +1078,31 @@ Step through it. The requirement comes from one path, and the error is reported 
 <text x="480" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">L not live here</text>
 <rect x="20" y="220" width="600" height="32" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="320" y="241" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">by hand: memory safe</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 3">
+<defs><marker id="bck-goi3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="46" y="8" width="280" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="28" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">map.get_mut(&amp;key)</text>
+<text x="186" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">creates loan L on *map</text>
+<path d="M140 58 L94 98" fill="none" stroke="var(--line)" stroke-width="1.5" marker-end="url(#bck-goi3)" />
+<path d="M232 58 L278 98" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#bck-goi3)" />
+<text x="106" y="80" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13">Some</text>
+<text x="266" y="80" fill="var(--fnc)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="4" y="102" width="176" height="104" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="92" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Some arm:</text>
+<text x="92" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">return value</text>
+<text x="92" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">not visited</text>
+<rect x="4" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="92" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="192" y="102" width="176" height="104" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="280" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">None arm:</text>
+<text x="280" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">insert(key)</text>
+<text x="280" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds no reference</text>
+<text x="280" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">needs *map mutably</text>
+<rect x="192" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="280" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="4" y="254" width="364" height="46" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="281.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="14" font-weight="600">by hand: memory safe</text>
 </svg>
 :::
 :::step "NLL keeps one set of program points for the whole function, so the return requirement leaks into the None arm."
@@ -896,6 +1130,32 @@ Step through it. The requirement comes from one path, and the error is reported 
 <rect x="20" y="220" width="600" height="32" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2"/>
 <text x="320" y="241" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12" font-weight="600">NLL (stable 1.100.1): rejected</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 4">
+<defs><marker id="bck-goi4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="46" y="8" width="280" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="28" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">map.get_mut(&amp;key)</text>
+<text x="186" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">creates loan L on *map</text>
+<path d="M140 58 L94 98" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#bck-goi4)" />
+<path d="M232 58 L278 98" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#bck-goi4)" />
+<text x="106" y="80" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13">Some</text>
+<text x="266" y="80" fill="var(--fnc)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="4" y="102" width="176" height="104" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="92" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Some arm:</text>
+<text x="92" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">return value</text>
+<text x="92" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">source of the</text>
+<text x="92" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">'m requirement</text>
+<rect x="4" y="212" width="176" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="92" y="230.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">L live here</text>
+<rect x="192" y="102" width="176" height="104" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="280" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">None arm:</text>
+<text x="280" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">insert(key)</text>
+<text x="280" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">insert clashes with L</text>
+<text x="280" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">error: E0499</text>
+<rect x="192" y="212" width="176" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="280" y="230.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">L live here</text>
+<rect x="4" y="254" width="364" height="46" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="281.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">NLL (stable 1.100.1): rejected</text>
+</svg>
 :::
 :::step "Polonius Alpha makes outlives relationships flow-sensitive: L lasts only on the path that returns it."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 5">
@@ -921,6 +1181,32 @@ Step through it. The requirement comes from one path, and the error is reported 
 <text x="480" y="203" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">L not live here</text>
 <rect x="20" y="220" width="600" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="320" y="241" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">Polonius Alpha (nightly): accepted</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Get or insert, step 5">
+<defs><marker id="bck-goi5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="46" y="8" width="280" height="48" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="28" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">map.get_mut(&amp;key)</text>
+<text x="186" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">creates loan L on *map</text>
+<path d="M140 58 L94 98" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#bck-goi5)" />
+<path d="M232 58 L278 98" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#bck-goi5)" />
+<text x="106" y="80" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="13">Some</text>
+<text x="266" y="80" fill="var(--fnc)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="4" y="102" width="176" height="104" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="92" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Some arm:</text>
+<text x="92" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">return value</text>
+<text x="92" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L lasts for 'm</text>
+<text x="92" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">on this path only</text>
+<rect x="4" y="212" width="176" height="28" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.3" />
+<text x="92" y="230.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">L live here</text>
+<rect x="192" y="102" width="176" height="104" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="280" y="123" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">None arm:</text>
+<text x="280" y="141.9" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">insert(key)</text>
+<text x="280" y="169" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L is dead</text>
+<text x="280" y="189" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">insert is allowed</text>
+<rect x="192" y="212" width="176" height="28" rx="4" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="280" y="230.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">L not live here</text>
+<rect x="4" y="254" width="364" height="46" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="281.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Polonius Alpha (nightly): accepted</text>
 </svg>
 :::
 :::

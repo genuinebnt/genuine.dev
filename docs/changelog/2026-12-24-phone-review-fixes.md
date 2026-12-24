@@ -13,4 +13,4 @@ From a review of the live phone site by five reviewers. Analytics → Server is 
 - Status says that nothing checks the site from outside until something does, in place of empty charts. Glossary marks the letter being read. An empty Guestbook has its button in the first note. The footer says what its two parts are for. Focus mode can be left from the reading bar.
 - A theme's figure on the reading line is not cut at the edge of the screen, leaves "min left" readable and takes no room over the text; it draws at half the rate on a phone, for the battery.
 - The four switcher tabs over Glossary, Guestbook, TIL and Changelog are gone: "Also here" in the header has the same four.
-- **Analytics → Server.** Errors and Database backups take the panel's whole width, a long message is cut after three lines with "Show all", and the columns of Background jobs fit their words.
+- **Analytics → Server.** Errors and Database backups take the panel's whole width, a message runs from edge to edge of its card, a long message is cut after three lines with "Show all", and the columns of Background jobs fit their words.

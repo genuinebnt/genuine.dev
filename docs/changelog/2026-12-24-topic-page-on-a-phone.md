@@ -1,0 +1,4 @@
+## A topic has a page made for a phone
+- On a phone, a topic (`/topics/systems`) was the desktop's page with its columns stacked, about seven screens long. It is now built from the parts of the other phone pages (`components/topic/TopicPhone.tsx`): a card in the topic's colour with a year of its posts and how much of it you have read, Start here as a deck that opens at the first post you have not read, its series as a deck, the newest posts with their drawings, tags that are easy to press, the other topics, and Follow (ADR 2026-12-24-topic-page-on-a-phone).
+- The table of numbers, Most read, the small graph and the posts by year stay on the desktop's page.
+- Home's Featured and a topic's Start here are one component (`phone/PickDeck.tsx`), and so are the cards at the top of a series and of a topic (`.pa-top`).

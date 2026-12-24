@@ -22,9 +22,10 @@ use crate::app::ports::ContentRepository;
 use crate::domain::search::question_key;
 use crate::domain::{Document, Kind, Lifecycle, ReviewAccess, ReviewComment, ReviewExpiry, Slug};
 use crate::error::AppError;
+use crate::infra::links::{SlugIndex, load_slug_index};
 use crate::infra::repo::PgContentRepository;
 use crate::infra::reviews::PgReviewLinks;
-use crate::infra::seed::{already_seeded, record_seeded};
+use crate::infra::seed::{already_seeded, record_seed_body, record_seeded, seed_body_replaces};
 use crate::infra::seed_analytics;
 use crate::infra::seed_articles;
 use crate::infra::seed_control;
@@ -33,6 +34,7 @@ const LOCKFREE_SLUG: &str = "writing-a-lock-free-queue-from-scratch";
 const DRAFT_SLUG: &str = "pacelc-in-practice";
 const SCHEDULED_SLUG: &str = "oauth-redirect-bugs";
 const AGENTIC_FLOW_SLUG: &str = "how-the-assistant-works";
+const AGENTIC_FLOW_MD: &str = include_str!("seed_posts/agentic_flow.md");
 
 /// The draft the assistant's first-run card opens for a safe first try. Sample content, so hiding the sample removes it.
 pub const ASSISTANT_SAMPLE_SLUG: &str = "try-the-assistant-here";
@@ -117,7 +119,55 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     )
     .await?;
     once(pool, "demo:articles", seed_articles::seed_articles(pool)).await?;
+    refresh_bodies(pool).await
+}
+
+/// Gives the long sample posts the text this build ships. Their blocks run once, so without this
+/// a correction or a new drawing would never reach a site that already has them.
+async fn refresh_bodies(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    let targets = load_slug_index(pool).await?;
+    let code_projects = CODE_PROJECT_POSTS
+        .iter()
+        .map(|post| (post.slug, post.markdown));
+    let bodies = seed_articles::bodies()
+        .chain(code_projects)
+        .chain([(AGENTIC_FLOW_SLUG, AGENTIC_FLOW_MD)]);
+    for (slug, markdown) in bodies {
+        refresh_body(&repo, &renderer, &targets, slug, markdown).await?;
+    }
     Ok(())
+}
+
+/// Replaces the text of one sample post, and nothing else about it. A post the owner has written in,
+/// taken over or deleted stays as they left it.
+async fn refresh_body(
+    repo: &PgContentRepository,
+    renderer: &MarkdownRenderer,
+    targets: &SlugIndex,
+    slug: &str,
+    markdown: &str,
+) -> Result<(), AppError> {
+    let slug = Slug::parse(slug).expect("demo slug is valid");
+    let ledger_key = format!("document:{slug}");
+    let Some(mut post) = repo.get_by_slug(&slug).await? else {
+        return Ok(());
+    };
+    if seed_control::is_owned_by_owner(repo.pool(), slug.as_str()).await?
+        || !seed_body_replaces(repo.pool(), &ledger_key, &post, markdown).await?
+    {
+        return Ok(());
+    }
+    let rendered = renderer.render(markdown, targets);
+    post.body_markdown = markdown.to_owned();
+    post.body_html = rendered.html;
+    post.reading_min = rendered.reading_min;
+    post.updated_at = OffsetDateTime::now_utc();
+    repo.upsert(&post).await?;
+    seed_control::mark_document_as_seed(repo.pool(), slug.as_str()).await?;
+    record_seeded(repo.pool(), &ledger_key).await?;
+    record_seed_body(repo.pool(), &ledger_key, markdown).await
 }
 
 async fn once(
@@ -189,7 +239,7 @@ async fn seed_agentic_flow_post(pool: &PgPool) -> Result<(), AppError> {
         AGENTIC_FLOW_SLUG,
         "How the assistant works, as built today",
         "The layers, one request followed through them, and the states of a run, checked against the code.",
-        include_str!("seed_posts/agentic_flow.md"),
+        AGENTIC_FLOW_MD,
         json!({ "glyph": "ask → plan\ntool → answer", "topic": "ai", "tags": ["ai", "architecture"] }),
         Lifecycle::Draft,
     )
@@ -270,7 +320,8 @@ pub(crate) async fn create_demo_post(
     })
     .await?;
     seed_control::mark_document_as_seed(repo.pool(), slug.as_str()).await?;
-    record_seeded(repo.pool(), &ledger_key).await
+    record_seeded(repo.pool(), &ledger_key).await?;
+    record_seed_body(repo.pool(), &ledger_key, markdown).await
 }
 
 /// The first slot on `weekday` at `hour`:00 UTC at least three days out, so a
@@ -823,8 +874,7 @@ mod tests {
     /// diagram into plain text, so the renderer's diagnostics must stay empty.
     #[test]
     fn the_agentic_flow_post_renders_its_diagrams_without_diagnostics() {
-        let rendered = MarkdownRenderer::new()
-            .render(include_str!("seed_posts/agentic_flow.md"), &NoLinkTargets);
+        let rendered = MarkdownRenderer::new().render(AGENTIC_FLOW_MD, &NoLinkTargets);
 
         assert!(
             rendered.diagnostics.is_empty(),

@@ -4,9 +4,10 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
-import { formatDay } from "../../lib/dates";
+import { formatDay, twoDigits } from "../../lib/dates";
 import { displayTitle } from "../../lib/displayTitle";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
+import { resumeReading } from "../../lib/resumeReading";
 import { postStatus } from "../../lib/statusLabel";
 import { PostCover } from "../cover/PostCover";
 import TopicPill from "../ui/TopicPill";
@@ -53,6 +54,34 @@ export function PostRow({ item, topicSaid }: { item: PhonePost; /** The page's t
       <span className="pa-cv" aria-hidden="true">
         <PostCover metadata={post.metadata} />
         {isStarted(item) && <FillBar fraction={item.percent / 100} />}
+      </span>
+    </Link>
+  );
+}
+
+/** What the button of a pick says; `main` is the one to press first. */
+export type PickAction = { label: string; main: boolean; /** Opens the post where the reader stopped. */ resumes?: boolean };
+
+/** One of a few posts chosen to be read, numbered, as a card of a deck. */
+export function PickCard({ item, number, topicSaid, action }: { item: PhonePost; number: number; /** The page's title already names the topic. */ topicSaid?: boolean; action: PickAction }) {
+  const { post, topic } = item;
+  return (
+    <Link className="pa-pick" href={postPath(post.slug)} onNavigate={() => action.resumes && resumeReading(post.slug)} data-vt-series={post.series?.name} style={colour(topic)}>
+      <span className="pa-cv">
+        <PostCover metadata={post.metadata} caption={glyphCaption(postGlyph(post.metadata))} />
+        <span className="pa-no" aria-hidden="true">
+          {twoDigits(number)}
+        </span>
+      </span>
+      <span className="pa-under">
+        <span className="pa-facts">
+          {topic && !topicSaid && <TopicPill label={topic.label} color={topic.color} />}
+          <span>{isStarted(item) ? `${minutesLeft(post, item.percent)} min left` : `${post.reading_min} min`}</span>
+          {isRead(item) && <b className="read">Read</b>}
+        </span>
+        <b data-vt-title>{displayTitle(post.title)}</b>
+        {post.summary && <span className="pa-sum">{post.summary}</span>}
+        <span className={action.main ? "k-btn go" : "k-btn"}>{action.label}</span>
       </span>
     </Link>
   );

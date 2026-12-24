@@ -127,6 +127,37 @@ Two workers, a handful of tasks, one of them greedy. Step through it.
 <rect x="10" y="206" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="225" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">every poll is short, so every task gets a turn quickly</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 1">
+<defs><marker id="tcs-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="364" height="148" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="23" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 1</text>
+<text x="62" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="52" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="73.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">A</text>
+<text x="12" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">local queue</text>
+<rect x="12" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="42" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<rect x="79" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="109" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">C</text>
+<rect x="146" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="230" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="162" width="364" height="92" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="181" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 2</text>
+<text x="62" y="202" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="210" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">X</text>
+<text x="230" y="202" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue</text>
+<rect x="230" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="264" width="364" height="52" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="294.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">blocking pool</text>
+<rect x="238" y="273" width="120" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="294.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="328" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="345.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">every poll is short, so every</text>
+<text x="186" y="363.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">task gets a turn quickly</text>
+</svg>
 :::
 :::step "Task A enters a long computation with no await. Its poll call does not return."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 2">
@@ -158,6 +189,37 @@ Two workers, a handful of tasks, one of them greedy. Step through it.
 <text x="407.0" y="166.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">idle</text>
 <rect x="10" y="206" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="225" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">worker 1 is now stuck inside one function call</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 2">
+<defs><marker id="tcs-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="364" height="148" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="23" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 1</text>
+<text x="62" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="52" width="100" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="62" y="73.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">A: hashing</text>
+<text x="12" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">local queue</text>
+<rect x="12" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="42" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<rect x="79" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="109" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">C</text>
+<rect x="146" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="230" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="162" width="364" height="92" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="181" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 2</text>
+<text x="62" y="202" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="210" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">X</text>
+<text x="230" y="202" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue</text>
+<rect x="230" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="264" width="364" height="52" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="294.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">blocking pool</text>
+<rect x="238" y="273" width="120" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="294.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="328" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="345.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">worker 1 is now stuck</text>
+<text x="186" y="363.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">inside one function call</text>
 </svg>
 :::
 :::step "Sockets and timers make more tasks runnable. They line up behind A and their latency clock is running."
@@ -194,6 +256,40 @@ Two workers, a handful of tasks, one of them greedy. Step through it.
 <rect x="10" y="206" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="225" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">queue grows, both workers busy, nobody can help</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 3">
+<defs><marker id="tcs-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="364" height="148" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="23" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 1</text>
+<text x="62" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="52" width="100" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="62" y="73.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">A: hashing</text>
+<text x="12" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">local queue</text>
+<rect x="12" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="42" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<rect x="79" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="109" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">C</text>
+<rect x="146" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="176" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">D</text>
+<rect x="230" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="260" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">E</text>
+<rect x="298" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="162" width="364" height="92" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="181" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 2</text>
+<text x="62" y="202" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="210" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">X</text>
+<text x="230" y="202" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue</text>
+<rect x="230" y="210" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="260" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">Y</text>
+<rect x="298" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="264" width="364" height="52" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="294.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">blocking pool</text>
+<rect x="238" y="273" width="120" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="294.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="328" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="345.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">queue grows, both workers</text>
+<text x="186" y="363.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">busy, nobody can help</text>
+</svg>
 :::
 :::step "If worker 2 runs out of work it steals from worker 1's queue. The queued tasks are saved, but A still occupies its thread."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 4">
@@ -228,6 +324,39 @@ Two workers, a handful of tasks, one of them greedy. Step through it.
 <rect x="10" y="206" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="225" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">stealing moves waiting tasks, never the one that is running</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 4">
+<defs><marker id="tcs-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="364" height="148" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="23" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 1</text>
+<text x="62" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="52" width="100" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="62" y="73.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">A: hashing</text>
+<text x="12" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">local queue</text>
+<rect x="12" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="42" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">D</text>
+<rect x="79" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="109" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">E</text>
+<rect x="146" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="230" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="162" width="364" height="92" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="181" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 2</text>
+<text x="62" y="202" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="210" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<text x="230" y="202" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue</text>
+<rect x="230" y="210" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="260" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">C</text>
+<rect x="298" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="264" width="364" height="52" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="294.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">blocking pool</text>
+<rect x="238" y="273" width="120" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="298" y="294.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<path d="M310 144 L310 207" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#tcs-s4)" />
+<rect x="4" y="328" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="345.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">stealing moves waiting tasks,</text>
+<text x="186" y="363.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">never the one that is running</text>
+</svg>
 :::
 :::step "The fix: A hands the computation to the blocking pool and awaits the handle. Its poll returns Pending at once."
 <svg viewBox="0 0 640 246" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 5">
@@ -260,6 +389,38 @@ Two workers, a handful of tasks, one of them greedy. Step through it.
 <path d="M120 80 L140 97 L320 97 L320 162 L338 162" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#tcs-s5)" stroke-dasharray="4 4"/>
 <rect x="10" y="206" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="225" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">A suspends, the pool computes, the worker keeps scheduling</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Scheduler stall, step 5">
+<defs><marker id="tcs-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="364" height="148" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="23" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 1</text>
+<text x="62" y="44" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="52" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="73.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">D</text>
+<text x="12" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">local queue</text>
+<rect x="12" y="110" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="42" y="131.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">E</text>
+<rect x="79" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="146" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="230" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="298" y="110" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="162" width="364" height="92" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="181" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">worker 2</text>
+<text x="62" y="202" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">polling</text>
+<rect x="12" y="210" width="100" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="62" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">B</text>
+<text x="230" y="202" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queue</text>
+<rect x="230" y="210" width="60" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="260" y="231.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">C</text>
+<rect x="298" y="210" width="60" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="4" y="264" width="364" height="52" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="14" y="294.5" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">blocking pool</text>
+<rect x="238" y="273" width="120" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="298" y="294.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">A's hashing</text>
+<path d="M112 69 L210 69 Q218 69 218 77 L218 282 Q218 290 226 290 L235 290" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#tcs-s5)" stroke-dasharray="4 4" />
+<rect x="4" y="328" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="345.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">A suspends, the pool computes,</text>
+<text x="186" y="363.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the worker keeps scheduling</text>
 </svg>
 :::
 :::

@@ -185,8 +185,10 @@ export function keepsakes(look: Look, { sky: { spark }, site: { telescope, tent,
             form(g, "M-2.6 0 V-4.6 L-1.8 -7.6 H1.8 L2.6 -4.6 V0 Z", tube, 0.45);
             plate(g, -1.9, -9, 3.8, 1.6, 0.4, wash(BRASS, 0.95), 0.35);
             draw(g, "M-2.6 -1.6 H2.6", 0.8, wash(BRASS, 0.95));
+            draw(g, "M-1.2 -2.8 V-4.8 L-.8 -6.8", 0.6, "rgba(255,255,255,.55)");
           });
         plate(g, -1.2, -6.2, 2.4, 2.4, 0.4, tube, 0.4);
+        draw(g, "M4.8 -6.8 C11 -8.4 12.6 -1 7 -.6 C4 -.4 10 .2 12.6 -.4", 0.8, wash(BRASS, 1));
         return;
       }
       if (!light) glow(g, 0, -5, 15, gold, 0.4);
@@ -200,6 +202,6 @@ export function keepsakes(look: Look, { sky: { spark }, site: { telescope, tent,
       draw(g, "M8 -1.4 h.1 M-8.6 -2.4 h.1", 1.1, light ? tone(0.6, blue) : "#dfe8ff");
     });
 
-  const onCards: OnCards = { things: [glassUp, fox, campLight, globe, shelter, fire, chart], half: 17, tall: 31 };
+  const onCards: OnCards = { things: [glassUp, fox, campLight, globe, shelter, fire, chart], half: 17, tall: 31, trifle };
   return { onCards, trifle };
 }

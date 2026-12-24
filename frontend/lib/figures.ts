@@ -46,11 +46,18 @@ export function figureToPin(
   return null;
 }
 
-/**
- * The drawing a figure shows now: the current step of a player, or whichever layout of a `:::flow` its column has room for (the
- * other one is in the page, hidden).
- */
+/** Whichever of `drawings` is on show: a picture laid out twice, for a wide column and for a phone, has the other one hidden in the page. */
+function onShow(drawings: Iterable<SVGSVGElement>): SVGSVGElement | null {
+  const all = [...drawings];
+  return all.find((svg) => svg.getClientRects().length > 0) ?? all[0] ?? null;
+}
+
+/** The drawing a figure shows now: the current step of a player, in the layout its column has room for. */
 export function shownDrawing(figure: Element): SVGSVGElement | null {
-  const drawings = [...figure.querySelectorAll<SVGSVGElement>(".fig-strip > svg, .pl-step.on svg, .mermaid svg")];
-  return drawings.find((svg) => svg.getClientRects().length > 0) ?? drawings[0] ?? null;
+  return onShow(figure.querySelectorAll<SVGSVGElement>(".fig-strip > svg, .pl-step.on svg, .mermaid svg"));
+}
+
+/** The drawing of one step of a player, on show or not, in the layout its column has room for. */
+export function stepDrawing(step: Element): SVGSVGElement | null {
+  return onShow(step.querySelectorAll<SVGSVGElement>(":scope > svg"));
 }

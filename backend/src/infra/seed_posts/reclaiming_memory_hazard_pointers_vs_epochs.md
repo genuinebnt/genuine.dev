@@ -195,6 +195,32 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Everyone who arrived has written down the clock value.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Nothing has been retired yet.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Three threads are pinned at epoch 0 and T2 holds a pointer to X</title>
+<defs><marker id="rm-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 0</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="79" y="87" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">in the list</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="287" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">empty</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0,</text>
+<text x="186" y="204.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="310" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0</text>
+<path stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#rm-s1)" d="M96 22 L87 22 Q79 22 79 30 L79 62" fill="none" />
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Everyone who arrived has</text>
+<text x="186" y="261.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">written down the clock value.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Nothing has been retired yet.</text>
+</svg>
 :::
 :::step "T1 unlinks X and puts it in the bag for epoch 0"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -220,6 +246,31 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <line x1="400" y1="43" x2="438" y2="43" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s2)"/>
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">New readers cannot find X. T2 still can.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">Retired is not the same as freed.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>T1 unlinks X and puts it in the bag for epoch 0</title>
+<defs><marker id="rm-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 0</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="79" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">retired</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="287" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">retired X</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0,</text>
+<text x="186" y="204.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="310" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0</text>
+<line x1="154" y1="91" x2="204" y2="91" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s2)" />
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">New readers cannot find X. T2 still can.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Retired is not the same as freed.</text>
 </svg>
 :::
 :::step "Every pinned thread has seen 0, so the clock may move to 1"
@@ -247,6 +298,31 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">One advance is not enough to free X.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">T2 is still reading from epoch 0.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Every pinned thread has seen 0, so the clock may move to 1</title>
+<defs><marker id="rm-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 1</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="79" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">retired</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="287" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">repinned at 1</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 0,</text>
+<text x="186" y="204.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="310" y="168" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">unpinned</text>
+<line x1="154" y1="91" x2="204" y2="91" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s3)" />
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">One advance is not enough to free X.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">T2 is still reading from epoch 0.</text>
+</svg>
 :::
 :::step "The next advance is refused because T2 is still at 0"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -272,6 +348,30 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <line x1="400" y1="43" x2="438" y2="43" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s4)"/>
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The clock waits for the slowest pinned thread.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">If T2 never leaves, the bags only grow.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>The next advance is refused because T2 is still at 0</title>
+<defs><marker id="rm-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 1</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="79" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">retired</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="287" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">holds X</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 1</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="186" y="168" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">lagging at 0</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="310" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 1</text>
+<line x1="154" y1="91" x2="204" y2="91" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s4)" />
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The clock waits for the slowest pinned thread.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">If T2 never leaves, the bags only grow.</text>
 </svg>
 :::
 :::step "T2 drops its guard and the clock reaches 2"
@@ -299,6 +399,30 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">Two advances since X was retired.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">No thread can still be holding it.</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>T2 drops its guard and the clock reaches 2</title>
+<defs><marker id="rm-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 2</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="79" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">retired</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="var(--vio-bg)" stroke="var(--vio)" />
+<text x="287" y="87" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">ready</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 1</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="186" y="168" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">unpinned</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="310" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 1</text>
+<line x1="154" y1="91" x2="204" y2="91" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#rm-s5)" />
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">Two advances since X was retired.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">No thread can still be holding it.</text>
+</svg>
 :::
 :::step "The bag for epoch 0 is emptied and X is freed"
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">
@@ -323,6 +447,30 @@ after a successful CAS has unlinked the node, never on a pointer that is still i
 <text x="530.0" y="161.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5">pinned at 2</text>
 <text x="320" y="214" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12">The work is done in a batch by whoever notices.</text>
 <text x="320" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11">No reader paid anything per node.</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 300" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>The bag for epoch 0 is emptied and X is freed</title>
+<defs><marker id="rm-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5 z" fill="var(--dim)" /></marker></defs>
+<rect x="96" y="4" width="180" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" />
+<text x="186" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">global epoch 2</text>
+<rect x="4" y="64" width="150" height="54" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="79" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">node X</text>
+<text x="79" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">freed</text>
+<rect x="206" y="64" width="162" height="54" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="287" y="87" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">bag for epoch 0</text>
+<text x="287" y="106" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">empty</text>
+<rect x="4" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="62" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T1</text>
+<text x="62" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 2</text>
+<rect x="128" y="146" width="116" height="70" rx="7" fill="none" stroke="var(--dim)" stroke-dasharray="5 4" />
+<text x="186" y="168" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">T2</text>
+<text x="186" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">unpinned</text>
+<rect x="252" y="146" width="116" height="70" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="310" y="168" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">T3</text>
+<text x="310" y="187" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">pinned at 2</text>
+<text x="186" y="244" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">The work is done in a</text>
+<text x="186" y="261.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">batch by whoever notices.</text>
+<text x="186" y="286" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">No reader paid anything per node.</text>
 </svg>
 :::
 :::

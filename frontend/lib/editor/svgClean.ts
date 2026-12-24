@@ -1,11 +1,18 @@
 import { plural } from "../plural";
 import type { Renderer, SvgCleaned } from "./renderWasm";
 
-/** The first `<svg>…</svg>` in a block's Markdown (inside a `:::svg` block, a code fence or bare), with where it sits. */
+/** The layout for a phone that may follow a drawing in its block. */
+const FOR_PHONE = /<svg\b[^>]*\sdata-for="phone"/i;
+
+/**
+ * The first `<svg>…</svg>` in a block's Markdown (inside a `:::svg` block, a code fence or bare), with where it sits. The same picture
+ * laid out for a phone stays where it is.
+ */
 export function extractSvg(markdown: string): { start: number; end: number; svg: string } | null {
   const start = markdown.search(/<svg[\s>]/i);
   if (start < 0) return null;
-  const close = markdown.toLowerCase().lastIndexOf("</svg>");
+  const phone = markdown.slice(start + 1).search(FOR_PHONE);
+  const close = (phone < 0 ? markdown : markdown.slice(0, start + 1 + phone)).toLowerCase().lastIndexOf("</svg>");
   if (close < start) return null;
   const end = close + "</svg>".length;
   return { start, end, svg: markdown.slice(start, end) };

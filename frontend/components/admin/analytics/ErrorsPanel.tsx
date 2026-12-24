@@ -78,7 +78,7 @@ function ErrorRow({ group, now }: { group: ErrorGroup; now: Date }) {
   }, [isOpen]);
 
   return (
-    <div className="ox-row">
+    <div className="ox-row said">
       <span>
         <em className="ax-st exited">{sourceLabel(group.source)}</em>
       </span>

@@ -205,6 +205,25 @@ Step through the whole life of one window, from the first doubling to the worst 
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">cwnd doubles: each ACK adds what it acknowledged</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 1">
+<defs><marker id="tcc-saw0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw0)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw0)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="84" y="213.8" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">slow start</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="312.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd doubles: each ACK</text>
+<text x="186" y="330.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">adds what it acknowledged</text>
+</svg>
 :::
 :::step "The pipe holds 33 packets and the buffer 33 more. At about 67, one packet overflows."
 <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 2">
@@ -226,6 +245,26 @@ Step through the whole life of one window, from the first doubling to the worst 
 <text x="122" y="40" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">drop</text>
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">drop: later packets trigger duplicate ACKs</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 2">
+<defs><marker id="tcc-saw1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw1)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw1)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,76 79.7,87.2" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,87.2 79.7,76" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="76.9" y="65.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">drop</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="321.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">drop: later packets trigger duplicate ACKs</text>
 </svg>
 :::
 :::step "Third duplicate ACK. Retransmit and halve to about 33, which is exactly the BDP: the queue empties, the link stays full."
@@ -250,6 +289,27 @@ Step through the whole life of one window, from the first doubling to the worst 
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">multiplicative decrease: cwnd / 2</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 3">
+<defs><marker id="tcc-saw2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw2)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw2)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="76.9,81.6 84.8,173.2" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,76 79.7,87.2" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,87.2 79.7,76" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="104.1" y="200.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">halve</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="321.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">multiplicative decrease: cwnd / 2</text>
+</svg>
 :::
 :::step "Congestion avoidance. One segment per round trip, 33 round trips back up, RTT stretching from 40 ms to 80 ms."
 <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 4">
@@ -273,6 +333,28 @@ Step through the whole life of one window, from the first doubling to the worst 
 <text x="196" y="70" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">+1 / RTT</text>
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">additive increase: +1 segment per RTT</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 4">
+<defs><marker id="tcc-saw3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw3)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw3)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="76.9,81.6 84.8,173.2" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="84.8,173.2 160.8,81.6" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,76 79.7,87.2" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,87.2 79.7,76" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="132" y="159.9" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">+1 / RTT</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="321.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">additive increase: +1 segment per RTT</text>
 </svg>
 :::
 :::step "And again. Roughly two seconds per tooth: the famous Reno sawtooth."
@@ -299,6 +381,29 @@ Step through the whole life of one window, from the first doubling to the worst 
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">halve, climb, halve, climb</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 5">
+<defs><marker id="tcc-saw4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw4)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw4)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="76.9,81.6 84.8,173.2" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="84.8,173.2 160.8,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="160.8,81.6 167.7,173.2 231.2,81.6 238,173.2" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,76 79.7,87.2" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,87.2 79.7,76" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="200" y="209.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">sawtooth</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="321.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">halve, climb, halve, climb</text>
+</svg>
 :::
 :::step "If too little comes back to trigger fast retransmit, the timer fires. cwnd drops to one segment and slow start begins again."
 <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 6">
@@ -324,6 +429,31 @@ Step through the whole life of one window, from the first doubling to the worst 
 <text x="508" y="176" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">timeout</text>
 <rect x="10" y="244" width="620" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)"/>
 <text x="320" y="262" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">retransmission timeout: cwnd = 1 (shape is schematic)</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Congestion window, step 6">
+<defs><marker id="tcc-saw5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<line x1="36" y1="262" x2="364" y2="262" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw5)" />
+<line x1="36" y1="262" x2="36" y2="50" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-saw5)" />
+<text x="8" y="16" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd (packets)</text>
+<text x="364" y="281" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">time, in round trips (schematic)</text>
+<line x1="36" y1="81.6" x2="360.6" y2="81.6" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<line x1="36" y1="173.2" x2="360.6" y2="173.2" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="5 4" />
+<text x="30" y="86.4" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67</text>
+<text x="30" y="177.9" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33</text>
+<text x="30" y="239.8" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<text x="364" y="16" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">67 = BDP + buffer: overflow</text>
+<text x="364" y="34" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">33 = BDP: link just full</text>
+<polyline points="41.7,235.1 53,208.2 64.4,154.3 76.9,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="76.9,81.6 84.8,173.2" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="84.8,173.2 160.8,81.6" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="160.8,81.6 167.7,173.2 231.2,81.6 238,173.2" fill="none" stroke="var(--fnc)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="238,173.2 274.3,127.4 276.6,259.3 285.7,256.6 294.8,251.2 303.8,240.5 312.9,218.9 320.9,194.7 359.5,175.9" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,76 79.7,87.2" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polyline points="74,87.2 79.7,76" fill="none" stroke="var(--fnc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<text x="270" y="240.7" text-anchor="end" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="700">timeout</text>
+<rect x="8" y="294" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" />
+<text x="186" y="312.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">retransmission timeout: cwnd</text>
+<text x="186" y="330.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">= 1 (shape is schematic)</text>
 </svg>
 :::
 :::
@@ -770,6 +900,58 @@ Watch the four states move the queue.
 <rect x="484" y="218" width="140" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">PROBE_RTT</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 1">
+<defs><marker id="tcc-bbr0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pacing 2.89x</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr0)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr0)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr0)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">queue starts to build</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr0)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr0)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr0)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_RTT</text>
+</svg>
 :::
 :::step "DRAIN. Pace at the inverse gain, about 0.35, until the packets in flight are down to one BDP."
 <svg viewBox="0 0 640 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 2">
@@ -823,6 +1005,58 @@ Watch the four states move the queue.
 <line x1="467" y1="235" x2="482" y2="235" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr1)"/>
 <rect x="484" y="218" width="140" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">PROBE_RTT</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 2">
+<defs><marker id="tcc-bbr1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pacing 0.35x</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr1)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr1)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr1)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">startup's queue empties</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr1)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr1)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr1)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_RTT</text>
 </svg>
 :::
 :::step "PROBE_BW, the up phase. 1.25 for one minimum RTT: 42 packets sent while the 10 Mbit/s link forwards 33."
@@ -878,6 +1112,59 @@ Watch the four states move the queue.
 <rect x="484" y="218" width="140" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">PROBE_RTT</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 3">
+<defs><marker id="tcc-bbr2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pacing 1.25x</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr2)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr2)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr2)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">8 packets</text>
+<text x="96" y="237.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">queued = 10 ms</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr2)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr2)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr2)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_RTT</text>
+</svg>
 :::
 :::step "The down phase. 0.75 sends 25 packets and the queue drains. If delivery rate rose during the probe, the estimate goes up."
 <svg viewBox="0 0 640 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 4">
@@ -931,6 +1218,58 @@ Watch the four states move the queue.
 <line x1="467" y1="235" x2="482" y2="235" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr3)"/>
 <rect x="484" y="218" width="140" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">PROBE_RTT</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 4">
+<defs><marker id="tcc-bbr3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pacing 0.75x</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr3)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr3)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr3)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">the queue drains</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr3)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr3)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr3)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_RTT</text>
 </svg>
 :::
 :::step "Cruise. Six phases at 1.0, one minimum RTT each: sending at exactly the modelled bandwidth."
@@ -986,6 +1325,58 @@ Watch the four states move the queue.
 <rect x="484" y="218" width="140" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="400">PROBE_RTT</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 5">
+<defs><marker id="tcc-bbr4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pacing 1.0x</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr4)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr4)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr4)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">no standing queue</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr4)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr4)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr4)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_RTT</text>
+</svg>
 :::
 :::step "PROBE_RTT. The minimum RTT is 10 s old, so the window is cut to 4 packets for at least 200 ms to let the true base RTT show."
 <svg viewBox="0 0 640 264" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 6">
@@ -1039,6 +1430,59 @@ Watch the four states move the queue.
 <line x1="467" y1="235" x2="482" y2="235" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr5)"/>
 <rect x="484" y="218" width="140" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/>
 <text x="554" y="239" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="700">PROBE_RTT</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BBR states, step 6">
+<defs><marker id="tcc-bbr5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="26" width="150" height="56" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="83" y="50" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">sender</text>
+<text x="83" y="69" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">cwnd = 4</text>
+<line x1="83" y1="84" x2="83" y2="118" stroke="var(--acc)" stroke-width="2" marker-end="url(#tcc-bbr5)" />
+<rect x="8" y="122" width="176" height="60" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="96" y="200" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bottleneck queue</text>
+<rect x="159.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="139" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="118.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="98" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="77.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="57" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="36.5" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<rect x="16" y="140" width="15" height="24" rx="3" fill="none" stroke="var(--line)" stroke-dasharray="3 3" />
+<path stroke="var(--fnc)" stroke-width="3" marker-end="url(#tcc-bbr5)" d="M188 152 L281 152 Q289 152 289 144 L289 86" fill="none" />
+<text x="238" y="143" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">slow link</text>
+<rect x="214" y="26" width="150" height="56" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="289" y="58.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">receiver</text>
+<polyline points="212,54 162,54" fill="none" stroke="var(--dim)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4 4" marker-end="url(#tcc-bbr5)" />
+<text x="186" y="14" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ACKs: delivery rate + RTT samples</text>
+<text x="96" y="220" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">queue empty:</text>
+<text x="96" y="237.6" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">measure RTT</text>
+<text x="8" y="262" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pacing_gain cycle (PROBE_BW)</text>
+<rect x="8" y="274" width="42" height="40" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="29" y="298.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1.25</text>
+<rect x="52.8" y="290" width="42" height="24" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="73.8" y="306.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0.75</text>
+<rect x="97.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="118.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="142.4" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="163.4" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="187.2" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="208.2" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="232" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="253" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="276.8" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="297.8" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="321.6" y="282" width="42" height="32" rx="5" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="342.6" y="302.7" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1</text>
+<rect x="8" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="48" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">STARTUP</text>
+<line x1="89" y1="345" x2="99" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr5)" />
+<rect x="100" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="140" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">DRAIN</text>
+<line x1="181" y1="345" x2="191" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr5)" />
+<rect x="192" y="328" width="80" height="34" rx="17" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="232" y="349.5" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PROBE_BW</text>
+<line x1="273" y1="345" x2="283" y2="345" stroke="var(--dim)" stroke-width="1.3" marker-end="url(#tcc-bbr5)" />
+<rect x="284" y="328" width="80" height="34" rx="17" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="324" y="349.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">PROBE_RTT</text>
 </svg>
 :::
 :::

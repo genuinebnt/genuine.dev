@@ -189,6 +189,54 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">POST /admin/agent/runs   { prompt, thread? }</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="af2s1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s1-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s1-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s1-e)" marker-start="url(#af2s1-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s1-e)" marker-start="url(#af2s1-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s1-e)" marker-start="url(#af2s1-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s1-e)" />
+<g>
+<rect x="4" y="4" width="156" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g>
+<rect x="188" y="4" width="180" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g opacity=".4"><rect x="4" y="86" width="156" height="200" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="82" y="146" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="86" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="159" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="182" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g opacity=".4">
+<rect x="4" y="318" width="364" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="341" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="415.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">POST /admin/agent/runs   { prompt, thread? }</text>
+</svg>
 :::
 :::step "The Hub hands the run to the driver. The state machine is a pure function: one event in, the next run and a list of effects out. Every event is appended to the run log."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -238,6 +286,54 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 </g>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Start  →  CallModel { step: 1 }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="af2s2-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s2-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s2-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s2-e)" marker-start="url(#af2s2-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s2-e)" marker-start="url(#af2s2-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s2-e)" marker-start="url(#af2s2-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s2-e)" />
+<g opacity=".4">
+<rect x="4" y="4" width="156" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="82" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g>
+<rect x="188" y="4" width="180" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g>
+<rect x="188" y="86" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="159" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="182" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g>
+<rect x="4" y="318" width="364" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="341" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="415.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Start  →  CallModel { step: 1 }</text>
 </svg>
 :::
 :::step "Before each model call the driver asks the budget gate, the same switch and monthly cap every AI feature answers to. The answer streams back as lines of JSON, one frame per line."
@@ -289,6 +385,54 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">admit  →  model call  →  Text frames</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="af2s3-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s3-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s3-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s3-e)" marker-start="url(#af2s3-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s3-e)" marker-start="url(#af2s3-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s3-e)" marker-start="url(#af2s3-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s3-e)" />
+<g>
+<rect x="4" y="4" width="156" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="4" width="180" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="86" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="109" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="159" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="182" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g>
+<rect x="188" y="232" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="255" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g opacity=".4">
+<rect x="4" y="318" width="364" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="341" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="415.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">admit  →  model call  →  Text frames</text>
+</svg>
 :::
 :::step "The model asks for tools. The policy checks the role's allow-list and effect class; allowed server tools run side by side under time and size limits. admin.read is a GET through the real router, as the owner."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
@@ -338,6 +482,55 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 </g>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ModelFinished { calls }  →  policy  →  RunTool</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="af2s4-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s4-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s4-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s4-e)" marker-start="url(#af2s4-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s4-e)" marker-start="url(#af2s4-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s4-e)" marker-start="url(#af2s4-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s4-e)" />
+<g opacity=".4">
+<rect x="4" y="4" width="156" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="82" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="4" width="180" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g>
+<rect x="188" y="86" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g>
+<rect x="188" y="159" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="182" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g opacity=".4">
+<rect x="4" y="318" width="364" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="341" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="406.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ModelFinished { calls }</text>
+<text x="186" y="424.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400"> →  policy  →  RunTool</text>
 </svg>
 :::
 :::step "Each result passes the scrubber, so the provider key can never reach the model or the log, then the stagnation detectors: a repeat is a nudge once, a stop the second time. Then the next model call."
@@ -389,6 +582,55 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ToolResult  →  scrubber  →  detectors  →  next step</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="af2s5-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s5-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s5-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s5-e)" marker-start="url(#af2s5-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s5-e)" marker-start="url(#af2s5-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s5-e)" marker-start="url(#af2s5-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s5-e)" />
+<g opacity=".4">
+<rect x="4" y="4" width="156" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="82" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="4" width="180" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g>
+<rect x="188" y="86" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g>
+<rect x="188" y="159" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="182" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g opacity=".4">
+<rect x="4" y="318" width="364" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="341" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="406.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ToolResult  →  scrubber </text>
+<text x="186" y="424.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">→  detectors  →  next step</text>
+</svg>
 :::
 :::step "A tool that needs the owner pauses the run. memory.remember is the only one built: the owner gets an approval card in the browser, and the run goes on with their answer."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
@@ -439,6 +681,55 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">AwaitingOwner  →  Allow or Refuse  →  OwnerDecision</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<defs><marker id="af2s6-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s6-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s6-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s6-e)" marker-start="url(#af2s6-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s6-e)" marker-start="url(#af2s6-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s6-e)" marker-start="url(#af2s6-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s6-e)" />
+<g>
+<rect x="4" y="4" width="156" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g>
+<rect x="188" y="4" width="180" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g>
+<rect x="188" y="86" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="159" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="182" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g opacity=".4">
+<rect x="4" y="318" width="364" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="341" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="406.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">AwaitingOwner  →  Allow or</text>
+<text x="186" y="424.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Refuse  →  OwnerDecision</text>
+</svg>
 :::
 :::step "A step with no tool calls is the final answer. A recorder that watches the run apart from any browser keeps the answer in its thread, so closing the tab loses nothing."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 7">
@@ -488,6 +779,55 @@ The owner asks "how did my last post do?". Use Next and Back, or the arrow keys.
 </g>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ModelFinished { calls: [] }  →  Done  →  Finished</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 7">
+<defs><marker id="af2s7-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<path d="M160 29 L186 29" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s7-e)" />
+<path d="M278 54 L278 62 Q278 70 270 70 L90 70 Q82 70 82 77 L82 84" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s7-e)" />
+<path d="M162 113 L186 113" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s7-e)" marker-start="url(#af2s7-e)" />
+<path d="M162 186 L186 186" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s7-e)" marker-start="url(#af2s7-e)" />
+<path d="M162 259 L186 259" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#af2s7-e)" marker-start="url(#af2s7-e)" />
+<path d="M82 286 L82 316" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#af2s7-e)" />
+<g>
+<rect x="4" y="4" width="156" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Browser</text>
+<text x="82" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">page or panel</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="4" width="180" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">API</text>
+<text x="278" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owner-only route</text>
+</g>
+<g><rect x="4" y="86" width="156" height="200" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="82" y="146" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Driver</text>
+<text x="82" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">agent-runtime</text>
+<text x="82" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">does what the</text>
+<text x="82" y="217" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine asks:</text>
+<text x="82" y="236" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">model, tools, log</text>
+</g>
+<g>
+<rect x="188" y="86" width="180" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="278" y="109" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">State machine</text>
+<text x="278" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">agent-core, pure</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="159" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="182" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Tools</text>
+<text x="278" y="201" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">site · memory · admin</text>
+</g>
+<g opacity=".4">
+<rect x="188" y="232" width="180" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="278" y="255" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Model</text>
+<text x="278" y="274" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">via rig-core</text>
+</g>
+<g>
+<rect x="4" y="318" width="364" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="341" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Postgres</text>
+<text x="186" y="360" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">run log · ledger · threads · usage</text>
+</g>
+<rect x="4" y="388" width="364" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="406.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ModelFinished { calls: [] }</text>
+<text x="186" y="424.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">→  Done  →  Finished</text>
 </svg>
 :::
 :::

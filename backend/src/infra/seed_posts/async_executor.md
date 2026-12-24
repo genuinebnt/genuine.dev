@@ -722,6 +722,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">future.as_mut().poll(&amp;mut cx)</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 1">
+<defs><marker id="asx-w1-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="76" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">running</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="296" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#asx-w1-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w1-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w1-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">result</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w1-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w1-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">future.as_mut().poll(&amp;mut cx)</text>
+</svg>
 :::
 :::step "The future cannot finish yet, so it leaves a clone of the waker where the completer will find it."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 2">
@@ -742,6 +775,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <path d="M460 173 L280 173" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w2-e)"/>
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">state.waker = Some(cx.waker().clone())</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 2">
+<defs><marker id="asx-w2-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">running</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="296" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w2-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w2-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#asx-w2-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">result</text>
+<text x="304" y="114" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w2-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">task's waker</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w2-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">state.waker = Some(cx.waker().clone())</text>
 </svg>
 :::
 :::step "Only now does it return Pending. That answer is a promise: somebody holds the waker."
@@ -764,6 +830,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">poll returns Poll::Pending</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 3">
+<defs><marker id="asx-w3-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="76" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">running</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="296" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w3-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#asx-w3-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w3-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">Pending</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w3-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">task's waker</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w3-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">poll returns Poll::Pending</text>
+</svg>
 :::
 :::step "With nothing in the queue the executor sleeps. A waiting task costs memory and nothing else."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 4">
@@ -784,6 +883,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <path d="M460 173 L280 173" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)"/>
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">no polls, no CPU</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 4">
+<defs><marker id="asx-w4-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asleep</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">result</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">task's waker</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w4-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">no polls, no CPU</text>
 </svg>
 :::
 :::step "The outside world moves: a deadline passes, a socket has bytes, another thread finishes."
@@ -806,6 +938,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the event the future was waiting for</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 5">
+<defs><marker id="asx-w5-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">asleep</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">event!</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w5-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w5-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w5-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">result</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w5-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">task's waker</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w5-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the event the future was waiting for</text>
+</svg>
 :::
 :::step "The driver takes the waker out and calls wake, which puts the task back on the run queue."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 6">
@@ -827,6 +992,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <text x="370" y="165" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">waker.wake()</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 6">
+<defs><marker id="asx-w6-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="76" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waking up</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="32" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">not ready</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done its job</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w6-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w6-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w6-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">result</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">[ task ]</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w6-e)" />
+<text x="86" y="162" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#asx-w6-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">waker.wake()</text>
+</svg>
 :::
 :::step "The executor pops the task and polls again. This time the answer is Ready."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 7">
@@ -847,6 +1045,39 @@ Here is the full cycle we now have, which everything that follows elaborates. St
 <path d="M460 173 L280 173" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w7-e)"/>
 <text x="370" y="165" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">wake()</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">poll returns Poll::Ready(value)</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One wake, step 7">
+<defs><marker id="asx-w7-e" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="8" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="76" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Executor</text>
+<text x="76" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">running</text>
+<text x="76" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">one thread</text>
+<rect x="228" y="8" width="136" height="76" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="296" y="32" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">Future</text>
+<text x="296" y="52" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">complete</text>
+<text x="296" y="70" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">state machine</text>
+<rect x="228" y="136" width="136" height="76" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="160" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Driver thread</text>
+<text x="296" y="180" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="296" y="198" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">timer or epoll</text>
+<path d="M146 36 L225 36" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#asx-w7-e)" />
+<path d="M226 60 L147 60" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#asx-w7-e)" />
+<path d="M296 86 L296 133" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w7-e)" />
+<text x="186" y="28" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">poll</text>
+<text x="186" y="77" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">Ready</text>
+<text x="304" y="114" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker</text>
+<rect x="8" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="76" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Run queue</text>
+<text x="76" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M76 228 L76 87" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#asx-w7-e)" />
+<text x="86" y="162" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">pop</text>
+<rect x="228" y="230" width="136" height="62" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="256" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">Waker slot</text>
+<text x="296" y="276" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">empty</text>
+<path d="M226 261 L147 261" fill="none" stroke="var(--line)" stroke-width="1.2" marker-end="url(#asx-w7-e)" />
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">wake()</text>
+<rect x="8" y="308" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="328.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">poll returns Poll::Ready(value)</text>
 </svg>
 :::
 :::
@@ -1106,6 +1337,33 @@ Seven frames cover all nine polls.
 <rect x="436" y="12" width="188" height="196" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/><text x="530" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">stdout</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">live = 3</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 1">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="65" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">3 steps</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">2 steps</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="307" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">awaits a, b</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="250" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="307" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">p</text>
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">nothing polled yet</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live = 3</text>
+</svg>
 :::
 :::step "Poll 1: a prints step 1 and yields. It wakes itself three times and is queued once."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 2">
@@ -1120,6 +1378,34 @@ Seven frames cover all nine polls.
 <rect x="436" y="12" width="188" height="196" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3"/><text x="530" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="12" font-weight="600">stdout</text>
 <text x="450" y="54" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">a: step 1</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the queued flag swallows wakes 2 and 3</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 2">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="65" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">after step 1</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">2 steps</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="307" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">awaits a, b</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">p</text>
+<rect x="250" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="307" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">poll 1: task a</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">a: step 1</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the queued flag swallows wakes 2 and 3</text>
 </svg>
 :::
 :::step "Poll 2: b prints step 1 and yields, going to the back of the line."
@@ -1137,6 +1423,35 @@ Seven frames cover all nine polls.
 <text x="450" y="76" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">b: step 1</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">round robin falls out of a FIFO</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 3">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="65" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">after step 1</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">after step 1</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="307" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">awaits a, b</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">p</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="250" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="307" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">poll 2: task b</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 1</text>
+<text x="20" y="272" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">b: step 1</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">round robin falls out of a FIFO</text>
+</svg>
 :::
 :::step "Poll 3: p awaits a and leaves its waker in the JoinState of a. It is not queued again."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 4">
@@ -1152,6 +1467,34 @@ Seven frames cover all nine polls.
 <text x="450" y="54" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">a: step 1</text>
 <text x="450" y="76" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">b: step 1</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">p costs memory and nothing else from here</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 4">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker: p</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">after step 1</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="307" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">on task a</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="250" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">poll 3: parent p</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 1</text>
+<text x="20" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 1</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">p costs memory and nothing else from here</text>
 </svg>
 :::
 :::step "Polls 4 to 6: a and b take turns. p stays off the queue the whole time."
@@ -1172,6 +1515,37 @@ Seven frames cover all nine polls.
 <text x="450" y="142" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">a: step 3</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">three polls, three lines of output</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 5">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="65" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waker: p</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">after step 2</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="307" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">waiting</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">on task a</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">b</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">a</text>
+<rect x="250" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">polls 4, 5, 6: a, b, a</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 1</text>
+<text x="20" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 1</text>
+<text x="20" y="292" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">a: step 2</text>
+<text x="190" y="252" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">b: step 2</text>
+<text x="190" y="272" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">a: step 3</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">three polls, three lines of output</text>
+</svg>
 :::
 :::step "Polls 7 and 8: b finishes and stores 2 with nobody waiting. a finishes, stores 3 and wakes p."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 6">
@@ -1190,6 +1564,36 @@ Seven frames cover all nine polls.
 <text x="450" y="120" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">b: step 2</text>
 <text x="450" y="142" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">a: step 3</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">waker.wake() puts p back on the queue</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 6">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="65" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stored 3</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stored 2</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="307" y="31" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">queued</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">woken by a</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="65" y="136" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="14" font-weight="600">p</text>
+<rect x="129" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="250" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">polls 7, 8: b, then a</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 1</text>
+<text x="20" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 1</text>
+<text x="20" y="292" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 2</text>
+<text x="190" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 2</text>
+<text x="190" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 3</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">waker.wake() puts p back on the queue</text>
 </svg>
 :::
 :::step "Poll 9: p takes 3, finds the 2 from b already there and prints the total. The queue is empty."
@@ -1210,6 +1614,36 @@ Seven frames cover all nine polls.
 <text x="450" y="142" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5" font-weight="400">a: step 3</text>
 <text x="450" y="164" text-anchor="start" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">total steps: 5</text>
 <rect x="10" y="222" width="620" height="30" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="320" y="241" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">live = 0, so run returns</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Run queue, step 7">
+<rect x="8" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="65" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task a</text>
+<text x="65" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="65" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">taken</text>
+<rect x="129" y="8" width="114" height="72" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="186" y="31" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">task b</text>
+<text x="186" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="186" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">taken</text>
+<rect x="250" y="8" width="114" height="72" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="307" y="31" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">parent p</text>
+<text x="307" y="51" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">done</text>
+<text x="307" y="69" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">total 5</text>
+<text x="8" y="104" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">run queue, front on the left</text>
+<rect x="8" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="129" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="250" y="112" width="114" height="38" rx="8" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<rect x="8" y="160" width="356" height="38" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="184" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">poll 9: parent p</text>
+<rect x="8" y="210" width="356" height="92" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="20" y="230" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="600">stdout</text>
+<text x="20" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 1</text>
+<text x="20" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 1</text>
+<text x="20" y="292" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 2</text>
+<text x="190" y="252" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">b: step 2</text>
+<text x="190" y="272" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a: step 3</text>
+<text x="190" y="292" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">total steps: 5</text>
+<rect x="8" y="314" width="356" height="32" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="334.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live = 0, so run returns</text>
 </svg>
 :::
 :::

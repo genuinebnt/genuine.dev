@@ -23,6 +23,8 @@ mod line_marks;
 mod linked;
 pub mod lint;
 mod memory;
+#[cfg(feature = "charts")]
+mod mermaid;
 mod names;
 mod page;
 pub mod passages;

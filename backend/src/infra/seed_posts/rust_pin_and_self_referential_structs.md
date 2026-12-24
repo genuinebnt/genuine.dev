@@ -55,6 +55,22 @@ behaviour is not.
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">ptr points inside the same value</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Self pointer before a move">
+<defs><marker id="rps-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="186" y="16" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">before any move</text>
+<rect x="4" y="28" width="364" height="128" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="16" y="50" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">value</text>
+<text x="332" y="50" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x1000</text>
+<rect x="16" y="62" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="84.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="108" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="130.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x1000</text>
+<path d="M316 126 L330 126 Q338 126 338 118 L338 88 Q338 80 330 80 L319 80" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s1)" />
+<rect x="4" y="194" width="364" height="128" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="264" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">unused memory</text>
+<rect x="4" y="340" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="366.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr points inside the same value</text>
+</svg>
 :::
 :::step "Move it. Rust copies the bytes, pointer included, and nothing updates the pointer."
 <svg viewBox="0 0 640 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="After the move the pointer is stale">
@@ -80,6 +96,29 @@ behaviour is not.
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the copy still points at the old address</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="After the move the pointer is stale">
+<defs><marker id="rps-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="186" y="16" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">let moved = value;</text>
+<rect x="4" y="28" width="364" height="128" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="16" y="50" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">old place</text>
+<text x="332" y="50" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x1000</text>
+<rect x="16" y="62" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="84.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="108" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="130.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x1000</text>
+<rect x="4" y="194" width="364" height="128" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="16" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">moved</text>
+<text x="332" y="216" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x2000</text>
+<rect x="16" y="228" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="250.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="274" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x1000</text>
+<path d="M186 156 L186 191" fill="none" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#rps-s2)" />
+<text x="196" y="177" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">copy</text>
+<path d="M316 292 L334 292 Q342 292 342 284 L342 88 Q342 80 334 80 L319 80" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s2)" />
+<rect x="4" y="340" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="366.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the copy still points at the old address</text>
+</svg>
 :::
 :::step "The old memory is reused. Reading through ptr is now undefined behaviour."
 <svg viewBox="0 0 640 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dangling pointer">
@@ -104,6 +143,29 @@ behaviour is not.
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">a move turned a valid pointer into a dangling one</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dangling pointer">
+<defs><marker id="rps-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="186" y="16" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the old place gets reused</text>
+<rect x="4" y="28" width="364" height="128" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="16" y="50" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">something else</text>
+<text x="332" y="50" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x1000</text>
+<rect x="16" y="62" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="84.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: ????</text>
+<rect x="16" y="108" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="130.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: ????</text>
+<rect x="4" y="194" width="364" height="128" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="16" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">moved</text>
+<text x="332" y="216" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x2000</text>
+<rect x="16" y="228" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="250.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="274" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x1000</text>
+<path d="M316 292 L334 292 Q342 292 342 284 L342 88 Q342 80 334 80 L319 80" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s3)" stroke-dasharray="4 4" />
+<text x="240" y="177" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">dangling</text>
+<rect x="4" y="340" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="357.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a move turned a valid</text>
+<text x="186" y="375.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">pointer into a dangling one</text>
+</svg>
 :::
 :::step "Now put the value on the heap behind Pin. The pointer refers to the heap allocation."
 <svg viewBox="0 0 640 226" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Value pinned on the heap">
@@ -122,6 +184,24 @@ behaviour is not.
 <path d="M594 133 C608 133 608 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s4)"/>
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">what you hold is a handle, the value lives elsewhere</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Value pinned on the heap">
+<defs><marker id="rps-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="186" y="16" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">let a = Box::pin(value);</text>
+<rect x="101" y="70" width="170" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="96.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">a: 0x5000</text>
+<path d="M186 114 L186 191" fill="none" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#rps-s4)" />
+<rect x="4" y="194" width="364" height="128" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="16" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">heap, pinned</text>
+<text x="332" y="216" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x5000</text>
+<rect x="16" y="228" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="250.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="274" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x5000</text>
+<path d="M316 292 L330 292 Q338 292 338 284 L338 254 Q338 246 330 246 L319 246" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s4)" />
+<rect x="4" y="340" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="357.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">what you hold is a handle,</text>
+<text x="186" y="375.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the value lives elsewhere</text>
 </svg>
 :::
 :::step "Move the handle as often as you like. Only the address in the handle is copied, and the value stays put."
@@ -144,6 +224,26 @@ behaviour is not.
 <path d="M594 133 C608 133 608 87 598 87" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s5)"/>
 <rect x="10" y="186" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="205" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">Pin&lt;Box&lt;T&gt;&gt; moved, T did not</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 394" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Moving the handle keeps the value in place">
+<defs><marker id="rps-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="186" y="16" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">let b = a;</text>
+<rect x="101" y="36" width="170" height="38" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="5 4" />
+<text x="186" y="59.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">a: moved from</text>
+<rect x="101" y="108" width="170" height="38" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="131.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">b: 0x5000</text>
+<path d="M186 74 L186 105" fill="none" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#rps-s5)" />
+<path d="M186 146 L186 191" fill="none" stroke="var(--dim)" stroke-width="1.6" marker-end="url(#rps-s5)" />
+<rect x="4" y="194" width="364" height="128" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="16" y="216" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">heap, pinned</text>
+<text x="332" y="216" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">@ 0x5000</text>
+<rect x="16" y="228" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="250.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">slice: [1, 2, 3, 4]</text>
+<rect x="16" y="274" width="300" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="166" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">ptr: 0x5000</text>
+<path d="M316 292 L330 292 Q338 292 338 284 L338 254 Q338 246 330 246 L319 246" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#rps-s5)" />
+<rect x="4" y="340" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="366.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">Pin&lt;Box&lt;T&gt;&gt; moved, T did not</text>
 </svg>
 :::
 :::

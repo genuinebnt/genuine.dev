@@ -294,6 +294,38 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live out of B2: { n, i, sum, k, bias }</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 1">
+<defs><marker id="ra-w0" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="51.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="83.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="115.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="147.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="179.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w0)" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live out of B2: { n, i, sum, k, bias }</text>
+</svg>
 :::
 :::step "i = i2 defines i, so i conflicts with everything live after it: n, sum, k, bias. It is a move, so there is no edge to i2."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 2">
@@ -331,6 +363,42 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <text x="379" y="95" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">k</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live above this line: { n, sum, k, bias, i2 }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 2">
+<defs><marker id="ra-w1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="51.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="83.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="115.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="147.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="33.3" y="179.7" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w1)" />
+<path d="M257 267 L186 216" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M257 267 L230 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M257 267 L115 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M257 267 L142 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live above: { n, sum, k, bias, i2 }</text>
 </svg>
 :::
 :::step "i2 = i + 1 defines i2. It conflicts with n, sum, k and bias. i2 leaves the live set and i comes back."
@@ -376,6 +444,49 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <text x="600" y="200" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live above this line: { n, sum, k, bias, i }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 3">
+<defs><marker id="ra-w2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="51.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="83.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="115.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="33.3" y="147.7" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="179.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w2)" />
+<path d="M257 267 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L186 216" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 372 L230 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 372 L115 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 372 L142 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<circle cx="336" cy="372" r="19" fill="var(--bg)" />
+<circle cx="336" cy="372" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="336" y="376.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live above: { n, sum, k, bias, i }</text>
 </svg>
 :::
 :::step "sum = sum2 is the other move. sum conflicts with n, i, k and bias, and not with sum2."
@@ -425,6 +536,53 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live above this line: { n, i, k, bias, sum2 }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 4">
+<defs><marker id="ra-w3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="51.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="83.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="33.3" y="115.7" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="147.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="179.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w3)" />
+<path d="M257 267 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L186 216" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M230 350 L257 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M230 350 L115 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M230 350 L142 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<circle cx="336" cy="372" r="19" fill="var(--bg)" />
+<circle cx="336" cy="372" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="336" y="376.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live above: { n, i, k, bias, sum2 }</text>
 </svg>
 :::
 :::step "sum2 = sum + t: sum2 conflicts with n, i, k and bias. Its two operands, sum and t, become live."
@@ -481,6 +639,60 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live above this line: { n, i, k, bias, sum, t }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 5">
+<defs><marker id="ra-w4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="51.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="33.3" y="83.7" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="115.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="147.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="179.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w4)" />
+<path d="M257 267 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L257 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M42 372 L186 216" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M42 372 L257 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M42 372 L115 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M42 372 L142 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<circle cx="42" cy="372" r="19" fill="var(--bg)" />
+<circle cx="42" cy="372" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="42" y="376.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<circle cx="336" cy="372" r="19" fill="var(--bg)" />
+<circle cx="336" cy="372" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="336" y="376.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live above: { n, i, k, bias, sum, t }</text>
 </svg>
 :::
 :::step "t = i * k: t conflicts with all five long-lived values. Six values are live here, the busiest point of the program."
@@ -545,6 +757,68 @@ Walk `B2` backwards, starting from its live-out set `{n, i, sum, k, bias}`. Step
 <text x="600" y="200" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11.5" font-weight="600">i2</text>
 <rect x="14" y="224" width="612" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="242" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">live above this line: { n, i, sum, k, bias }</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 444" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interference walk, step 6">
+<defs><marker id="ra-w5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="23.7" y="22.7" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">B2, walked upwards</text>
+<rect x="14" y="34" width="322" height="26" rx="6" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="33.3" y="51.7" fill="var(--acc)" font-family="var(--mono)" font-size="14" font-weight="600">t = i * k</text>
+<rect x="14" y="66" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="83.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum2 = sum + t</text>
+<rect x="14" y="98" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="115.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">sum = sum2</text>
+<rect x="14" y="130" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="147.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i2 = i + 1</text>
+<rect x="14" y="162" width="322" height="26" rx="6" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="33.3" y="179.7" fill="var(--fg)" font-family="var(--mono)" font-size="14" font-weight="400">i = i2</text>
+<path d="M352 182 L352 36" fill="none" stroke="var(--dim)" stroke-width="1.4" marker-end="url(#ra-w5)" />
+<path d="M257 267 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M257 267 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L230 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 372 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L257 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M230 350 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M42 372 L186 216" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M42 372 L257 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M42 372 L115 267" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M42 372 L142 350" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M336 216 L186 216" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 216 L257 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 216 L230 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 216 L115 267" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<path d="M336 216 L142 350" fill="none" stroke="var(--acc)" stroke-width="2.4" />
+<circle cx="186" cy="216" r="19" fill="var(--bg)" />
+<circle cx="186" cy="216" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="186" y="220.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<circle cx="257" cy="267" r="19" fill="var(--bg)" />
+<circle cx="257" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="257" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<circle cx="230" cy="350" r="19" fill="var(--bg)" />
+<circle cx="230" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="230" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<circle cx="142" cy="350" r="19" fill="var(--bg)" />
+<circle cx="142" cy="350" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="142" y="354.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<circle cx="115" cy="267" r="19" fill="var(--bg)" />
+<circle cx="115" cy="267" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="115" y="271.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<circle cx="336" cy="216" r="19" fill="var(--bg)" />
+<circle cx="336" cy="216" r="19" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.4" />
+<text x="336" y="220.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<circle cx="42" cy="372" r="19" fill="var(--bg)" />
+<circle cx="42" cy="372" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="42" y="376.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<circle cx="336" cy="372" r="19" fill="var(--bg)" />
+<circle cx="336" cy="372" r="19" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="336" y="376.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="8" y="404" width="356" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="423.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">live above: { n, i, sum, k, bias }</text>
 </svg>
 :::
 :::
@@ -698,6 +972,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 1">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="168.8" y="46.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<text x="193.5" y="28.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="240.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<text x="265.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="213.4" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<text x="238" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="124.3" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<text x="148.9" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<text x="121.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">7</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="50.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<text x="354.5" y="37.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<text x="354.5" y="216.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="22.9" cy="50.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<text x="47.6" y="37.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">1</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">simplify</text>
+</svg>
 :::
 :::step "Simplify: r is easy (degree 1). Push it and remove it. k drops from 7 to 6."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 2">
@@ -757,6 +1089,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <rect x="486" y="211" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2"/>
 <text x="540" y="226" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">r</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 2">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="168.8" y="46.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<text x="193.5" y="28.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="240.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<text x="265.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="213.4" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<text x="238" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="124.3" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<text x="148.9" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<text x="121.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">6</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="50.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<text x="354.5" y="37.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<text x="354.5" y="216.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">r</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="29.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">simplify</text>
 </svg>
 :::
 :::step "Nothing is easy now. bias has the lowest cost over degree (0.33), so push it as a spill candidate. Do not spill yet."
@@ -818,6 +1208,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <text x="540" y="200" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="10.5" font-weight="600">bias (candidate)</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 3">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="168.8" y="46.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<text x="193.5" y="28.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="240.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<text x="265.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="213.4" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<text x="238" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bias</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<text x="121.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">5</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="50.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<text x="354.5" y="37.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<text x="354.5" y="216.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">r</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="29.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="52.6" y="284" width="43" height="28" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.2" />
+<text x="74.1" y="302.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">simplify</text>
+</svg>
 :::
 :::step "Removing bias left c with degree 4, so c is easy. Push it."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 4">
@@ -877,6 +1325,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <rect x="486" y="159" width="108" height="22" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2"/>
 <text x="540" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 4">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="168.8" y="46.4" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<text x="193.5" y="28.7" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="240.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<text x="265.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="213.4" y="207.6" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<text x="238" y="189.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bias</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="96.8" y="108.2" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<text x="121.5" y="90.6" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.3" />
+<text x="329.9" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<text x="354.5" y="216.4" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" paint-order="stroke">4</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">r</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="29.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="52.6" y="284" width="43" height="28" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="74.1" y="302.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="97.2" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="118.7" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">simplify</text>
 </svg>
 :::
 :::step "Every other node is now easy. n, i, sum, k and t go on the stack. The graph is empty."
@@ -938,6 +1444,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <text x="540" y="44" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">t</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">simplify</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 5">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="168.8" y="46.4" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">n</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="240.8" y="108.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">i</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="213.4" y="207.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">sum</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bias</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="96.8" y="108.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">k</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="329.9" y="234" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">t</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">r</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="29.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="52.6" y="284" width="43" height="28" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="74.1" y="302.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="97.2" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="118.7" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="141.8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="163.3" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="186.4" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="207.9" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="231" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="252.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="275.6" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="297.1" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="320.2" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.2" />
+<text x="341.7" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">simplify</text>
+</svg>
 :::
 :::step "Select: pop in reverse and take the first free colour. t, k, sum, i and n use all five registers."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 6">
@@ -998,6 +1562,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <text x="540" y="174" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">select</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 6">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.6" />
+<text x="168.8" y="43.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">n</text>
+<text x="168.8" y="57.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">R5</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="2.6" />
+<text x="240.8" y="105.1" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">i</text>
+<text x="240.8" y="119.3" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="600">R4</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="2.6" />
+<text x="213.4" y="204.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">sum</text>
+<text x="213.4" y="218.6" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="600">R3</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">bias</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2.6" />
+<text x="96.8" y="105.1" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">k</text>
+<text x="96.8" y="119.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">R2</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="329.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">c</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6" />
+<text x="329.9" y="230.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">t</text>
+<text x="329.9" y="245.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">R1</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1.3" stroke-dasharray="3 3" />
+<text x="22.9" y="55.2" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">r</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<rect x="8" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="29.5" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="52.6" y="284" width="43" height="28" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1" />
+<text x="74.1" y="302.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="97.2" y="284" width="43" height="28" rx="5" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="118.7" y="302.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">select</text>
+</svg>
 :::
 :::step "c reuses the register of t. bias sees all five colours among its neighbours, so it is spilled. That is the right victim."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 7">
@@ -1057,6 +1679,64 @@ On our program with `k = 5`, after the moves have been merged (next section), th
 <text x="540" y="18" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="600">stack (top first)</text>
 <rect x="478" y="26" width="124" height="212" rx="8" fill="none" stroke="var(--line)" stroke-width="1"/>
 <text x="20" y="250" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="700">select</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 326" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colouring, step 7">
+<path d="M168.8 42.1 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M168.8 42.1 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M240.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M213.4 203.2 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M96.8 103.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 50.9 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L168.8 42.1" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L240.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L213.4 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M329.9 229.7 L124.3 203.2" fill="none" stroke="var(--dim)" stroke-width="1" />
+<path d="M22.9 50.9 L96.8 103.9" fill="none" stroke="var(--dim)" stroke-width="1" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--bg)" />
+<circle cx="168.8" cy="42.1" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="168.8" y="43.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">n</text>
+<text x="168.8" y="57.5" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">R5</text>
+<circle cx="240.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="240.8" cy="103.9" r="20" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="240.8" y="105.1" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">i</text>
+<text x="240.8" y="119.3" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="600">R4</text>
+<circle cx="213.4" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="213.4" cy="203.2" r="20" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="213.4" y="204.4" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">sum</text>
+<text x="213.4" y="218.6" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="600">R3</text>
+<circle cx="124.3" cy="203.2" r="20" fill="var(--bg)" />
+<circle cx="124.3" cy="203.2" r="20" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.6" stroke-dasharray="5 3" />
+<text x="124.3" y="207.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">bias</text>
+<text x="124.3" y="243.3" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="600">spilled</text>
+<circle cx="96.8" cy="103.9" r="20" fill="var(--bg)" />
+<circle cx="96.8" cy="103.9" r="20" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="96.8" y="105.1" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">k</text>
+<text x="96.8" y="119.3" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">R2</text>
+<circle cx="329.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="50.9" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6" />
+<text x="329.9" y="52.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">c</text>
+<text x="329.9" y="66.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">R1</text>
+<circle cx="329.9" cy="229.7" r="20" fill="var(--bg)" />
+<circle cx="329.9" cy="229.7" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="329.9" y="230.9" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">t</text>
+<text x="329.9" y="245.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">R1</text>
+<circle cx="22.9" cy="50.9" r="20" fill="var(--bg)" />
+<circle cx="22.9" cy="50.9" r="20" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2.6" />
+<text x="22.9" y="52.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">r</text>
+<text x="22.9" y="66.3" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">R1</text>
+<text x="8" y="270" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">stack (top at the right)</text>
+<rect x="4" y="280" width="364" height="36" rx="8" fill="none" stroke="var(--line)" stroke-width="1" />
+<text x="364" y="270" text-anchor="end" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="700">select</text>
 </svg>
 :::
 :::
@@ -1438,6 +2118,46 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 1 · free: R2 R3 R4 R5</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 1">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<path d="M61.8 20.9 L61.8 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="327.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 1 · free: R2 R3 R4 R5</text>
+</svg>
 :::
 :::step "By position 9 the values n, i, sum, k and bias hold all five registers."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 2">
@@ -1483,6 +2203,50 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <path d="M219 16 L219 222" fill="none" stroke="var(--acc)" stroke-width="2"/>
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 9 · free: none</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 2">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="196" y="68.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">R2</text>
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="167.6" y="95.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">R3</text>
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="147" y="120.7" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="231.7" y="147.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">R5</text>
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<path d="M138.1 20.9 L138.1 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="327.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 9 · free: none</text>
 </svg>
 :::
 :::step "c starts and nothing is free. The furthest end belongs to k (30), so k is spilled, although the loop reads it every time."
@@ -1531,6 +2295,52 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 13 · evict k (ends at 30), c takes R4</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 3">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="196" y="68.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">R2</text>
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="167.6" y="95.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">R3</text>
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3" />
+<text x="147" y="120.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">memory</text>
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="231.7" y="147.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">R5</text>
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="199.9" y="173.7" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<path d="M176.8 20.9 L176.8 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="318.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 13 · evict k</text>
+<text x="186" y="336.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">(ends at 30), c takes R4</text>
+</svg>
 :::
 :::step "c ended at 14, so its register is free again and t takes it."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 4">
@@ -1578,6 +2388,52 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <path d="M352 16 L352 222" fill="none" stroke="var(--acc)" stroke-width="2"/>
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 17 · c ended at 14, t takes R4</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 4">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="196" y="68.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">R2</text>
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="167.6" y="95.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">R3</text>
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3" />
+<text x="147" y="120.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">memory</text>
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="231.7" y="147.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">R5</text>
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="199.9" y="173.7" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="231.6" y="199.8" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<path d="M214.9 20.9 L214.9 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="327.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 17 · c ended at 14, t takes R4</text>
 </svg>
 :::
 :::step "sum2 and i2 are short and pass the same register along."
@@ -1629,6 +2485,54 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 23 · sum2 then i2 reuse R4</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 5">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="196" y="68.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">R2</text>
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="167.6" y="95.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">R3</text>
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3" />
+<text x="147" y="120.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">memory</text>
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="231.7" y="147.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">R5</text>
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="199.9" y="173.7" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="231.6" y="199.8" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="250.8" y="226" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="295.2" y="252.1" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="none" stroke="var(--dim)" stroke-width="1" stroke-dasharray="3 3" />
+<path d="M272.7 20.9 L272.7 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="327.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 23 · sum2 then i2 reuse R4</text>
+</svg>
 :::
 :::step "r starts after the long intervals have ended. One value was spilled: k. bias, which the loop never touches, kept its register."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 6">
@@ -1679,6 +2583,56 @@ With five registers, `n`, `i`, `sum`, `k` and `bias` take them all. `c` needs a 
 <path d="M551 16 L551 222" fill="none" stroke="var(--acc)" stroke-width="2"/>
 <rect x="14" y="228" width="612" height="26" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/>
 <text x="320" y="245" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11.5" font-weight="400">position 29 · done: k spilled, rewrite and scan again</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 356" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Linear scan sweep, step 6">
+<path d="M52 23.5 L52 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="52" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">0</text>
+<path d="M100 23.5 L100 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="100" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">5</text>
+<path d="M147.9 23.5 L147.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="147.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">10</text>
+<path d="M195.9 23.5 L195.9 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="195.9" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">15</text>
+<path d="M243.8 23.5 L243.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="243.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">20</text>
+<path d="M291.8 23.5 L291.8 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="291.8" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">25</text>
+<path d="M339.7 23.5 L339.7 282.2" fill="none" stroke="var(--line)" stroke-width="0.6" />
+<text x="338" y="17" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">30</text>
+<text x="44" y="42.1" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">n</text>
+<rect x="61.6" y="28.7" width="254" height="19.6" rx="4" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.6" />
+<text x="188.6" y="43.1" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="700">R1</text>
+<text x="44" y="68.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i</text>
+<rect x="80.8" y="54.9" width="234.8" height="19.6" rx="4" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.6" />
+<text x="196" y="68.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="700">R2</text>
+<text x="44" y="94.4" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum</text>
+<rect x="100" y="81" width="225.2" height="19.6" rx="4" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.6" />
+<text x="167.6" y="95.3" text-anchor="middle" fill="var(--grn)" font-family="var(--mono)" font-size="13" font-weight="700">R3</text>
+<text x="44" y="120.5" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">k</text>
+<rect x="119.1" y="107.1" width="225.2" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3" />
+<text x="147" y="120.7" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">memory</text>
+<text x="44" y="146.7" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">bias</text>
+<rect x="138.3" y="133.2" width="186.9" height="19.6" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6" />
+<text x="231.7" y="147.6" text-anchor="middle" fill="var(--warn)" font-family="var(--mono)" font-size="13" font-weight="700">R5</text>
+<text x="44" y="172.8" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">c</text>
+<rect x="176.7" y="159.4" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="199.9" y="173.7" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="198.9" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">t</text>
+<rect x="215" y="185.5" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="231.6" y="199.8" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="225" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">sum2</text>
+<rect x="234.2" y="211.6" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="250.8" y="226" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="251.2" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">i2</text>
+<rect x="272.6" y="237.7" width="14.2" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="295.2" y="252.1" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<text x="44" y="277.3" text-anchor="end" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">r</text>
+<rect x="330.1" y="263.9" width="33.4" height="19.6" rx="4" fill="var(--vio-bg)" stroke="var(--vio)" stroke-width="1.6" />
+<text x="346.8" y="278.2" text-anchor="middle" fill="var(--vio)" font-family="var(--mono)" font-size="13" font-weight="700">R4</text>
+<path d="M329.9 20.9 L329.9 290" fill="none" stroke="var(--acc)" stroke-width="2" />
+<rect x="8" y="300" width="356" height="46" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="318.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">position 29 · done: k spilled,</text>
+<text x="186" y="336.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">rewrite and scan again</text>
 </svg>
 :::
 :::

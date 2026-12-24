@@ -118,6 +118,26 @@ Imagine the query above on a table with no useful index. The plan has three node
 <text x="310" y="128" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">3. keep the first 20</text>
 <text x="320" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the most indented line in the text output is the deepest node</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="rpe-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="56" y="4" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="186" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stop at 20 rows</text>
+<rect x="56" y="78" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="99" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Sort</text>
+<text x="186" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">by published_at DESC</text>
+<path d="M186 76 L186 57" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s1)" />
+<rect x="56" y="152" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Seq Scan on posts</text>
+<text x="186" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Filter: topic = rust</text>
+<path d="M186 150 L186 131" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s1)" />
+<text x="56" y="228" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">Read it bottom up</text>
+<text x="56" y="248" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">1. scan the table</text>
+<text x="56" y="267" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">2. sort what survives</text>
+<text x="56" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">3. keep the first 20</text>
+<text x="186" y="332" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the most indented line in the</text>
+<text x="186" y="349.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">text output is the deepest node</text>
+</svg>
 :::
 :::step "The sequential scan reads every page and tests every row against the filter."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -139,6 +159,27 @@ Imagine the query above on a table with no useful index. The plan has three node
 <text x="310" y="128" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the rest show up as</text>
 <text x="310" y="152" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">Rows Removed by Filter</text>
 <text x="320" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">work grows with the size of the table, not of the answer</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="rpe-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="56" y="4" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="186" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stop at 20 rows</text>
+<rect x="56" y="78" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="99" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Sort</text>
+<text x="186" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">by published_at DESC</text>
+<path d="M186 76 L186 57" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s2)" />
+<rect x="56" y="152" width="260" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="173" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Seq Scan on posts</text>
+<text x="186" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Filter: topic = rust</text>
+<path d="M186 150 L186 131" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#rpe-s2)" />
+<text x="56" y="228" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">Seq Scan</text>
+<text x="56" y="248" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">reads the whole table</text>
+<text x="56" y="267" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">keeps topic = rust</text>
+<text x="56" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the rest show up as</text>
+<text x="56" y="305" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Rows Removed by Filter</text>
+<text x="186" y="332" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">work grows with the size of</text>
+<text x="186" y="349.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the table, not of the answer</text>
 </svg>
 :::
 :::step "The sort needs all matching rows before it can emit one. With a limit above it, it keeps only the best 20."
@@ -162,6 +203,27 @@ Imagine the query above on a table with no useful index. The plan has three node
 <text x="310" y="152" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">memory stays small</text>
 <text x="320" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">first row time is high: nothing leaves until input ends</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="rpe-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="56" y="4" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="25" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="186" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stop at 20 rows</text>
+<rect x="56" y="78" width="260" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="99" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Sort</text>
+<text x="186" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">by published_at DESC</text>
+<path d="M186 76 L186 57" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#rpe-s3)" />
+<rect x="56" y="152" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Seq Scan on posts</text>
+<text x="186" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Filter: topic = rust</text>
+<path d="M186 150 L186 131" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s3)" />
+<text x="56" y="228" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">Sort</text>
+<text x="56" y="248" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">consumes all matches</text>
+<text x="56" y="267" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Sort Method:</text>
+<text x="56" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">top-N heapsort</text>
+<text x="56" y="305" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">memory stays small</text>
+<text x="186" y="332" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">first row time is high:</text>
+<text x="186" y="349.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">nothing leaves until input ends</text>
+</svg>
 :::
 :::step "The limit passes 20 rows to the client. The cost below it has already been paid."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
@@ -183,6 +245,25 @@ Imagine the query above on a table with no useful index. The plan has three node
 <text x="310" y="128" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">every row anyway</text>
 <text x="320" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">a small answer can still be an expensive query</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="rpe-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="56" y="4" width="260" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="186" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stop at 20 rows</text>
+<rect x="56" y="78" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="99" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Sort</text>
+<text x="186" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">by published_at DESC</text>
+<path d="M186 76 L186 57" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s4)" />
+<rect x="56" y="152" width="260" height="50" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="173" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Seq Scan on posts</text>
+<text x="186" y="191" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Filter: topic = rust</text>
+<path d="M186 150 L186 131" fill="none" stroke="var(--dim)" stroke-width="1.8" marker-end="url(#rpe-s4)" />
+<text x="56" y="228" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="56" y="248" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">returns 20 rows</text>
+<text x="56" y="267" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">but the scan read</text>
+<text x="56" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">every row anyway</text>
+<text x="186" y="332" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a small answer can still be an expensive query</text>
+</svg>
 :::
 :::step "With an index on (topic, published_at DESC), the rows arrive filtered and ordered. The sort is gone."
 <svg viewBox="0 0 640 262" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -199,6 +280,21 @@ Imagine the query above on a table with no useful index. The plan has three node
 <text x="310" y="104" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">already newest first</text>
 <text x="310" y="128" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">stops after 20 rows</text>
 <text x="320" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">work now follows the size of the answer</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 364" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="rpe-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="56" y="4" width="260" height="50" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="186" y="25" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Limit</text>
+<text x="186" y="43" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stops the scan early</text>
+<rect x="56" y="78" width="260" height="50" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="186" y="99" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Index Scan</text>
+<text x="186" y="117" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">Index Cond: topic = rust</text>
+<path d="M186 76 L186 57" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#rpe-s5)" />
+<text x="56" y="228" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">Index Scan</text>
+<text x="56" y="248" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">jumps to the rust keys</text>
+<text x="56" y="267" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">already newest first</text>
+<text x="56" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">stops after 20 rows</text>
+<text x="186" y="332" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">work now follows the size of the answer</text>
 </svg>
 :::
 :::

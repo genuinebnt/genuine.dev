@@ -74,19 +74,19 @@ function OneSeries({ series, list, topics }: { series: SeriesRecord; list: Serie
   const follows = series.status === "in_progress";
   return (
     <>
-      <article className="sq-top">
-        <p className="sq-tags">
+      <article className="pa-top" style={{ "--c": "var(--vio)" } as CSSProperties}>
+        <div className="sq-tags">
           <span className="sq-tag">SERIES</span>
           {topic && <TopicPill label={topic.label} color={topic.color} />}
           {planned > 0 && <span className="sq-tag open">{planned} PLANNED</span>}
-        </p>
+        </div>
         <h1>
           {lead}
           <em className="rgb">{accent}</em>
         </h1>
         {series.description && <p>{series.description}</p>}
         <PartSegments series={series} />
-        <p className="sq-facts">
+        <p className="pa-facts">
           <span>{countOfParts(written)} out</span>
           {written > 0 && <span>{formatMinutes(reading.totalMinutes)}</span>}
         </p>

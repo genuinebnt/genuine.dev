@@ -160,6 +160,27 @@ what changes once the fix is in place.
 <text x="435" y="186" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11">stored</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">a normal request by the rightful owner</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="ivp-s1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Account B</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owns invoice 7c9e</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Account A</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the tester</text>
+<rect x="111" y="112" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="134" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">API</text>
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">invoice handler</text>
+<rect x="111" y="212" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="186" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Database</text>
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">7c9e: owner B</text>
+<path d="M79 56 L79 76 Q79 84 87 84 L142 84 Q150 84 150 92 L150 110" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#ivp-s1-a)" />
+<path d="M170 164 L170 210" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#ivp-s1-a)" />
+<text x="186" y="290" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">insert ... owner = B</text>
+<text x="186" y="310" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">stored</text>
+<rect x="4" y="324" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="350.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">a normal request by the rightful owner</text>
+</svg>
 :::
 :::step "The ID travels by ordinary means: a shared link, a notification email, a log line."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -171,6 +192,25 @@ what changes once the fix is in place.
 <path d="M85 68 L85 146" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#ivp-s2-a)"/>
 <text x="435" y="186" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11">account A now knows 7c9e</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">nothing has been attacked yet</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="ivp-s2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Account B</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owns invoice 7c9e</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Account A</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the tester</text>
+<rect x="111" y="112" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="186" y="134" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">API</text>
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">invoice handler</text>
+<rect x="111" y="212" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="186" y="234" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Database</text>
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">7c9e: owner B</text>
+<path d="M154 30 L216 30" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#ivp-s2-a)" />
+<text x="186" y="310" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">account A now knows 7c9e</text>
+<rect x="4" y="324" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="350.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">nothing has been attacked yet</text>
 </svg>
 :::
 :::step "Account A asks for the invoice with a perfectly valid token of its own. Authentication passes."
@@ -184,6 +224,26 @@ what changes once the fix is in place.
 <text x="435" y="164" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">GET /invoices/7c9e</text>
 <text x="435" y="186" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11">token valid</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">the token proves who is asking, nothing more</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="ivp-s3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Account B</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owns invoice 7c9e</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Account A</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the tester</text>
+<rect x="111" y="112" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="134" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">API</text>
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">invoice handler</text>
+<rect x="111" y="212" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="186" y="234" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Database</text>
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">7c9e: owner B</text>
+<path d="M270 56 L270 76 Q270 84 262 84 L212 84 Q204 84 204 92 L204 110" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#ivp-s3-a)" />
+<text x="186" y="290" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">GET /invoices/7c9e</text>
+<text x="186" y="310" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">token valid</text>
+<rect x="4" y="324" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="350.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">the token proves who is asking, nothing more</text>
 </svg>
 :::
 :::step "The handler filters on the ID alone. The database returns the row, and the handler passes it on."
@@ -200,6 +260,28 @@ what changes once the fix is in place.
 <text x="435" y="186" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="11">200 with the invoice of B</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">broken: the owner was never compared</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="ivp-s4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Account B</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owns invoice 7c9e</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Account A</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the tester</text>
+<rect x="111" y="112" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="134" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">API</text>
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">invoice handler</text>
+<rect x="111" y="212" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="186" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Database</text>
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">7c9e: owner B</text>
+<path d="M170 164 L170 210" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#ivp-s4-a)" />
+<path d="M202 212 L202 166" fill="none" stroke="var(--fnc)" stroke-width="2" marker-end="url(#ivp-s4-a)" />
+<path d="M261 144 L318 144 Q326 144 326 136 L326 58" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ivp-s4-a)" />
+<text x="186" y="290" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">where id = $1</text>
+<text x="186" y="310" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">200 with the invoice of B</text>
+<rect x="4" y="324" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1" />
+<text x="186" y="350.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">broken: the owner was never compared</text>
+</svg>
 :::
 :::step "With the caller in the query, the same request matches no row and the answer is not found."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
@@ -213,6 +295,27 @@ what changes once the fix is in place.
 <text x="435" y="164" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">where id = $1 and owner_id = $2</text>
 <text x="435" y="186" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="11">no row, so 404</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1"/><text x="320.0" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11">fixed: ownership is part of the lookup</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="ivp-s5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.4" />
+<text x="79" y="26" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">Account B</text>
+<text x="79" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">owns invoice 7c9e</text>
+<rect x="218" y="4" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="293" y="26" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">Account A</text>
+<text x="293" y="45" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">the tester</text>
+<rect x="111" y="112" width="150" height="52" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.4" />
+<text x="186" y="134" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">API</text>
+<text x="186" y="153" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">invoice handler</text>
+<rect x="111" y="212" width="150" height="52" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.4" />
+<text x="186" y="234" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">Database</text>
+<text x="186" y="253" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">7c9e: owner B</text>
+<path d="M170 164 L170 210" fill="none" stroke="var(--acc)" stroke-width="2" marker-end="url(#ivp-s5-a)" />
+<path d="M261 144 L318 144 Q326 144 326 136 L326 58" fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ivp-s5-a)" />
+<text x="186" y="290" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">where id = $1 and owner_id = $2</text>
+<text x="186" y="310" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13">no row, so 404</text>
+<rect x="4" y="324" width="364" height="44" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1" />
+<text x="186" y="350.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13">fixed: ownership is part of the lookup</text>
 </svg>
 :::
 :::

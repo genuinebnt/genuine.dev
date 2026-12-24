@@ -10,6 +10,7 @@ The owner looked at the all-year worlds beside Christmas: the worlds have small 
 ## Decision
 - A festival has a handful of small things that stand on its cards in turn, each with a movement of its own while the card is pointed at. Each festival's are in its `keepsakes.ts`; `lib/festival/standing.ts` places them (`withStanding` on cards, `trifleOn` elsewhere). In the admin they stand still.
 - They ask `standingRoom` first. Where words, a control, a section's line or a chart (`CHARTS` in `page.ts`) is in the way, the card has only what lies on it. They are asked again when a box over the card arrives or grows.
+- Cards that follow each other closely (`Part.roomOver`) have only a trifle, and not all of them: a third of a thing may stand before the foot of the card above it, no more. A bar at the top of the window has nothing on it.
 - What is too small to hold one (a tile, a button, a bar) gets a trifle on every other one: at Christmas a ball or a sprig of holly.
 - The footer has one small place in it, the timeline's tall days wear something, and the progress line passes small things on its way.
 - No thing hangs in the air. By day a lantern or a candle is lit only while its card is pointed at.

@@ -14,7 +14,7 @@ fn render(markdown: &str) -> Rendered {
     RENDERER.render(markdown, &NoLinkTargets)
 }
 
-fn published(svg: &str) -> Sanitized {
+fn published(svg: &str) -> Publishable {
     publishable(svg).expect("a readable drawing")
 }
 
@@ -208,3 +208,32 @@ const PIECES: [&str; 26] = [
     "<animate attributeName=\"on",
     "<math><mtext><table><mglyph><style>",
 ];
+
+#[test]
+fn a_drawing_for_a_phone_is_kept_apart_from_the_wide_one() {
+    let both = published(
+        r#"<svg class="mine" viewBox="0 0 640 80"><rect/></svg><svg data-for="phone" viewBox="0 0 372 200"><circle/></svg>"#,
+    );
+    assert!(
+        both.svg.contains(r#"class="mine fig-wide""#),
+        "{}",
+        both.svg
+    );
+    let phone = both.phone.expect("the second drawing");
+    assert!(
+        phone.contains("<circle") && phone.contains(r#"class="fig-tall""#),
+        "{phone}"
+    );
+    // Alone it is simply the drawing.
+    let alone = published(r#"<svg data-for="phone" viewBox="0 0 372 200"><circle/></svg>"#);
+    assert_eq!(alone.phone, None);
+    assert!(alone.svg.contains("<circle"));
+}
+
+#[test]
+fn a_tool_that_reads_the_picture_gets_the_first_one() {
+    let block = ":::diagram\n<svg><svg/></svg>\n<svg data-for=\"phone\"><g/></svg>\n:::";
+    let at = first_drawing(block).expect("a drawing");
+    assert_eq!(&block[at], "<svg><svg/></svg>");
+    assert_eq!(first_drawing("no drawing"), None);
+}

@@ -120,6 +120,27 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <path d="M382 63 L466 63" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s1)"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">a loan lasts for one transaction</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 1">
+<defs><marker id="pcp-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">BEGIN</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="229" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">lent to A</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">free</text>
+<path d="M79 60 L79 101" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s1)" />
+<path d="M79 162 L79 203" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s1)" />
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">a loan lasts for one transaction</text>
+</svg>
 :::
 :::step "A prepares a statement named foo. It is stored inside the S1 backend, not in the pooler or the client."
 <svg viewBox="0 0 640 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
@@ -143,6 +164,27 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <path d="M382 63 L466 63" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s2)"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">prepared statements are session state</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 2">
+<defs><marker id="pcp-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">PREPARE foo</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="229" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">has foo</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">free</text>
+<path d="M79 60 L79 101" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s2)" />
+<path d="M79 162 L79 203" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s2)" />
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">prepared statements are session state</text>
+</svg>
 :::
 :::step "A commits. S1 goes back to the pool, still remembering foo. A still believes it has foo."
 <svg viewBox="0 0 640 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
@@ -163,6 +205,25 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <text x="545.0" y="174.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="12" font-weight="600">server S2</text>
 <text x="545.0" y="190.0" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="10.5" font-weight="400">free</text>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">the client session goes on, the loan is over</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 3">
+<defs><marker id="pcp-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="79" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">COMMIT</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">idle</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="79" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">free, has foo</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">free</text>
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">the client session goes on, the loan is over</text>
 </svg>
 :::
 :::step "Client B starts a transaction and is lent S1."
@@ -186,6 +247,27 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <path d="M162 177 L246 177" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s4)"/>
 <path d="M382 160 L466 80" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s4)"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">if B also prepares foo here: error 42P05</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 4">
+<defs><marker id="pcp-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="79" y="27" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">thinking</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="293" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">BEGIN</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="79" y="229" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">lent to B</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="293" y="229" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">free</text>
+<path d="M293 60 L293 101" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s4)" />
+<path d="M270 162 L270 176 Q270 184 262 184 L108 184 Q100 184 100 192 L100 203" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s4)" />
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">if B also prepares foo here: error 42P05</text>
 </svg>
 :::
 :::step "A runs its next transaction. S1 is busy, so the pooler lends S2, which has never heard of foo."
@@ -212,6 +294,29 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <path d="M382 80 L466 160" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s5)"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">S2 knows nothing about foo</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 5">
+<defs><marker id="pcp-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">EXECUTE foo</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="293" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="79" y="229" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">lent to B</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="293" y="229" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">no foo</text>
+<path d="M79 60 L79 101" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s5)" />
+<path d="M293 60 L293 101" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s5)" />
+<path d="M270 162 L270 176 Q270 184 262 184 L108 184 Q100 184 100 192 L100 203" fill="none" stroke="var(--fnc)" stroke-width="1.8" marker-end="url(#pcp-s5)" />
+<path d="M79 162 L79 168 Q79 174 87 174 L285 174 Q293 174 293 182 L293 203" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s5)" />
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">S2 knows nothing about foo</text>
+</svg>
 :::
 :::step "S2 rejects the call with error 26000: the prepared statement does not exist."
 <svg viewBox="0 0 640 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
@@ -234,6 +339,27 @@ It shows up under load and not on a laptop for a simple reason. With one develop
 <path d="M466 168 L386 88" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s6)"/>
 <path d="M246 63 L166 63" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s6)"/>
 <text x="320" y="240" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="11" font-weight="400">it only happens when the loans get shuffled</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 302" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step 6">
+<defs><marker id="pcp-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="4" y="4" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="79" y="27" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">Client A</text>
+<text x="79" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">error 26000</text>
+<rect x="218" y="4" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="293" y="27" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">Client B</text>
+<text x="293" y="46" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">working</text>
+<rect x="4" y="104" width="364" height="56" rx="8" fill="none" stroke="var(--dim)" stroke-width="1.3" />
+<text x="186" y="128" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="600">PgBouncer</text>
+<text x="186" y="147" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">transaction</text>
+<rect x="4" y="206" width="150" height="54" rx="8" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="79" y="229" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">server S1</text>
+<text x="79" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">lent to B</text>
+<rect x="218" y="206" width="150" height="54" rx="8" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="293" y="229" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">server S2</text>
+<text x="293" y="248" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">ERROR</text>
+<path d="M293 204 L293 182 Q293 174 285 174 L87 174 Q79 174 79 169 L79 164" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s6)" />
+<path d="M79 102 L79 61" fill="none" stroke="var(--acc)" stroke-width="1.8" marker-end="url(#pcp-s6)" />
+<text x="186" y="288" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13" font-weight="400">it only happens when the loans get shuffled</text>
 </svg>
 :::
 :::

@@ -1944,6 +1944,71 @@ async fn demo_seed_runs_each_block_once_and_never_restores_deletions() {
 }
 
 #[tokio::test]
+async fn a_long_sample_article_gets_its_newer_text_unless_the_owner_wrote_in_it() {
+    use genuine_dev::infra::{seed, seed_demo};
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("content seed");
+    seed_demo::seed_demo(&pool).await.expect("first demo seed");
+
+    // As a site holds them after an older build, which kept no record of the text it wrote.
+    let older = ["building-ssa-form-by-hand", "how-the-assistant-works"];
+    let written_in = "how-a-dns-lookup-really-works";
+    let set_older_body = |slug: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let changed = sqlx::query(
+                "update documents set body_markdown = 'an older sample body', \
+                 metadata = metadata || '{\"cover\": {\"id\": \"picked\"}}' where slug = $1",
+            )
+            .bind(slug)
+            .execute(&pool)
+            .await
+            .unwrap();
+            assert_eq!(changed.rows_affected(), 1, "{slug}");
+            sqlx::query("update seeded_items set content_sha = null where key = $1")
+                .bind(format!("document:{slug}"))
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+    };
+    for slug in older {
+        set_older_body(slug).await;
+    }
+    set_older_body(written_in).await;
+    sqlx::query("update documents set origin = 'owner' where slug = $1")
+        .bind(written_in)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    seed_demo::seed_demo(&pool).await.expect("second demo seed");
+
+    let stored = |slug: &'static str| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_as::<_, (String, String, Option<String>)>(
+                "select body_markdown, origin, metadata->'cover'->>'id' from documents where slug = $1",
+            )
+            .bind(slug)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        }
+    };
+    for slug in older {
+        let (body, origin, cover) = stored(slug).await;
+        assert_ne!(body, "an older sample body", "{slug}");
+        assert_eq!(
+            (origin.as_str(), cover.as_deref()),
+            ("seed", Some("picked"))
+        );
+    }
+    assert_eq!(stored(written_in).await.0, "an older sample body");
+}
+
+#[tokio::test]
 async fn reseeding_fills_a_missing_glyph_once() {
     use genuine_dev::infra::seed;
 

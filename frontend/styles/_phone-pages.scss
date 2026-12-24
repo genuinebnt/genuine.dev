@@ -16,6 +16,13 @@
   p { margin: 9px 0 0; font: 400 17px/1.5 var(--sans); color: var(--mut); }
   .pa-mono { margin-block-start: 10px; font: 500 13px/1.35 var(--mono); }
 }
+// A page about one thing opens with a card in its colour: a series, a topic.
+.pa-top {
+  padding: 20px 18px; border: 1px solid var(--line2); border-radius: 16px; background: radial-gradient(90% 90% at 100% 0, color-mix(in oklab, var(--c) 20%, transparent), transparent 70%), var(--panel);
+  h1 { margin: 0; font: 800 33px/1.05 var(--sans); letter-spacing: -0.04em; color: var(--fg); overflow-wrap: anywhere; em { font-style: normal; padding-inline-end: 0.06em; } }
+  p:not(.pa-facts) { margin: 10px 0 0; font: 400 17px/1.5 var(--sans); color: var(--mut); }
+  .pa-facts { justify-content: space-between; margin-block-end: 0; }
+}
 .pa-ring {
   position: relative; flex: none; display: grid; place-items: center; inline-size: 62px; block-size: 62px; font: 600 13px/1 var(--mono); color: var(--fg);
   svg { position: absolute; inset: 0; transform: rotate(-90deg); }
@@ -92,6 +99,23 @@
   // Room for what lies on the cards, which the deck would cut off at its edge.
   html[data-festival] & { padding-block-start: 14px; margin-block-start: -14px; }
 }
+// A post as wide as the page or the deck, with its drawing on top.
+.hp-resume, .pa-pick {
+  display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: var(--mut); text-decoration: none; overflow: hidden; transition: transform var(--dur-fast) var(--ease);
+  &:active { transform: scale(0.985); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .pa-cv { flex: none; border: 0; border-radius: 0; }
+  b[data-vt-title] { display: block; font: 800 22px/1.18 var(--sans); letter-spacing: -0.025em; color: var(--fg); overflow-wrap: anywhere; }
+}
+.pa-pick {
+  .pa-cv { --ct: 20px; --cb: 66px; block-size: 210px; }
+  .pa-under { align-items: flex-start; }
+  .pa-facts { margin-block-start: 0; }
+  b[data-vt-title] { margin-block-start: 13px; font-size: 25px; line-height: 1.1; letter-spacing: -0.033em; }
+  .pa-sum { margin-block: 9px 18px; font: 400 16px/1.5 var(--sans); }
+  .k-btn { block-size: 46px; margin-block-start: auto; padding-inline: 20px; border-radius: 9px; font-size: 16px; }
+}
+.pa-no { position: absolute; z-index: 2; inset: auto auto 14px 16px; font: 800 66px/0.82 var(--sans); letter-spacing: -0.07em; font-variant-numeric: tabular-nums; color: var(--c); }
 // What stands under the drawing.
 .pa-under { flex: 1; display: flex; flex-direction: column; align-items: stretch; padding: 16px 18px 18px; }
 .pa-foot {
@@ -234,6 +258,6 @@
 }
 .pa-acts { display: flex; flex-wrap: wrap; gap: 9px; .k-btn { block-size: 46px; padding-inline: 20px; border-radius: 9px; font-size: 16px; } }
 
-@mixin still { :is(.pa-post, .pa-lead, .pa-card, .pa-ser, .pa-where > button, .pa-ring circle) { transition: none; } }
+@mixin still { :is(.pa-post, .pa-lead, .pa-pick, .pa-card, .pa-ser, .pa-where > button, .pa-ring circle) { transition: none; } }
 @media (prefers-reduced-motion: reduce) { @include still; }
 html[data-motion="reduce"] { @include still; }

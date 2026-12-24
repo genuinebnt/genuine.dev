@@ -8,16 +8,26 @@ description = "Markdown + directive renderer, shared by the API (native) and the
 name = "render"
 
 [features]
-default = ["highlight"]
+default = ["highlight", "charts"]
 # Code highlighting with syntect. The editor's WASM build leaves it out: the editor highlights
 # with lowlight, which is faster there (`src/highlight.rs`).
 highlight = ["dep:syntect", "dep:two-face"]
+# Mermaid charts drawn as SVG. The editor leaves it out: Mermaid itself draws there, as the text is typed (`src/mermaid.rs`).
+charts = ["dep:merman"]
 
 [dependencies]
 # No CLI, syntect adapter or shortcodes: the renderer highlights code itself.
 comrak = { version = "1", default-features = false }
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig"], optional = true }
 two-face = { version = "0.5.2", default-features = false, features = ["syntect-onig"], optional = true }
+# Compact SVG with plain `<text>` labels; `parity-svg` draws the few charts the compact writer does not (loops, crossed arrows).
+merman = { version = "0.13", default-features = false, features = [
+    "svg",
+    "layout-shoal",
+    "native-compact",
+    "parity-svg",
+    "all-diagrams",
+], optional = true }
 ansi-to-html = "0.2.4"
 strip-ansi-escapes = "0.2.1"
 serde = { version = "1", features = ["derive"] }

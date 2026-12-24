@@ -148,9 +148,9 @@ lto = false
 strip = true      # drop symbols — biggest single size win
 # panic stays "unwind" on purpose: a panicking request must not abort the server.
 
-# The Mermaid renderer of the EPUB maker (`crates/book`). Optimised, it is 16 of the 21 CPU minutes that crate's dependencies
-# take to build, on a server that deploys itself; unoptimised it is under 4 and draws a chart in about 10 ms, once per
-# book, because finished books are kept (measured 2026-12-22, 72 charts).
+# What draws Mermaid charts (`crates/render/src/mermaid.rs`). Optimised, it was 16 of the 21 CPU minutes the book crate's
+# dependencies took to build, on a server that deploys itself; unoptimised it is under 4 and draws a chart in about 10 ms, once
+# per save (measured 2026-12-22, 72 charts).
 [profile.release.package.merman]
 opt-level = 0
 [profile.release.package.merman-core]
@@ -182,6 +182,8 @@ opt-level = 0
 [profile.release.package.merman-render-graph]
 opt-level = 0
 [profile.release.package.merman-render-sequence]
+opt-level = 0
+[profile.release.package.merman-render-structured]
 opt-level = 0
 [profile.release.package.merman-theme-contract]
 opt-level = 0

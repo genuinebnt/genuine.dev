@@ -10,7 +10,7 @@ import { slowHalf, useRightNow } from "../../lib/speed/rightNow";
 import { PartsBar } from "../admin/analytics/speed/PartsBar";
 import { NowSentence, nowParts } from "../admin/analytics/speed/SpeedNow";
 
-/** How long the server takes just now and how long the way to it is, side by side, so a slow moment says which half it is. */
+/** How long the site takes to answer just now, as one figure. A slow moment names the half it is in, the server or the network; a press shows both. */
 export default function SpeedPill() {
   // The phone's header has no room for it.
   const right = useRightNow(!usePhone());
@@ -32,14 +32,13 @@ export default function SpeedPill() {
   if (!now) return null;
   const slow = slowHalf(right);
   const answered = now.server + now.database;
-  const dot = (color: string) => <i style={{ "--c": color } as CSSProperties} />;
+  const halves = { server: answered, network: now.network };
+  const inWords = `Server ${Math.round(answered)} ms, network ${Math.round(now.network)} ms`;
   return (
     <span className="hd-speed hd-widget" ref={wrap}>
-      <button type="button" aria-label={`Server ${Math.round(answered)} ms, network ${Math.round(now.network)} ms`} data-tip={open ? undefined : "Server and network, right now"} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((shown) => !shown)}>
-        {dot(slow === "server" ? "var(--bad)" : "var(--grn)")}
-        <span>Server</span> <b>{Math.round(answered)} ms</b>
-        {dot(slow === "network" ? "var(--bad)" : PART.network.color)}
-        <span>Network</span> <b>{Math.round(now.network)} ms</b>
+      <button type="button" aria-label={inWords} data-tip={open ? undefined : inWords} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((shown) => !shown)}>
+        <i style={{ "--c": slow ? "var(--bad)" : "var(--grn)" } as CSSProperties} />
+        {slow && PART[slow].name} <b>{Math.round(slow ? halves[slow] : answered + now.network)} ms</b>
       </button>
       {open && (
         <div ref={leaveMotion} className="hd-speed-pop" role="dialog" aria-label="How fast the server is right now">

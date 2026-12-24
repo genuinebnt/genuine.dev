@@ -401,7 +401,7 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
   .lab { margin-inline: 0 auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
 }
 .pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); &.solo { grid-template-columns: minmax(0, 1fr); } }
-.pl-stage {
+.pl-stage { container: drawn / inline-size;
   position: relative; min-height: 260px; padding: 22px; display: grid; place-items: center;
   background: radial-gradient(120% 150% at 15% 0%, color-mix(in oklab, var(--c, var(--vio)) 8%, var(--bg)), var(--bg));
   border-right: 1px solid var(--line2);

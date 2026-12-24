@@ -69,6 +69,4 @@
     .cp-file { display: block !important; }
     .cp-code { overflow: visible; max-block-size: none; .ln { min-width: 0; white-space: pre-wrap; opacity: 1 !important; } .tx { flex: 1; min-width: 0; } }
   }
-  // Mermaid writes the theme's colours into the chart when it draws it; one drawn on a dark page is turned round.
-  html[data-theme]:not(#{$light-selector}) .mermaid svg { filter: invert(1) hue-rotate(180deg); }
 }

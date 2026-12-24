@@ -466,6 +466,41 @@ Here is that miss path on a three-slot cache, one mutation at a time.
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">a</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">a dash means None</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 1">
+<defs><marker id="lruev1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">insert("d", 4) on a full cache</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "a"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 1</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 0</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev1-a)" />
+<text x="62" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M62 48 L62 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev1-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {a:0, b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev1-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev1-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">a</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">a dash means None</text>
+</svg>
 :::
 :::step "detach(victim): b becomes the tail. The node in slot 0 still holds its stale links."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 2">
@@ -497,6 +532,38 @@ Here is that miss path on a three-slot cache, one mutation at a time.
 <text x="161" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">slot 0 is off the list but still occupied</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 2">
+<defs><marker id="lruev2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">detach(0)</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "a"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 1</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev2-a)" />
+<text x="186" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M186 48 L186 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev2-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {a:0, b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev2-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0 is off the list but still occupied</text>
+</svg>
 :::
 :::step "take() the node out, use its key to remove the map entry, and push the slot on the free list."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 3">
@@ -526,6 +593,36 @@ Here is that miss path on a three-slot cache, one mutation at a time.
 <rect x="132" y="196" width="58" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2"/>
 <text x="161" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">this is why the node stores the key</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 3">
+<defs><marker id="lruev3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">arena[0].take(); store.remove("a")</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--dim)" stroke-width="1.2" stroke-dasharray="4 3" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="112" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">None</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev3-a)" />
+<text x="186" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M186 48 L186 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev3-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: [0]</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev3-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">this is why the node stores the key</text>
 </svg>
 :::
 :::step "Pop the freed slot, write the new node with no links, and register it in the map."
@@ -557,6 +654,39 @@ Here is that miss path on a three-slot cache, one mutation at a time.
 <rect x="132" y="196" width="58" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2"/>
 <text x="161" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">d is in the map and the arena, not yet in the list</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 4">
+<defs><marker id="lruev4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">index = free_slots.pop()</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "d"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev4-a)" />
+<text x="186" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M186 48 L186 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev4-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {b:1, c:2, d:0}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev4-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">d is in the map and the</text>
+<text x="4" y="303.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">arena, not yet in the list</text>
 </svg>
 :::
 :::step "push_front(0): d points at the old head, the old head points back, and mru moves."
@@ -591,6 +721,42 @@ Here is that miss path on a three-slot cache, one mutation at a time.
 <rect x="224" y="196" width="58" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2"/>
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">no allocation in the arena, no search: just index writes</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Evicting on insert, step 5">
+<defs><marker id="lruev5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">push_front(0)</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "d"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 2</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 0</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="62" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M62 48 L62 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev5-a)" />
+<text x="186" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M186 48 L186 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lruev5-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {b:1, c:2, d:0}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">d</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev5-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lruev5-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">no allocation in the arena,</text>
+<text x="4" y="303.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">no search: just index writes</text>
 </svg>
 :::
 :::
@@ -731,6 +897,41 @@ Forget just the tail arm and the damage looks like this.
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">a</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">everything is still consistent</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 1">
+<defs><marker id="lrubg1-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">bug: no None =&gt; self.lru = prev arm</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "a"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 1</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 0</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg1-a)" />
+<text x="62" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M62 48 L62 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg1-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {a:0, b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg1-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg1-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">a</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">everything is still consistent</text>
+</svg>
 :::
 :::step "get('a') detaches the tail. b.next is repaired, but lru is left pointing at slot 0."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 2">
@@ -761,6 +962,38 @@ Forget just the tail arm and the damage looks like this.
 <rect x="132" y="196" width="58" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2"/>
 <text x="161" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">lru should be 1 now</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 2">
+<defs><marker id="lrubg2-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">get("a"): detach(0)</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "a"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 1</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="310" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M310 48 L310 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg2-a)" />
+<text x="62" y="43" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M62 48 L62 62" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#lrubg2-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {a:0, b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg2-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">lru should be 1 now</text>
 </svg>
 :::
 :::step "push_front(0) makes a the head. mru and lru both name slot 0 in a list of three."
@@ -796,6 +1029,42 @@ Forget just the tail arm and the damage looks like this.
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">get returned the right value; no test on values fails</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 3">
+<defs><marker id="lrubg3-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">push_front(0)</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "a"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 2</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 0</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="40" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M40 48 L40 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg3-a)" />
+<text x="84" y="43" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M84 48 L84 62" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#lrubg3-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {a:0, b:1, c:2}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">a</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg3-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg3-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">get returned the right value;</text>
+<text x="4" y="303.6" fill="var(--dim)" font-family="var(--mono)" font-size="13">no test on values fails</text>
+</svg>
 :::
 :::step "insert('d') asks lru for a victim and throws away a, the key that was just read."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 4">
@@ -830,6 +1099,41 @@ Forget just the tail arm and the damage looks like this.
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">evicted: a (should have been b)</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 4">
+<defs><marker id="lrubg4-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">insert("d")</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "d"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 2</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="none" stroke="var(--line)" stroke-width="1.2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 0</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="40" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M40 48 L40 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg4-a)" />
+<text x="84" y="43" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M84 48 L84 62" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#lrubg4-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {b:1, c:2, d:0}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">d</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg4-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg4-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">evicted: a (should have been b)</text>
+</svg>
 :::
 :::step "insert('e') now throws away d. Slot 0 churns while b and c can never be evicted."
 <svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 5">
@@ -863,6 +1167,41 @@ Forget just the tail arm and the damage looks like this.
 <rect x="224" y="196" width="58" height="28" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2"/>
 <text x="253" y="215" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">b</text>
 <text x="40" y="248" text-anchor="start" fill="var(--dim)" font-family="var(--mono)" font-size="11.5">nothing panics: the hit rate just drops</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 318" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The missing None arm, step 5">
+<defs><marker id="lrubg5-a" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<text x="4" y="16" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">insert("e")</text>
+<rect x="4" y="64" width="116" height="84" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="2" />
+<text x="12" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 0</text>
+<text x="62" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "e"</text>
+<text x="62" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev -</text>
+<text x="62" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 2</text>
+<rect x="128" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="136" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 1</text>
+<text x="186" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "b"</text>
+<text x="186" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 2</text>
+<text x="186" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next -</text>
+<rect x="252" y="64" width="116" height="84" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2" />
+<text x="260" y="81" fill="var(--dim)" font-family="var(--mono)" font-size="13">slot 2</text>
+<text x="310" y="103" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">key "c"</text>
+<text x="310" y="121" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">prev 0</text>
+<text x="310" y="138.6" text-anchor="middle" fill="var(--dim)" font-family="var(--mono)" font-size="13">next 1</text>
+<text x="40" y="43" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="600">mru</text>
+<path d="M40 48 L40 62" fill="none" stroke="var(--acc)" stroke-width="1.5" marker-end="url(#lrubg5-a)" />
+<text x="84" y="43" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="600">lru</text>
+<path d="M84 48 L84 62" fill="none" stroke="var(--fnc)" stroke-width="1.5" marker-end="url(#lrubg5-a)" />
+<text x="4" y="172" fill="var(--fg)" font-family="var(--mono)" font-size="13">store: {b:1, c:2, e:0}</text>
+<text x="4" y="192" fill="var(--fg)" font-family="var(--mono)" font-size="13">free_slots: []</text>
+<text x="4" y="222" fill="var(--dim)" font-family="var(--mono)" font-size="13">links, walked from mru:</text>
+<rect x="4" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="33" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">e</text>
+<path d="M65 247 L93 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg5-a)" />
+<rect x="96" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="125" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">c</text>
+<path d="M157 247 L185 247" fill="none" stroke="var(--dim)" stroke-width="1.5" marker-end="url(#lrubg5-a)" />
+<rect x="188" y="232" width="58" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.2" />
+<text x="217" y="251.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13">b</text>
+<text x="4" y="286" fill="var(--dim)" font-family="var(--mono)" font-size="13">nothing panics: the hit rate just drops</text>
 </svg>
 :::
 :::

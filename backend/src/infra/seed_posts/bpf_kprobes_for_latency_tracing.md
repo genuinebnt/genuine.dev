@@ -95,6 +95,27 @@ From a source file to a number on your screen.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">nothing runs until the verifier says yes</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 1">
+<defs><marker id="bkl-s1" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">function body</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start map</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">hist map</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="352.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">nothing runs until the verifier says yes</text>
+</svg>
 :::
 :::step "Attach. One program is hooked to the entry of tcp_sendmsg and another to its return."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 2">
@@ -119,6 +140,29 @@ From a source file to a number on your screen.
 <path d="M160 162 L241 162" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s2)"/>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">from now on every caller passes through both</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 2">
+<defs><marker id="bkl-s2" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">function body</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start map</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">hist map</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<path d="M30 286 L22 286 Q14 286 14 278 L14 123 Q14 115 22 115 L33 115" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s2)" />
+<path d="M30 286 L22 286 Q14 286 14 278 L14 223 Q14 215 22 215 L33 215" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s2)" />
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="352.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">from now on every caller passes through both</text>
 </svg>
 :::
 :::step "A thread sends. The entry probe reads the monotonic clock and stores it under the thread id."
@@ -145,6 +189,29 @@ From a source file to a number on your screen.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">state lives in a map, keyed by thread</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 3">
+<defs><marker id="bkl-s3" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">function body</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">start[tid] = t0</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">hist map</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<path d="M105 40 L105 63" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s3)" />
+<path d="M174 115 L221 115" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s3)" />
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="352.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">state lives in a map, keyed by thread</text>
+</svg>
 :::
 :::step "The kernel function does its real work. It may wait for buffer space, and the clock keeps running."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 4">
@@ -167,6 +234,27 @@ From a source file to a number on your screen.
 <text x="85.0" y="162.0" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">loader / reader</text>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">the probes add nothing here</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 4">
+<defs><marker id="bkl-s4" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="var(--fnc-bg)" stroke="var(--fnc)" stroke-width="1.8" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="13" font-weight="400">copy, maybe wait</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start[tid] = t0</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">hist map</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="352.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">the probes add nothing here</text>
 </svg>
 :::
 :::step "Return. The second probe subtracts, picks a bucket, increments it and deletes the start entry."
@@ -193,6 +281,30 @@ From a source file to a number on your screen.
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">one counter changes, no event leaves the kernel</text>
 </svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 5">
+<defs><marker id="bkl-s5" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">function body</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">tid removed</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">hist[slot] += 1</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<path d="M296 136 L296 157 Q296 165 288 165 L210 165 Q202 165 202 173 L202 199 Q202 207 194 207 L177 207" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s5)" />
+<path d="M174 220 L221 220" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s5)" />
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="343.7" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">one counter changes, no</text>
+<text x="186" y="361.3" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">event leaves the kernel</text>
+</svg>
 :::
 :::step "Read. Userspace polls the histogram map, sums the per-CPU values and draws the buckets."
 <svg viewBox="0 0 640 254" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 6">
@@ -216,6 +328,28 @@ From a source file to a number on your screen.
 <path d="M545 180 C545 204 85 204 85 182" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s6)"/>
 <rect x="10" y="214" width="620" height="30" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8"/>
 <text x="320" y="233" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="11" font-weight="400">userspace pays only when it reads</text>
+</svg>
+<svg data-for="phone" viewBox="0 0 372 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Life of a latency probe, step 6">
+<defs><marker id="bkl-s6" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1.5 L8.5 5 L1 8.5" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></marker></defs>
+<rect x="30" y="4" width="150" height="36" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="26.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">application</text>
+<rect x="30" y="66" width="150" height="180" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="87" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="600">tcp_sendmsg</text>
+<rect x="36" y="98" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">entry probe</text>
+<rect x="36" y="148" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="169.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">function body</text>
+<rect x="36" y="198" width="138" height="34" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="105" y="219.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">return probe</text>
+<rect x="224" y="94" width="144" height="42" rx="7" fill="none" stroke="var(--line)" stroke-width="1.3" />
+<text x="296" y="119.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">start map</text>
+<rect x="224" y="194" width="144" height="42" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="296" y="219.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">bucket counts</text>
+<rect x="30" y="274" width="150" height="36" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="105" y="296.5" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="13" font-weight="400">loader / reader</text>
+<path d="M296 236 L296 284 Q296 292 288 292 L183 292" fill="none" stroke="var(--acc)" stroke-width="1.6" marker-end="url(#bkl-s6)" />
+<rect x="4" y="326" width="364" height="44" rx="7" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="1.8" />
+<text x="186" y="352.5" text-anchor="middle" fill="var(--fg)" font-family="var(--mono)" font-size="13" font-weight="400">userspace pays only when it reads</text>
 </svg>
 :::
 :::
