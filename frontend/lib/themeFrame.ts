@@ -8,7 +8,7 @@ import type { Themes } from "./themeChoices";
 export const FRAME_PARAM = "theme-frame";
 export const isFrameAddress = (search: URLSearchParams) => search.has(FRAME_PARAM);
 /** The theme on one page, in the evening: the lamps are on and the sky still has some light. */
-export const frameAddress = (path: string, outfit: Outfit, date: string) => `${path}?${FRAME_PARAM}&festival=${outfit}&now=${date}T18:20`;
+export const frameAddress = (path: string, outfit: Outfit, date: string) => `${path}?${FRAME_PARAM}=1&festival=${outfit}&now=${date}T18:20`;
 
 /** From the settings to the page: how the themes are set, and whether anything moves. */
 export type FrameMessage = { type: "theme-frame-set"; themes: Themes; still: boolean };

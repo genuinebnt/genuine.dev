@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
-import { framedBlocks, quietOnes } from "./blocks";
+import { framedBlocks, onTop, quietOnes } from "./blocks";
 import { twoDigits } from "../dates";
 import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
@@ -18,8 +18,16 @@ const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
 export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
 /** What an author wrote. It has a switch of its own in the settings. */
 const ARTICLE = ".px-body";
-/** What is read from top to bottom: an article, and a series with its list beside it, on a phone all in one page. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
-const READ = `${ARTICLE}, .sr-page :is(.ly-cp, .rail-list), .php-page:has(> .sq-parts)`;
+/** An article's end, which is a stack of cards too. */
+const END = ".post-end";
+/** The parts of a series in the middle of its page, or all of that page on a phone. */
+const SERIES = ".sr-page .ly-cp, .php-page:has(> .sq-parts)";
+/** The cards beside an article and a series. */
+const PANEL = ".post-rail.r, .sr-page .rail-list";
+/** What is read from top to bottom. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
+const READ = [ARTICLE, END, SERIES, PANEL].join();
+/** Where only the first of a stack is dressed and figures keep a screen apart, while the owner has it calm. Every card at the side is dressed all the time. */
+const CALM = [ARTICLE, END, SERIES].join();
 const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
@@ -31,8 +39,7 @@ const PARTS: [PartKind, string][] = [
   ["numeral", "main :is(.ft-num, .pa-no)"],
   ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
-  // The end of a post: its card, and the medal on it.
-  ["card", "main section.done"],
+  // On the card at the end of a post, which is one of its blocks.
   ["medal", "main .done .fmed"],
   ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
@@ -127,9 +134,16 @@ const cutsOff = (holder: Element, from: PagePlace, area: Area) => getComputedSty
 function* upFrom(element: Element) {
   for (let node: Element | null = element, level = 0; node && level < LEVELS && !node.matches("main"); node = node.parentElement, level++) yield node;
 }
+/** Where the page begins under the header, for what is in it. */
+const topOf = (element: Element) => {
+  const main = element.closest("main");
+  return main ? placeOf(main).top : -Infinity;
+};
 /** Whether something in a stretch over a part is seen whole and reaches neither words nor a section's line. */
 function isClearOver(element: Element, area: Area): boolean {
   const from = placeOf(element);
+  // The header lies over whatever reaches out of the page's top.
+  if (from.top + area.y < topOf(element)) return false;
   for (const node of upFrom(element))
     if (node !== element && cutsOff(node, from, area)) return false;
     else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
@@ -158,9 +172,7 @@ function roomOver(element: Element): number {
       const gap = Math.min(gapToBox(before), ...Array.from(before.querySelectorAll("*"), gapToBox));
       if (gap < NEAR) return gap;
     }
-  // The header lies over whatever reaches out of the page's top.
-  const main = element.closest("main");
-  const underHeader = main ? top - placeOf(main).top : Infinity;
+  const underHeader = top - topOf(element);
   return underHeader < NEAR ? underHeader : Infinity;
 }
 /** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
@@ -210,7 +222,7 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -226,11 +238,20 @@ export function partsHere(admin: boolean, days: readonly string[], off: Readonly
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  const blocks = Array.from(document.querySelectorAll(`main :is(${READ})`), framedBlocks).flat();
-  const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
-  const worn = found.filter(({ isBlock }) => isBlock).sort((one, other) => one.place.top - other.place.top);
-  const quiet = quietOnes(worn.map(({ place }) => place.top));
-  return found.map((part) => (part.isBlock ? { ...part, isQuiet: quiet[worn.indexOf(part)] } : part));
+  // Each column by itself: one that stays in sight moves along the others while the page scrolls.
+  const columns = Array.from(document.querySelectorAll(`main :is(${READ})`), (column) => {
+    const blocks = framedBlocks(column);
+    return !off.has("calm") && column.matches(CALM) ? onTop(blocks, placeOf) : blocks;
+  });
+  const found = find([...page, ["card", columns.flat()], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
+  const quiet = new Set(
+    columns.flatMap((column) => {
+      const worn = found.filter(({ element, isCalm }) => isCalm && column.includes(element)).sort((one, other) => one.place.top - other.place.top);
+      const areQuiet = quietOnes(worn.map(({ place }) => place.top));
+      return worn.filter((_, i) => areQuiet[i]).map(({ element }) => element);
+    }),
+  );
+  return found.map((part) => (part.isCalm ? { ...part, isQuiet: quiet.has(part.element) } : part));
 }
 
 /**
