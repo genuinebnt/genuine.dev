@@ -136,6 +136,20 @@ export function titleSize(title: string): number {
   return 52;
 }
 
+/** The small type of the card's first and last line, and what is left between the two when a scene puts them on one. */
+export const SMALL_TYPE = 26;
+const SMALL_TYPE_MIN = 20;
+/** JetBrains Mono: every letter is this much of its size wide. */
+const MONO_WIDTH = 0.6;
+/** The row between the card's paddings, less the dot before the words and the space before the address. */
+const SMALL_TYPE_ROOM = CARD_WIDTH - 2 * 74 - 28 - 36;
+
+/** The size at which the words above the title and the address fit on one line. Words too long for the smallest one wrap. */
+export function smallTypeSize({ eyebrow, domain }: Pick<SocialCardModel, "eyebrow" | "domain">): number {
+  const fits = Math.floor(SMALL_TYPE_ROOM / ((eyebrow.length + domain.length) * MONO_WIDTH));
+  return Math.max(SMALL_TYPE_MIN, Math.min(SMALL_TYPE, fits));
+}
+
 /**
  * Whether the title reads whole where the card is shared. X cuts a link card's title
  * at about 70 characters and LinkedIn at about 119; past that a reader sees "…".

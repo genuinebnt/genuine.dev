@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { CARD_COLORS as C, CARD_HEIGHT, CARD_WIDTH, SCENE_HEIGHT, SCENE_WIDTH, splitLastWord, titleSize, type SocialCardModel } from "../../lib/socialCard";
+import { CARD_COLORS as C, CARD_HEIGHT, CARD_WIDTH, SCENE_HEIGHT, SCENE_WIDTH, SMALL_TYPE, smallTypeSize, splitLastWord, titleSize, type SocialCardModel } from "../../lib/socialCard";
 
 /**
  * The share image (docs/redesign AuthorTools `.og`), drawn once for both places it
@@ -31,14 +31,15 @@ export function SocialCardArt({ model, scene = null }: { model: SocialCardModel;
     border: `2px solid ${C.line}`,
   };
 
-  const domain = <span style={{ display: "flex", fontFamily: "JetBrains Mono", fontSize: 26, color: C.dim }}>{model.domain}</span>;
+  const small = scene ? smallTypeSize(model) : SMALL_TYPE;
+  const domain = <span style={{ display: "flex", flexShrink: 0, fontFamily: "JetBrains Mono", fontSize: small, color: C.dim }}>{model.domain}</span>;
   const isTitle = !(model.layout === "quote" && model.quote) && !(model.layout === "diagram" && model.image);
 
   return (
     <div style={frame}>
       {scene && <Scene src={scene} height={isTitle ? SCENE_HEIGHT : SCENE_HEIGHT * BESIDE_MORE} />}
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <Eyebrow model={model} />
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 36 }}>
+        <Eyebrow model={model} size={small} />
         {scene && domain}
       </div>
       {isTitle ? (
@@ -62,11 +63,11 @@ function Scene({ src, height }: { src: string; height: number }) {
   return <img src={src} alt="" width={width} height={height} style={{ position: "absolute", right: 0, bottom: 0 }} />;
 }
 
-function Eyebrow({ model }: { model: SocialCardModel }) {
+function Eyebrow({ model, size }: { model: SocialCardModel; size: number }) {
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: "JetBrains Mono", fontSize: 26, color: model.color }}>
-      <span style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: model.color }} />
-      {model.eyebrow}
+    <span style={{ display: "flex", flexShrink: 1, alignItems: "center", gap: 14, fontFamily: "JetBrains Mono", fontSize: size, color: model.color }}>
+      <span style={{ width: 14, height: 14, flexShrink: 0, borderRadius: 7, backgroundColor: model.color }} />
+      <span style={{ flexShrink: 1 }}>{model.eyebrow}</span>
     </span>
   );
 }
