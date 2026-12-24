@@ -282,10 +282,12 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 }
 .hd-sp { flex: 1; }
 .hd-chips { display: flex; gap: 8px; flex: none; }
-// A header counter (board 42, M456 recipe): tinted pill in its colour, the number in a round badge.
+// A header counter (board 42, M456 recipe): tinted pill in its colour, the number in a round badge. It stands before the page's progress line,
+// so nobody a festival sends along the line passes in front of the number.
 .hd-chip {
+  position: relative; z-index: 1;
   display: inline-flex; align-items: center; gap: 8px; block-size: 32px; padding-block: 0; padding-inline: 12px 5px;
-  border: 1px solid color-mix(in oklab, var(--c, var(--grn)) 38%, var(--line2)); background: color-mix(in oklab, var(--c, var(--grn)) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--c, var(--grn)) 38%, var(--line2)); background: color-mix(in oklab, var(--c, var(--grn)) 10%, var(--bg));
   border-radius: 999px; font: 700 12px var(--mono); color: var(--fg); white-space: nowrap;
   // Its badge is a tint on a tint, deeper than a hue alone can be read on, so half of the ink is the foreground.
   b {

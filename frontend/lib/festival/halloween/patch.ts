@@ -95,7 +95,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
       fill(g, pick("#e58a3c", "#f29a48"), `M${x - 2.6} -2 Q${x - 2.8} ${-2 - tall * 0.5} ${x + 0.4} ${-2 - tall} Q${x + 3} ${-2 - tall * 0.4} ${x + 2.4} -2 z`);
       fill(g, pick("#f8cf7c", "#ffdf98"), `M${x - 1.2} -2 Q${x - 1.2} ${-2 - tall * 0.3} ${x + 0.2} ${-2 - tall * 0.55} Q${x + 1.4} ${-2 - tall * 0.3} ${x + 1.2} -2 z`);
     }
-    line(g, ironDark, 1.8, "M-9.4 -11 L-11.4 0 M9.4 -11 L11.4 0");
+    line(g, pick(ironDark, ironLight), 1.8, "M-9.4 -11 L-11.4 0 M9.4 -11 L11.4 0");
     fill(g, iron, "M-12 -23 C-16.6 -16 -13.6 -7 -5 -6 H5 C13.6 -7 16.6 -16 12 -23 z");
     fill(g, ironDark, "M5 -6 C13.6 -7 16.6 -16 12 -23 H7 C11.4 -16 9.6 -8.6 2 -6 z");
     line(g, ironLight, 1, "M-11.6 -19.6 C-13 -15.4 -11.8 -11.4 -8.8 -9.4");

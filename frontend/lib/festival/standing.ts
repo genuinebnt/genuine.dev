@@ -3,21 +3,26 @@ import type { Box, Pen } from "./look";
 
 /** Something that stands on a card with its feet at x, 0. `on` from 0 to 1 is how awake it is, `since` the seconds it has been. */
 export type Standing = (g: Pen, x: number, on: number, since: number) => void;
-/** What takes turns on the cards, and the room the largest of them needs: to each side of its foot, and over it. */
-export type OnCards = { things: Standing[]; half: number; tall: number };
-
 /** What a tile, a button or a bar is large enough for, its foot at x. `i` says which of the festival's trifles it is. */
 export type Trifle = (g: Pen, x: number, i: number, at?: { size?: number; y?: number }) => void;
+/** What takes turns on the cards, the room the largest of them needs to each side of its foot and over it, and what lies there where that is too tall. */
+export type OnCards = { things: Standing[]; half: number; tall: number; trifle: Trifle };
+/** The room a trifle needs to each side and over it. */
+const TRIFLE = { half: 10, tall: 11, size: 0.8 };
+/** How much of a thing may stand before the foot of the card above it. */
+const OVERLAP = 0.35;
+
 /** Never on all of them: the same on every one reads as a pattern. */
 export const trifleOn = {
   tile: (g: Pen, box: Box, index: number, trifle: Trifle) => {
     if (index % 2 === 0) trifle(g, box.w - box.r - 14, index / 2);
   },
   button: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (index % 2 === 0) trifle(g, box.r + 11, index / 2, { size: 0.8 });
+    if (index % 2 === 0) trifle(g, box.r + 11, index / 2, { size: TRIFLE.size });
   },
-  bar: (g: Pen, box: Box, index: number, trifle: Trifle) => {
-    if (box.h > 20 && index % 3 < 2) trifle(g, index % 2 ? box.r + 14 : box.w - box.r - 14, index, { size: 0.8 });
+  /** The bars at the top of the header have no room over them. */
+  bar: (g: Pen, { box, index, roomOver }: Part, trifle: Trifle) => {
+    if (box.h > 20 && index % 3 < 2 && roomOver() >= TRIFLE.tall) trifle(g, index % 2 ? box.r + 14 : box.w - box.r - 14, index, { size: TRIFLE.size });
   },
 };
 
@@ -49,15 +54,21 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 }
 
 /**
- * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Where words are in the way
- * nothing stands, and it is told null.
+ * What lies on a card with one of `things` standing in it. `lie` draws what lies there, told where the thing stands. Cards that follow each
+ * other closely have only something low, and not all of them. Where words are in the way nothing stands, and `lie` is told null.
  */
-export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall }: OnCards): Drawing {
+export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
   const { box, index } = part;
-  const x = standingRoom(part, cardEnd(box, index + 5, 22), half, tall);
-  const lying = lie(x);
+  const end = cardEnd(box, index + 5, 22);
+  if (part.roomOver() < tall * (1 - OVERLAP)) {
+    const x = index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
+    return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
+  }
+  const x = standingRoom(part, end, half, tall);
+  return standingIn(lie(x), box, x, tall, things[index % things.length]);
+}
+function standingIn(lying: Drawing, box: Box, x: number | null, tall: number, thing: Standing): Drawing {
   if (x === null) return lying;
-  const thing = things[index % things.length];
   const { touched } = lying;
   return {
     ...lying,

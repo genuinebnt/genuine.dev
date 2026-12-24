@@ -306,7 +306,7 @@ export const halloween: MakeCostume = (look, moving) => {
           area: edge(box, 12, 4),
           still: (g) => {
             scatter(g, box, box.w > 200 ? 3 : 2, index + 60, onControl);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":
@@ -360,9 +360,9 @@ export const halloween: MakeCostume = (look, moving) => {
     const fromRight = (x: number) => w - SCENE.sheet + x;
     /** Where each stands, its size and half its height. */
     const standing = [
-      [fromRight(1378), 0.92, 27, 4],
-      [fromRight(1350), 0.64, 19, 5],
-      [fromRight(1404), 0.6, 17, 6],
+      [fromRight(1378), 0.74, 23, 4],
+      [fromRight(1352), 0.56, 17, 5],
+      [fromRight(1401), 0.52, 15, 6],
       [30, 0.66, 19, 7],
     ].map(([x, size, H, seed]) => (isLow ? [x, size * 0.8, H * 0.9, seed] : [x, size, H, seed]));
     return [

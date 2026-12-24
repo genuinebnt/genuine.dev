@@ -246,6 +246,7 @@ export function keepsakes(look: Look) {
     }),
     half: 15,
     tall: 30,
+    trifle,
   };
   return { onCards, trifle, barCap };
 }

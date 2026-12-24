@@ -301,7 +301,7 @@ export const nightSky: MakeCostume = (look, moving) => {
           area: edge(box, 12, 4),
           still: (g) => {
             dust(g, box, index + 70, box.w > 200 ? 6 : 3);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":

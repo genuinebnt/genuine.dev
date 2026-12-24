@@ -62,6 +62,8 @@ export type Part = {
   room: { x: number; w: number; floor: number; tall: number; free: number } | null;
   /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
   row: { x: number; w: number; after: number } | null;
+  /** How much is free over it: up to the box above it, or over the header to the edge of the window. */
+  roomOver: () => number;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
   isEmpty: (area: Area) => boolean;
   /** Whether it holds nothing at all there: no words, no card in it and no part of a drawing. */

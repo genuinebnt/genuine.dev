@@ -145,11 +145,13 @@ export function orchard(look: Look, moving: boolean, { leafInk, maple, oak, acor
   /** A storm lantern 16 high. After dark it lights what is within its `reach`. */
   const lantern = (g: Pen, reach = 40) => {
     if (!light) glow(g, 0, -6, reach, lamp, 0.42);
-    line(g, postDark, 0.9, "M-3.4 -11 C-4.4 -18 4.4 -18 3.4 -11");
+    // By night its own light falls on the metal.
+    const metal = pick(postDark, "#a08468");
+    line(g, metal, 0.9, "M-3.4 -11 C-4.4 -18 4.4 -18 3.4 -11");
     fill(g, pick("#f6e7c4", "#ffe2a0"), "M-3.4 -9.6 h6.8 l.8 7.6 h-8.4 z");
     if (!light) fill(g, "#fff6da", "M0 -8.6 C2 -6.2 2 -3.4 0 -3 C-2 -3.4 -2 -6.2 0 -8.6 z");
-    line(g, postDark, 0.7, "M-3.4 -9.6 L-4.2 -2 M3.4 -9.6 L4.2 -2 M-4 -5.6 H4");
-    fill(g, postDark, "M-4.4 -9.4 L-2 -12.4 H2 L4.4 -9.4 z M-5 -2.4 h10 v2.4 h-10 z");
+    line(g, metal, 0.7, "M-3.4 -9.6 L-4.2 -2 M3.4 -9.6 L4.2 -2 M-4 -5.6 H4");
+    fill(g, metal, "M-4.4 -9.4 L-2 -12.4 H2 L4.4 -9.4 z M-5 -2.4 h10 v2.4 h-10 z");
   };
   /** A finger post 56 high that points three ways. */
   const fingerPost = (g: Pen) => {

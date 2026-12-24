@@ -281,7 +281,7 @@ export const valentine: MakeCostume = (look, moving) => {
           area: edge(box, 12, 4),
           still: (g) => {
             scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":

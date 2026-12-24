@@ -1,6 +1,6 @@
 import { firs } from "../firs";
 import { kit } from "../kit";
-import { seeded, type Look, type Pen, type Rgb } from "../look";
+import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
 import { steam, type OnCards, type Standing } from "../standing";
 import { winterInks } from "./inks";
 
@@ -14,7 +14,7 @@ const LAMP: Rgb = [255, 198, 120];
 
 /**
  * What stands on a frozen card here and there: a snowman, a thermos with a cup poured, skates somebody took off, a feeder with a tit on it, a
- * lantern made of ice, a white hare and a sledge put upright in the snow. Each has its foot at x, 0.
+ * lantern made of ice, a white hare and a sledge with a blanket for the way home. Each has its foot at x, 0.
  */
 export function keepsakes(look: Look, skates: (g: Pen) => void) {
   const { light, tone } = look;
@@ -84,12 +84,12 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
   const pairOfSkates: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
       heap(g, 14);
-      at(g, -1, -1.6, 1.36, () => skates(g));
+      at(g, -1, -3.4, 1.36, () => skates(g));
       if (!on) return;
       const p = (since * 0.8) % 1;
       g.globalAlpha = on * Math.sin(p * Math.PI);
       const X = -7 + p * 18;
-      draw(g, `M${X - 3} -1.2 h6 M${X} -4.2 v6`, 0.7, light ? tone(0.8, ice) : "#fff");
+      draw(g, `M${X - 3} -2.6 h6 M${X} -5.6 v6`, 0.7, light ? tone(0.8, ice) : "#fff");
       g.globalAlpha = 1;
     });
 
@@ -136,6 +136,7 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
       disc(g, 0, -16.2, 7, light ? tone(0.16, ice) : tone(0.6, snow), 0.5, 1.7);
       disc(g, 0, -16, 4.6, light ? tone(0.4, ice) : tone(0.4, ice), 0.35, 1);
       draw(g, "M-4.6 -13 L-3.4 -8.6 L-4.4 -4 M4.4 -12 L3 -7", 0.5, light ? "#fff" : "rgba(255,255,255,.6)");
+      form(g, "M-8 -15.6 C-7.6 -18 -5.4 -17.6 -4 -18.4 C-1.6 -19.6 1.4 -18.6 3.4 -18.8 C5.6 -19 7.6 -17.6 8 -15.4 C6 -14 4.4 -15.4 2.4 -14.6 C.4 -13.8 -1.4 -15.2 -3.4 -14.6 C-5.4 -14 -6.8 -14.2 -8 -15.6 Z", white, 0.4);
       form(g, "M-1.3 -2.4 V-7.4 H1.3 V-2.4 Z", light ? "#fffaf0" : "#fff3d8", 0.3);
       if (lit) form(g, "M0 -7.6 C-1.4 -9 -.6 -10.2 0 -11.4 C.6 -10.2 1.4 -9 0 -7.6 Z", light ? "#f08a24" : "#fff8e4", 0);
       for (const [dx, h] of [[-10, 8.6], [9.8, 6.6]]) fir(g, seeded(6 + h), dx, 0, h, light ? 0.8 : 0.6);
@@ -147,8 +148,8 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
       const turn = on * Math.sin(since * 5) * 0.2;
       const pink = tone(light ? 0.5 : 0.7, [226, 158, 158]);
       const coat = (d: string) => {
-        form(g, d, white, 0);
-        draw(g, d, 0.55, light ? tone(0.62, ice) : rim);
+        form(g, d, light ? tone(0.07, ice) : white, 0);
+        draw(g, d, 0.8, light ? tone(0.92, [128, 150, 186]) : rim);
       };
       for (const [dx, lean] of [[1.4, -0.22 + turn], [4, 0.1 - turn * 0.6]])
         at(g, dx, -16.6, 1, () => {
@@ -167,33 +168,42 @@ export function keepsakes(look: Look, skates: (g: Pen) => void) {
       draw(g, "M6.4 -12.8 L9.6 -12.2 M6.4 -13.2 L9.8 -13.4", 0.3, rim);
     });
 
-  /** A wooden sledge put upright in the snow, its rope hanging. */
+  /** A wooden sledge left on its runners, a rolled blanket on it for the way home. Its rope stirs. */
   const sledge: Standing = (g, x, on, since) =>
-    at(g, x, 0, 1, () => {
-      const sway = Math.sin(since * 3) * on * 1.4;
-      draw(g, "M-6 0 L-4.6 -23 Q-4.4 -27.4 -8 -27 M6 0 L4.6 -23 Q4.4 -27.4 8 -27", 1.2, steel);
-      for (const X of [-3.4, -0.6, 2.2]) plate(g, X - 0.6, -24, 2.2, 21, 0.5, wash(WOOD, 0.84), 0.4);
-      for (const y of [-21.4, -13, -5.4]) plate(g, -5.4, y, 10.8, 1.7, 0.5, wash(WOOD, 1), 0.4);
-      draw(g, `M-4 -21.6 C${-4 + sway} -13 ${4 + sway} -13 4 -21.6`, 0.8, wash(scarf, 0.95));
-      heap(g, 12);
+    at(g, x - 1, -1, 1.12, () => {
+      const sway = Math.sin(since * 3) * on * 1.6;
+      heap(g, 13);
+      draw(g, "M-13 -.6 H8.6 C13.6 -.6 15.6 -3.6 14.6 -7.4 Q14 -9.4 12.2 -8.4 L10.8 -6.8", 1.3, steel);
+      draw(g, "M-8.6 -1 V-6 M4.8 -1 V-6", 1.4, wash(WOOD, 1));
+      plate(g, -13.6, -7.6, 26, 2, 0.8, wash(WOOD, 0.9), 0.45);
+      plate(g, -10, -14, 16, 6.4, 3, wash(scarf, 0.9), 0.45);
+      disc(g, 3, -10.8, 3.1, wash(scarf, 0.74), 0.45);
+      draw(g, "M4.4 -10.8 a1.5 1.5 0 1 0 -1.4 1.5", 0.5);
+      for (const X of [-7.6, -1.6]) plate(g, X, -14.4, 1.5, 7.2, 0.5, wash(YELLOW, 0.9), 0.35);
+      draw(g, `M14.4 -7.6 C${17 + sway} -5 ${13.4 + sway} -2.4 ${17.4 + sway * 0.5} -.6`, 0.8, wash(scarf, 1));
     });
 
-  /** On what is too small to hold more: a pine cone in the snow, or a mitten somebody lost. */
+  /** On what is too small to hold more: a fir twig with a cone on it, or a snowflake that has not melted. */
   const trifle = (g: Pen, x: number, i: number, { size = 1, y = 0 } = {}) =>
     at(g, x, y, size, () => {
       heap(g, 8);
       if (i % 2)
-        at(g, 0, -2.6, 1, () => {
-          form(g, "M-4.6 1.8 L-4.8 -1.8 H-2.6 L-2.4 1.8 Z", white, 0.35);
-          form(g, "M-2.6 -2.2 C1 -3.2 5.4 -2.6 5.4 0 C5.4 2.2 1 2.6 -2.6 2 Z", wash(i % 4 === 1 ? scarf : TEAL, 0.9), 0.4);
-          form(g, "M-.6 -2.2 C-.4 -4.6 2.6 -4.8 2.6 -2.4 Z", wash(i % 4 === 1 ? scarf : TEAL, 0.9), 0.4);
-        }, -0.16);
-      else
-        at(g, 0, -3, 1, () => {
-          form(g, "M-4.6 0 C-4 -3 1.4 -3.4 5 0 C1.4 3 -4 2.8 -4.6 0 Z", wash([146, 100, 68], 0.88), 0.4);
-          draw(g, "M-3 -1.8 L-1.4 0 L-3 1.6 M-.8 -2.4 L.8 0 L-.8 2.2 M1.4 -2 L2.8 0 L1.4 1.8", 0.5);
-        }, -0.2);
+        return at(g, 0, -5.6, 0.82, () => {
+          const arm = "M0 0 V-6 M-1.9 -5.4 L0 -3.6 L1.9 -5.4";
+          for (let k = 0; k < 6; k++) at(g, 0, 0, 1, () => draw(g, arm, 1.1, light ? tone(0.95, [92, 140, 200]) : tone(0.9, [206, 226, 250])), (k * TAU) / 6 + 0.2);
+        });
+      const green = wash([66, 116, 92], 0.96);
+      at(g, 0, -2.4, 1, () => {
+        draw(g, "M-9 .6 Q0 -2.4 9 -4.4", 0.9, wash(WOOD, 1));
+        let needles = "";
+        for (let X = -8; X < 9; X += 1.5) {
+          const Y = -1.6 - X * 0.28;
+          needles += `M${X} ${Y} l3 -3 M${X} ${Y} l3.6 1.4 `;
+        }
+        draw(g, needles, 0.95, green);
+        form(g, "M-2 -.8 C-3.8 .4 -3.4 3 -1.4 3.6 C.8 3.2 1.4 .6 0 -.8 Z", wash([146, 100, 68], 0.94), 0.35);
+      });
     });
-  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge], half: 15, tall: 30 };
+  const onCards: OnCards = { things: [snowman, thermos, pairOfSkates, feeder, iceLantern, hare, sledge], half: 15, tall: 30, trifle };
   return { onCards, trifle };
 }

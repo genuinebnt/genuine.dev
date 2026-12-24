@@ -103,7 +103,7 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
   const crate: Standing = (g, x, on, since) =>
     at(g, x, -0.6, 0.78, () => {
       rockets(g);
-      if (on > 0.05) sparks(g, -0.4, -4.6, 7 * on, Math.floor(since * 9), { shine: 16 });
+      if (on > 0.05) sparks(g, -0.4, -20.6, 5 * on, Math.floor(since * 9), { shine: 14 });
     });
 
   /** A paper hat, and a blower that rolls out. */
@@ -158,6 +158,7 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
       const lit = light ? on : 1;
       const beat = Math.floor(since * 9);
       draw(g, "M-1.4 -2 L-5 -19 M1.6 -2 L4.6 -22", 0.7, wash(STEEL, 1));
+      draw(g, "M-3.4 -11.6 L-5 -19 M3 -12 L4.6 -22", 1.7, wash([120, 116, 128], 0.9));
       form(g, "M-4.6 0 Q-5.4 0 -5.4 -1.2 V-8 Q-5.4 -9.4 -4 -10 H4 Q5.4 -9.4 5.4 -8 V-1.2 Q5.4 0 4.6 0 Z", clear, 0.55);
       form(g, "M-4.8 -.5 V-4 Q0 -4.8 4.8 -4 V-.5 Z", wash([222, 196, 142], light ? 0.8 : 0.6), 0);
       draw(g, "M-3.8 -8 V-3", 0.9, light ? "#fff" : "rgba(255,255,255,.5)");
@@ -172,6 +173,6 @@ export function keepsakes(look: Look, { rockets, hat, sparks, popper }: Pick<Ret
     if (i % 2) return at(g, x, y - 2.4, 0.56 * size, () => popper(g, [gold, blue, rose][(i >> 1) % 3]), 1.4);
     at(g, x, y, size, () => hat(g, 11));
   };
-  const onCards: OnCards = { things: [bubbly, calendar, alarm, crate, hatAndBlower, clover, jar], half: 17, tall: 30 };
+  const onCards: OnCards = { things: [bubbly, calendar, alarm, crate, hatAndBlower, clover, jar], half: 17, tall: 30, trifle };
   return { onCards, trifle };
 }
