@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { addToSeries, adminEditMany, joining, joinsAs, showChanged, tagCounts, tagsSummary, touches, type BulkChange } from "@/lib/admin/editMany";
 import { failureReason } from "@/lib/admin/client";
 import type { AdminItem } from "@/lib/admin/types";
 import type { SeriesRecord } from "@/lib/series";
+import { isWithin } from "@/lib/outsidePress";
+import { useDismiss } from "@/hooks/useDismiss";
 import { fetchTopics, topicColor, type Topic } from "@/lib/topic";
 import { showToast, showUndoToast } from "@/lib/toast";
 import { plural } from "../../../lib/plural";
@@ -18,6 +20,9 @@ const FIELDS: { id: Field; label: string }[] = [
   { id: "series", label: "Series" },
   { id: "email", label: "Email" },
 ];
+
+/** The button on the selection bar whose popup is open: it closes the popup with its own press. */
+export const OPEN_BULK_FIELD = "[data-bulk-field][aria-expanded=true]";
 
 const documents = (n: number) => plural(n, "document");
 
@@ -57,21 +62,22 @@ export default function BulkEdit({ items, series, known, onDone }: { items: Admi
       });
     });
 
+  const popup = useRef<HTMLDivElement>(null);
+  useDismiss(open !== null, (target) => isWithin(popup.current, target) || target.closest(OPEN_BULK_FIELD) !== null, () => setOpen(null));
+
   return (
     <>
       {FIELDS.map(({ id, label }) => (
-        <button key={id} className="k-btn xs" type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+        <button key={id} className="k-btn xs" type="button" data-bulk-field="" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
           {label}
         </button>
       ))}
       {open && (
         <div
+          ref={popup}
           className="lb-menu ad-pop"
           role="group"
           aria-label={open === "email" ? "Email when published" : FIELDS.find((field) => field.id === open)?.label}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setOpen(null);
-          }}
         >
           {open === "topic" && <TopicEdit items={items} busy={busy} onSave={(topic, name) => void change({ topic }, (count) => `${count} moved to ${name}`)} />}
           {open === "tags" && <TagsEdit items={items} known={known} busy={busy} onSave={(add, remove) => void change({ tags: { add, remove } }, (count) => `Tags changed on ${count}`)} />}

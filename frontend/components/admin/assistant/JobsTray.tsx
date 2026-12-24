@@ -12,6 +12,7 @@ import { ago } from "../../../lib/agent/time";
 import { closeAllLayers } from "../../../lib/layerHistory";
 import FillBar from "../../ui/FillBar";
 import HandoffCard from "./HandoffCard";
+import { onOutsidePress } from "../../../lib/outsidePress";
 
 const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
   finished: { word: "done", color: "var(--grn)" },
@@ -142,15 +143,11 @@ export default function JobsTray({ anchor, onClose, ...list }: { jobs: Jobs; fai
       event.stopPropagation();
       onClose();
     };
-    const onPress = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!anchor.current?.contains(target) && !(target as Element).closest?.("[data-tray-toggle]")) onClose();
-    };
+    const stop = onOutsidePress((target) => Boolean(anchor.current?.contains(target) || target.closest("[data-tray-toggle]")), onClose);
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("pointerdown", onPress);
     return () => {
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("pointerdown", onPress);
+      stop();
     };
   }, [onClose, anchor]);
 

@@ -416,6 +416,10 @@
               "minimum": 0,
               "type": "integer"
             },
+            "unmade_change": {
+              "description": "The answer says a change was made, and no tool was called to make one.",
+              "type": "boolean"
+            },
             "usage": {
               "$ref": "#/$defs/Usage",
               "description": "What the step cost."
@@ -1412,6 +1416,19 @@
           "required": [
             "pattern",
             "tokens"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The answer says a change was made that no tool was called for.",
+          "properties": {
+            "pattern": {
+              "const": "unmade_change",
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern"
           ],
           "type": "object"
         }

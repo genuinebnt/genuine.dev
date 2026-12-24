@@ -9,6 +9,7 @@ import { DEFAULT_TIME, chipLabel, joinLocalInput, parseTime, shiftDate, shiftMon
 import { parseWhen, presetDates, type Looking } from "@/lib/naturalDate";
 import { usePhone } from "@/lib/phone";
 import { useFloatingMenu } from "./useFloatingMenu";
+import { Scrim } from "./Scrim";
 import { formatDay, weekColumn, weekOrder, weekdayName } from "@/lib/dates";
 
 // The week starts on the owner's chosen day (Monday by default, as the board draws it).
@@ -303,7 +304,7 @@ export function DateTimeField({ id, value, onChange, ariaLabel, className, autoF
       )}
       {!dateOnly && !compact && zone && <span className="dtf-zone">{zone}</span>}
       {!compact && presetRow}
-      {open && createPortal(phone ? <><div className="k-cal-scrim" aria-hidden="true" onMouseDown={() => close(false)} />{sheet}</> : sheet, document.body)}
+      {open && createPortal(phone ? <><Scrim className="k-cal-scrim" onClose={() => close(false)} />{sheet}</> : sheet, document.body)}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
-import { PRESSABLE, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
+import { PRESSABLE, dressed, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
 import type { Icon } from "./icon";
 import { lookOf, type ReaderLook } from "./look";
 import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, showsError, type Found, type PageAir } from "./page";
@@ -76,8 +76,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const lookFor = (reader: ReaderLook) => lookOf(ground, sharpness(), reader);
   const costume = make(lookFor(options), moving);
   const drawingOn = (part: Part) => {
-    const dress = costume.parts[part.kind];
-    const drawing = drawnFor(dress)?.(part) ?? null;
+    const drawing = dressed(costume.parts, part);
     return part.kind === "lost" ? withSign(drawing, part, costume.sign) : drawing;
   };
   /** Home's scene for a reader. The hour may have changed since the rest of the page was dressed, so it is a costume of its own. */
@@ -92,8 +91,11 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const root = document.documentElement;
   const worn = new Map<Element, Worn>();
   const pieces = new Map<Element, Piece>();
-  /** Drawings waiting for their canvas. A few are made in each frame, so dressing a page never holds up a tap or a scroll. */
-  const waiting = new Set<Piece>();
+  /**
+   * Drawings waiting for their canvas. A few are made in each frame, so dressing a page never holds up a tap or a scroll. What came into
+   * sight last goes first: ⌘K opened over a page that is still being dressed is what the reader looks at.
+   */
+  let waiting = new Set<Piece>();
   let making = 0;
   const makeSome = () => {
     const until = performance.now() + MAKE_MS;
@@ -110,15 +112,17 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   const watcher = new IntersectionObserver(
     (entries) => {
+      const came: Piece[] = [];
       for (const entry of entries) {
         const piece = pieces.get(entry.target);
         if (!piece) continue;
-        if (entry.isIntersecting) waiting.add(piece);
+        if (entry.isIntersecting) came.push(piece);
         else {
           waiting.delete(piece);
           piece.setNear(false);
         }
       }
+      waiting = new Set([...came, ...waiting]);
       making ||= requestAnimationFrame(makeSome);
     },
     { rootMargin: READY_WITHIN },

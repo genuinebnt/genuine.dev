@@ -28,6 +28,7 @@
     "smoke": "node smoke/run.mjs",
     "lint:css": "stylelint \"styles/**/*.scss\"",
     "layout": "node parity/review/gate.mjs",
+    "layout:safari": "node parity/review/safari.mjs",
     "layout:hidden": "node parity/review/explore.mjs",
     "motion:hidden": "node parity/review/explore.mjs --motion"
   },

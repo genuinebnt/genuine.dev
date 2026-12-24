@@ -32,6 +32,8 @@ export default function PaletteLauncher() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        // The palette can be there and listening before this key has reached the end of its way, and would take it as the second ⌘K.
+        event.stopImmediatePropagation();
         open();
       } else if (event.key === "Escape") {
         early.hand();

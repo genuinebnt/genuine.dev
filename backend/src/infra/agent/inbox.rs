@@ -271,6 +271,7 @@ mod tests {
             usage: Usage::default(),
             calls,
             attempts: 0,
+            unmade_change: false,
         }
     }
 

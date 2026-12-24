@@ -44,6 +44,7 @@ fn asks(call: &str, tool: &str) -> Event {
             args: json!({ "slug": "wal" }),
         }],
         attempts: 0,
+        unmade_change: false,
     }
 }
 

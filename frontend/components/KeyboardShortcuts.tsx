@@ -8,6 +8,7 @@ import { useSignedIn } from "../lib/auth/useSignedIn";
 import { isTyping, JUMP_HINT_AFTER_MS, JUMP_HINT_MS, jumpsFor, resolveShortcut, shortcutGroupsFor, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
 import { useRunAction } from "../lib/useRunAction";
 import { KeyHint } from "./KeyHint";
+import { Scrim } from "./ui/Scrim";
 
 /**
  * Global single-key shortcuts and the `?` sheet (docs/redesign Shortcuts board).
@@ -98,8 +99,8 @@ export default function KeyboardShortcuts({ readerShortcuts = true }: { readerSh
   if (!open) return null;
 
   return (
-    <div ref={leaveMotion} className="sk-overlay" onClick={() => setOpen(false)} role="presentation">
-      <div className="sk-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <Scrim ref={leaveMotion} className="sk-overlay" onClose={() => setOpen(false)}>
+      <div className="sk-card" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
         <div className="sk-head">
           <h1 className="sk-title">
             Keyboard <em className="rgb">shortcuts.</em>
@@ -130,6 +131,6 @@ export default function KeyboardShortcuts({ readerShortcuts = true }: { readerSh
           ))}
         </div>
       </div>
-    </div>
+    </Scrim>
   );
 }

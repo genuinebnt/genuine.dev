@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import {
   adminChangeLifecycle,
@@ -51,7 +51,9 @@ import {
   type StatusFilter,
 } from "../../../lib/library";
 import { clampPage, paginateSlice } from "../../../lib/pagination";
-import BulkEdit from "./BulkEdit";
+import BulkEdit, { OPEN_BULK_FIELD } from "./BulkEdit";
+import { useDismiss } from "../../../hooks/useDismiss";
+import { isWithin } from "../../../lib/outsidePress";
 import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
@@ -121,6 +123,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [viewName, setViewName] = useState("");
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [bulkScheduling, setBulkScheduling] = useState(false);
+  const schedulePopup = useRef<HTMLFormElement>(null);
+  useDismiss(bulkScheduling, (target) => isWithin(schedulePopup.current, target) || target.closest(OPEN_BULK_FIELD) !== null, () => setBulkScheduling(false));
   const [error, setError] = useState<string | null>(null);
   const { reason: loadError, failed, loaded } = useLoadError();
 
@@ -489,7 +493,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             <div className="k-bulk lb-row">
               <b>{selection.length} selected</b>
               <span className="k-vr" />
-              <button className="k-btn xs" type="button" onClick={() => setBulkScheduling(true)}>
+              <button className="k-btn xs" type="button" data-bulk-field="" aria-expanded={bulkScheduling} onClick={() => setBulkScheduling(!bulkScheduling)}>
                 Schedule
               </button>
               <button className="k-btn xs" type="button" onClick={() => void changeLifecycle(selection, "published")}>
@@ -510,6 +514,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               </span>
               {bulkScheduling && (
                 <SchedulePrompt
+                  ref={schedulePopup}
                   label={`Schedule ${selection.length}`}
                   initial={null}
                   onCancel={() => setBulkScheduling(false)}

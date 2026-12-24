@@ -68,4 +68,21 @@ describe("publishing changes to a live post", () => {
     await press("Publish changes");
     expect(persist).toHaveBeenCalled();
   });
+
+  it("asks once when the button is pressed again while the live text loads", async () => {
+    const arrivals: ((live: typeof LIVE) => void)[] = [];
+    adminGet.mockImplementation(() => new Promise((arrive) => arrivals.push(arrive)));
+    open(vi.fn());
+
+    await press("save");
+    await press("save");
+    await act(async () => arrivals[0](LIVE));
+    await press("Keep editing");
+    await act(async () => arrivals.slice(1).forEach((arrive) => arrive(LIVE)));
+    expect(document.querySelector("[role=alertdialog]")).toBeNull();
+
+    await press("save");
+    await act(async () => arrivals.at(-1)?.(LIVE));
+    expect(document.querySelector("[role=alertdialog]")).not.toBeNull();
+  });
 });

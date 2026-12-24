@@ -5,7 +5,7 @@ import { DOES, PLACES, type Place } from "../../components/admin/settings/festiv
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
 import { SCENE } from "./backdrop";
-import { PRESSABLE, drawnFor, type Costume, type LeftOut } from "./costume";
+import { PRESSABLE, dressed, drawnFor, type Area, type Costume, type LeftOut, type Part } from "./costume";
 import { fakeBrowser, notesFrom, painted, type Notes } from "./fakePen";
 import { hourAt, type Hour } from "./hour";
 import { drawIcon } from "./icon";
@@ -30,6 +30,8 @@ const [DUSK, DAWN] = [new Date(2027, 2, 20, 18), new Date(2027, 2, 20, 6)];
 /** How a reader who has finished a few posts sees a scene. */
 const wornAt = (light: boolean, hour: Hour) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour, finished: 5, series: { finished: 1, posts: 3 } });
 const costumes = new Map<Outfit, (light: boolean, hour?: Hour) => Costume>();
+/** In an article: between the cards of one block, and from a line of words to the block under it. */
+const [ROW_GAP, LINE_GAP] = [10, 20];
 const isLeftOut = (part: unknown): part is LeftOut => drawnFor(part) === null;
 
 beforeAll(async () => {
@@ -102,6 +104,17 @@ describe.each(THEMES)("the theme %s", (theme) => {
 
   it("says why for every part of a page it leaves out", () => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
+  });
+
+  it("puts something on every block of an article, next to another block and under words too", () => {
+    const box = { x: 0, y: 0, w: 720, h: 120, r: 8 };
+    const { parts } = costumes.get(theme)!(false);
+    for (const over of [Infinity, ROW_GAP])
+      for (const free of [Infinity, LINE_GAP])
+        for (let index = 0; index < 8; index++) {
+          const part = { kind: "card", isBlock: true, box, index, sheetX: 0, share: 0, rows: [], room: null, row: null, roomOver: () => over, isEmpty: () => true, isBare: () => true, isClearOver: ({ h }: Area) => h <= free } as unknown as Part;
+          expect(dressed(parts, part), `block ${index}, ${over} under a block, ${free} under words`).not.toBeNull();
+        }
   });
 
   it("wears the same icon on the tab as in the settings", () => {
