@@ -100,12 +100,18 @@ function watchPopups(stays) {
         while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
         scroller ??= document.scrollingElement;
         const from = scroller.scrollTop;
-        const gap = (element) => box(element).top - box(pressed).top;
-        const gaps = hanging.map(gap);
+        /** How far the element's top is from the control's, and the space between their edges, under or over the control. */
+        const offsets = (element) => {
+          const [a, b] = [box(element), box(pressed)];
+          return [a.top - b.top, Math.min(Math.abs(a.top - b.bottom), Math.abs(b.top - a.bottom))];
+        };
+        const atFirst = hanging.map(offsets);
         const down = scroller.scrollHeight - scroller.clientHeight - from >= SCROLLED;
         scroller.scrollTo({ top: from + (down ? SCROLLED : -SCROLLED), behavior: "instant" });
         await frames();
-        const left = hanging.filter((element, at) => element.isConnected && shown(element) && pressed.isConnected && Math.abs(gap(element) - gaps[at]) > 2);
+        // A menu that turns to its button's other side, where there is room now, keeps the space and still belongs to it.
+        const wentAlong = (element, at) => offsets(element).some((offset, which) => Math.abs(offset - atFirst[at][which]) <= 2);
+        const left = hanging.filter((element, at) => element.isConnected && shown(element) && pressed.isConnected && !wentAlong(element, at));
         scroller.scrollTo({ top: from, behavior: "instant" });
         await frames();
         return left.map(place);
