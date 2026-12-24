@@ -18,6 +18,8 @@ case "$*" in
   *" --scale "*" frontend") echo "new-pages" >> "$PAGE_SERVERS" ;;
   "inspect "*Health*) echo "$NEW_PAGES" ;;
   inspect*) echo "$RUNNING" ;;
+  "images ghcr.io/genuinebnt/genuine.dev-backend "*) cat "$IMAGES" ;;
+  "builder prune "*) exit "${CACHE_TRIM_EXIT:-0}" ;;
   "rm "*) for gone in "$@"; do sed -i "/^$gone\\$/d" "$PAGE_SERVERS"; done ;;
 esac
 """
@@ -58,7 +60,9 @@ class DeployTest(unittest.TestCase):
         self.docker_log = os.path.join(root, "docker.log")
         self.page_servers = os.path.join(root, "page-servers")
         write(self.page_servers, "old-pages\n", 0o644)
-        self.env = dict(os.environ, PAGE_SERVERS=self.page_servers, NEW_PAGES="healthy", PATH=os.path.join(root, "bin") + os.pathsep + os.environ["PATH"],
+        self.images = os.path.join(root, "images")
+        write(self.images, "", 0o644)
+        self.env = dict(os.environ, IMAGES=self.images, PAGE_SERVERS=self.page_servers, NEW_PAGES="healthy", PATH=os.path.join(root, "bin") + os.pathsep + os.environ["PATH"],
                         DOCKER_LOG=self.docker_log)
 
     def commit(self, cwd, name):
@@ -129,6 +133,24 @@ class DeployTest(unittest.TestCase):
         self.run_deploy(self.newer, self.older)
         self.assertLess(self.position("caddy reload"), self.position(" up ", "backend"))
         self.assertFalse(any("--force-recreate" in call for call in self.docker_calls()))
+
+    def test_room_is_made_before_the_images_are_pulled(self):
+        write(self.images, "".join(f"{tag} id-of-{tag}\n" for tag in ("latest", self.newer, self.older, "undo", "forgotten")), 0o644)
+        write(os.path.join(self.server, "backups", "previous-release"), "undo\n", 0o644)
+        self.run_deploy(self.newer, self.older)
+        self.assertLess(self.position("rmi id-of-forgotten"), self.position(" pull "))
+        self.assertLess(self.position("builder prune"), self.position(" pull "))
+        before_the_pull = self.docker_calls()[:self.position(" pull ")]
+        self.assertEqual([call for call in before_the_pull if call.startswith("rmi")], ["rmi id-of-forgotten"])
+
+    def test_a_deploy_says_how_full_the_disk_is(self):
+        result = self.run_deploy(self.newer, self.older)
+        self.assertRegex(result.stdout, r"deploy: disk: \S+ of \S+ used \(\d+%\)")
+
+    def test_a_cache_that_cannot_be_trimmed_does_not_stop_a_deploy(self):
+        result = self.run_deploy(self.newer, self.older, CACHE_TRIM_EXIT="1")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("could not trim the build cache", result.stdout)
 
 
 if __name__ == "__main__":
