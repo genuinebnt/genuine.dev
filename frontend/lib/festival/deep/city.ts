@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
-import { twilight, type Airs } from "../twilight";
+import { EVENING_LAMP, twilight, type Airs } from "../twilight";
 import { fadeScene } from "../world";
 import type { Life } from "./life";
 
@@ -22,7 +22,7 @@ const UNDER_WATER: Airs = {
 
 /** A city on the sea bed: houses and gardens under glass, towers grown like shells, and tubes from one to the next. */
 export function city(look: Look, sea: Life) {
-  const { light, tone, ground, finished } = look;
+  const { light, tone, ground, finished, hour, isLit } = look;
   const { ink, pens, white, glass, coral, kelp, fish, jelly, submarine, bubble } = sea;
   const { wash, form, draw, disc, plate, at, lamp, inside, label } = pens;
   const { aside, stamp, fadeLeft } = backdrop(look);
@@ -32,8 +32,15 @@ export function city(look: Look, sea: Life) {
   const wall = light ? "#f6fbfd" : tone(0.44, [176, 206, 232]);
 
   const window = (g: Pen, x: number, y: number, w: number, h: number, on = true) => {
-    if (!light && on) glow(g, x, y, 5, ink.lamp, 0.4);
-    plate(g, x - w / 2, y - h / 2, w, h, w / 2, on ? pane : tone(0.3, ink.line), 0.35);
+    const isOn = on && isLit(x * 3 + y);
+    if (isOn) glow(g, x, y, light ? 8 : 5, light ? EVENING_LAMP : ink.lamp, light ? 0.55 : 0.4);
+    plate(g, x - w / 2, y - h / 2, w, h, w / 2, isOn ? (light ? "#ffb93c" : pane) : on && light ? pane : tone(0.3, ink.line), 0.35);
+  };
+  /** A small lamp that is on after dark; by day only its colour shows. */
+  const beacon = (g: Pen, x: number, y: number, r: number, colour: Rgb, reach: number) => {
+    const isOn = isLit(x);
+    if (light && isOn) glow(g, x, y, reach, colour, 0.6);
+    lamp(g, x, y, r, colour, light || isOn ? 1 : 0, reach);
   };
   /** A tower that grew like a shell, turn over turn. */
   const spire = (g: Pen, x: number, y: number, h: number, w: number, colour: Rgb, seed: number) => {
@@ -63,14 +70,14 @@ export function city(look: Look, sea: Life) {
       g.fill();
       for (let k = 0; k < 3; k++) if (q() < 0.7 && a > 3) window(g, x + (k - 1) * a * 0.5, (low + high) / 2, 1.7, 3, q() < 0.8);
     }
-    lamp(g, x, y - h - 3, 1.1, ink.glow, 1, 12);
+    beacon(g, x, y - h - 3, 1.1, ink.glow, 12);
     draw(g, `M${x} ${y - h}L${x} ${y - h - 3}`, 0.6);
   };
   /** Glass over a small world. `inner` draws what stands in it, from its middle and floor. */
   const dome = (g: Pen, x: number, y: number, r: number, inner: (g: Pen) => void, name?: string) => {
     const shell = `M${x - r} ${y}C${x - r} ${y - r * 1.34} ${x + r} ${y - r * 1.34} ${x + r} ${y}Z`;
-    if (!light) glow(g, x, y - r * 0.4, r * 1.7, ink.glow, 0.3);
-    form(g, shell, light ? "rgba(255,255,255,.72)" : tone(0.2, ink.glow), 0);
+    if (isLit(x)) glow(g, x, y - r * 0.4, r * 1.7, light ? EVENING_LAMP : ink.glow, light ? 0.36 : 0.3);
+    form(g, shell, light ? (isLit(x) ? "rgba(255,240,206,.86)" : "rgba(255,255,255,.72)") : tone(isLit(x) ? 0.2 : 0.1, ink.glow), 0);
     inside(g, shell, () => at(g, x, y, 1, () => inner(g)));
     form(g, shell, light ? "rgba(214,240,248,.26)" : "rgba(150,230,255,.07)", 0.8);
     draw(g, `M${x - r * 0.72} ${y - r * 0.46}C${x - r * 0.6} ${y - r * 0.78} ${x - r * 0.3} ${y - r * 0.92} ${x - r * 0.1} ${y - r * 0.95}`, 1.1, "rgba(255,255,255,.85)");
@@ -80,7 +87,7 @@ export function city(look: Look, sea: Life) {
       plate(g, x - 13, y + 1.8, 26, 6.6, 1.4, light ? tone(0.86, ink.abyss) : tone(0.16, ink.abyss), 0.5);
       label(g, name, x, y + 5.2, 4.4, light ? "#eafcff" : `rgb(${ink.glow})`);
     }
-    for (let i = -2; i <= 2; i++) if (!name || Math.abs(i) === 2) lamp(g, x + (i * r) / 2.3, y + 1.2, 0.7, ink.lamp, 1, 5);
+    for (let i = -2; i <= 2; i++) if (!name || Math.abs(i) === 2) beacon(g, x + (i * r) / 2.3, y + 1.2, 0.7, ink.lamp, 5);
   };
   const house = (g: Pen, x: number, w: number, h: number, colour: Rgb) => {
     plate(g, x - w / 2, -h, w, h, 0.6, wall, 0.45);
@@ -96,12 +103,14 @@ export function city(look: Look, sea: Life) {
     draw(g, d, 4.4, light ? "#eef9fc" : tone(0.3, ink.glow));
     draw(g, d, 0.6, light ? "rgba(60,120,150,.34)" : "rgba(160,230,255,.4)");
   };
-  /** Light that comes down from the surface. */
+  /** Light that comes down from the surface: straight by day, and aslant, in gold, from a low sun. */
+  const lean = (hour.rising ? -90 : 170) * hour.warm;
+  const beam = (light ? [255, 255, 255] : [150, 210, 255]).map((v, i) => Math.round(v + ((hour.rising ? [255, 236, 214] : [255, 208, 140])[i] - v) * hour.warm));
   const shafts = (g: Pen, amount: number, sway: number) => {
     for (const [x, w, k] of [[930, 26, 0.7], [1010, 40, 1], [1096, 22, 0.8], [1180, 46, 1], [1276, 28, 0.7], [1352, 40, 0.9]]) {
       const G = g.createLinearGradient(0, 0, 0, 160);
-      G.addColorStop(0, `rgba(${light ? "255,255,255" : "150,210,255"},${amount * k})`);
-      G.addColorStop(1, `rgba(${light ? "255,255,255" : "150,210,255"},0)`);
+      G.addColorStop(0, `rgba(${beam},${amount * k})`);
+      G.addColorStop(1, `rgba(${beam},0)`);
       g.fillStyle = G;
       g.beginPath();
       g.moveTo(x, -2);
@@ -122,7 +131,7 @@ export function city(look: Look, sea: Life) {
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 300);
         evening(c);
-        shafts(c, light ? 0.5 : 0.09, 0);
+        shafts(c, light ? 0.5 : 0.09 + hour.warm * 0.13, lean);
         // The city goes on behind, fainter with every row.
         for (const [k, seed, h] of [[light ? 0.36 : 0.46, 4, 72], [light ? 0.44 : 0.4, 9, 50]]) {
           const q = seeded(seed);
@@ -134,8 +143,13 @@ export function city(look: Look, sea: Life) {
             c.quadraticCurveTo(x - w, FLOOR - t * 0.7, x, FLOOR - t - w);
             c.quadraticCurveTo(x + w, FLOOR - t * 0.7, x + w, FLOOR);
             c.fill();
-            c.fillStyle = `rgba(${ink.lamp},${light ? 0.7 : 0.5})`;
-            for (let i = 0; i < 5; i++) if (q() < 0.6) c.fillRect(x - w * 0.4 + q() * w * 0.7, FLOOR - t * (0.2 + q() * 0.7), 1, 1.6);
+            for (let i = 0; i < 5; i++)
+              if (q() < 0.6) {
+                const [wx, wy, isOn] = [x - w * 0.4 + q() * w * 0.7, FLOOR - t * (0.2 + q() * 0.7), isLit(x + i * 11)];
+                if (isOn && light) glow(c, wx + 0.5, wy + 0.8, 4, EVENING_LAMP, 0.7);
+                c.fillStyle = isOn && light ? "#ffe08a" : `rgba(${ink.lamp},${light ? 0.7 : isOn ? 0.5 : 0.06})`;
+                c.fillRect(wx, wy, 1, 1.6);
+              }
           }
           haze(c, 1200, FLOOR - 8, 300, 26, 0, tone(light ? 0.4 : 0.46, ink.abyss), 0.6);
         }

@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { neonIcon } from "./icon";
@@ -9,15 +10,15 @@ const TOWER = { x: 1222, y: 117, half: 10, floor: 5.4, floors: 9 };
 
 /** Behind the rail a tower goes up, one floor a week. On a roof somebody's robot cat has run down. */
 export const neonAlive = (look: Look): Alive => {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = neonInks(look);
   const k = kit(look, ink.line);
   const wall = tone(light ? 0.42 : 0.3, ink.wall);
   const edge = tone(light ? 0.56 : 0.5, ink.wall);
   /** A tube of gas: it shines by night, and is a coloured line by day. */
   const tube = (g: Pen, d: string, colour: Rgb, x: number, y: number, R: number, width = 1.1) => {
-    if (!light) glow(g, x, y, R, colour, 0.5);
-    k.draw(g, d, width, tone(light ? 0.95 : 1, colour));
+    if (isLit(x)) glow(g, x, y, R, colour, 0.5);
+    k.draw(g, d, width, tone(light ? 0.95 : isLit(x) ? 1 : 0.4, colour));
   };
 
   const tower: Alive["tale"]["draw"] = (g, chapter) => {
@@ -36,7 +37,8 @@ export const neonAlive = (look: Look): Alive => {
       for (let n = -2; n <= 2; n++) {
         const on = q();
         if (Math.abs(n * 4) + 2 > w) continue;
-        k.plate(g, x + n * 4 - 1.1, at + 1.6, 2.2, 2.4, 0, on < 0.55 ? (light ? "rgba(255,250,240,.9)" : tone(0.75, on < 0.12 ? ink.cyan : on < 0.22 ? ink.pink : ink.lamp)) : tone(light ? 0.6 : 0.16, ink.wall), 0);
+        const isOn = isLit(i * 5 + n);
+        k.plate(g, x + n * 4 - 1.1, at + 1.6, 2.2, 2.4, 0, on < 0.55 && (light || isOn) ? (light ? (isOn ? "#ffc65c" : "rgba(255,250,240,.9)") : tone(0.75, on < 0.12 ? ink.cyan : on < 0.22 ? ink.pink : ink.lamp)) : tone(light ? 0.6 : 0.16, ink.wall), 0);
       }
     }
     if (done < floors) {
@@ -103,7 +105,7 @@ export const neonAlive = (look: Look): Alive => {
       face: { up: 29.5, size: 1.02, ink: light ? "#8ff0ff" : "#a6f6ff" },
     },
     tale: { chapters: TOWER.floors + 4, draw: tower },
-    lamps: [],
+    lamps: leftOut("Each is lit where it is drawn: the signs in their own colours, and the windows, which the wet street has to give back."),
     secret: { spot: { x: 1204, y: 116, w: 34, h: 28 }, draw: cat },
   };
 };

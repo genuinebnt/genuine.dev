@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
-import { TAU, glow, haze, seeded, type Pen } from "../look";
+import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
 import { skyAlive } from "./alive";
@@ -14,9 +14,9 @@ export const FLOORS = 16;
 /** A white city that floats over the clouds: terraces, gardens and wind. Each finished post builds one more floor of its tower. */
 export const sky: MakeCostume = (look, moving) => {
   const alive = skyAlive(look);
-  const { light, tone, finished } = look;
+  const { light, tone, finished, hour } = look;
   const things = skyThings(look);
-  const { ink, pens, white, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
+  const { ink, pens, white, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, cloud, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 170);
@@ -29,8 +29,8 @@ export const sky: MakeCostume = (look, moving) => {
     for (let i = 0; i < built; i++) {
       const w = 13 - i * 0.44;
       const v = y - i * each;
-      if (!light) glow(g, x, v - 3, w + 6, ink.lamp, 0.2);
-      plate(g, x - w + 1.6, v - each + 1, w * 2 - 3.2, each, 0.6, glass, 0.4);
+      shed(g, i, x, v - 3, w + 6, 0.2);
+      plate(g, x - w + 1.6, v - each + 1, w * 2 - 3.2, each, 0.6, room(i), 0.4);
       for (let u = -w + 5; u < w - 3; u += 4.2) draw(g, `M${(x + u).toFixed(1)} ${v}l0-${each - 1.4}`, 0.35, white);
       plate(g, x - w - 0.6, v - 1.4, w * 2 + 1.2, 2.2, 1, white, 0.5);
       if (i % 3 === 1) {
@@ -47,7 +47,7 @@ export const sky: MakeCostume = (look, moving) => {
       for (let v = cy; v < y - 4; v += 6) draw(g, `M${cx - 1} ${v}l2 4`, 0.4, wash(ink.gold, 1));
     } else {
       form(g, `M${x - 6} ${top}C${x - 4} ${top - 5} ${x - 1} ${top - 8} ${x} ${top - 20}C${x + 1} ${top - 8} ${x + 4} ${top - 5} ${x + 6} ${top}Z`, white, 0.6);
-      lamp(g, x, top - 20.6, 1.4, ink.teal, 1, 20);
+      beacon(g, x, top - 20.6, 1.4, ink.teal, 20);
     }
     return top;
   };
@@ -63,6 +63,15 @@ export const sky: MakeCostume = (look, moving) => {
         c.fillRect(SCENE.left, 0, SCENE.width, 300);
         evening(c);
         if (!light) stars(c, 120);
+        else if (hour.warm) {
+          // The sun goes down into the clouds, or comes up out of them.
+          const y = 142 + hour.lamps * 26;
+          c.save();
+          c.globalAlpha = hour.warm;
+          glow(c, 1286, y, 100, hour.rising ? [255, 218, 170] : [255, 158, 92], 0.6);
+          disc(c, 1286, y, 10, hour.rising ? "#fff8e4" : "#fff0cc", 0);
+          c.restore();
+        }
         // Far off, two more cities of the same kind.
         for (const [x, y, r] of [[1010, 92, 17], [1284, 58, 13]]) {
           c.globalAlpha = 0.5;
@@ -76,7 +85,7 @@ export const sky: MakeCostume = (look, moving) => {
         draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 1.7, white);
         for (const [x, y, turn] of [[1108, 110.6, -0.18], [1282, 107, -0.5]]) at(c, x, y - 2.4, 1, () => {
           plate(c, -10, -4, 20, 5.4, 2.6, white, 0.5);
-          for (const dx of [-6, -2, 2, 6]) lamp(c, dx, -1.6, 0.9, ink.lamp, 1, 5);
+          for (const dx of [-6, -2, 2, 6]) beacon(c, dx, -1.6, 0.9, ink.lamp, 5, x + dx);
         }, turn);
         waterfall(c, 1064, 124, 60, 5);
         waterfall(c, 1236, 137, 48, 5);
@@ -98,17 +107,21 @@ export const sky: MakeCostume = (look, moving) => {
         greenhouse(c, 1372, 97, 11);
         terrace(c, 1362, 97, 44, 11, "ap-south-1");
         // The sea of clouds under it all.
+        // By day's look it is white, at dawn and dusk it takes the colour of the light; by night's it is the dark below the red.
+        const low: Rgb = light ? (hour.rising ? [255, 226, 214] : [255, 214, 186]) : hour.rising ? [132, 150, 190] : [214, 118, 112];
+        const lent = (from: Rgb) => from.map((v, i) => Math.round(v + (low[i] - v) * hour.warm * (light ? 0.75 : 0.5)));
         for (const [y, k, seed] of [[166, 0.72, 5], [178, 1, 9]] as const) {
+          const billow = light ? `rgba(${lent([255, 255, 255])},${0.86 * k})` : tone(0.2 + 0.1 * k, lent(ink.dusk));
           const q = seeded(seed);
           haze(c, 1180, y + 14, 330, 24, 0, light ? "rgb(255,255,255)" : tone(0.34, ink.dusk), 0.8 * k);
           for (let x = 850; x < 1450; x += 18 + q() * 16) {
             const r = 9 + q() * 12;
-            c.fillStyle = light ? `rgba(255,255,255,${0.86 * k})` : tone(0.2 + 0.1 * k, ink.dusk);
+            c.fillStyle = billow;
             c.beginPath();
             c.arc(x, y + r * 0.7 + q() * 5, r, 0, TAU);
             c.fill();
           }
-          c.fillStyle = light ? `rgba(255,255,255,${0.86 * k})` : tone(0.2 + 0.1 * k, ink.dusk);
+          c.fillStyle = billow;
           c.fillRect(SCENE.left, y + 13, SCENE.width, 60);
         }
         // Somebody lives on a cloud of their own.

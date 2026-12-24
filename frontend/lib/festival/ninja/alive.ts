@@ -1,6 +1,8 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
-import type { Look } from "../look";
+import { glow, type Look } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { ninjaIcon } from "./icon";
 import { ninjaThings } from "./things";
 
@@ -9,7 +11,7 @@ const STEPS: readonly (readonly [x: number, y: number])[] = [[1256, 172], [1247,
 
 /** Somebody hangs a lantern a week along the steps in the cliff, and nobody has seen who. On the first cliff a rice ball has been put out. */
 export const ninjaAlive = (look: Look): Alive => {
-  const { light } = look;
+  const { light, tone, isLit } = look;
   const { ink, white, dark } = ninjaThings(look);
   const k = kit(look, ink.line);
 
@@ -19,8 +21,10 @@ export const ninjaAlive = (look: Look): Alive => {
     STEPS.slice(0, hung).forEach(([x, y], i) => {
       k.draw(g, `M${x} ${y}v-10`, 0.9, k.wash(ink.wood, 1));
       // By day they hang there red; by night each is a light.
-      if (!light) k.lamp(g, x, y - 6.4, 1.4, i % 3 === 2 ? ink.red : ink.lamp, 1, 11);
-      k.form(g, `M${x - 1.6} ${y - 9}h3.2q1.7 2.6 0 5.2h-3.2q-1.7-2.6 0-5.2Z`, light ? k.wash(i % 3 === 2 ? ink.gold : ink.red, 0.95) : `rgb(${i % 3 === 2 ? "255,170,130" : ink.lamp})`, 0.4);
+      const isOn = isLit(x + y);
+      if (isOn && light) glow(g, x, y - 6.4, 13, EVENING_LAMP, 0.8);
+      else if (isOn) k.lamp(g, x, y - 6.4, 1.4, i % 3 === 2 ? ink.red : ink.lamp, 1, 11);
+      k.form(g, `M${x - 1.6} ${y - 9}h3.2q1.7 2.6 0 5.2h-3.2q-1.7-2.6 0-5.2Z`, light ? (isOn ? "#ff9a4c" : k.wash(i % 3 === 2 ? ink.gold : ink.red, 0.95)) : isOn ? `rgb(${i % 3 === 2 ? "255,170,130" : ink.lamp})` : tone(0.5, ink.red), 0.4);
     });
     // The last weeks: a feast at the top, and a glimpse of who it was.
     if (chapter > STEPS.length - 1) {
@@ -80,7 +84,7 @@ export const ninjaAlive = (look: Look): Alive => {
       face: { up: 28, size: 1.05, ink: "#2f3548" },
     },
     tale: { chapters: STEPS.length + 2, draw: steps },
-    lamps: [],
+    lamps: leftOut("The lanterns on the way up, on the steps and behind the paper walls are lit where they hang, one after the other."),
     secret: { spot: { x: 1128, y: 110, w: 38, h: 28 }, draw: snack },
   };
 };
