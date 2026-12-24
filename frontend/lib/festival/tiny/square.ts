@@ -167,17 +167,20 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         slots(1318, 14);
         slots(1408, 14);
         // No sky is seen from in here: what tells the time of day is the light that falls in through the vents.
-        const beams = (colour: Rgb, alpha: number, lean: number) => {
-          for (const [x, w] of [[902, 70], [992, 70], [1318, 70]]) {
-            const beam = c.createLinearGradient(x, 26, x + lean, 122);
-            beam.addColorStop(0, `rgba(${colour},0)`);
-            beam.addColorStop(0.2, `rgba(${colour},${alpha})`);
-            beam.addColorStop(1, `rgba(${colour},0)`);
-            c.fillStyle = beam;
-            c.beginPath();
-            for (const [a, b] of [[x, 26], [x + w, 26], [x + w + lean + 14, 122], [x + lean - 10, 122]]) c.lineTo(a, b);
-            c.fill();
-          }
+        const beams = (colour: Rgb, alpha: number, lean: number, { soft = 1, end = 1 } = {}) => {
+          for (const [x, w] of [[902, 70], [992, 70], [1318, 70]])
+            // One inside the other, so that the edge is soft.
+            for (let i = 0; i < soft; i++) {
+              const inset = (i / soft) * w * 0.45;
+              const beam = c.createLinearGradient(x, 26, x + lean, 122);
+              beam.addColorStop(0, `rgba(${colour},0)`);
+              beam.addColorStop(0.2, `rgba(${colour},${alpha / soft})`);
+              beam.addColorStop(end, `rgba(${colour},0)`);
+              c.fillStyle = beam;
+              c.beginPath();
+              for (const [a, b] of [[x + inset, 26], [x + w - inset, 26], [x + w + lean + 14 - inset * 1.4, 122], [x + lean - 10 + inset * 1.4, 122]]) c.lineTo(a, b);
+              c.fill();
+            }
         };
         const sun: Rgb = hour.rising ? [255, 214, 150] : [255, 156, 74];
         if (light) beams([255, 255, 255], 0.4 * (1 - hour.warm), 60);
@@ -188,7 +191,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
           slots(992, 14, tone(1, sun));
           slots(1318, 14, tone(1, sun));
           c.restore();
-          beams(sun, (light ? 0.8 : 0.42) * hour.warm, hour.rising ? 24 : 150);
+          beams(sun, (light ? (hour.rising ? 0.8 : 0.5) : 0.42) * hour.warm, hour.rising ? 24 : 150, { soft: 6, end: hour.rising ? 1 : 0.76 });
         }
         fan(c, ...FAN);
         if (hour.warm) {

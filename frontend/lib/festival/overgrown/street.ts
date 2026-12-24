@@ -179,6 +179,8 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
       g.restore();
       g.fillStyle = light ? "rgba(226,238,238,.3)" : "rgba(12,24,36,.25)";
       g.fillRect(1040, 100, 200, 70);
+      // By night the sky that stands in it has the evening's colour already.
+      g.globalAlpha = light ? 1 : 0.2;
       gleam(g, 1040, 105, 200, 54);
       // The road goes on under it.
       g.globalAlpha = 0.3;

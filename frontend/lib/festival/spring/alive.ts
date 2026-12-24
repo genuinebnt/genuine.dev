@@ -36,7 +36,7 @@ export const springAlive = (look: Look): Alive => {
   };
 
   const lotus: Alive["secret"]["draw"] = (g, found) => {
-    const [x, y] = [1002, 184];
+    const [x, y] = [1002, 166];
     const pad = k.wash([112, 156, 104], 0.75);
     k.form(g, `M${x} ${y + 3}L${x + 15} ${y + 0.5}A17 5 0 1 0 ${x + 13} ${y + 5.5}Z`, pad, 0.5);
     k.form(g, `M${x + 27} ${y + 7}l8-2A9 2.8 0 1 0 ${x + 34} ${y + 8.5}Z`, pad, 0.4);
@@ -77,6 +77,6 @@ export const springAlive = (look: Look): Alive => {
     },
     tale: { chapters: GROWN + 1, draw: nest },
     lamps: leftOut("Each is lit where it is drawn: the lanterns sway on the bough, and the pagoda stands behind the blossom."),
-    secret: { spot: { x: 984, y: 166, w: 40, h: 30 }, draw: lotus },
+    secret: { spot: { x: 984, y: 146, w: 40, h: 30 }, draw: lotus },
   };
 };

@@ -148,6 +148,8 @@ export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
 export type Parts = Record<PartKind, Dress | LeftOut>;
 
+/** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
+export const PRESSABLE = 44;
 /** Something in Home's scene that is a little further along every day of a festival, or every week of a world. It is drawn once and then stands still. */
 export type Tale = {
   chapters: number;

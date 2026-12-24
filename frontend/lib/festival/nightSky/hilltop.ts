@@ -97,7 +97,7 @@ export function standing(look: Look) {
     g.beginPath();
     g.roundRect(8, -10, 6, 12, [3, 3, 0, 0]);
     g.fill();
-    if (isOpen) glow(g, -8, -32, 26, light ? EVENING_LAMP : LAMP, light ? 0.55 : 0.3);
+    if (isOpen) glow(g, -8, -32, 26, light ? EVENING_LAMP : LAMP, 0.3);
     g.restore();
   };
 

@@ -26,12 +26,6 @@ export const deepAlive = (look: Look): Alive => {
     k.form(g, `M${x - r} ${y}A${r} ${r * 0.86} 0 0 1 ${x + r} ${y}Z`, k.wash(colour, 0.85), 0.55);
     k.draw(g, `M${x - r * 0.6} ${y - r * 0.2}q${r * 0.2} ${-r * 0.4} ${r * 0.5} ${-r * 0.1}t${r * 0.6} ${-r * 0.1}M${x - r * 0.3} ${y - r * 0.6}q${r * 0.3} ${-r * 0.2} ${r * 0.6} 0`, 0.4);
   };
-  const tubes = (g: Pen, x: number, y: number, colour: Rgb) => {
-    for (const [dx, h] of [[-4, 9], [4, 7], [0, 13]]) {
-      k.plate(g, x + dx - 2, y - h, 4, h, 1.4, k.wash(colour, 0.85), 0.5);
-      k.disc(g, x + dx, y - h, 2, k.wash(ink.line, 0.6), 0.4, 0.9);
-    }
-  };
   const anemone = (g: Pen, x: number, y: number, colour: Rgb) => {
     k.draw(g, `M${x - 3} ${y - 3}Q${x - 6} ${y - 6} ${x - 5} ${y - 9}M${x - 1.4} ${y - 3}Q${x - 3} ${y - 8} ${x - 1.6} ${y - 11}M${x + 1} ${y - 3}Q${x + 1} ${y - 8} ${x + 2} ${y - 11}M${x + 3} ${y - 3}Q${x + 6} ${y - 6} ${x + 5.4} ${y - 9}`, 1.4, k.wash(colour, 1));
     k.form(g, `M${x - 4} ${y}L${x - 3.4} ${y - 4}H${x + 3.4}L${x + 4} ${y}Z`, k.wash(ink.violet, 0.8), 0.5);
@@ -43,21 +37,30 @@ export const deepAlive = (look: Look): Alive => {
       k.disc(g, 2.8, -0.8, 0.55, light ? "#2a3c50" : "#101828", 0);
     });
 
+  const crab = (g: Pen, x: number, y: number) =>
+    k.at(g, x, y, 1, () => {
+      k.draw(g, "M-3-1L-6 .6M-3.4-2L-6.6-1.4M3-1L6 .6M3.4-2L6.6-1.4M-3-3L-5.4-5M3-3L5.4-5", 0.8, k.wash(ink.coral, 1));
+      for (const way of [-1, 1]) k.form(g, `M${way * 5}-4.6Q${way * 3.6}-8 ${way * 6.4}-8.4L${way * 6}-6.6L${way * 7.8}-7.4Q${way * 7.6}-4.6 ${way * 5}-4.6Z`, k.wash(ink.coral, 1), 0.4);
+      k.disc(g, 0, -2.4, 4.2, k.wash(ink.coral, 1), 0.5, 2.6);
+      for (const way of [-1, 1]) k.disc(g, way * 1.5, -5.4, 0.7, light ? "#2a3c50" : "#101828", 0);
+    });
+
   /** What comes to the reef, in the order it does. The back row is drawn first whatever its week. */
   const REEF: readonly (readonly [week: number, draw: (g: Pen) => void])[] = [
-    [4, (g) => fan(g, 1189, 172, 1, ink.violet)],
-    [8, (g) => branch(g, 1238, 173, 1, ink.coral)],
-    [6, (g) => tubes(g, 1206, 175, ink.brass)],
-    [1, (g) => branch(g, 1224, 177, 0.92, ink.pink)],
+    [4, (g) => fan(g, 1187, 178, 1, ink.violet)],
+    [1, (g) => branch(g, 1226, 177, 0.92, ink.pink)],
     [2, (g) => brain(g, 1196, 180, 7, ink.brass)],
     [3, (g) => anemone(g, 1213, 181, ink.glow)],
     [5, (g) => brain(g, 1236, 181, 5.4, ink.coral)],
-    [7, (g) => branch(g, 1181, 181, 0.7, ink.glow)],
-    [9, (g) => fish(g, 1203, 163, 0.8, ink.coral)],
-    [10, (g) => fish(g, 1222, 158, -0.7, ink.brass)],
+    [6, (g) => fish(g, 1203, 163, 0.8, ink.coral)],
+    [7, (g) => crab(g, 1224, 183)],
+    [8, (g) => fish(g, 1222, 156, -0.7, ink.brass)],
+    [9, (g) => fish(g, 1238, 162, -0.6, ink.pink)],
+    [10, (g) => fish(g, 1206, 151, 0.6, ink.violet)],
   ];
   const reef: Alive["tale"]["draw"] = (g, chapter) => {
-    k.form(g, "M1172 183Q1186 177 1210 178T1250 183Q1210 188 1172 183Z", k.wash(ink.rock, light ? 0.5 : 0.6), 0.4);
+    k.form(g, "M1170 183L1173 178Q1186 174 1210 175T1249 179L1252 184Q1210 191 1170 183Z", k.wash(ink.rock, light ? 0.72 : 0.7), 0.5);
+    k.form(g, "M1173 178Q1186 174 1210 175T1249 179Q1210 184 1173 178Z", k.wash(ink.rock, light ? 0.44 : 0.9), 0);
     if (!light && chapter > 5) glow(g, 1212, 172, 30, ink.glow, 0.08 * (chapter - 5));
     for (const [week, draw] of REEF) if (chapter >= week) draw(g);
     if (chapter > 10) {
@@ -73,7 +76,7 @@ export const deepAlive = (look: Look): Alive => {
   };
 
   const shell: Alive["secret"]["draw"] = (g, found) =>
-    k.at(g, 1140, 187, 1, () => {
+    k.at(g, 1140, 172, 1, () => {
       const colour = k.wash(ink.pink, 0.72);
       const ribs = (up: number) => k.draw(g, `M0-1L-7-${up * 0.6}M0-1L-3-${up}M0-1L3-${up}M0-1L7-${up * 0.6}`, 0.4);
       k.disc(g, 0, 1, 14, light ? "rgba(90,110,130,.22)" : "rgba(0,0,0,.3)", 0, 2.6);
@@ -90,8 +93,8 @@ export const deepAlive = (look: Look): Alive => {
       if (found === 1) {
         // Two eyes look out first.
         for (const way of [-1, 1]) {
-          k.disc(g, way * 3, -7, 2, "#fff", 0.45);
-          k.disc(g, way * 3 + 0.4, -6.8, 0.9, "#223", 0);
+          k.disc(g, way * 2.6, -6.6, 1, "#223", 0, 1.4);
+          k.disc(g, way * 2.6 + 0.3, -7.2, 0.35, "#fff", 0);
         }
       } else {
         if (!light) glow(g, 0, -8, 24, [255, 244, 226], 0.5);
@@ -120,6 +123,6 @@ export const deepAlive = (look: Look): Alive => {
     },
     tale: { chapters: 12, draw: reef },
     lamps: leftOut("The windows, the domes, the coral and the jellyfish each begin to shine where they are drawn."),
-    secret: { spot: { x: 1122, y: 166, w: 36, h: 28 }, draw: shell },
+    secret: { spot: { x: 1122, y: 146, w: 36, h: 28 }, draw: shell },
   };
 };

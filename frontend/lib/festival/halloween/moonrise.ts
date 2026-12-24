@@ -406,7 +406,7 @@ export function moonrise(look: Look) {
       );
     flyer(g, 1098 + Math.sin(q) * 20, 92 + Math.sin(q * 2 + 0.6) * 8, 45, Math.sin(q * 10 + 0.5), -0.12 + Math.sin(q) * 0.06);
     flyer(g, 1158 + Math.sin(q + 2) * 13, 146 + Math.sin(q * 2 + 2) * 6, 24, Math.sin(q * 13 + 2.6), 0.16 + Math.sin(q + 1) * 0.06);
-    flyer(g, 1056 + Math.sin(q + 4) * 11, 150 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
+    flyer(g, 1092 + Math.sin(q + 4) * 11, 150 + Math.sin(q * 2 + 4) * 5, 16, Math.sin(q * 15 + 0.2), -0.2);
     if (!moving) return;
     const u = (t / 6 + 0.15) % 1;
     g.globalAlpha = Math.min(1, Math.sin(u * Math.PI) * 2);

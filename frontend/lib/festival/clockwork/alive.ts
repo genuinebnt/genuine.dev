@@ -62,7 +62,7 @@ export const clockworkAlive = (look: Look): Alive => {
 
   const bird: Alive["secret"]["draw"] = (g, found) => {
     const tin = light ? hue([112, 160, 160]) : "rgb(116,164,160)";
-    near.at(g, 1182, 167.4, 1, () => {
+    near.at(g, 1182, 167.6, 0.52, () => {
       near.at(g, 0, 0, 1, () => {
         near.draw(g, "M-1.4-2V.4M1.6-2V.4", 0.7);
         near.form(g, "M-5-4L-12.4-2.4L-11.4-5.4L-5-7.4Z", tin, 0.5);
@@ -84,8 +84,8 @@ export const clockworkAlive = (look: Look): Alive => {
       if (found === 2)
         near.at(g, 27, 0, -0.9, () => {
           near.draw(g, "M-1-2V.4M1.4-2V.4", 0.7);
-          near.form(g, "M-5-4L-11-1.6L-10-4.4L-5-7Z", hue([134, 108, 92]), 0.5);
-          near.form(g, "M-6-5C-6-9 0-10 1-11.6C2.4-14.6 7.6-14 7.6-10.4C7.6-5 4-1.4 0-1.4C-3.4-1.4-6-2.8-6-5Z", hue([164, 132, 110]), 0.6);
+          near.form(g, "M-5-4L-11-1.6L-10-4.4L-5-7Z", light ? hue([134, 108, 92]) : "rgb(150,120,98)", 0.5);
+          near.form(g, "M-6-5C-6-9 0-10 1-11.6C2.4-14.6 7.6-14 7.6-10.4C7.6-5 4-1.4 0-1.4C-3.4-1.4-6-2.8-6-5Z", light ? hue([164, 132, 110]) : "rgb(188,156,130)", 0.6);
           near.form(g, "M7.4-9.4C7-5 4-1.8 .6-1.6C2-5 4.6-8 7.4-9.4Z", hue(ROSE), 0);
           near.form(g, "M7.4-11.4L10.4-10.4L7.4-9.4Z", hue(BRASS), 0.4);
           near.disc(g, 4.8, -11, 0.8, metal.ink, 0);
@@ -110,6 +110,6 @@ export const clockworkAlive = (look: Look): Alive => {
     },
     tale: { chapters: 12, draw: tower },
     lamps: leftOut("The lamplighter starts with the lamp on the terrace; windows, tram and the great dial are lit where they are drawn."),
-    secret: { spot: { x: 1166, y: 146, w: 34, h: 26 }, draw: bird },
+    secret: { spot: { x: 1172, y: 150, w: 28, h: 20 }, draw: bird },
   };
 };

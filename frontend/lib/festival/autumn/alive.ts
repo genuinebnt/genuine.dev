@@ -29,8 +29,9 @@ export const autumnAlive = (look: Look): Alive => {
       k.at(g, x + across * half * size, y - up * high * size, 0.8 + q() * 0.35, () => k.form(g, LEAF, k.wash(leaves[Math.floor(q() * leaves.length)], light ? 0.8 : 0.85), 0.35), q() * 6.2);
     }
     if (chapter < WEEKS - 1) return;
-    // A nose and closed eyes, and it dreams.
+    // Spines, a nose and closed eyes, and it dreams.
     const [nx, ny] = [x - 8, y - 6];
+    k.form(g, `M${nx - 2} ${ny - 2}l-.6-5 3.6 3 .2-5.4 3.6 4 1.4-5 2.6 5 3-3.6 .8 5.4 3.4-2-1 5 3 .4-2.6 4.2H${nx + 4}Z`, k.wash([112, 84, 66], 0.95), 0.45);
     k.form(g, `M${nx + 9} ${ny + 4}Q${nx + 6} ${ny - 7} ${nx - 2} ${ny - 3}L${nx - 8} ${ny + 2}Q${nx - 2} ${ny + 6} ${nx + 9} ${ny + 4}Z`, k.wash([226, 186, 146], 0.92), 0.5);
     k.disc(g, nx - 8, ny + 1.5, 1.3, light ? "#3a261c" : "#160e0a", 0);
     k.draw(g, `M${nx - 2} ${ny - 0.5}q1.5 1.5 3 0`, 0.8);
@@ -44,20 +45,21 @@ export const autumnAlive = (look: Look): Alive => {
       k.form(g, "M-4.8-2.5Q-5-6.5 0-6.5T4.8-2.5Q0-1-4.8-2.5Z", k.wash(acornCup as [number, number, number], 0.92), 0.5);
       k.draw(g, "M0-6.5Q0-8.5 1.5-9.5", 1.1);
     }, turn);
-  const oak: Alive["secret"]["draw"] = (g, found) => {
-    const [x, y] = [1034, 170];
-    if (!found) return acorn(g, x, y - 4, 1.2);
-    k.form(g, `M${x - 9} ${y + 1}Q${x - 5} ${y - 5} ${x} ${y - 5}T${x + 9} ${y + 1}Z`, k.wash([122, 86, 60], 0.88), 0.5);
-    if (found === 1) {
-      // It is in the ground, and somebody has put a stick there to find it again.
-      k.draw(g, `M${x + 6} ${y}V${y - 17}`, 1.2, k.wash(bark as [number, number, number], 0.9));
-      k.form(g, `M${x + 6} ${y - 17}l9 2.5-9 3Z`, k.wash(leaves[0], 0.9), 0.4);
-      return k.draw(g, `M${x - 2} ${y - 4}q0-3 1.5-4`, 1.3, k.wash([124, 158, 84], 0.9));
-    }
-    k.draw(g, `M${x} ${y - 3}Q${x - 1} ${y - 12} ${x} ${y - 24}M${x} ${y - 10}L${x - 7} ${y - 16}M${x} ${y - 13}L${x + 7} ${y - 20}`, 1.5, k.wash(bark as [number, number, number], 0.95));
-    const oakLeaf = "M0 0Q-3-1-2-3Q-5-4-3-6.5Q-5-9-2-9.5Q-2-12 0-12.5Q2-12 2-9.5Q5-9 3-6.5Q5-4 2-3Q3-1 0 0Z";
-    for (const [dx, dy, turn, i] of [[-7, -16, -1, 1], [7, -20, 0.9, 0], [0, -23, 0, 1], [-1, -12, -1.7, 3], [1, -14, 1.7, 1]]) k.at(g, x + dx, y + dy, 0.85, () => k.form(g, oakLeaf, k.wash(leaves[i], 0.9), 0.45), turn);
-  };
+  const oak: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 1034, 170, 0.55, () => {
+      if (!found) return acorn(g, 0, -4, 1.2);
+      k.form(g, "M-9 1Q-5-5 0-5T9 1Z", k.wash([122, 86, 60], 0.88), 0.5);
+      if (found === 1) {
+        // It is in the ground, with a ring of twigs round it, and the first green shows.
+        const twig = k.wash(bark as [number, number, number], 0.9);
+        k.draw(g, "M-13 3V-7M-8 5V-5M8 5V-5M13 3V-7M-14.5-3.6L-6.6-1.6M6.6-1.6L14.5-3.6", 1.4, twig);
+        k.form(g, "M0-9Q-6-9.4-7-13.6Q-1-13.6 0-9ZM0-9Q6-9.4 7-13.6Q1-13.6 0-9Z", k.wash([124, 158, 84], 0.95), 0.5);
+        return k.draw(g, "M0-4V-9", 1.5, k.wash([124, 158, 84], 0.95));
+      }
+      k.draw(g, "M0-3Q-1-12 0-24M0-10L-7-16M0-13L7-20", 1.5, k.wash(bark as [number, number, number], 0.95));
+      const oakLeaf = "M0 0Q-3-1-2-3Q-5-4-3-6.5Q-5-9-2-9.5Q-2-12 0-12.5Q2-12 2-9.5Q5-9 3-6.5Q5-4 2-3Q3-1 0 0Z";
+      for (const [dx, dy, turn, i] of [[-7, -16, -1, 1], [7, -20, 0.9, 0], [0, -23, 0, 1], [-1, -12, -1.7, 3], [1, -14, 1.7, 1]]) k.at(g, dx, dy, 0.85, () => k.form(g, oakLeaf, k.wash(leaves[i], 0.9), 0.45), turn);
+    });
 
   return {
     icon: autumnIcon,
@@ -75,6 +77,6 @@ export const autumnAlive = (look: Look): Alive => {
     },
     tale: { chapters: WEEKS, draw: heap },
     lamps: leftOut("Each is lit where it is drawn: the bridge has only two, partly behind the trees."),
-    secret: { spot: { x: 1016, y: 142, w: 36, h: 32 }, draw: oak },
+    secret: { spot: { x: 1021, y: 149, w: 26, h: 24 }, draw: oak },
   };
 };

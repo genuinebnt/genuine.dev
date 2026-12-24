@@ -70,7 +70,7 @@ export function lilies(look: Look, shore: number) {
     pad(g);
     if (burns) {
       const G = g.createRadialGradient(0, -2, 0, 0, -2, 14);
-      G.addColorStop(0, `rgba(${shed},${light ? 0.8 : 0.6})`);
+      G.addColorStop(0, `rgba(${shed},${light ? 0.45 : 0.6})`);
       G.addColorStop(1, `rgba(${shed},0)`);
       g.fillStyle = G;
       g.fillRect(-14, -16, 28, 28);

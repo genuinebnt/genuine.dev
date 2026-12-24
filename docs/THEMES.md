@@ -305,7 +305,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 ### Sky city
 
 - **Home:** Towers in the clouds; each post read adds a floor
-- **Over the days:** A small island grows from bare rock to somebody’s home
+- **Over the days:** A small island grows from a rock with one sapling to somebody’s home
 - **Hidden on Home:** A kite left on a cloud
 - **Dawn and dusk:** The sun sinks into the clouds and the towers light up floor by floor
 - **Cards:** A robot gardener, a pod; they wake when you point
