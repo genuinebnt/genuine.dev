@@ -95,11 +95,24 @@ export function ninjaThings(look: Look) {
       plate(g, -5.4, 22.9, 10.8, 1.9, 0.8, band, 0.4);
       for (const dx of [-2, 2.2]) disc(g, dx, 21.4, 0.75, dark, 0, 0.95);
     });
+  const steel = light ? tone(0.56, ink.cliff) : tone(0.7, ink.line);
   const star = (g: Pen, x: number, y: number, r: number, turn = 0) =>
     at(g, x, y, r / 5, () => {
-      form(g, "M0-5.4L1.3-1.3L5.4 0L1.3 1.3L0 5.4L-1.3 1.3L-5.4 0L-1.3-1.3Z", tone(light ? 0.56 : 0.66, ink.cliff), 0.5);
+      form(g, "M0-5.4L1.3-1.3L5.4 0L1.3 1.3L0 5.4L-1.3 1.3L-5.4 0L-1.3-1.3Z", steel, 0.5);
       disc(g, 0, 0, 0.8, light ? "#fff" : dark, 0.35);
     }, turn);
+  /** One that was thrown and went in at x, one of its points deep in the edge. */
+  const stuckStar = (g: Pen, x: number, r: number) =>
+    at(g, x, 0.2, 1, () => inside(g, "M-14-20L14-20L14 0L-14 0Z", () => star(g, 0, -r * 0.56, r * 1.1, 0.14)));
+  /** A throwing knife that lies where it fell, 25 long. */
+  const kunai = (g: Pen, x: number) =>
+    at(g, x, -1.7, 1, () => {
+      disc(g, -11.4, 0, 1.7, "rgba(0,0,0,0)", 1.1);
+      plate(g, -9.6, -1.1, 7.4, 2.2, 0.5, wash(ink.red, 0.9), 0.4);
+      draw(g, "M-8-1.1L-7 1.1M-6-1.1L-5 1.1M-4-1.1L-3 1.1", 0.5);
+      form(g, "M-2.2-.8L1.6-2.3L12.6 0L1.6 2.1L-2.2 .8Z", steel, 0.5);
+      draw(g, "M-2 0L12 0", 0.4);
+    });
   const lantern = (g: Pen, x: number, y: number, s: number, on: boolean, word?: string) =>
     at(g, x, y, s, () => {
       // One that has been hung up is seen by day too; it burns after dark, each from its own minute on.
@@ -307,6 +320,6 @@ export function ninjaThings(look: Look) {
     g.closePath();
     g.fill();
   };
-  return { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, puff, gone, target, scroll, calm, tanuki, brush };
+  return { ink, pens, white, dark, skin, figure, upsideDown, star, stuckStar, kunai, lantern, cane, pine, house, puff, gone, target, scroll, calm, tanuki, brush };
 }
 export type NinjaThings = ReturnType<typeof ninjaThings>;

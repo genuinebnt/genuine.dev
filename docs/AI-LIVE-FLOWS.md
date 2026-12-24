@@ -109,6 +109,11 @@ every step of `ai-flows.mjs` and the tools below. All of it answers; the last co
 Not tried: files in PDF, an OpenAI or Anthropic key, an iPhone's microphone, image generation (its own quota), running code (needs the
 runner), "Animate this diagram", "Rewrite to my voice", a web search service (only the open sources: Hacker News, Wikipedia, MDN, docs.rs).
 
+## Added since, not run live yet
+
+- `ONLY="packages:"` asks the eight questions of `backend/tests/data/package_cases.json` (misspelt, missing, taken back and
+  out-of-date packages) and holds each reply to what it has to say and must never say.
+
 ## Drawings, run live 2026-12-23
 
 The same key and model. A sample post with six figures that each leave out something their text says, "Make it clearer" on each,

@@ -143,6 +143,8 @@ jobs:
         run: |
           # One image per call: `docker pull` takes a single name.
           for image in python:3.13-slim bash:5.2; do docker pull -q "$image"; done
+          # The runner's own image of Rust tools, under the tag it asks for.
+          docker build -q -t "$(../scripts/rust-tools-image.sh)" -f Dockerfile.rust-tools .
           cargo test --locked -p genuine-runner --test docker -- --ignored --test-threads=1
 
   # Advisories only change when the lockfile does, or over time; running on every backend commit would be waste.
@@ -313,7 +315,7 @@ jobs:
             files="backend/ frontend/ docs/redesign/ backend/Cargo.lock"
           fi
           workflow='^\.github/workflows/ci\.yml'
-          matches "^backend/|^deploy/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
+          matches "^backend/|^deploy/|^gateway/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
           matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
           matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
           matches 'Cargo\.lock$' && lock=true || lock=false
@@ -545,10 +547,33 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,scope=${{ matrix.name }},mode=max
 
+  # Its tag is the date of the nightly in it, so it is built once per change of that date and not with every release.
+  rust-tools:
+    name: Build the image of Rust tools
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build it unless that nightly is already there
+        run: |
+          image=$(scripts/rust-tools-image.sh)
+          if docker manifest inspect "$image" >/dev/null 2>&1; then echo "$image is there"; exit 0; fi
+          docker build -t "$image" --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            -f backend/Dockerfile.rust-tools backend
+          docker push -q "$image"
+
   deploy:
     name: Deploy to production
     # A job skipped by the path filter counts as passed; a failed or cancelled one does not.
-    needs: [backend-lint, backend-test, frontend, frontend-build, audit, images]
+    needs: [backend-lint, backend-test, frontend, frontend-build, audit, images, rust-tools]
     if: >-
       always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       && github.ref == 'refs/heads/master'
@@ -616,7 +641,7 @@ jobs:
   result:
     name: CI result
     if: always() && github.event_name != 'schedule'
-    needs: [changes, backend-lint, backend-test, frontend, frontend-build, audit, parity, layout, images]
+    needs: [changes, backend-lint, backend-test, frontend, frontend-build, audit, parity, layout, images, rust-tools]
     runs-on: ubuntu-latest
     steps:
       - run: |

@@ -5,7 +5,7 @@
 //! Every refusal is also remembered, for the admin's rate-limit dashboard.
 
 use std::collections::{HashMap, VecDeque};
-use std::net::{IpAddr, SocketAddr};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -195,6 +195,8 @@ pub(crate) fn offender_id(key: &str) -> String {
 ///
 /// Only [`stamp_client_ip`] writes the header, so this is the connecting address unless that
 /// address is our own reverse proxy, in which case it is what the proxy says it saw.
+/// An IPv6 client is its /64 network: one connection is given at least that many addresses and
+/// could otherwise start every limit, sign-in included, afresh with each request.
 pub fn client_ip(headers: &HeaderMap) -> String {
     headers
         .get(&CLIENT_IP_HEADER)
@@ -219,19 +221,30 @@ pub async fn stamp_client_ip(
 /// proxy and the Next.js server sit on the private Docker network). From anywhere else the
 /// header is the client's own claim, so the connecting address wins.
 ///
-/// Caddy appends to `X-Forwarded-For` rather than replacing it, so only the *last* entry is
-/// trustworthy — earlier entries are client-controlled and can be rotated to dodge the limit.
+/// Our gateway sends one entry, the visitor's address (`visitor_address` in gateway/Caddyfile).
+/// A proxy that appends instead leaves client-controlled entries before its own, so only the
+/// *last* one is ever read.
 fn resolve_client_ip(peer: IpAddr, headers: &HeaderMap) -> String {
+    let peer = peer.to_canonical();
     if !is_internal(peer) {
-        return peer.to_string();
+        return one_client(peer);
     }
     headers
         .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.rsplit(',').next())
-        .map(|value| value.trim().to_owned())
-        .filter(|value| value.parse::<IpAddr>().is_ok())
-        .unwrap_or_else(|| peer.to_string())
+        .and_then(|value| value.trim().parse::<IpAddr>().ok())
+        .map_or_else(|| peer.to_string(), one_client)
+}
+
+fn one_client(address: IpAddr) -> String {
+    match address.to_canonical() {
+        IpAddr::V4(v4) => v4.to_string(),
+        IpAddr::V6(v6) => {
+            let network = u128::from(v6) & (u128::MAX << 64);
+            Ipv6Addr::from(network).to_string()
+        }
+    }
 }
 
 fn is_internal(address: IpAddr) -> bool {
@@ -349,8 +362,6 @@ mod tests {
     #[test]
     fn behind_the_proxy_the_last_forwarded_for_entry_is_the_client() {
         let proxy: IpAddr = "172.18.0.4".parse().unwrap();
-        // A client can freely prepend anything to X-Forwarded-For; Caddy appends the
-        // address it actually saw as the last entry, which is the only trustworthy one.
         let headers = forwarded("9.9.9.9, 203.0.113.5");
         assert_eq!(resolve_client_ip(proxy, &headers), "203.0.113.5");
     }
@@ -360,6 +371,15 @@ mod tests {
         let stranger: IpAddr = "198.51.100.9".parse().unwrap();
         let headers = forwarded("203.0.113.5");
         assert_eq!(resolve_client_ip(stranger, &headers), "198.51.100.9");
+    }
+
+    #[test]
+    fn addresses_of_one_ipv6_network_are_one_client() {
+        let proxy: IpAddr = "172.18.0.4".parse().unwrap();
+        let client = |address| resolve_client_ip(proxy, &forwarded(address));
+        assert_eq!(client("2001:db8:1:2::7"), client("2001:db8:1:2:aaaa::9"));
+        assert_ne!(client("2001:db8:1:2::7"), client("2001:db8:1:3::7"));
+        assert_eq!(client("::ffff:203.0.113.5"), "203.0.113.5");
     }
 
     #[test]

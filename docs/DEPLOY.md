@@ -1,8 +1,11 @@
 # genuine.dev · production
 
-genuine.dev runs at **https://blog.genuinebasil.dev** on the Hetzner VM (`deploy@46.224.108.227`, Ubuntu,
+genuine.dev runs at **https://blog.genuinebasil.dev** on the Hetzner VM (user `deploy`, Ubuntu,
 2 vCPU, 4 GB), the same box as anneal. Every push to `master` that passes CI is deployed automatically, the same
 way anneal deploys (genuinebnt/anneal, `docs/DEPLOY.md` there).
+
+The server's address is left out of this public repository, so that nobody is handed a way around Cloudflare. It is in the Hetzner console and
+in Cloudflare's DNS records; the commands below read it from `$SERVER` (`export SERVER=<address>`).
 
 ## How it fits together
 
@@ -122,7 +125,7 @@ SSH; an agent without it should push to `master` and leave the deploy to whoever
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
 not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`, except Rust, which follows the official
 `rustlang/rust:nightly-slim` (so nightly features work) and relies on the nightly timer below to stay current. Pin one by digest with
-`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy and rustfmt: if the Rust image lacks them, set `RUNNER_IMAGE_RUST_TOOLS` to one that has them (it reports "not in this site's image" until then). Sandboxes run
+`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. The assistant's `code.rust_check` also runs clippy, rustfmt and Miri, from the site's own `genuine.dev-rust-tools` image (`backend/Dockerfile.rust-tools`, pinned to one nightly): CI pushes it once per date and `deploy.sh` pulls it. `RUNNER_IMAGE_RUST_TOOLS` points at another one; until it is there the check answers "not in this site's image". Sandboxes run
 outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
 so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` service mounts the Docker socket; it passes
 the runner container and image-inspect calls only. `RUNNER_DAILY_RUNS` (default 500) caps runs per UTC day site-wide and
@@ -362,15 +365,15 @@ by the next commit's run. If the deploy step shows `SSH_KEY:` empty, the next pu
    ```sh
    ssh-keygen -t ed25519 -N "" -C genuine-dev-ci -f genuine-dev-ci
    printf 'command="/home/deploy/genuine.dev/deploy/ssh-deploy.sh",restrict %s\n' "$(cat genuine-dev-ci.pub)" |
-     ssh deploy@46.224.108.227 'cat >> ~/.ssh/authorized_keys'
+     ssh deploy@$SERVER 'cat >> ~/.ssh/authorized_keys'
    ```
 
 2. The three secrets (the address is the origin IP: Cloudflare doesn't pass SSH):
 
    ```sh
    gh secret set DEPLOY_SSH_KEY -R genuinebnt/genuine.dev < genuine-dev-ci
-   gh secret set DEPLOY_HOST -R genuinebnt/genuine.dev --body 46.224.108.227
-   ssh-keyscan -t ed25519,ecdsa,rsa 46.224.108.227 | gh secret set DEPLOY_KNOWN_HOSTS -R genuinebnt/genuine.dev
+   gh secret set DEPLOY_HOST -R genuinebnt/genuine.dev --body $SERVER
+   ssh-keyscan -t ed25519,ecdsa,rsa $SERVER | gh secret set DEPLOY_KNOWN_HOSTS -R genuinebnt/genuine.dev
    rm genuine-dev-ci genuine-dev-ci.pub
    ```
 
@@ -379,7 +382,7 @@ by the next commit's run. If the deploy step shows `SSH_KEY:` empty, the next pu
 3. Check the VM side once:
 
    ```sh
-   ssh deploy@46.224.108.227 'cd ~/genuine.dev && git fetch -q origin master && echo fetch ok && groups | grep -qw docker && echo docker ok'
+   ssh deploy@$SERVER 'cd ~/genuine.dev && git fetch -q origin master && echo fetch ok && groups | grep -qw docker && echo docker ok'
    ```
 
    Both lines must print. If the fetch prompts or fails, give the checkout a read-only deploy key

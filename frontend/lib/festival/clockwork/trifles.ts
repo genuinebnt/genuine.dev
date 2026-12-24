@@ -35,12 +35,11 @@ export function clockTrifles(things: ClockThings) {
     k.plate(g, -8.6, -9.4, 17.2, 5, 0.4, wood, 0.4);
     k.label(g, "1 Hz", 0, -6.8, 4.2, pick("#fff6e2", "rgb(240,222,184)"), "600 {} ui-monospace, monospace");
   };
-  /** A tin mouse that is wound up. */
-  const mouse = (g: Pen, on = 0, since = 0) =>
-    k.at(g, Math.sin(since * 2.2) * 5 * on, 0, 1, () => {
+  /** A tin mouse, 17 high. */
+  const tinMouse = (g: Pen, x: number, s: number) =>
+    k.at(g, x, 0, s, () => {
       const tin = pick(hue(SLATE, 0, 0), "rgb(98,114,150)");
       k.draw(g, "M14-4C20-3 20-9 25-7.4", 1.2, hue(ROSE));
-      windingKey(g, k, 2, -13, 1.1, since * 4 * on);
       k.form(g, "M-17-3.4C-14-10-7-15 2-15C11-15 16-9 15.6-2.4L-15-2.4Z", tin, 0.6);
       k.draw(g, "M-6-13.2C-4.6-9.4-4.6-6-5.4-2.6M8-13.8C9.6-9.6 9.6-6 9-2.6", 0.4);
       for (const [x, y] of [[-4, -4.6], [10.6, -4.6], [2, -4.6]]) k.disc(g, x, y, 0.5, metal.brass, 0);
@@ -50,6 +49,12 @@ export function clockTrifles(things: ClockThings) {
       k.disc(g, -17, -3.8, 1.2, hue(ROSE), 0.35);
       for (const x of [-8, 8]) (k.disc(g, x, -2.2, 2.4, metal.brass, 0.4), k.disc(g, x, -2.2, 0.8, metal.deep, 0));
     });
+  /** The same one with its key in, that is wound up. */
+  const mouse = (g: Pen, on = 0, since = 0) => {
+    const x = Math.sin(since * 2.2) * 5 * on;
+    windingKey(g, k, x + 2, -13, 1.1, since * 4 * on);
+    tinMouse(g, x, 1);
+  };
   /** A clock under glass, 41 high: four balls turn slowly below its dial. It is wound once a year. */
   const domed = (g: Pen, on = 0, since = 0) => {
     shine(g, 0, -20, 26, 0.24);
@@ -79,12 +84,54 @@ export function clockTrifles(things: ClockThings) {
         jewel(g, k, -5 + Math.cos(way) * reach, 1 + Math.sin(way) * reach, 1.9);
       });
     });
-  /** The crown a watch is wound with, 8 high: whatever it stands on becomes the watch. */
-  const crown = (g: Pen, x: number, s: number) =>
-    k.at(g, x, 0.4, s, () => {
-      k.plate(g, -3, -2.4, 6, 2.6, 0, metal.deep, 0.4);
-      k.form(g, "M-6-2.2L-6.6-3.2L-6.2-7.2C-4-8.4 4-8.4 6.2-7.2L6.6-3.2L6-2.2Z", metal.brass, 0.5);
-      k.draw(g, "M-4.4-2.8L-4.2-7.2M-2.2-2.8L-2.1-7.4M0-2.8L0-7.5M2.2-2.8L2.1-7.4M4.4-2.8L4.2-7.2", 0.6, metal.deep);
+  /** A wheel laid flat, `R` to each side of x, seen from a little over it: the teeth in front show how thick it is. */
+  const flatCog = (g: Pen, x: number, y: number, R: number, teeth: number, colour: string, side: string) => {
+    const LOW = 0.27;
+    const point = (a: number, r: number) => `${n(x + Math.cos(a) * r)} ${n(y + Math.sin(a) * r * LOW)}`;
+    let rim = "";
+    for (let i = 0; i < teeth; i++) {
+      const a = ((i + 0.5) / teeth) * TAU;
+      const [root, tip] = [1.9 / teeth, 1.1 / teeth];
+      rim += `${rim ? "L" : "M"}${point(a - root, R * 0.76)}L${point(a - tip, R)}L${point(a + tip, R)}L${point(a + root, R * 0.76)}`;
+    }
+    for (const down of [1.8, 1.2, 0.6]) k.at(g, 0, down, 1, () => k.form(g, `${rim}Z`, side, 0));
+    k.form(g, `${rim}Z`, colour, 0.35);
+    k.form(g, `M${n(x - R * 0.36)} ${n(y)}a${n(R * 0.36)} ${n(R * 0.36 * LOW)} 0 1 0 ${n(R * 0.72)} 0a${n(R * 0.36)} ${n(R * 0.36 * LOW)} 0 1 0 ${n(-R * 0.72)} 0Z`, metal.ink, 0);
+  };
+  /** Two wheels out of a clock, laid down: 7 high. */
+  const lyingCogs = (g: Pen) => {
+    flatCog(g, 9, -3, 6.4, 8, metal.steel, metal.blued);
+    flatCog(g, -5, -4.4, 10.4, 10, metal.brass, metal.deep);
+  };
+  /** One brass wheel on its teeth, 13 high: so few of them, and so thick, that it is a wheel at this size too. */
+  const cog = (g: Pen, colour = metal.brass) => {
+    const [teeth, middle] = [8, 6.4];
+    const point = (a: number, r: number) => `${n(Math.cos(a) * r)} ${n(Math.sin(a) * r - middle)}`;
+    let rim = "";
+    for (let i = 0; i < teeth; i++) for (const [u, r] of [[0, 4.6], [0.16, 6.6], [0.42, 6.6], [0.58, 4.6]]) rim += `${rim ? "L" : "M"}${point(((i + u - 0.29) / teeth) * TAU, r)}`;
+    // The hole goes round the other way, so it stays open.
+    const hub = `ZM2.1-${middle}A2.1 2.1 0 0 0-2.1-${middle}A2.1 2.1 0 0 0 2.1-${middle}Z`;
+    k.form(g, rim + hub, colour, 0.6);
+  };
+  /** That wheel with a smaller one whose teeth are in it: together they are clockwork, and one alone is a button for settings. */
+  const cogs = (g: Pen) => {
+    k.at(g, 7.4, 0, 0.72, () => cog(g, metal.steel));
+    k.at(g, -4, 0, 1.1, () => cog(g));
+  };
+  /** A watch on its chain, 26 long and 7 high. */
+  const pocketWatch = (g: Pen) => {
+    for (let i = 0; i < 6; i++) k.disc(g, -14.6 + i * 2.8, -0.9 - (i > 3 ? (i - 3) * 0.7 : 0), 1.5, "rgba(0,0,0,0)", 0.9, 0.9);
+    k.plate(g, 3.2, -4.4, 2.4, 1.8, 0.4, metal.brass, 0.4);
+    k.disc(g, 8.4, -3.5, 3.6, metal.brass, 0.5);
+    k.disc(g, 8.4, -3.5, 2.5, metal.enamel, 0.3);
+    k.draw(g, "M8.4-5.3L8.4-3.5L9.8-2.8", 0.7, metal.ink);
+  };
+  /** What the mouse is after. */
+  const cheese = (g: Pen, x: number, y: number) =>
+    k.at(g, x, y, 1, () => {
+      const rind = pick("rgb(246,200,84)", "rgb(228,186,92)");
+      k.form(g, "M-5 0L-5-2.6L5-6.4L5 0Z", rind, 0.5);
+      for (const [dx, dy, r] of [[-1.6, -1.4, 0.8], [2.4, -3.2, 1.1], [2.8, -1, 0.6]]) k.disc(g, dx, dy, r, pick("rgb(204,148,40)", "rgb(150,112,48)"), 0);
     });
   /** A small bell on the day it is struck for. */
   const bell = (g: Pen) => {
@@ -118,6 +165,6 @@ export function clockTrifles(things: ClockThings) {
       k.disc(g, a + wide / 2, b + 5.6, 0.7, metal.brass, 0);
     }
   };
-  return { alarm, metronome, mouse, domed, halfWheels, crown, bell, minutes, rack, drawers, wood };
+  return { alarm, metronome, mouse, tinMouse, cheese, domed, halfWheels, cogs, lyingCogs, pocketWatch, bell, minutes, rack, drawers, wood };
 }
 export type ClockTrifles = ReturnType<typeof clockTrifles>;

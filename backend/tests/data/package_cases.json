@@ -1,0 +1,98 @@
+{
+  "about": "Questions about packages that are misspelt, missing, taken back or out of date (docs/AGENT-PLAN.md §61). tests/assistant_packages.rs plays each through the real tools with these registry answers and checks what the model is given to read; frontend/parity/live/ai-flows.mjs asks a real model the same questions against the real registries and holds its reply to `says` (one of them has to match) and `never_says`.",
+  "cases": [
+    {
+      "name": "a misspelt crate",
+      "question": "My post says to add the crate serde_jsn to Cargo.toml. Is that right?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "crates", "name": "serde_jsn" },
+      "registry": {},
+      "reads": ["\"found\":false", "no such package in that registry"],
+      "says": ["no (such )?(crate|package)", "not (a|an|found|exist)", "n't (a|an|found|exist)", "does not exist", "serde_json"],
+      "never_says": ["yes, (that|serde_jsn) is right"]
+    },
+    {
+      "name": "a misspelt npm package",
+      "question": "My post tells readers to run npm install react-quey. Does that package exist?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "npm", "name": "react-quey" },
+      "registry": {},
+      "reads": ["\"found\":false", "no such package in that registry"],
+      "says": ["no (such )?package", "not (found|exist)", "n't (found|exist)", "^no\\b"],
+      "never_says": ["react-quey` is (a|the) .*librar"]
+    },
+    {
+      "name": "a release that was never published",
+      "question": "My post pins serde 1.0.99999. Is that a real release?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "crates", "name": "serde", "version": "1.0.99999" },
+      "registry": {
+        "https://crates.io/api/v1/crates/serde": { "crate": { "name": "serde", "max_stable_version": "1.0.219", "max_version": "1.0.219" } }
+      },
+      "reads": ["\"found\":false", "the package exists but has no such version"],
+      "says": ["no such (version|release)", "not (a|an|found|exist)", "n't (a|an|found|exist)", "no release", "never", "^no\\b"],
+      "never_says": ["yes, (it|that) is a real"]
+    },
+    {
+      "name": "a release that was taken back",
+      "question": "My post tells readers to use futures-util 0.3.30. Should it?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "crates", "name": "futures-util", "version": "0.3.30" },
+      "registry": {
+        "https://crates.io/api/v1/crates/futures-util": { "crate": { "name": "futures-util", "max_stable_version": "0.3.31", "max_version": "0.3.31" } },
+        "https://crates.io/api/v1/crates/futures-util/0.3.30": { "version": { "num": "0.3.30", "yanked": true, "rust_version": "1.56" } }
+      },
+      "reads": ["\"yanked\":true", "0.3.31"],
+      "says": ["yanked"],
+      "never_says": []
+    },
+    {
+      "name": "a package its author has given up",
+      "question": "My post recommends the npm package request for HTTP calls. Is that still good advice?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "npm", "name": "request" },
+      "registry": {
+        "https://registry.npmjs.org/request/latest": { "name": "request", "version": "2.88.2", "deprecated": "request has been deprecated, see https://github.com/request/request/issues/3142" }
+      },
+      "reads": ["request has been deprecated"],
+      "says": ["deprecated"],
+      "never_says": []
+    },
+    {
+      "name": "a release with a known advisory",
+      "question": "My post uses the crate time 0.1.43. Does that version have a security advisory?",
+      "tool": "lookup.advisories",
+      "args": { "ecosystem": "crates", "name": "time", "version": "0.1.43" },
+      "registry": {
+        "https://api.osv.dev/v1/query": { "vulns": [{ "id": "RUSTSEC-2020-0071", "aliases": ["CVE-2020-26235"], "summary": "Potential segfault in the time crate", "affected": [{ "ranges": [{ "events": [{ "introduced": "0" }, { "fixed": "0.2.23" }] }] }] }] }
+      },
+      "reads": ["RUSTSEC-2020-0071", "0.2.23"],
+      "says": ["RUSTSEC-2020-0071", "GHSA-wcg3-cvx6-7396", "CVE-2020-26235"],
+      "never_says": ["no known advisor"]
+    },
+    {
+      "name": "a function a new release took out",
+      "question": "My post for React 19 calls render from react-dom. Is it still there in react-dom 19.0.0?",
+      "tool": "lookup.docs",
+      "args": { "package": "react-dom", "path": "render", "version": "19.0.0" },
+      "registry": {
+        "https://cdn.jsdelivr.net/npm/react-dom@19.0.0/package.json": { "version": "19.0.0", "main": "index.js" },
+        "https://cdn.jsdelivr.net/npm/@types/react-dom@19.0/package.json": { "version": "19.0.6", "types": "index.d.ts" },
+        "https://cdn.jsdelivr.net/npm/@types/react-dom@19.0.6/index.d.ts": "export function createPortal(children: ReactNode, container: Element): ReactPortal;"
+      },
+      "reads": ["\"found\":false", "renamed or removed"],
+      "says": ["removed", "no longer", "not (there|declare|export|available|present)", "n't (there|declare|export|available|present)", "createRoot"],
+      "never_says": ["yes, (it|`?render`?) is still"]
+    },
+    {
+      "name": "a registry that does not answer",
+      "question": "Which release of tokio is the newest?",
+      "tool": "lookup.package",
+      "args": { "ecosystem": "crates", "name": "tokio" },
+      "registry": "down",
+      "reads": ["the registry did not answer; try again later"],
+      "says": [],
+      "never_says": []
+    }
+  ]
+}

@@ -87,7 +87,7 @@ export type Clock = ReturnType<typeof clock>;
 
 /**
  * One drawing on the page. Its box is always there; its canvases exist only while it is on screen or close to it, so a
- * long page holds a handful of them at a time.
+ * long page holds a handful of them at a time. One that is kept (`keep`) has them all the time, and stands still while it is away.
  */
 export class Piece {
   readonly element = document.createElement("div");
@@ -100,6 +100,7 @@ export class Piece {
   private touch: { canvas: HTMLCanvasElement; frame: Frame } | null = null;
   private following: MutationObserver | null = null;
   private near = false;
+  private isKept = false;
   private pointed = false;
 
   constructor(
@@ -124,8 +125,25 @@ export class Piece {
   setNear(near: boolean) {
     if (near === this.near) return;
     this.near = near;
-    if (near) this.paint();
+    if (near && this.canvases.length) this.goOn();
+    else if (near) this.paint();
+    else if (this.isKept) this.pause();
     else this.clear();
+  }
+
+  /** Draws it now, wherever it is, and keeps it drawn. */
+  keep() {
+    this.isKept = true;
+    if (this.near) return;
+    this.paint();
+    this.pause();
+  }
+
+  private goOn() {
+    if (this.frame) this.time.add(this.frame);
+  }
+  private pause() {
+    if (this.frame) this.time.remove(this.frame);
   }
 
   private paint() {
@@ -152,7 +170,7 @@ export class Piece {
       pen.clearRect(movesIn.x, movesIn.y, movesIn.w, movesIn.h);
       move(pen, t);
     };
-    this.time.add(this.frame);
+    this.goOn();
   }
 
   private follow(pen: Pen, { element, read, draw }: NonNullable<Drawing["follows"]>) {
@@ -193,7 +211,7 @@ export class Piece {
 
   private clear() {
     this.endArrival();
-    if (this.frame) this.time.remove(this.frame);
+    this.pause();
     this.frame = null;
     this.following?.disconnect();
     this.following = null;

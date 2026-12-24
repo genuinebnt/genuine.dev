@@ -64,6 +64,11 @@ build_images() {
   if grep -qE '^COMPOSE_PROFILES=.*\brunner\b' .env 2>/dev/null; then
     log "building the runner image"
     docker build -q -t "$prefix-runner:$sha" "${rust_args[@]}" -f backend/Dockerfile.runner backend >/dev/null
+    local tools; tools=$(scripts/rust-tools-image.sh)
+    if ! docker image inspect "$tools" >/dev/null 2>&1; then
+      log "building the image of Rust tools"
+      docker build -q -t "$tools" -f backend/Dockerfile.rust-tools backend >/dev/null
+    fi
   fi
 }
 

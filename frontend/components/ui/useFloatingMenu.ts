@@ -23,6 +23,7 @@ interface FloatingOptions {
  */
 export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWidth = 0, measureKey }: FloatingOptions): MenuPlacement | null {
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
+  const flipped = useRef(false);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -40,13 +41,17 @@ export function useFloatingPlacement({ open, triggerRef, menuRef, onClose, minWi
       menu.style.width = own;
       return height;
     };
-    setPlacement(placeMenu({ trigger, viewport: { width: window.innerWidth, height: window.innerHeight }, heightAt, minWidth }));
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const next = placeMenu({ trigger, viewport, heightAt, minWidth, flippedNow: flipped.current });
+    flipped.current = next.flipped;
+    setPlacement(next);
   }, [triggerRef, menuRef, minWidth]);
 
   // Measure before paint so the popover never flashes at the wrong spot.
   useLayoutEffect(() => {
-    if (open) place();
-    else setPlacement(null);
+    if (open) return place();
+    flipped.current = false;
+    setPlacement(null);
   }, [open, place, measureKey]);
 
   useEffect(() => {

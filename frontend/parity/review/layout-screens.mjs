@@ -971,6 +971,24 @@ export const SCREENS = [
     mock: { "/api/admin/ai/availability": MODEL_READY },
     open: (p) => openInspector(p, { tab: /^Checks/, sheet: "Checks" }),
   }),
+  // A paragraph beside the one another part says nearly the same way, from its note in Checks.
+  admin("editor-repeated-part", "/admin/edit/writing-a-lock-free-queue-from-scratch", {
+    widths: [DESKTOP, PHONE],
+    mock: {
+      "/api/admin/docs/reclaiming-memory-hazard-pointers-vs-epochs/open": {
+        slug: "reclaiming-memory-hazard-pointers-vs-epochs",
+        title: "Reclaiming memory: hazard pointers vs epochs",
+        body_markdown:
+          "This part starts with the smallest broken loop, shows exactly how it breaks, fixes it, and then builds the queue most real libraries are descended from: the Michael–Scott queue, with its odd but essential step where one thread finishes another thread's work.",
+      },
+    },
+    open: async (p) => {
+      await openInspector(p, { tab: /^Checks/, sheet: "Checks" });
+      await p.locator(".ed-sheet:visible").getByRole("button", { name: /Clarity/ }).click();
+      await p.getByRole("button", { name: /compare$/i }).click();
+      await p.getByRole("dialog", { name: /the same as part 2/ }).waitFor();
+    },
+  }),
   admin("editor-slash-menu", EDITOR, {
     widths: [DESKTOP, PHONE],
     explore: true,

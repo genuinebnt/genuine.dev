@@ -87,7 +87,6 @@ mod settings_reset;
 mod site_blob;
 mod site_health;
 pub(crate) mod site_notice;
-mod staged;
 mod state;
 mod status;
 mod subscribers;
@@ -378,6 +377,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/calendar/feed/token", post(calendar_feed::new_link))
         .route("/calendar/{file}", get(calendar_feed::feed))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
+        .route("/admin/docs/{slug}/open", get(admin::open))
         .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route(
@@ -651,11 +651,6 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/admin/docs/{slug}/due", put(library::set_due_date))
         .route("/admin/docs/{slug}/cover", put(library::set_cover))
-        .route(
-            "/admin/docs/{slug}/staged",
-            get(staged::list).post(staged::add),
-        )
-        .route("/admin/docs/{slug}/staged/{id}", delete(staged::remove))
         .route("/admin/docs/{slug}/cuttings", get(cuttings::list))
         .route(
             "/admin/docs/{slug}/cuttings/{id}",

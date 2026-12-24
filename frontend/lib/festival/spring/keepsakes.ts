@@ -104,36 +104,35 @@ export function keepsakes(look: Look, { flowers: { blossom, petal, pinks, bark }
       g.globalAlpha = 1;
     });
 
-  /** Two sticks of dumplings on a dish, pink, white and green. */
+  /** Two sticks of dumplings in a cup, each pink, white and green from its top down. */
   const dumplings: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
-      form(g, "M-13 -3.4 H13 Q11.4 0 7 0 H-7 Q-11.4 0 -13 -3.4 Z", wash(INDIGO, 0.62), 0.5);
-      draw(g, "M-9.6 -1.8 H9.6", 0.5, paper);
-      for (const [i, y] of [-5.8, -9.6].entries())
-        at(g, i ? -1 : 1, y - (i ? on * (1.4 + Math.sin(since * 4)) : 0), 1, () => {
-          draw(g, "M-9.6 0 H13.6", 0.9, wash(BAMBOO, 1));
-          for (const [dx, ink] of [[-7, tone(light ? 1 : 0.86, pinks.a)], [-2, paper], [3, wash(MOSS, 0.74)]] as const) {
-            disc(g, dx, 0, 2.7, ink, 0.45);
-            draw(g, `M${dx - 1.4} -.8 q.5 -1.2 1.6 -1.2`, 0.5, light ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)");
+      for (const [side, lean, deep] of [[-1, 0.26, -1], [1, 0.46, -3.2]])
+        at(g, side * 0.8, deep, 1, () => {
+          draw(g, "M0 0 V-26", 1, wash(BAMBOO, 1));
+          for (const [y, ink] of [[-10.8, wash(MOSS, 0.74)], [-16.4, paper], [-22, tone(light ? 1 : 0.86, pinks.a)]] as const) {
+            disc(g, 0, y, 3.1, ink, 0.45);
+            draw(g, `M-1.7 ${y - 0.7} q.4 -1.4 1.7 -1.4`, 0.55, light ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.5)");
           }
-        }, i ? -0.1 : 0.03);
+        }, side * (lean + on * Math.sin(since * 4 + side) * 0.05));
+      form(g, "M-6.6 -7 H6.6 C6.4 -2.6 5 -.6 3.4 0 H-3.4 C-5 -.6 -6.4 -2.6 -6.6 -7 Z", wash(INDIGO, 0.62), 0.5);
+      draw(g, "M-6 -4.6 H6", 0.6, paper);
     });
 
-  /** A crane folded out of paper, which beats its wings. */
+  /** A crane folded out of paper, its head to the left, which beats its wings. */
   const crane: Standing = (g, x, on, since) =>
     at(g, x, 0, 1, () => {
       const beat = on * Math.sin(since * 6) * 0.22;
-      const [sheet, shade] = [wash(vermilion, 0.62), wash(vermilion, 0.86)];
-      form(g, "M-2 -4 L-13 -16.4 L-14.8 -14.4 L-5 -1.4 Z", shade, 0.4);
-      form(g, "M-14.8 -14.4 L-13 -16.4 L-17.4 -14 Z", sheet, 0.4);
-      form(g, "M3 -4 L14.6 -17 L6 -1.4 Z", shade, 0.4);
-      at(g, 0.6, -6, 1, () => form(g, "M-4 2 L4.4 -19 L5 2 Z", shade, 0.4), beat * 0.7);
-      form(g, "M-7 -4.6 L0 -8 L7 -4.6 L2 0 H-2 Z", sheet, 0.45);
+      const [sheet, shade] = [wash(vermilion, 0.62), wash(vermilion, 0.88)];
+      at(g, 1.4, -6, 1, () => form(g, "M-4.6 1 L10.6 -16.4 L5.6 1.6 Z", shade, 0.45), beat * 0.7);
+      form(g, "M3.4 -6.6 L17.6 -10.6 L4 -2.6 Z", shade, 0.45);
+      form(g, "M-3.4 -3 L-12.4 -15.4 L-13.8 -14 L-6.6 -4.6 Z", sheet, 0.45);
+      form(g, "M-12.4 -15.4 L-18 -11.8 L-13 -12.6 Z", shade, 0.45);
+      form(g, "M-7.4 -5.4 L0 -8 L6.6 -6 L1.4 0 H-1.4 Z", sheet, 0.45);
       at(g, -0.6, -5, 1, () => {
-        form(g, "M-5 1 L-5.4 -19.4 L5 1 Z", sheet, 0.45);
-        draw(g, "M-5.4 -19.4 L0 1", 0.35);
-        disc(g, -2.4, -5, 1.5, paper, 0);
-        disc(g, 0.6, -1.6, 1.1, paper, 0);
+        form(g, "M-5.6 .4 L-2.4 -21.4 L5.8 .4 Z", light ? wash(vermilion, 0.46) : wash(vermilion, 0.76), 0.5);
+        draw(g, "M-2.4 -21.4 L.8 .4", 0.35);
+        for (const [dx, y, R] of [[-1.6, -9.6, 1.1], [1.4, -5, 1.4], [-2.8, -3.6, 1.2]]) disc(g, dx, y, R, paper, 0);
       }, -beat);
     });
 

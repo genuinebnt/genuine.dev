@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { adminRevision, adminRevisions } from "../../lib/admin/client";
 import { listInbox } from "../../lib/agent/inbox";
-import { listStaged } from "../../lib/agent/staged";
 import { daysAway, lastEdited, pickUp, placeWords, waitingFor, type PickUp, type Place } from "../../lib/editor/pickUp";
 import { fetchRecipeChanges, NO_CHANGES, withChanges } from "../../lib/editor/startPost/recipeChanges";
 import { doneMeter } from "../../lib/editor/startPost/recipes";
@@ -49,12 +48,11 @@ export function PickUpCard({ session }: { session: EditorSession }) {
     void Promise.all([
       lastPlace(initial.slug, initial.body_markdown).catch(() => null),
       listInbox().catch(() => []),
-      listStaged(initial.slug).catch(() => []),
       fetchRecipeChanges().catch(() => NO_CHANGES),
-    ]).then(([where, inbox, staged, changes]) => {
+    ]).then(([where, inbox, changes]) => {
       const recipe = withChanges(changes).find((candidate) => candidate.id === session.fields.postKind);
       const missing = recipe ? doneMeter(recipe, markdown, null).filter((result) => result.state === "missing" || result.state === "partial").map((result) => result.need.label) : [];
-      setBrief(pickUp({ updatedAt, now: Date.now(), markdown, where, missing, waiting: waitingFor(initial.slug, inbox, staged.length) }));
+      setBrief(pickUp({ updatedAt, now: Date.now(), markdown, where, missing, waiting: waitingFor(initial.slug, inbox) }));
     });
   }, [editor, initial.slug, initial.updated_at, initial.body_markdown, dismissKey, session]);
 
@@ -119,7 +117,7 @@ export function PickUpCard({ session }: { session: EditorSession }) {
             Go to §{where.section}
           </button>
         )}
-        {brief.waiting.inInbox > 0 && (
+        {brief.waiting.count > 0 && (
           <Link className="ab-btn ghost sm" href="/admin/assistant/inbox">
             Review proposals
           </Link>

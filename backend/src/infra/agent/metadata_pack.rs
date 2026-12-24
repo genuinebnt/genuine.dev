@@ -16,10 +16,10 @@ use serde_json::{Map, Value, json};
 
 use crate::domain::metadata_registry::{self, SUMMARY_MAX, TAGS_MAX, TITLE_MAX};
 
-use super::admin_ops::safe_segment;
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{
-    Posted, SAVE_TRIES, failed, invalid, kept_moving, post_save, save_request, why_property,
+    Posted, SAVE_TRIES, Save, body_of, failed, invalid, kept_moving, post_save, published_since,
+    read_doc, save_of, why_property,
 };
 use super::journal;
 use super::undo::Reversal;
@@ -162,45 +162,19 @@ struct Plan {
     slug: String,
     before: Fields,
     after: Fields,
-    request: Value,
+    save: Save,
 }
 
-async fn read(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Value, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
-    let (status, doc) = dispatch
-        .get(format!("/api/admin/docs/{slug}"))
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => Ok(doc),
-        404 => Err(invalid(format!("there is no document `{slug}`"))),
-        _ => Err(failed(format!(
-            "reading the document failed with status {status}"
-        ))),
-    }
-}
-
-/// Works out what the proposal would change in the draft as it is now, without saving.
+/// Works out what the proposal would change in the document as it is now, without saving.
 async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolError> {
     let args: Args =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    let doc = read(dispatch, &args.slug).await?;
-    if doc.get("status").and_then(Value::as_str).unwrap_or("") != "draft" {
-        return Err(invalid(format!(
-            "`{}` is not a draft; change a live post's title, summary or tags in the editor's Metadata card",
-            args.slug
-        )));
-    }
-    let body = doc
-        .get("body_markdown")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .to_owned();
+    let doc = read_doc(dispatch, &args.slug).await?;
+    let body = body_of(&doc)?.to_owned();
     let (mut before, mut after) = (Fields::default(), Fields::default());
-    let mut request = save_request(&doc, body.clone());
-    let fields = request
+    let mut save = save_of(&doc, body.clone());
+    let fields = save
+        .fields
         .as_object_mut()
         .ok_or_else(|| failed("the save request was not an object"))?;
 
@@ -286,7 +260,7 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
         slug: args.slug,
         before,
         after,
-        request,
+        save,
     })
 }
 
@@ -307,14 +281,17 @@ pub async fn reverse(
     let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let note = json!({ "undo": { "entry": entry.id, "key": key } });
     for _ in 0..SAVE_TRIES {
-        let doc = read(dispatch, &entry.target_id).await?;
-        let mut body = doc
-            .get("body_markdown")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .to_owned();
-        let mut request = save_request(&doc, body.clone());
-        let fields = request
+        let doc = read_doc(dispatch, &entry.target_id).await?;
+        // A change that was taken back may be put back into new pending changes.
+        if entry.parent_id.is_none()
+            && let Some(reason) = published_since(&doc)
+        {
+            return Ok(Reversal::Refused(reason));
+        }
+        let mut body = body_of(&doc)?.to_owned();
+        let mut save = save_of(&doc, body.clone());
+        let fields = save
+            .fields
             .as_object_mut()
             .ok_or_else(|| failed("the save request was not an object"))?;
         let changed = || {
@@ -359,7 +336,7 @@ pub async fn reverse(
             }
             fields.insert("body".into(), json!(body));
         }
-        match post_save(dispatch, request, run.clone(), Some(note.clone())).await {
+        match post_save(dispatch, save, run.clone(), Some(note.clone())).await {
             Ok(Posted::Saved(_)) => return Ok(Reversal::Noted),
             Ok(Posted::Moved) => {}
             Err(error) if error.class == agent_core::ToolErrorClass::InvalidInput => {
@@ -406,21 +383,17 @@ impl Tool for SetMetadata {
                 } });
                 let posted = post_save(
                     &*self.dispatch,
-                    planned.request,
+                    planned.save,
                     context.run.0.to_string(),
                     Some(note),
                 )
                 .await?;
-                let Posted::Saved(answer) = posted else {
+                let Posted::Saved(applied) = posted else {
                     continue;
                 };
-                let journal = answer
-                    .get("journal")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned);
-                return Ok(ToolOutput::content(
-                    json!({ "changed": true, "slug": planned.slug, "fields": planned.after.to_json(), "journal": journal }),
-                ));
+                let mut answer = applied.told(&planned.slug);
+                answer["fields"] = planned.after.to_json();
+                return Ok(ToolOutput::content(answer));
             }
             Err(kept_moving())
         })
@@ -433,16 +406,16 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         descriptor: ToolDescriptor {
             name: ToolName::new(SET)?,
             description: format!(
-                "Proposes a draft's title (up to {TITLE_MAX} characters), summary (up to {SUMMARY_MAX}), tags (up to {TAGS_MAX}, lower case) and \
+                "Proposes a document's title (up to {TITLE_MAX} characters), summary (up to {SUMMARY_MAX}), tags (up to {TAGS_MAX}, lower case) and \
                  the alt text of its images, in one change the owner sees before and after and must allow. Send only the fields that \
                  change. `alt_text` takes `{{src, alt}}` pairs: `src` is the image's address exactly as the draft writes it and must \
-                 appear once; the alt is one line saying what the picture shows. Drafts only; a live post's metadata is changed in the \
-                 editor. Read the draft first (admin.read docs.get)."
+                 appear once; the alt is one line saying what the picture shows. On a live post the change goes into its \
+                 pending changes, which the owner publishes. Read the document first (admin.read docs.get)."
             ),
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "slug": { "type": "string", "description": "The draft's slug" },
+                    "slug": { "type": "string", "description": "The document's slug" },
                     "title": { "type": "string" },
                     "summary": { "type": "string" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "The whole new tag list, not a delta" },
@@ -555,15 +528,23 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn refuses_a_live_post_an_unknown_image_an_unchanged_proposal_and_too_many_tags() {
-        let live = post("published");
-        assert!(
-            call(&live, json!({ "slug": "wal", "title": "X" }))
-                .await
-                .expect_err("live")
-                .message
-                .contains("not a draft")
-        );
+    async fn a_live_posts_title_goes_into_its_pending_changes() {
+        let fake = post("published");
+        let out = call(
+            &fake,
+            json!({ "slug": "wal", "title": "Write-ahead logging" }),
+        )
+        .await
+        .expect("prepared");
+        assert_eq!(out.content["pending"], true);
+        let saved = fake.saved.lock().expect("lock");
+        assert_eq!(saved[0].0, "/api/admin/docs/wal/working-copy");
+        assert_eq!(saved[0].1["title"], "Write-ahead logging");
+        assert_eq!(saved[0].1["metadata"]["topic"], "systems");
+    }
+
+    #[tokio::test]
+    async fn refuses_an_unknown_image_an_unchanged_proposal_and_too_many_tags() {
         let fake = post("draft");
         assert!(
             call(
