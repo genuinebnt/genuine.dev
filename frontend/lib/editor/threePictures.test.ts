@@ -72,7 +72,7 @@ describe("writePictures", () => {
     const result = await writePictures(ask, TEXT, tools());
     if (!result.ok) throw new Error(result.problems.join());
     expect(ask.mock.calls[1][0]).toContain("needs one number");
-    expect(result.pictures.find(({ kind }) => kind === "chart")?.block).toBe(':::chart "Wait \'now\'" ms lower\n | Wait \'now\'\nWithout | 200\nWith | 5\nAt night | 8\n:::');
+    expect(result.pictures.find(({ kind }) => kind === "chart")?.block).toBe(':::chart "Wait \'now\'" ms lower\n|  | Wait \'now\'\nWithout | 200\nWith | 5\nAt night | 8\n:::');
   });
 
   it("says what went wrong when nothing could be drawn", async () => {

@@ -161,8 +161,8 @@ const DIRECTIVE_ITEMS: InsertItem[] = registry.directives.flatMap((entry): Inser
 
 const IMAGE_ITEM: InsertItem = { id: "image", label: "Image", hint: "upload or pick from the library", keywords: "picture photo upload", icon: "▨", group: "Media", insert: { kind: "image" } };
 
-/** A `:::flow` read from a picture of one: the block is the renderer's, the boxes are the photo's. */
-const PHOTO_ITEM: InsertItem = { id: "photo-drawing", label: "Drawing from a photo", hint: "a whiteboard or a sketch, redrawn", keywords: "whiteboard picture camera sketch paper scan ai", icon: "◱", tone: "var(--grn)", group: "Diagrams", insert: { kind: "photo" } };
+/** Whatever block shows what is on a photo: the block is the renderer's, what is in it is the photo's. */
+const PHOTO_ITEM: InsertItem = { id: "photo-drawing", label: "From a photo or a sketch", hint: "becomes a diagram, chart or table", keywords: "drawing whiteboard picture camera paper hand drawn scan convert chart table timeline sequence formula ai", icon: "◱", tone: "var(--grn)", group: "Diagrams", insert: { kind: "photo" } };
 
 /** Tabs in their other layout, which people look for by name. A switch in the block's settings goes between the two. */
 const SIDE_BY_SIDE_ITEM: InsertItem = {

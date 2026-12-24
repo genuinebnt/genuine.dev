@@ -231,8 +231,9 @@ Each needs a pass with a real key before its box is called done in the live colu
 - "Rewrite to my voice" from the voice-drift check (Checks tab).
 - A PDF on an assistant message, files with a model of OpenAI and Anthropic, and `media.add_attached` after "put this picture in the draft".
 - The microphone with an OpenAI key, on an iPhone (Safari and the installed app), with names from the glossary.
-- "Add a diagram for it" (three kinds from one paragraph, then the second look) and "Drawing from a photo" with a real whiteboard and a
-  photo with no boxes in it.
+- "Add a diagram for it" (three kinds from one paragraph, then the second look) and "From a photo or a sketch" with real photos of each kind (a
+  whiteboard, a bar chart with and without a scale, a table, a sequence, a timeline, a formula, two drawings on one page), with and without
+  a line about it, and one that shows nothing of the kind. Also a sketch attached to a message to the assistant.
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
   the voice measurement.
 

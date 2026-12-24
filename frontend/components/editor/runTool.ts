@@ -55,7 +55,7 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
 
 type Range = { from: number; to: number };
 
-/** Offers to redraw a photo at the cursor. */
+/** Offers to make a block from a photo, at the cursor. */
 export function openPhotoDrawing(session: EditorSession): void {
   const { editor } = session;
   if (!editor) return;

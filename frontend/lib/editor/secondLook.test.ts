@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { lookAt, lookBeside } from "./secondLook";
+import { describe, expect, it, vi } from "vitest";
+import { lookAt, lookBeside, lookBesideWritten } from "./secondLook";
 
 const said = (answer: string) => lookAt(async () => answer, "text");
 
@@ -22,5 +22,13 @@ describe("lookBeside", () => {
   it("counts only what the drawing says otherwise than the photo, not how it is laid out", async () => {
     const problems = [{ kind: "reversed", what: "The arrow from the queue points at the API." }, { kind: "look", what: "The arrow is curved in the photo." }, { what: "No kind." }, null];
     expect(await lookBeside(async () => JSON.stringify({ problems }))).toEqual(["The arrow from the queue points at the API."]);
+  });
+});
+
+describe("lookBesideWritten", () => {
+  it("shows the model the block as it is written, and which part of the photo it is", async () => {
+    const ask = vi.fn().mockResolvedValue('{"problems": [{"kind": "misread", "what": "RwLock is 14, not 41."}]}');
+    expect(await lookBesideWritten(ask, ":::chart \"Wait\"\n:::", "This is only number 2.")).toEqual(["RwLock is 14, not 41."]);
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining("This is only number 2."), ":::chart \"Wait\"\n:::");
   });
 });

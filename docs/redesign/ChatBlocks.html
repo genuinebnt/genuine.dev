@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Blocks and @ in a chat message</title>
+<meta name="claude:search" content="Interactive design board for a writing assistant's chat box: a slash anywhere in a message picks a kind of block from small pictures, each with three small fields for its data, style and place in the post, and an at sign points at a post, series, section or drawing. A sketch can be tied to a block, and the answer fills each place with the real block. Desktop and phone, dark and light.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--dim-bg:color-mix(in oklab,var(--dim) 14%,transparent);--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+
+
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,p,ul{margin:0}ul{padding:0;list-style:none}
+button,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--vio);outline-offset:2px;border-radius:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+.lead{margin-top:10px;color:var(--mut);max-width:66ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:28px;align-items:start;margin-top:26px}
+.cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px}
+.cap button{color:var(--vio);font-weight:600;min-height:28px}
+.chat{container-type:inline-size;display:flex;flex-direction:column;height:820px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden;position:relative}
+.phone .chat{border-radius:32px;height:820px}
+.log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 20px;display:flex;flex-direction:column;gap:20px}
+.log::-webkit-scrollbar,.menu::-webkit-scrollbar,.plates::-webkit-scrollbar{display:none}
+.hello{margin:auto;text-align:center;color:var(--mut);font-size:15px;max-width:40ch}
+.hello b{display:block;color:var(--fg);font-size:20px;line-height:1.3;margin-bottom:6px}
+.me{align-self:flex-end;max-width:min(560px,92%);padding:12px 16px;border-radius:16px 16px 4px 16px;background:var(--raise);font-size:15px}
+.me .sk{width:150px;margin-bottom:8px}
+.tok{color:var(--vio);background:var(--vio-bg);border-radius:5px;box-shadow:0 0 0 2px var(--vio-bg)}
+.bot{display:grid;gap:14px;max-width:680px;width:100%}
+.bot>p{font-size:15px}
+.place{border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+.place .hd{display:flex;align-items:center;gap:10px;padding:12px 14px 0;font-size:14px}
+.place .hd b{font-weight:700}.place .hd span{color:var(--dim);font-size:13px;margin-inline-start:auto}
+.place .art{padding:14px;min-height:150px;display:grid;place-items:center}
+.place .art svg{width:100%;max-height:250px}
+.place.wait{border-style:dashed}.place.wait .art svg{opacity:.35;width:150px}
+.place .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 14px 14px}
+.btn{height:34px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{border-color:var(--vio)}.btn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
+.as{display:flex;gap:6px;margin-inline-start:auto;align-items:center;font-size:13px;color:var(--dim)}
+.as button{width:46px;height:34px;padding:3px;border:1px solid var(--line2);border-radius:8px;display:grid;place-items:center}
+.as button:hover{border-color:var(--vio)}.as svg{width:100%;height:100%}
+.cz{margin:0 16px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);position:relative}
+.cz:focus-within{border-color:var(--vio)}
+.plates{display:flex;gap:10px;padding:12px 12px 0;overflow-x:auto;scrollbar-width:none;align-items:stretch}
+.plates:empty{display:none}
+.plate{flex:none;position:relative;width:168px;padding:10px;border:1px solid color-mix(in oklab,var(--vio) 40%,var(--line2));border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));animation:in .28s var(--ease)}
+.plate .pic{height:58px;display:grid;place-items:center}.plate .pic svg{height:100%}
+.plate b{display:block;font-size:13.5px;line-height:1.35;margin-top:6px}
+.plate small{display:block;font-size:12.5px;line-height:1.4;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .x{position:absolute;inset:4px 4px auto auto;width:28px;height:28px;display:grid;place-items:center;color:var(--dim);border-radius:7px}
+.plate .x:hover{background:var(--raise);color:var(--fg)}
+.plate .link{margin-top:7px;font-size:12.5px;font-weight:600;color:var(--dim);display:flex;align-items:center;gap:6px;min-height:26px}
+.plate .link[aria-pressed=true]{color:var(--grn)}
+.plate .link i{width:14px;height:14px;border:1.5px solid currentColor;border-radius:4px;display:grid;place-items:center;font:700 10px/1 var(--sans)}
+.then{flex:none;align-self:center;color:var(--dim);font-size:18px}
+.sk{display:block;border-radius:8px;background:#e9e4d8}
+.photo{flex:none;width:112px;position:relative;align-self:stretch;display:grid;align-content:center;gap:4px;font-size:12.5px;color:var(--mut)}
+.field{position:relative;margin:0 14px;font-size:15.5px;line-height:1.6}
+.field .mir,.field textarea{display:block;width:100%;min-height:76px;padding:12px 0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:normal}
+.field .mir{color:transparent;pointer-events:none}.field .mir .tok{color:transparent}
+.field textarea{position:absolute;inset:0;height:100%;border:0;background:none;resize:none;outline:0;overflow:hidden}
+.field textarea::placeholder{color:var(--dim)}
+.ctl{display:flex;align-items:center;gap:6px;padding:0 10px 10px}
+.ctl .btn{border-color:transparent;background:none;color:var(--mut);padding:0 10px}.ctl .btn:hover{background:var(--raise)}
+.ctl .key{font:600 15px var(--mono)}
+.send{margin-inline-start:auto;width:36px;height:36px;border-radius:10px;background:var(--vio);color:var(--on-acc);display:grid;place-items:center;font-size:18px;font-weight:700}
+.send:disabled{opacity:.45}
+.menu{position:absolute;inset-inline:-1px;bottom:calc(100% + 8px);max-height:min(430px,60vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 24px 60px -18px var(--shadow);z-index:3;animation:in .2s var(--ease)}
+.menu h3{margin:0 4px 8px;font-size:13px;font-weight:600;color:var(--dim)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.tile{padding:10px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);display:grid;gap:2px;align-content:start}
+.tile .pic{height:54px;display:grid;place-items:center;margin-bottom:6px}.tile svg{height:100%;max-width:100%}
+.tile b{font-size:13.5px;line-height:1.35}.tile small{font-size:12.5px;line-height:1.35;color:var(--mut)}
+.tile.on{border-color:var(--vio);background:var(--vio-bg)}
+.cmds{display:grid;margin-top:10px;border-top:1px solid var(--line2);padding-top:8px}
+.cmds button{display:flex;gap:10px;padding:8px;border-radius:8px;font-size:13.5px}.cmds b{font-family:var(--mono);font-weight:600}.cmds small{color:var(--mut);font-size:13px}.cmds .on{background:var(--vio-bg)}
+.points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:40px}
+.points h2{font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.01em}.points p{font-size:15px;color:var(--mut);margin-top:4px}
+svg text{font-family:var(--sans)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.draw>*{animation:in .45s var(--ease) both}
+.plate{width:226px}
+.fs{display:grid;gap:4px;margin-top:8px}
+.fs button{display:flex;gap:8px;align-items:center;min-height:30px;padding:0 8px;border-radius:7px;background:var(--bg);border:1px solid var(--line2);font-size:12.5px;line-height:1.3}
+.fs button:hover,.fs button.on{border-color:var(--vio)}.fs span{flex:none;width:42px;color:var(--dim)}.fs em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}.fs em.set{color:var(--fg);font-weight:600}
+.plate .open{display:none}@container(max-width:460px){.plate .open{display:block}}
+.pt{flex:none;align-self:center;display:flex;align-items:center;gap:8px;max-width:230px;padding:8px 4px 8px 12px;border:1px solid color-mix(in oklab,var(--fnc) 45%,var(--line2));border-radius:12px;background:var(--fnc-bg);font-size:13px;line-height:1.35}
+.pt small{display:block;color:var(--mut);font-size:12.5px}.pt .x{position:static;flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--dim)}
+.at{color:var(--fnc);background:var(--fnc-bg);border-radius:5px;box-shadow:0 0 0 2px var(--fnc-bg)}.field .mir .at{color:transparent}
+.rows{display:grid;gap:2px}.rows>button{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:9px;font-size:14px;line-height:1.35;min-height:40px}.rows .on,.rows>button:hover{background:var(--vio-bg)}
+.rows .pic{flex:none;width:52px;height:30px;display:grid;place-items:center}.rows .pic svg{height:100%;max-width:100%}.rows small{display:block;color:var(--mut);font-size:12.5px}.rows .go2{margin-inline-start:auto;color:var(--dim);font-size:12.5px;flex:none}
+.menu h3+.rows{margin-bottom:12px}.menu .top{display:flex;align-items:center;gap:8px;margin:0 4px 8px}.menu .top h3{margin:0;flex:1}
+.menu .paste{width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;color:var(--fg);margin-bottom:8px;outline:0}.menu .paste:focus{border-color:var(--vio)}
+.more{margin:10px 4px 0;font-size:13.5px;font-weight:600;color:var(--vio);min-height:32px}
+@container(max-width:460px){.fs{display:none}.plate{width:216px;display:grid;grid-template-columns:52px minmax(0,1fr) 36px;column-gap:10px;align-items:center;padding:8px 4px 8px 8px}.plate .pic{height:36px;grid-row:span 2}.plate .pic svg{max-width:100%;height:100%!important}.plate b{margin:0;align-self:end}.plate small{align-self:start}.plate .x{position:static;grid-area:1/3/3/4}.plate .open{position:absolute;inset:0 44px 0 0;border-radius:12px}.fs button{min-height:44px;font-size:13.5px}.rows>button{min-height:48px}.pt .x{width:44px;height:44px}.more{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}.phone{max-width:390px}.points{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.wrap{padding-inline:12px}}
+@container(max-width:460px){.ctl .btn,.send{height:44px}.send{width:44px}.btn{height:44px}.plate .link{min-height:44px;margin-block:0 -6px}.plate .x{width:44px;height:44px;inset:0 0 auto auto}.as button{width:52px;height:44px}.as{margin-inline-start:0;width:100%}.field{font-size:16px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.log{padding-inline:14px}.cz{margin-inline:10px}.deskonly{display:none}}
+</style></head><body><div class="wrap">
+<h1>Type / for a block and @ to point at something</h1>
+<p class="lead">Both work anywhere in a sentence. A block has three small fields, all optional: what you leave empty, the assistant picks. Try either box: tap a field, type / or @, or press send.</p>
+<div class="stage">
+<div><div class="cap"><span>Assistant on a computer</span><button data-again="d">Start again</button></div><div class="chat" id="d"></div></div>
+<div class="phone"><div class="cap"><span>On a phone</span><button data-again="p">Start again</button></div><div class="chat" id="p"></div></div>
+</div>
+<div class="points">
+<div><h2>/ asks for a block</h2><p>Its card reads your sentence and takes the part it belongs to. Tab goes into the fields, Enter comes back to the words. Numbers you paste under Data are drawn on the card before you send.</p></div>
+<div><h2>@ points at one thing</h2><p>A post, a series, or one section or drawing inside a post. The assistant then works on exactly that, and Data, Style and Where can point the same way.</p></div>
+<div><h2>A sketch fills a block in</h2><p>Attach a photo and it becomes the data of the block you choose. With no / at all, the assistant looks at the sketch and picks the kind itself.</p></div>
+</div></div>
+<script>{
+const T=(x,y,s,o='')=>`<text x="${x}" y="${y}" font-size="${o.includes('S')?9:11}" fill="var(--${o.includes('m')?'mut':'fg'})" text-anchor="${o.includes('l')?'start':'middle'}">${s}</text>`;
+const R=(x,y,w,h,c,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--${c}-bg)" stroke="var(--${c})" stroke-width="1.4"/>`;
+const B=(x,y,w,h,c,r=2)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--${c})"/>`;
+const L=(d,c='dim',e='')=>`<path d="${d}" fill="none" stroke="var(--${c})" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const S=(w,h,i,c='')=>`<svg viewBox="0 0 ${w} ${h}" class="${c}" role="img" aria-hidden="true">${i}</svg>`;
+const m=i=>S(100,56,i);
+const K=[
+['chart','Chart','numbers side by side',m(B(18,6,62,10,'dim')+B(18,20,18,10,'acc')+B(18,34,40,10,'acc')+L('M12 2V52')),'bar graph benchmark'],
+['sequence','Sequence','who says what, in order',m(R(8,3,24,11,'fnc')+R(68,3,24,11,'vio')+L('M20 15V54','line')+L('M80 15V54','line')+L('M20 25H78M73 21l5 4-5 4','fg')+L('M80 42H22M27 38l-5 4 5 4','dim','stroke-dasharray="4 4"')),'messages calls'],
+['flow','Boxes and arrows','what connects to what',m(R(4,18,26,18,'fnc')+R(66,4,28,16,'vio')+R(66,36,28,16,'grn')+L('M31 27C48 27 46 12 63 12M31 27C48 27 46 44 63 44','fg')),'diagram architecture'],
+['steps','Step by step','a drawing the reader plays',m(R(4,16,22,20,'dim')+R(38,16,22,20,'acc')+R(72,16,22,20,'dim')+L('M27 26h9M61 26h9','fg')+`<circle cx="42" cy="50" r="2" fill="var(--dim)"/><circle cx="50" cy="50" r="2.6" fill="var(--acc)"/><circle cx="58" cy="50" r="2" fill="var(--dim)"/>`),'animation animate play'],
+['table','Table','one thing against another',m(R(8,5,84,46,'dim')+L('M8 18H92M8 34H92M38 5V51M65 5V51','dim')+B(14,10,18,3,'fg')+B(44,24,14,3,'mut')+B(71,24,14,3,'grn')+B(44,41,14,3,'mut')+B(71,41,14,3,'grn')),'compare matrix'],
+['timeline','Timeline','dates down a line',m(L('M16 4V52')+`<circle cx="16" cy="11" r="4" fill="var(--acc)"/><circle cx="16" cy="28" r="4" fill="var(--dim)"/><circle cx="16" cy="45" r="4" fill="var(--dim)"/>`+B(28,9,52,4,'fg')+B(28,26,40,4,'mut')+B(28,43,46,4,'mut')),'history years'],
+['states','States','a thing that changes state',m(`<circle cx="18" cy="28" r="12" fill="var(--grn-bg)" stroke="var(--grn)" stroke-width="1.4"/><circle cx="82" cy="28" r="12" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.4"/>`+L('M29 20C42 8 58 8 71 20M66 18l5 2 0-6M71 36C58 48 42 48 29 36M34 38l-5-2 0 6','fg')),'machine mermaid'],
+['memory','Memory layout','bytes, fields and padding',m(R(4,18,14,20,'acc',2)+R(18,18,28,20,'dim',2)+R(46,18,38,20,'fnc',2)+L('M22 34l12-12M32 34l12-12','dim')),'struct padding bytes'],
+['sliders','Sliders','the reader changes a number',m(L('M10 18H90','line')+L('M10 18H58','acc')+`<circle cx="58" cy="18" r="6" fill="var(--acc)"/>`+L('M10 40H90','line')+L('M10 40H34','vio')+`<circle cx="34" cy="40" r="6" fill="var(--vio)"/>`),'explore interactive'],
+['equation','Equation','a formula on its own line',m(`<text x="50" y="35" text-anchor="middle" font-size="20" font-style="italic" fill="var(--fg)" style="font-family:Georgia,serif">L = λW</text>`),'math formula latex'],
+['code','Code walkthrough','a few lines at a time',m(R(8,4,84,48,'dim')+B(16,12,30,4,'vio')+`<rect x="9" y="20" width="82" height="12" fill="var(--acc-bg)"/>`+B(22,24,48,4,'fg')+B(22,36,36,4,'mut')+B(16,44,10,4,'vio')),'codebase explain'],
+['toy','Small toy','something to press and try',m(R(8,6,84,44,'dim')+R(18,14,18,14,'grn')+R(41,14,18,14,'grn')+R(64,14,18,14,'dim')+B(32,36,36,8,'vio',4)),'interactive demo']];
+const by=Object.fromEntries(K.map(k=>[k[0],k]));
+const CMD=[['plan','turn an idea into parts'],['review','claims, clarity and gaps'],['interview','be asked, one question at a time']];
+const big={
+chart:(w,v=[410,71,96])=>{const top=Math.max(...v);return S(w,34+v.length*44,T(0,14,'p99 latency, ms','lm')+v.map((n,i)=>`<g style="animation-delay:${i*.12}s">`+T(0,50+i*44,['Before','After','At night'][i]||'Case '+(i+1),'l')+B(72,34+i*44,Math.max(3,n/top*(w-118)),24,i?'acc':'dim',5)+T(80+n/top*(w-118),50+i*44,n,'l')+'</g>').join(''),'draw')},
+table:(w,v=[410,71,96])=>S(w,(v.length+1)*42+2,R(1,1,w-2,(v.length+1)*42,'dim',10)+v.map((_,i)=>L(`M1 ${42+i*42}H${w-1}`,'line')).join('')+T(16,27,'','l')+T(w*.42,27,'p99 latency, ms','lm')+v.map((n,i)=>T(16,69+i*42,['Before','After','At night'][i]||'Case '+(i+1),'l')+T(w*.42,69+i*42,n,'l')).join('')),
+sequence:w=>{const x=[w*.14,w/2,w*.86],q=Math.min(92,w*.25);return S(w,210,[['API','fnc'],['Queue','acc'],['Worker','vio']].map(([n,c],i)=>R(x[i]-q/2,2,q,30,c,7)+T(x[i],21,n)+L(`M${x[i]} 34V206`,'line')).join('')+[[0,1,66,'push job',0],[1,2,104,'take it',0],[2,1,142,'failed',1],[1,2,184,'take again',0]].map(([a,b,y,t,d],i)=>`<g style="animation-delay:${.2+i*.14}s">`+L(`M${x[a]} ${y}H${x[b]}M${x[b]+(a<b?-7:7)} ${y-5}L${x[b]} ${y}l${a<b?-7:7} 5`,d?'bad':'fg',d?'stroke-dasharray="6 5"':'')+T((x[a]+x[b])/2,y-7,t,'m')+'</g>').join(''),'draw')},
+flow:w=>{const q=w*.22,x=[4,w/2-q/2,w-q-4];return S(w,130,[['API','fnc'],['Queue','acc'],['Worker','vio']].map(([n,c],i)=>R(x[i],36,q,46,c,9)+T(x[i]+q/2,63,n)).join('')+[0,1].map(i=>L(`M${x[i]+q+3} 59H${x[i+1]-5}m-7-5l7 5-7 5`,'fg')+T((x[i]+q+x[i+1])/2,50,['push','take'][i],'m')).join('')+L(`M${x[2]+q/2} 84C${x[2]+q/2} 124 ${w/2} 124 ${w/2} 88m-5 7l5-7 5 7`,'bad','stroke-dasharray="6 5"')+T(w*.7,108,'failed','m'),'draw')}};
+const like={chart:['table'],table:['chart'],sequence:['flow','steps'],flow:['sequence','steps']};
+const sketch=S(150,96,`<g stroke="#2b3a55" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c-1 24 1 50 0 72 34 1 74-2 114 0"/><path d="M38 81c1-22-1-40 0-56 8 1 14-1 20 0 1 20-1 38 0 56"/><path d="M76 81c0-6 1-9 0-13 8 1 13 0 20 0 0 5 1 8 0 13"/><path d="M110 81c1-8-1-12 0-17 7 0 12 1 18 0 1 6-1 11 0 17"/></g><g font-size="12" fill="#2b3a55" style="font-family:'Bradley Hand','Segoe Print','Marker Felt',cursive"><text x="38" y="19">410</text><text x="80" y="62">71</text><text x="112" y="58">96</text></g>`,'sk');
+
+const DOCS=[
+ {s:'queue-crash',t:'How a queue survives a crash',k:'draft',parts:[['retries','Why retries need a limit','section'],['numbers','What the numbers say','section'],['job-queue','Job queue, end to end','flow'],['latency','p99 by worker count','chart']]},
+ {s:'raft-notes',t:'Raft, one vote at a time',k:'published',parts:[['election','A leader is chosen','section'],['terms','Terms and votes','sequence'],['log','The log','section']]},
+ {s:'series/queues',t:'Queues from scratch',k:'series, 4 parts',parts:[]}];
+const nameOf=r=>{const[d,q]=r.split('#'),D=DOCS.find(x=>x.s===d);if(!D)return null;const P=q&&D.parts.find(x=>x[0]===q);return q&&!P?null:{t:P?P[1]:D.t,k:P?(P[2]==='section'?'section':'drawing')+' in '+D.t:D.k,pic:P&&P[2]!=='section'?P[2]:null}};
+const START='Show the p99 latency before and after as a /chart and how a retry goes as a /sequence in @queue-crash';
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
+const TOK=new RegExp('(^|[\\s(])/('+K.map(k=>k[0]).join('|')+')\\b','g'),AT=/(^|[\s(])@([\w/-]+(?:#[\w-]+)?)/g;
+const marks=s=>esc(s).replace(TOK,'$1<span class="tok">/$2</span>').replace(AT,(h,a,r)=>nameOf(r)?`${a}<span class="at">@${r}</span>`:h);
+/* The clause a slash stands in: from the block before it, or the start, to the slash. */
+const found=s=>{let from=0;return[...s.matchAll(TOK)].map(h=>{const at=h.index+h[1].length,w=s.slice(from,at).replace(/^[\s,.]*(then|and)?\s*/i,'').replace(/^(show|draw|make|give)( me)?\s+/i,'').replace(/\s*(as|in|with|into)?\s*(a|an|the)?\s*$/i,'').trim();from=h.index+h[0].length;return{kind:h[2],at,end:from,words:w}})};
+const points=s=>[...s.matchAll(AT)].map(h=>({r:h[2],at:h.index+h[1].length,end:h.index+h[0].length,...nameOf(h[2])})).filter(p=>p.t);
+const STYLE={chart:['Lower is better','Higher is better'],flow:['Steps the reader plays','Runs beside the text'],steps:['Runs beside the text'],table:['Mark the better one'],code:['Side by side']};
+const F=[['data','Data'],['style','Style'],['where','Where']];
+function chat(id){
+ const root=document.getElementById(id);let text=START,sel=0,menu=null,all=false,shot=true,busy=0,set=[{data:'sketch'},{}],made=[];
+ const wide=()=>root.clientWidth>460?520:300;
+ root.innerHTML=`<div class="log" tabindex="0" aria-label="Conversation"><p class="hello"><b>What shall we draw?</b>Type / for a block, @ for something you already have.</p></div>
+ <form class="cz"><div class="menuhost"></div><div class="plates"></div><div class="field"><div class="mir"></div><textarea id="${id}-text" aria-label="Message the assistant" placeholder="Message the assistant. / for a block, @ to point at something"></textarea></div>
+ <div class="ctl"><button type="button" class="btn" data-shot>+ Attach</button><button type="button" class="btn key" data-key="/" aria-label="Pick a block">/</button><button type="button" class="btn key" data-key="@" aria-label="Point at something">@</button><button class="send" aria-label="Send">↑</button></div></form>`;
+ const $=q=>root.querySelector(q),box=$('textarea'),log=$('.log');
+ const sync=(was,now)=>{/* a block keeps its fields while words around it change */const a=found(was),b=found(now);if(a.length===b.length)return;let i=0;while(i<b.length&&i<a.length&&a[i].kind===b[i].kind&&a[i].at===b[i].at)i++;b.length>a.length?set.splice(i,0,{}):set.splice(i,a.length-b.length)};
+ const write=t=>{sync(text,t);text=t};
+ const near=()=>{const b=text.slice(0,box.selectionStart).match(/(^|[\s(])([/@])([\w/#-]*)$/);if(!b)return null;return{k:b[2],q:b[3].toLowerCase(),at:box.selectionStart-b[3].length-1,first:!text.slice(0,box.selectionStart-b[3].length-1).trim()}};
+ const said=(f,i,k)=>{const v=set[i]?.[k];if(k==='data')return v==='sketch'&&shot?['your sketch',1]:v&&v!=='sketch'?[nameOf(v)?.t||v,1]:['your words',0];if(k==='style')return v?[nameOf(v)?`like “${nameOf(v).t}”`:v,1]:['assistant picks',0];return v?[v,1]:['assistant picks',0]};
+ const nums=i=>{const v=(set[i]?.data||'').match(/\d+(\.\d+)?/g);return v&&v.length>1&&!nameOf(set[i].data)?v.slice(0,6).map(Number):null};
+ const pic=(f,i)=>{const n=f.kind==='chart'&&nums(i);if(!n)return by[f.kind][3];const m=Math.max(...n),h=Math.min(12,48/n.length-3);return S(100,56,L('M12 2V54')+n.map((v,j)=>B(16,4+j*(h+3),Math.max(2,v/m*74),h,j?'acc':'dim')).join(''))};
+ const drawPlates=()=>{const f=found(text),used=f.some((_,i)=>set[i]?.data==='sketch');
+  $('.plates').innerHTML=(shot&&!used?`<div class="photo">${sketch}<span>your sketch</span></div>`:'')+f.map((p,i)=>`<div class="plate"><button type="button" class="open" data-f="${i}:all" aria-label="Fill in ${by[p.kind][1]}"></button><button type="button" class="x" data-x="${i}" aria-label="Take out ${by[p.kind][1]}">×</button><div class="pic">${set[i]?.data==='sketch'&&shot?sketch.replace('class="sk"','class="sk" style="height:58px"'):pic(p,i)}</div><b>${by[p.kind][1]}</b><small>${esc(p.words||'say what it shows')}</small><div class="fs">${F.map(([k,n])=>{const[t,on]=said(p,i,k);return`<button type="button" data-f="${i}:${k}" class="${menu?.f===i&&menu.k===k?'on':''}"><span>${n}</span><em class="${on?'set':''}">${esc(t)}</em></button>`}).join('')}</div></div>`).join('')
+  +points(text).map((p,i)=>`<div class="pt"><span>${esc(p.t)}<small>${esc(p.k)}</small></span><button type="button" class="x" data-px="${i}" aria-label="Stop pointing at ${esc(p.t)}">×</button></div>`).join('')};
+ const paint=()=>{box.value!==text&&(box.value=text);$('.mir').innerHTML=marks(text)+'\u200b';drawPlates();$('.send').disabled=!text.trim()&&!shot;$('[data-shot]').textContent=shot?'× Sketch':'+ Attach'};
+ const post=()=>DOCS.find(d=>points(text).some(p=>p.r.split('#')[0]===d.s))||DOCS[0];
+ const partRows=(D,use)=>D.parts.map(([s,t,k])=>({h:k==='section'?'':by[k][3],t,d:k==='section'?'section':'drawing',use:()=>use(D.s+'#'+s,t,k)}));
+ const items=()=>{
+  if(menu.k==='/'){const q=menu.q,k=K.filter(k=>!q||k.join(' ').replace(/<[^>]*>/g,'').toLowerCase().includes(q)).sort((a,b)=>b[0].startsWith(q)-a[0].startsWith(q));return[...(q||all?k:k.slice(0,wide()>400?8:6)).map(x=>({tile:x,use:()=>put('/'+x[0])})),...(menu.first?CMD.filter(c=>!q||c[0].startsWith(q)).map(c=>({t:'/'+c[0],d:c[1],use:()=>put('/'+c[0])})):[])]}
+  if(menu.k==='@'){const[a,b]=menu.q.split('#');if(b!==undefined){const D=DOCS.find(d=>d.s===a);return D?[{t:'All of it',d:D.t,use:()=>put('@'+D.s)},...partRows(D,r=>put('@'+r)).filter(x=>(x.t).toLowerCase().includes(b))]:[]}
+   return DOCS.filter(d=>(d.s+d.t).toLowerCase().includes(a)).flatMap(d=>[{t:d.t,d:d.k,n:d.parts.length?'its parts ›':'',into:d.parts.length?()=>{put('@'+d.s+'#',1)}:null,use:()=>put('@'+d.s)}])}
+  const i=menu.f,D=post(),go=v=>()=>{set[i]={...set[i],[menu.k]:v};shut()};
+  if(menu.k==='all')return F.map(([k,n])=>({t:n,d:said(found(text)[i],i,k)[0],n:'change ›',use:()=>openField(i,k)}));
+  if(menu.k==='data')return[{t:'Your words',d:found(text)[i].words||'the sentence it stands in',use:go('')},...(shot?[{h:sketch,t:'Your sketch',d:'read from the photo',use:()=>{set.forEach(s=>s.data==='sketch'&&(s.data=''));go('sketch')()}}]:[]),...partRows(D,r=>go(r)())];
+  if(menu.k==='style')return[{t:'Let it pick',use:go('')},...(STYLE[found(text)[i].kind]||[]).map(s=>({t:s,use:go(s)})),...DOCS.flatMap(D=>D.parts.filter(p=>p[2]===found(text)[i].kind).map(p=>({h:by[p[2]][3],t:'Like “'+p[1]+'”',d:'same colours and wording',use:go(D.s+'#'+p[0])})))];
+  return[{t:'Let it pick',use:go('')},{t:'Where the cursor is',d:'in the post that is open',use:go('at the cursor')},...D.parts.map(([s,t,k])=>({h:k==='section'?'':by[k][3],t:(k==='section'?'End of “':'After “')+t+'”',use:go((k==='section'?'end of “':'after “')+t+'”')})),{t:'End of the post',use:go('end of the post')}]};
+ const shut=()=>{menu=null;paint();drawMenu();box.focus()};
+ const put=(w,open)=>{const end=menu.at+1+menu.q.length,tail=text.slice(end).replace(/^ /,'');write(text.slice(0,menu.at)+w+(open?'':' ')+tail);const c=menu.at+w.length+(open?0:1);menu=null;sel=0;paint();box.focus();box.setSelectionRange(c,c);open?look():drawMenu()};
+ const drawMenu=()=>{const h=$('.menuhost');if(!menu)return h.innerHTML='';const it=items();if(!it.length){menu=null;return h.innerHTML=''}sel=Math.min(sel,it.length-1);
+  const row=(x,i)=>`<button type="button" role="option" aria-selected="${i===sel}" class="${i===sel?'on':''}" data-pick="${i}">${x.h!==undefined?`<span class="pic">${x.h||m(B(18,14,64,5,'mut')+B(18,26,54,5,'dim')+B(18,38,60,5,'dim'))}</span>`:''}<span>${esc(x.t)}${x.d?`<small>${esc(x.d)}</small>`:''}</span>${x.n?`<span class="go2" data-into="${i}">${x.n}</span>`:''}</button>`;
+  const tiles=it.map((x,i)=>x.tile?`<button type="button" role="option" aria-selected="${i===sel}" class="tile${i===sel?' on':''}" data-pick="${i}"><span class="pic">${x.tile[3]}</span><b>${x.tile[1]}</b><small>${x.tile[2]}</small></button>`:'').join(''),rows=it.map((x,i)=>x.tile?'':row(x,i)).join('');
+  const D=menu.k==='@'&&menu.q.includes('#')&&DOCS.find(d=>d.s===menu.q.split('#')[0]);
+  const title=menu.f!==undefined?by[found(text)[menu.f].kind][1]+': '+{all:'fill in what you like',data:'where its data comes from',style:'how it should look',where:'where in the post'}[menu.k]:menu.k==='/'?'Blocks':D?'Inside “'+D.t+'”':'Posts and series';
+  h.innerHTML=`<div class="menu" role="listbox" aria-label="${esc(title)}"><div class="top"><h3>${esc(title)}</h3></div>${menu.k==='data'?`<input class="paste" id="${id}-paste" aria-label="Paste numbers or rows" placeholder="Paste numbers: 410, 71, 96" value="${nums(menu.f)?esc(set[menu.f].data):''}">`:''}${tiles?`<div class="tiles">${tiles}</div>${!menu.q&&!all?'<button type="button" class="more" data-all>All 29 blocks</button>':''}`:''}${rows?`<div class="rows${tiles?' cmds':''}">${rows}</div>`:''}</div>`;
+  const pa=h.querySelector('.paste');if(pa){pa.oninput=()=>{set[menu.f]={...set[menu.f],data:pa.value};drawPlates()};pa.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();shut()}if(e.key==='Escape')shut()}}
+  h.firstChild.style.maxHeight=Math.min(430,$('.cz').getBoundingClientRect().top-root.getBoundingClientRect().top-18)+'px';h.querySelector('.on')?.scrollIntoView({block:'nearest'})};
+ const look=()=>{const n=near();if(n&&!(menu&&menu.at===n.at&&menu.q===n.q))sel=0;menu=n;drawMenu()};
+ const openField=(i,k)=>{menu={f:i,k,q:''};sel=0;drawPlates();drawMenu();if(k==='data')$('.paste')?.focus({preventScroll:true})};
+ box.oninput=()=>{write(box.value);paint();look()};box.onclick=()=>{look();drawPlates()};
+ root.onkeydown=e=>{if(e.target.matches('.paste'))return;if(menu){const n=items().length;if(/^Arrow/.test(e.key)){e.preventDefault();if(e.key==='ArrowRight'&&items()[sel]?.into)return items()[sel].into();const g=$('.tiles'),cols=g&&items()[sel].tile?getComputedStyle(g).gridTemplateColumns.split(' ').length:1,d={ArrowRight:g?1:0,ArrowLeft:g?-1:0,ArrowDown:cols,ArrowUp:-cols}[e.key];sel=Math.max(0,Math.min(n-1,sel+d));return drawMenu()}if(e.key==='Enter'||(e.key==='Tab'&&menu.f===undefined)){e.preventDefault();return items()[sel].use()}if(e.key==='Escape'){menu=null;drawMenu();drawPlates();return box.focus()}}else if(e.target===box&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}else if(e.target===box&&e.key==='Tab'&&!e.shiftKey){const i=found(text).findLastIndex(p=>p.at<box.selectionStart);if(i>=0){e.preventDefault();$(`[data-f="${i}:data"]`).focus()}}};
+ const place=(p,i,kind)=>{const art=big[kind]?big[kind](wide(),p.nums||undefined):by[kind][3];return`<div class="hd"><b>${by[kind][1]}</b><span>${esc(p.from)}</span></div><div class="art">${art}</div><div class="acts"><button type="button" class="btn go" data-in>Insert${p.where?' '+esc(p.where):''}</button><button type="button" class="btn" data-ch="${i}">Ask for a change</button><span class="as">or as ${(like[kind]||['flow']).filter(k=>k!==kind).map(k=>`<button type="button" data-as="${i}:${k}" aria-label="Show it as ${by[k][1]}" title="${by[k][1]}">${by[k][3]}</button>`).join('')}</span></div>`};
+ const send=()=>{const f=found(text),words=text||'Make a block of this sketch',alone=!f.length&&shot;made=f.map((p,i)=>({...p,nums:nums(i),from:said(p,i,'data')[1]?'from '+said(p,i,'data')[0]:'from your words',where:set[i]?.where||''}));if(alone)made=[{kind:'chart',from:'from your sketch',where:''}];const run=++busy;
+  log.innerHTML=`<div class="me">${shot?sketch:''}${marks(words)}</div><div class="bot"><p>${alone?'Your sketch shows three bars with numbers on them, so I made a chart.':made.length>1?made.length+' blocks, in the order you wrote them.':made.length?'Here it is.':'With no block asked for, I answer in words.'}</p>${made.map((p,i)=>`<div class="place wait" data-place="${i}"><div class="hd"><b>${by[p.kind][1]}</b><span>drawing</span></div><div class="art">${by[p.kind][3]}</div></div>`).join('')}</div>`;
+  made.forEach((p,i)=>setTimeout(()=>{if(run!==busy)return;const e=$(`[data-place="${i}"]`);e.classList.remove('wait');e.innerHTML=place(p,i,p.kind)},900+i*900));text='';set=[];shot=false;menu=null;paint();drawMenu();log.scrollTop=0};
+ $('form').onsubmit=e=>{e.preventDefault();send()};
+ root.onmousedown=e=>{if(e.target.closest('.menu')&&!e.target.matches('input'))e.preventDefault()};
+ root.onclick=e=>{const go=e.target.closest('[data-into]');if(go&&items()[+go.dataset.into].into)return items()[+go.dataset.into].into();const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.pick)items()[+d.pick].use();
+  else if('all'in d){all=true;drawMenu()}
+  else if(d.x){const p=found(text)[d.x];write((text.slice(0,p.at)+text.slice(p.end)).replace(/  +/g,' '));menu=null;paint();drawMenu()}
+  else if(d.px){const p=points(text)[d.px];write((text.slice(0,p.at)+text.slice(p.end)).replace(/  +/g,' '));paint()}
+  else if(d.f){const[i,k]=d.f.split(':');menu?.f===+i&&menu.k===k?shut():openField(+i,k)}
+  else if('shot'in d){shot=!shot;if(shot&&found(text).length)set[0]={...set[0],data:'sketch'};paint()}
+  else if(d.key){const c=box.selectionStart||text.length,add=(c&&!/\s$/.test(text.slice(0,c))?' ':'')+d.key;write(text.slice(0,c)+add+text.slice(c));paint();box.focus();box.setSelectionRange(c+add.length,c+add.length);look()}
+  else if(d.as){const[i,k]=d.as.split(':');$(`[data-place="${i}"]`).innerHTML=place(made[i],i,k)}
+  else if('in'in d)t.textContent='In your post ✓';
+  else if(d.ch){write('Change the '+by[made[d.ch].kind][1].toLowerCase()+': ');paint();box.focus()}};
+ paint();
+}
+chat('d');chat('p');
+document.querySelectorAll('[data-again]').forEach(b=>b.onclick=()=>chat(b.dataset.again));
+}</script></body></html>
