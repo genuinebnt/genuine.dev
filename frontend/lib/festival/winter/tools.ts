@@ -1,6 +1,6 @@
 import { around, type Drawing, type Part } from "../costume";
 import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
-import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, timerRing, wholeStretch, workingSign } from "../onTools";
+import { WELCOME, assistantStar, besideParts, besideSign, thinningOut, wholeStretch, workingSign } from "../onTools";
 import { at } from "../pen";
 import { shelfBeside } from "../shelf";
 import { growingCrystal } from "./crystal";
@@ -22,39 +22,6 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
   const { ice, snow, scarf } = winterInks(look);
   const crystal = growingCrystal(look);
   const { downTo } = trail(look);
-
-  // ── The focus timer: a ring that freezes ──
-  const freeze = (g: Pen, R: number, p: number, small: boolean) => {
-    const from = -Math.PI / 2;
-    const arc = (r: number, width: number, ink: string, a: number, b: number) => {
-      g.strokeStyle = ink;
-      g.lineWidth = width;
-      g.beginPath();
-      g.arc(0, 0, r, a, b);
-      g.stroke();
-    };
-    arc(R, small ? 0.9 : 1.2, tone(light ? 0.24 : 0.26, ice), 0, TAU);
-    if (p <= 0) return;
-    const to = from + Math.min(1, p) * TAU;
-    const width = small ? 2 : 3.8;
-    arc(R, width, tone(light ? 0.42 : 0.46, ice), from, to);
-    arc(R - width * 0.22, width * 0.24, light ? "#ffffff" : tone(0.9, snow), from, to);
-    arc(R + width * 0.5, 0.5, tone(0.78, ice), from, to);
-    // Ferns grow outwards only: inside are the timer's words.
-    const q = seeded(8);
-    const n = small ? 18 : 46;
-    g.strokeStyle = tone(light ? 0.7 : 0.78, light ? ice : snow);
-    g.lineWidth = small ? 0.5 : 0.6;
-    for (let i = 0; i < n; i++) {
-      const long = (small ? 1.4 : 2.6) + q() * (small ? 1.4 : i % 4 === 0 ? 7.4 : 4);
-      const grown = smooth((p * n - i) / 3);
-      if (grown <= 0) continue;
-      const a = from + ((i + 0.4) / n) * TAU;
-      fern(g, Math.cos(a) * (R + width * 0.5), Math.sin(a) * (R + width * 0.5), a, long * grown, 1);
-    }
-    if (p >= 1 && !small) for (let i = 0; i < 6; i++) at(g, Math.cos((i / 6) * TAU + 0.52) * (R + 5.4), Math.sin((i / 6) * TAU + 0.52) * (R + 5.4), i, 1, () => crystal(g, 7, 1));
-  };
-  const timerIce = (part: Part) => timerRing(part, freeze);
 
   // ── The assistant ──
   /** Round the assistant's star while it works a crystal grows, again and again. */
@@ -202,5 +169,5 @@ export function tools(look: Look, { frost: { fern, glaze }, shore: { birch, fox,
       at(g, put(0.42).x - 40, put(0).y, 0, 0.95, () => skates(g));
     });
 
-  return { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar };
+  return { thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar };
 }

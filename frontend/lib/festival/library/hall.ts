@@ -1,7 +1,8 @@
 import { haze, smooth, type Look, type Pen } from "../look";
-import { THIN, type Place, type Stand, type WorldTools } from "../worldTools";
+import { isCorner, THIN, type Place, type Stand, type WorldTools } from "../worldTools";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
+import { pushTrolley, thereAndBack } from "./walk";
 
 /** Beside a title we stand on the floor of the hall, close to one side: the stacks go off to the left, as far as there is room. */
 const HALL: View = { vx: -330, vy: -31, drop: 25, lowest: 0, grounded: true };
@@ -9,6 +10,10 @@ const HALL: View = { vx: -330, vy: -31, drop: 25, lowest: 0, grounded: true };
 const [TALL, END] = [112, 230];
 /** Where the reading table stands, whose lamp lights the shelves behind it. */
 const TABLE = 86;
+/** Seconds in which everything that moves is back where it was. */
+const PERIOD = 60;
+/** Where the archivist's round beside the Articles title begins and turns: clear of the catalogue, and of the end of the floor. */
+const ROUND = [-68, -196] as const;
 /** The one bay on the far side that somebody is busy at, and how wide its light is. */
 const BUSY = { x: -596, reach: 66 } as const;
 /** The window needs this much of the hall to its left, or it would be cut in half. */
@@ -207,9 +212,11 @@ export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
     form(g, "M-3 0C-2.6-1.6-1.4-1.6-.8-3L.8-3C1.4-1.6 2.6-1.6 3 0Z", steel, 0.45);
   };
   const articles: Place & { few: readonly Stand[] } = {
-    stands: [[0, shortShelf], [-150, (g) => at(g, 0, -15, 1, () => trolley(g)), 0.72], [-22, (g) => at(g, 0, -7, 1, () => catalogue(g)), 0.86], [148, (g) => at(g, 0, -2, 1, () => unread(g)), 1.1], [TABLE, (g) => at(g, 0, -1, -1, () => reader(g)), 1.18]],
+    stands: [[0, shortShelf], [-22, (g) => at(g, 0, -7, 1, () => catalogue(g)), 0.86], [148, (g) => at(g, 0, -2, 1, () => unread(g)), 1.1], [TABLE, (g) => at(g, 0, -1, -1, () => reader(g)), 1.18]],
     farther: FARTHER,
     few: [[34, (g) => at(g, 0, 0, -1, () => reader(g)), 1.2]],
+    // The books go back where they belong, one slow round after another, in the open floor before the catalogue.
+    moves: (g, _put, t, from) => { if (!isCorner(from)) pushTrolley(g, things, thereAndBack(t / PERIOD, ...ROUND), -11, 0.72); },
   };
   const workroom: Place = {
     stands: [[-160, (g) => at(g, 0, -13, 1, () => trolley(g)), 0.7], [-86, (g) => at(g, 0, -4, 1, () => catalogue(g)), 1], [-4, (g) => at(g, 0, -1, 1, () => binder(g)), 1.18], [44, bindery, 1.18], [120, (g) => at(g, 0, -3, 1, () => unread(g)), 1.1]],

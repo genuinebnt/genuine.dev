@@ -1,11 +1,17 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import { gathers, type WorldTools } from "../worldTools";
+import { gathers, isCorner, type WorldTools } from "../worldTools";
 import type { NinjaThings } from "./things";
 
 /** Seconds a throwing star takes once round the assistant's star. */
 const ROUND = 1.7;
+/** Seconds in which everything beside the Articles title is back where it was. */
+const PERIOD = 60;
+/** The leaves the bamboo loses in that time: from where, and at which second. */
+const LEAVES = [[-164, 3], [-170, 21], [-158, 44]] as const;
+/** Seconds one of them is in the air. */
+const FALL = 11;
 
 /** Ninja village on the pages beyond Home and on the site's own tools: a path along the mountain, and who may be on it. */
 export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
@@ -65,6 +71,15 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   // ── What stands on the path ──
   const grove = (g: Pen, leans = 1) => {
     for (const [x, h, lean] of [[-11, 58, 7], [-2, 74, 10], [7, 50, 9], [14, 64, 5]]) cane(g, x, 0.6, h, lean * leans, 0.56);
+  };
+  /** A leaf of bamboo on its way down: `u` goes from 0 to 1, and what little wind there is takes it away from the house. */
+  const leaf = (g: Pen, x: number, u: number, turned: number) => {
+    if (u <= 0 || u >= 1) return;
+    const sway = Math.sin(u * 13 + turned);
+    g.save();
+    g.globalAlpha *= smooth(u * 8) * smooth((1 - u) * 8);
+    at(g, x - u * 34 + sway * 5, -56 + u * 55, 1, () => form(g, "M-4 0Q0-2.2 4.4 0Q0 1.4-4 0Z", tone(light ? 0.7 : 0.62, ink.bamboo), 0.3), sway * 0.7);
+    g.restore();
   };
   /** A lantern of stone. */
   const stoneLantern = (g: Pen) => {
@@ -210,45 +225,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     star(g, Math.cos(a) * 11, Math.sin(a) * 11, 4.2, -t * 11);
   };
 
-  // ── The focus timer: a fuse that burns down ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const end = top + TAU * share;
-    const r = small ? R : R + 1;
-    const ring = (w: number, colour: string, from: number, to: number) => {
-      g.strokeStyle = colour;
-      g.lineWidth = w;
-      g.beginPath();
-      g.arc(0, 0, r, from, to);
-      g.stroke();
-    };
-    // Where it has burnt there is only ash.
-    if (!small) g.setLineDash([2.4, 3]);
-    ring(small ? 1 : 1.2, tone(light ? 0.36 : 0.4, ink.cliff), 0, TAU);
-    g.setLineDash([]);
-    const full = top + TAU;
-    if (share >= 0.999) {
-      if (!small) for (const [dx, y, size] of [[-6, -R, 5], [6, -R - 1, 5.6], [0, -R - 5, 4.6]]) puff(g, dx, y, size, 0.95);
-      return;
-    }
-    ring(small ? 2.8 : 4.4, line, end, full);
-    ring(small ? 1.9 : 3.3, wash(ink.gold, 0.72), end, full);
-    if (!small) {
-      for (let i = Math.ceil(110 * share); i < 110; i++) at(g, 0, 0, 1, () => draw(g, `M-1.1 ${-r + 1.5}L1.1 ${-r - 1.5}`, 0.45), (i / 110) * TAU);
-      // What it leads to is at the top.
-      at(g, 0, -r, 1, () => {
-        disc(g, 0, -1.4, 5.2, wash(ink.cloth, 0.9), 0.6);
-        plate(g, -1.8, -8.4, 3.6, 2.6, 0.6, wash(ink.red, 0.9), 0.45);
-        disc(g, -1.8, -3, 1.1, "rgba(255,255,255,.6)", 0);
-      });
-    }
-    if (share > 0) at(g, Math.cos(end) * r, Math.sin(end) * r, small ? 0.5 : 1, () => {
-      if (!light) glow(g, 0, 0, 13, ink.lamp, 0.9);
-      for (let i = 0; i < 8; i++) at(g, 0, 0, 1, () => draw(g, `M0-2L0 ${i % 2 ? -4.4 : -6.4}`, 0.9, wash(i % 2 ? ink.red : ink.gold, 1)), (i / 8) * TAU + 0.2);
-      disc(g, 0, 0, 2, light ? "#fff3cf" : "#fff8e4", 0.4);
-    });
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -334,11 +310,17 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
         [-86, home, 1.7],
         [92, (g) => pine(g, 0, 0, 1), 2],
         [6, stoneLantern, 0.8],
-        [58, (g) => calm(g, 0, 0, 0), 1.05],
       ],
       // Where the others practise, down in the valley and well out of the way of anyone who thinks.
       farther: [[-404, (g) => hamlet(g, true), 0.72], [-690, hamlet, 0.46], [-566, flock, 1]],
       few: [[-24, grove, 0.7], [18, (g) => calm(g, 0, 0, 0), 1.3]],
+      moves: (g, put, t, from) => {
+        if (isCorner(from)) return;
+        // Whoever sits still for long enough leaves the ground, twice in every round.
+        const u = (t / PERIOD * 2) % 1;
+        put(58, (pen) => calm(pen, 0, smooth((u - 0.3) / 0.12) * (1 - smooth((u - 0.76) / 0.12)), t), 1.05);
+        for (const [i, [x, begins]] of LEAVES.entries()) leaf(g, x, (t - begins) / FALL, i);
+      },
     },
     library: {
       // What is written down stays here, and the one who keeps it never hurries.
@@ -376,7 +358,6 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

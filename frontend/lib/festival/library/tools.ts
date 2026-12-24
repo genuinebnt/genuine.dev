@@ -16,7 +16,7 @@ const GAPS = 0.36;
 /** The endless library on the pages beyond Home and on the site's own tools. */
 export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryStacks, rooms: Hall): WorldTools {
   const { light, tone, ground } = look;
-  const { ink, pens, cream, timber, brass, dark, area, pool, enamel, deskLamp, cloth, row, flat, pile, trolley, catalogue, globe, archivist, stander, reader, climber, rail } = things;
+  const { ink, pens, cream, timber, area, pool, enamel, deskLamp, cloth, row, flat, pile, trolley, catalogue, globe, archivist, stander, reader, climber } = things;
   const { shelves } = stacks;
   const { line, wash, form, draw, disc, plate, at, label } = pens;
   const { land, onward, faded, articles, workroom, counter, unread, lampPost } = rooms;
@@ -93,29 +93,6 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
     g.lineWidth = 0.5;
     g.stroke();
     at(g, 0, -8.4, 1, () => assistantStar(g, look));
-  };
-
-  // ── The focus timer: the rail that the ladders run on, and a ladder that goes round it ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const spent = tone(light ? 0.3 : 0.46, ink.iron);
-    const start = -Math.PI / 2;
-    const here = start + share * TAU;
-    const [radius, wide] = small ? [R, 2] : [R + 1.6, 3];
-    rail(g, radius, wide, 0, TAU, share > 0 ? spent : brass);
-    if (share > 0 && share < 1) {
-      g.strokeStyle = brass;
-      g.lineWidth = wide;
-      g.beginPath();
-      g.arc(0, 0, radius, here, start + TAU);
-      g.stroke();
-    }
-    if (small) return at(g, 0, 0, 1, () => plate(g, -1.7, -R - 3, 3.4, 5.4, 0.8, wash(ink.wood, 1), 0.5), share * TAU);
-    for (let i = 0; i < 12; i++) at(g, 0, 0, 1, () => plate(g, -1.3, -radius - 2.6, 2.6, 5.2, 0.6, i / 12 < share ? spent : brass, 0.4), (i / 12) * TAU);
-    at(g, 0, 0, 1, () => {
-      for (let i = 0; i < 4; i++) plate(g, -2.6, -R - 5.2 - i * 2.5, 5.2, 1, 0, timber, 0.3);
-      for (const x of [-3.6, 2.4]) plate(g, x, -R - 14, 1.4, 13, 0.4, wash(ink.wood, 1), 0.4);
-      for (const x of [-2.9, 3.1]) disc(g, x, -R - 1.6, 1.3, dark, 0.3);
-    }, share * TAU);
   };
 
   // ── Along the top of the page: what has been read is put on the shelf ──
@@ -202,7 +179,6 @@ export function libraryTools(look: Look, things: LibraryThings, stacks: LibraryS
     lost,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

@@ -1,6 +1,6 @@
 import { edge, type Drawing, type Part, type PartKind, type Parts } from "./costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "./look";
-import { besideParts, besideSign, footOf, onFacts, timerRing, workingSign, type Nowhere } from "./onTools";
+import { besideParts, besideSign, footOf, onFacts, workingSign, type Nowhere } from "./onTools";
 import { at } from "./pen";
 import { onStrip, type AlongStrip } from "./strip";
 
@@ -46,7 +46,6 @@ export type WorldTools = {
   welcome: (g: Pen) => void;
   /** In place of that sign while it works. */
   working: (g: Pen, t: number) => void;
-  timer: (g: Pen, R: number, share: number, small: boolean) => void;
   strip: AlongStrip;
   parts: (g: Pen, x: number, foot: number, rows: Part["rows"], phone: boolean) => void;
   /** Round the medal of a finished post, its middle at 0, 0. Words begin 14 to its right: nothing there reaches further than 8 out. `p` goes from 0 to 1 when the post has just been finished. */
@@ -87,7 +86,7 @@ const PERCH = 76;
 const MEDAL = 1.4;
 
 /** The parts of a page beyond Home, and of the site's own tools. */
-type Beyond = Extract<PartKind, "shelf" | "heading" | "calendar" | "lost" | "empty" | "search" | "panel" | "lead" | "key" | "welcome" | "thinking" | "timer" | "strip" | "parts" | "medal">;
+type Beyond = Extract<PartKind, "shelf" | "heading" | "calendar" | "lost" | "empty" | "search" | "panel" | "lead" | "key" | "welcome" | "thinking" | "strip" | "parts" | "medal">;
 
 export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
   const { few } = tools.shelf;
@@ -165,7 +164,6 @@ export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
     key: ({ box, index }) => ({ area: edge(box, 7, 3), still: (g) => tools.key(g, box.w, index) }),
     welcome: (part) => besideSign(part, tools.welcome),
     thinking: (part) => workingSign(part, tools.working),
-    timer: (part) => timerRing(part, tools.timer),
     strip: onStrip(tools.strip),
     parts: (part) => besideParts(part, tools.parts),
     medal,

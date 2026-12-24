@@ -15,7 +15,6 @@ panel: progress, section jump, AI helpers, and reader tools. Built 2026-11-02 (A
 | Define | no | Glossary terms inside the selection, from `/api/glossary`. |
 | Highlight / Add a note | no | Same local highlights as the selection bubble (`lib/highlights.ts`). |
 | Listen | no | Browser speech synthesis from the current section; hidden when the browser has none. |
-| Focus timer | no | Starts and pauses the header timer (`lib/focusTimer.ts`). |
 | Next in the series | no | `series_next` of the post. |
 
 ## Moving the pill

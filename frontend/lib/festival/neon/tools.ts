@@ -220,30 +220,6 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
     at(g, 0, 0, 0, 1.2, () => assistantStar(g, look));
   };
 
-  // ── The focus timer: a tube that fills with light ──
-  const timer: WorldTools["timer"] = (g, R, share, small) => {
-    const top = -Math.PI / 2;
-    const end = top + TAU * share;
-    const ring = (from: number, to: number, r = R + (small ? 0 : 1.4)) => () => {
-      g.beginPath();
-      g.arc(0, 0, r, from, to);
-      g.stroke();
-    };
-    const width = small ? 0.9 : 1.4;
-    if (share < 1) tube(g, ink.cyan, 0, width, ring(end, top + TAU));
-    if (share > 0) {
-      const half = top + (end - top) / 2;
-      tube(g, ink.cyan, 1, width, ring(top, half));
-      tube(g, ink.pink, 1, width, ring(half, end));
-    }
-    if (small) return;
-    for (let i = 0; i < 8; i++)
-      at(g, 0, 0, (i * TAU) / 8 + TAU / 16, 1, () => {
-        plate(g, -1.4, -R - 5.2, 2.8, 6.6, 0.8, steel, 0.5);
-        dot(g, 0, -R - 6.4, 0.7, ink.lime, share > ((i + 0.5) / 8) ? 1 : 0);
-      });
-  };
-
   // ── Along the top of the page ──
   const strip: WorldTools["strip"] = (g, w, p) => {
     const tip = w * p;
@@ -411,7 +387,6 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
     lost: deadEnd,
     welcome,
     working,
-    timer,
     strip,
     parts,
     medal,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardModel, shareFits, socialImagePath, socialSettings, splitLastWord, truncateQuote } from "./socialCard";
+import { cardModel, shareFits, smallTypeSize, socialImagePath, socialSettings, splitLastWord, truncateQuote } from "./socialCard";
 
 const base = {
   title: "Writing a lock-free queue.",
@@ -59,6 +59,24 @@ describe("cardModel cover crop", () => {
   it("crops around the middle when no point is stored or it is malformed", () => {
     expect(cardModel(diagram).imagePosition).toBe("50% 50%");
     expect(cardModel({ ...diagram, coverFocus: "left" }).imagePosition).toBe("50% 50%");
+  });
+});
+
+describe("smallTypeSize", () => {
+  const domain = "blog.genuinebasil.dev";
+  it("keeps the board's size for a short line", () => {
+    expect(smallTypeSize({ eyebrow: "Rust · 18 min", domain })).toBe(26);
+  });
+
+  it("makes a long tagline smaller, so it ends before the address", () => {
+    const eyebrow = "I build systems and write about how they break.";
+    const size = smallTypeSize({ eyebrow, domain });
+    expect(size).toBeLessThan(26);
+    expect((eyebrow.length + domain.length) * size * 0.6 + 14 + 14 + 36).toBeLessThanOrEqual(1200 - 2 * 74);
+  });
+
+  it("never goes below what can be read in a preview", () => {
+    expect(smallTypeSize({ eyebrow: "x".repeat(140), domain })).toBe(20);
   });
 });
 
