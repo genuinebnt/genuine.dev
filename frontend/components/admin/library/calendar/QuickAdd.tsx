@@ -9,6 +9,7 @@ import { useLayer } from "../../../../hooks/useLayer";
 import { usePhone } from "../../../../lib/phone";
 import { parseDayKey } from "../../../../lib/publishingCalendar";
 import { LONG_DATE } from "./constants";
+import { useDismiss } from "../../../../hooks/useDismiss";
 
 const WIDTH = 300;
 const HEIGHT = 200;
@@ -47,18 +48,8 @@ export default function QuickAdd({
   useEffect(() => {
     // On a phone a focused field brings the keyboard up over half of the choices, so the box takes the focus and the owner picks one.
     (phone ? box.current : box.current?.querySelector<HTMLInputElement>("input"))?.focus();
-    const close = (event: Event) => {
-      const inside = event.target instanceof Node && (box.current?.contains(event.target) || (event.target instanceof Element && event.target.closest(".k-menu")));
-      if (!inside) onClose();
-    };
-    const escape = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [onClose, phone]);
+  }, [phone]);
+  useDismiss(true, box, onClose);
 
   /** The suggestion that was taken, else the one draft the typed words point at. */
   function schedule(typed: string) {

@@ -1,0 +1,87 @@
+/**
+ * Finds what stays open when someone presses beside it. `watchPopups` runs in the page: `begin` notes what floats before
+ * a press, `opened` names what the press brought up over the page, `beside` finds a point of the page next to it, and
+ * `stillOpen` says whether it is there after a press on that point.
+ */
+
+/** What is meant to stay while the page beside it is used, each with its reason. A new one says so itself with `data-stays-open`. */
+const STAYS = [
+  ".k-toasts, .k-tip, .tip", // come and go by themselves
+  ".ag-dock, .fl-frame", // the assistant and other windows someone works beside
+  ".ag-hl, .ag-ctx, .ed-msh", // side panels: the Assistant page's columns and the editor's panel on a phone
+  ".ed-aicard", // a suggestion that waits for an answer
+  ".dock, .rdr-bar", // the phone's bars, which come and go with the scrolling
+  "[data-stays-open]",
+];
+
+function watchPopups(stays) {
+  const shown = (element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getClientRects().length > 0;
+  const CONTROL = "a, button, input, textarea, select, label, summary, iframe, video, [role=button], [role=tab], [role=option], [role^=menuitem], [role=slider], [role=separator], [tabindex]:not([tabindex='-1'])";
+  /** Over the page rather than in it. A sticky bar is part of the page. */
+  const floats = (element) => ["fixed", "absolute"].includes(getComputedStyle(element).position);
+  const floating = () => [...document.body.querySelectorAll("*")].filter((element) => !element.closest("svg *") && shown(element) && floats(element));
+  const place = (element) => {
+    const path = [];
+    for (let node = element; node && node !== document.body && path.length < 2; node = node.parentElement) path.unshift(node.tagName.toLowerCase() + [...node.classList].filter((name) => !/^(on|open|up|k-leaving)$/.test(name)).slice(0, 2).map((name) => `.${name}`).join(""));
+    return path.join(" > ");
+  };
+  const area = (element) => {
+    const { width, height } = element.getBoundingClientRect();
+    return width * height;
+  };
+  const coversPage = (element) => area(element) > 0.9 * innerWidth * innerHeight;
+  const FINGER = 14;
+  let before = new Set();
+  let page = new Set();
+  let popups = [];
+  /** The control that was pressed since `begin`. */
+  let pressed = null;
+  addEventListener("click", ({ target }) => (pressed = target instanceof Element ? target.closest("[aria-expanded], button, [role=button]") : null), true);
+  return Object.assign(window, {
+    popupWatch: {
+      begin() {
+        before = new Set(floating());
+        page = new Set(document.body.querySelectorAll("*"));
+        pressed = null;
+      },
+      opened() {
+        const fresh = floating().filter((element) => !before.has(element) && !element.closest(stays) && element.getAttribute("aria-hidden") !== "true");
+        // A popup says what it is, or its button says that it opened something; a card or a drawing that came with new content does neither.
+        const POPUP = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [popover], .k-menu, .ed-pop";
+        const isPopup = (element) => element.matches(POPUP) || (page.has(element.parentElement) && pressed?.isConnected && pressed.getAttribute("aria-expanded") === "true") || (coversPage(element) && element.querySelector(POPUP) !== null);
+        popups = fresh.filter((element) => !fresh.some((other) => other !== element && other.contains(element)) && area(element) > 6000 && element.textContent.trim() !== "" && isPopup(element));
+        return popups.map((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { place: place(element), text: element.textContent.trim().replace(/\s+/g, " ").slice(0, 60), box: { x: x + scrollX, y: y + scrollY, width, height } };
+        });
+      },
+      /** A point of the plain page beside every popup, or of the scrim a dialog lies on; null when there is none. */
+      beside() {
+        for (const [across, down] of [[0.5, 0.5], [0.5, 0.75], [0.3, 0.6], [0.7, 0.6], [0.5, 0.3], [0.2, 0.8], [0.8, 0.8], [0.15, 0.4], [0.85, 0.4], [0.5, 0.95], [0.03, 0.5], [0.97, 0.5], [0.5, 0.12], [0.5, 0.04], [0.25, 0.2], [0.75, 0.2], [0.03, 0.95], [0.97, 0.95]]) {
+          const at = { x: Math.round(innerWidth * across), y: Math.round(innerHeight * down) };
+          const hit = document.elementFromPoint(at.x, at.y);
+          if (!hit || hit.closest(CONTROL) || hit.closest(stays)) continue;
+          const popup = popups.find((element) => element.contains(hit));
+          const onScrim = coversPage(hit) && !hit.closest("[role=dialog], [role=alertdialog]");
+          if (popup && !onScrim) continue;
+          // A finger that lands a few pixels from a button is taken for a press on that button.
+          const near = [[-FINGER, 0], [FINGER, 0], [0, -FINGER], [0, FINGER]].map(([x, y]) => document.elementFromPoint(at.x + x, at.y + y)).filter(Boolean);
+          if (near.every((element) => element === hit || (!onScrim && !element.closest(CONTROL) && !popups.some((popup) => popup.contains(element))))) return at;
+        }
+        return null;
+      },
+      /** What is there a moment later: a sheet on its way out, or a busy machine, gets the time it needs. */
+      async stillOpen() {
+        const open = () => popups.filter((element) => element.isConnected && shown(element) && floats(element) && !element.closest(".k-leaving"));
+        for (const limit = performance.now() + 1500; open().length > 0 && performance.now() < limit; ) await new Promise((done) => setTimeout(done, 50));
+        return open().map(place);
+      },
+    },
+  });
+}
+
+export const armPopups = (context) => context.addInitScript(watchPopups, STAYS.join(", "));
+export const beginPopups = (page) => page.evaluate(() => window.popupWatch.begin());
+export const openedPopups = (page) => page.evaluate(() => window.popupWatch.opened());
+export const pointBeside = (page) => page.evaluate(() => window.popupWatch.beside());
+export const stillOpen = (page) => page.evaluate(() => window.popupWatch.stillOpen());

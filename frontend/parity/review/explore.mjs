@@ -2,7 +2,7 @@
  * Clicks its way through every page and checks whatever opens. layout-screens.mjs only holds the panels somebody
  * thought to list, so a fold, tab, menu or dialog nobody listed was never looked at. This one finds them itself: it
  * presses every control of a page once, runs the layout detectors on each new state, and goes on with the controls
- * that appeared.
+ * that appeared. A popup that a press brought up must also go away again on a press beside it and on Escape (awayPress.mjs).
  *
  *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts] [--shard 1/3] [--font serif]
  *
@@ -16,7 +16,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { answerFor } from "./answers.mjs";
+import { armPopups, beginPopups, openedPopups, pointBeside, stillOpen } from "./awayPress.mjs";
 import { cropWithBox } from "./crop.mjs";
+import { TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { causeSelector } from "./findings.mjs";
 import { SCREENS } from "./layout-screens.mjs";
 import { armMotion, beginMotion, motionGaps } from "./motionGaps.mjs";
@@ -88,6 +90,7 @@ async function explore(cell) {
   const label = `${screen.name} at ${width}px`;
   const { context, page, blocked } = await openPage(browser, { ...screen, mock }, width, screen.auth ? owner : null, motion ? "no-preference" : "reduce");
   if (motion) await armMotion(context);
+  else await armPopups(context);
   await context.route("**/*", (route) => {
     const request = route.request();
     if (["GET", "HEAD", "OPTIONS"].includes(request.method())) return route.fallback();
@@ -136,6 +139,7 @@ async function explore(cell) {
   const press = async (control) => {
     const target = page.locator(`[data-explore=${JSON.stringify(control.id)}]`).first();
     if (motion) await atRest(page).then(() => beginMotion(page));
+    else await beginPopups(page);
     const click = () => target.click({ timeout: 500 }).then(() => true, () => false);
     if (!(await click())) {
       // Something lies over it, usually a dialog or a menu: Escape closes that, as a person would.
@@ -166,6 +170,39 @@ async function explore(cell) {
       found.set(key, { screens: new Set([screen.name]), finding: { message }, crop, trail });
       await cropWithBox(page, gap.box, crop).catch(() => {});
     }
+  };
+  /** Leaves the popups the last press opened in one way, and reports those still there; false when there was none to judge. Each is judged once per width. */
+  const leavePopups = async (how, leave) => {
+    const popups = (await openedPopups(page)).filter(({ place }) => !left.has(`${width}|${how}|${place}`));
+    if (popups.length === 0) return false;
+    // What the popup holds gets its turn later, by the press that opens it again.
+    await meet();
+    for (const { place } of popups) left.add(`${width}|${how}|${place}`);
+    if (!(await leave())) return true;
+    const open = await stillOpen(page);
+    await quiet(page, 100, 700);
+    const trail = [...latest.way, latest].map((control) => control.name).join(" › ");
+    for (const { place, text, box } of popups) {
+      const key = `${width}|open after ${how}|${place}`;
+      if (process.argv.includes("--live")) console.log(`${open.includes(place) ? "STAYS" : "closes"} ${key} on ${screen.name}; pressed: ${trail}`);
+      if (!open.includes(place) || found.has(key)) continue;
+      const crop = join(outDir, `${screen.name}-${width}-${found.size}.png`);
+      found.set(key, { screens: new Set([screen.name]), finding: { message: `${text}: give it useDismiss, useFloatingMenu or a Scrim, or data-stays-open when it is meant to stay` }, crop, trail });
+      await cropWithBox(page, box, crop).catch(() => {});
+    }
+    return true;
+  };
+  /** Presses beside what the last press opened, then opens it again and presses Escape. */
+  const lookAway = async () => {
+    const opener = latest;
+    const pressBeside = async () => {
+      const point = await pointBeside(page);
+      if (point) await (width <= TOUCH_MAX_WIDTH ? page.touchscreen.tap(point.x, point.y) : page.mouse.click(point.x, point.y));
+      return point !== null;
+    };
+    if (!(await leavePopups("a press beside it", pressBeside)) || opener.field) return;
+    if ((await stillOpen(page)).length === 0 && (await onScreen(opener))) await press(opener);
+    await leavePopups("Escape", () => page.keyboard.press("Escape").then(() => true));
   };
   const look = async () => {
     if (motion) return lookAtMotion();
@@ -253,6 +290,7 @@ async function explore(cell) {
       }
       if (shots) await page.screenshot({ path: join(shots, `${screen.name}-${width}-${String(cell.presses).padStart(3, "0")}-${next.name.replace(/\W+/g, "_").slice(0, 40)}.png`) });
       await look();
+      if (!motion) await lookAway();
       return true;
     };
     // A press that leaves the page a moment later takes the ground from under the next step: load the page and go on.
@@ -319,6 +357,8 @@ const found = new Map();
 /** What had its turn on any page: the header, the reading pill or a row's menu is one component wherever it shows. */
 const pressedOnce = new Set();
 const perKind = new Map();
+/** The popups that were left, and how: by a press beside them or by Escape. */
+const left = new Set();
 const broken = [];
 rmSync(outDir, { recursive: true, force: true });
 for (const directory of [outDir, shots].filter(Boolean)) mkdirSync(directory, { recursive: true });

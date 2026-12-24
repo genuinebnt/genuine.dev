@@ -10,7 +10,7 @@ import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
-import { onOutsidePress } from "../../lib/outsidePress";
+import { useDismiss } from "../../hooks/useDismiss";
 import { AskList, type AskTarget } from "./AskList";
 import { TrashIcon } from "./BlockIcons";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
@@ -137,11 +137,8 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
     return () => watch.disconnect();
   }, [editor, column, pos, node]);
 
-  // An open menu shuts on a press anywhere else.
-  useEffect(() => {
-    if (menu === null) return;
-    return onOutsidePress((target) => Boolean(barRef.current?.contains(target) || target.closest(".ed-ssh, .ed-ssc, .ed-pop")), () => setMenu(null));
-  }, [menu]);
+  // An open menu shuts on a press anywhere else, and on Escape while the cursor is still in the text.
+  useDismiss(menu !== null, (target) => Boolean(barRef.current?.contains(target) || target.closest(".ed-ssh, .ed-ssc, .ed-pop")), () => setMenu(null));
 
   const asks = what === "image" || (editor !== null && quoteOf(editor.state.doc, from, to).trim() !== "");
   const canAsk = Boolean(aiModel);

@@ -6,6 +6,7 @@ import { useViewport } from "../../hooks/useViewport";
 import { clampFloat, defaultFloat, EDGES, expandedBox, LAYOUTS, resizeBox, snapsToDock, type Edge, type FloatBox, type FloatLayout } from "../../lib/floating/box";
 import { usePlaced, type Placed, type Placements } from "../../lib/floating/placements";
 import { FestivalLayer } from "../FestivalLayer";
+import { useDismiss } from "../../hooks/useDismiss";
 
 /** The header's height; a floating pane stays below it. */
 function navHeight(): number {
@@ -182,20 +183,7 @@ export default function FloatingFrame({ placements, scope, label, className = ""
     }
   };
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: Event) => {
-      if (event.type === "keydown" && (event as globalThis.KeyboardEvent).key !== "Escape") return;
-      if (event.type === "pointerdown" && (event.target as HTMLElement).closest(".fl-menu, .fl-lay")) return;
-      setMenu(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [menu]);
+  useDismiss(menu, (target) => target.closest(".fl-menu, .fl-lay") !== null, () => setMenu(false));
 
   return (
     <>

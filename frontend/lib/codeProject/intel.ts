@@ -390,6 +390,7 @@ export function attachIntel(host: IntelHost): Intel {
     const t = e.target as Node;
     if (outline && !outline.contains(t) && !(t as HTMLElement).closest?.(".cp-crumb")) closeOutline();
     if (peek && !peek.contains(t)) closePeek();
+    if (refs && !refs.contains(t)) closeRefs();
     if (goto && !goto.contains(t)) closeGoto();
   };
   const onKey = (e: KeyboardEvent) => {

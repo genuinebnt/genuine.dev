@@ -2,6 +2,7 @@
 
 import { areaProps } from "@/lib/fieldKinds";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { onOutsidePress } from "../../../lib/outsidePress";
 import { adminGet, adminList } from "../../../lib/admin/client";
 import {
   MODES,
@@ -15,6 +16,7 @@ import {
   overBudget,
   postAttachment,
   triggerAt,
+  triggerKey,
   type Command,
   type PostAttachment,
   type PostChoice,
@@ -130,7 +132,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   const trigger: Trigger | null = useMemo(() => {
     const found = triggerAt(draft, caret);
-    return found && `${found.kind}:${found.start}` !== dismissed ? found : null;
+    return found && triggerKey(found) !== dismissed ? found : null;
   }, [draft, caret, dismissed]);
 
   // The list of posts is read the first time `@` is typed, and kept for the rest of the visit.
@@ -147,6 +149,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       ? { kind: "mention", items: filterPosts(posts ?? [], trigger.query) }
       : { kind: "command", items: filterCommands(trigger.query, commands?.()) }, [trigger, posts, commands]);
   const menuSize = menu?.items.length ?? 0;
+  const around = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!trigger) return;
+    return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => setDismissed(triggerKey(trigger)));
+  }, [trigger]);
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
 
   const chars = attachedChars(attachedPosts);
@@ -326,7 +333,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     if (menu && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (trigger) setDismissed(`${trigger.kind}:${trigger.start}`);
+      if (trigger) setDismissed(triggerKey(trigger));
       return;
     }
     // The pane's own Escape (minimise) must not also fire while this one stops a run.
@@ -385,6 +392,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   return (
     <div
+      ref={around}
       className={`cz ${variant}${over ? " over" : ""}`}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) {

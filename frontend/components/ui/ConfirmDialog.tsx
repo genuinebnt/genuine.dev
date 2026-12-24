@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { failureReason } from "../../lib/admin/client";
 import { useLayer } from "../../hooks/useLayer";
 import { Switch } from "./Switch";
+import { Scrim } from "./Scrim";
 import { useFocusTrap } from "./useFocusTrap";
 
 interface ConfirmBase {
@@ -116,7 +117,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
   }, [onAnswer]);
 
   return createPortal(
-    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && !busy && onAnswer(false)}>
+    <Scrim ref={leaveMotion} onClose={() => !busy && onAnswer(false)}>
       <div ref={dialogRef} className="ed-dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={request.body ? "confirm-body" : undefined}>
         <div className="mh">
           <b id="confirm-title">{request.title}</b>
@@ -189,7 +190,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
           </button>
         </div>
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

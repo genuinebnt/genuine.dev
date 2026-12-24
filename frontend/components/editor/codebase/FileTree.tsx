@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { visibleForFilter } from "../../../lib/codeProject/filter";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
 import { canDropInto, iconKey, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
+import { onOutsidePress } from "../../../lib/outsidePress";
 
 interface FileTreeProps {
   project: CodeProject;
@@ -313,9 +314,7 @@ function TreeMenu({ at, entry, onClose, onRename, onNew, onSetEntry, onDelete }:
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-    const away = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
-    };
+    const stop = onOutsidePress((target) => Boolean(ref.current?.contains(target)), onClose);
     const key = (event: globalThis.KeyboardEvent) => {
       const items = [...(ref.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
       const now = items.indexOf(document.activeElement as HTMLElement);
@@ -327,11 +326,10 @@ function TreeMenu({ at, entry, onClose, onRename, onNew, onSetEntry, onDelete }:
       } else return;
       event.preventDefault();
     };
-    document.addEventListener("pointerdown", away, true);
     window.addEventListener("keydown", key, true);
     window.addEventListener("scroll", onClose, true);
     return () => {
-      document.removeEventListener("pointerdown", away, true);
+      stop();
       window.removeEventListener("keydown", key, true);
       window.removeEventListener("scroll", onClose, true);
     };

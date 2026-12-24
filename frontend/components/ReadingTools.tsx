@@ -361,19 +361,27 @@ export function ReadingTools({
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (panel) {
         setPanel(null);
+      } else if (open && !phone) {
+        setOpen(false);
       } else if (readReadingPrefs().focusMode) {
         leaveZen();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [panel]);
+  }, [open, panel, phone]);
 
   useEffect(() => {
     // The companion stays open while the reader selects text in the article, which is how they hand it a passage.
-    if (!panel || phone || panel === "companion") return;
-    return onOutsidePress((target) => wrapRef.current?.contains(target) ?? true, () => setPanel(null));
-  }, [panel, phone]);
+    if (!open || phone || panel === "companion") return;
+    return onOutsidePress(
+      (target) => wrapRef.current?.contains(target) ?? true,
+      () => {
+        setPanel(null);
+        setOpen(false);
+      },
+    );
+  }, [open, panel, phone]);
 
   const copyMarkdown = async () => tell(await copyPostMarkdown(slug), "markdown");
   const markdownLabel = said("Copy as Markdown", { which: "markdown", done: "Markdown copied" });
