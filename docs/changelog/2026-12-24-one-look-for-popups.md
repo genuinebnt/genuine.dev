@@ -5,3 +5,5 @@
 - A code project's View options have an icon a row, like every other menu; its symbols can be pressed with a thumb.
 - On a phone: options in a dropdown and in suggestions are 44px, a row's "⋯" opens the same list as the article's menu instead of a stack of buttons, the assistant's list of posts puts what a post is under its title instead of off the screen, "Turn into" no longer opens behind the panel, and the Publish dialog's count wraps instead of being cut.
 - The selection's bar is 30px with 13px words (it was 24px and 11.5px). The notifications no longer have a ring round the whole panel.
+- Settings > Packs on a phone: a pack's list of tools could slide sideways, which cut the first letter of every name.
+- Listen: its title is in the site's reading face, and Skip says Back and Next (it was "‹ ¶" and "¶ ›").
