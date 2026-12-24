@@ -259,6 +259,9 @@ export interface ModelSharing {
   small_jobs: "readers" | "main";
 }
 
+/** How hard the owner's model thinks in the assistant's work; `auto` is high while a post is written or changed. */
+export type Thinking = "low" | "normal" | "high" | "auto";
+
 /** What `GET` returns — the keys are masked (`"sk-...ab12"`), never the real values. */
 export interface AiSettingsView {
   provider: AiProviderKind;
@@ -268,6 +271,7 @@ export interface AiSettingsView {
   /** A lighter model for readers' questions; null when the main model answers them too. `model` is empty when only this one is set. */
   fast_model: string | null;
   sharing: ModelSharing;
+  thinking: Thinking;
   /** Only the providers that have a key. */
   api_keys_masked: Partial<Record<AiProviderKind, string>>;
   base_url: string | null;
@@ -282,6 +286,7 @@ export interface AiSettingsUpdate {
   fast_provider: AiProviderKind | null;
   fast_model: string | null;
   sharing: ModelSharing;
+  thinking: Thinking;
   api_keys: Partial<Record<AiProviderKind, string>>;
   base_url?: string | null;
 }
