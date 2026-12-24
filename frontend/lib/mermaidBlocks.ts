@@ -308,7 +308,7 @@ export function drawMermaid(root: ParentNode): () => void {
     these.forEach(clearMissed);
     const missed = (block: HTMLElement) => showMissed(block, drawMissed);
     chartStage.now = "library";
-    const loaded = await Promise.all([patientLoad(loadMermaid), labelFontReady()]).catch((error: unknown) => {
+    const loaded = await Promise.all([patientLoad(loadMermaid).finally(() => (chartStage.now = "font")), labelFontReady()]).catch((error: unknown) => {
       reportFailure("Mermaid did not load", error);
     });
     if (stopped) return;

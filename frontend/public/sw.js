@@ -4,8 +4,9 @@
  * Strategy:
  *  - Navigations: network-first (a blog must never serve stale posts), falling back
  *    to the cached page, then to the /offline shell, which is saved whole on install.
- *  - Static build assets (/_next/static, icons, fonts): cache-first — they're
- *    content-hashed, so they can be cached indefinitely.
+ *  - Static build assets (/_next/static, icons): one that is kept here comes from here; the browser
+ *    gets any other itself, and a copy is kept beside that. A page never waits for this worker to
+ *    download something: on the iPhone such a file could stay on its way for good.
  *  - Everything else (API, admin): straight to the network, never cached.
  */
 const VERSION = "v1";
@@ -23,6 +24,7 @@ async function saveOfflinePage() {
   const html = await response.clone().text();
   const files = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)<>]+/g))];
   await (await caches.open(ASSET_CACHE)).addAll(files);
+  files.forEach((file) => keptAssets.add(new URL(file, self.location.origin).href));
   await (await caches.open(PAGE_CACHE)).put(OFFLINE_URL, response);
 }
 
@@ -55,6 +57,21 @@ function isNeverCached(url) {
   return url.pathname.startsWith("/api/") || url.pathname.startsWith("/admin");
 }
 
+/** What the asset cache holds, as a request has to be answered or left to the browser at once, before a cache can be asked. */
+const keptAssets = new Set();
+const keptAssetsRead = caches
+  .open(ASSET_CACHE)
+  .then((cache) => cache.keys())
+  .then((requests) => requests.forEach((request) => keptAssets.add(request.url)))
+  .catch(() => undefined);
+
+async function keepAsset(address) {
+  await keptAssetsRead;
+  if (keptAssets.has(address)) return;
+  await (await caches.open(ASSET_CACHE)).add(address);
+  keptAssets.add(address);
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -72,23 +89,17 @@ self.addEventListener("fetch", (event) => {
           caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
           return response;
         })
-        .catch(async () => (await caches.match(request)) ?? (await caches.match(OFFLINE_URL))),
+        .catch(async () => {
+          // The page asks for its files next, and there is nobody else to answer.
+          await keptAssetsRead;
+          return (await caches.match(request)) ?? caches.match(OFFLINE_URL);
+        }),
     );
     return;
   }
 
   if (isStaticAsset(url)) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ??
-          fetch(request).then((response) => {
-            if (!response.ok) return response;
-            const copy = response.clone();
-            caches.open(ASSET_CACHE).then((cache) => cache.put(request, copy));
-            return response;
-          }),
-      ),
-    );
+    if (keptAssets.has(url.href)) event.respondWith(caches.match(request).then((copy) => copy ?? fetch(request)));
+    else event.waitUntil(keepAsset(url.href));
   }
 });
