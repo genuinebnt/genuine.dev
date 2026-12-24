@@ -7,6 +7,7 @@
 #
 # FOLIO_FORWARD_ONLY=1 leaves the server alone when the commit is older than the release it is running. CI's deploys
 # set it (deploy/ssh-deploy.sh), because an older run can finish after a newer one; a deliberate rollback does not.
+# FOLIO_START_PATIENCE is how many seconds a new page server gets to start listening (180 unless set).
 # FOLIO_SKIP_PULL=1 skips the registry pull because the images were built on this box (deploy/deploy-manual.sh).
 #
 # A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
@@ -59,9 +60,7 @@ main() {
   fi
 
   # The gateway fronts every site on this box, so a broken Caddyfile must never reach it.
-  local caddyfile_changed=false
-  if ! git diff --quiet "$previous_commit" HEAD -- Caddyfile; then
-    caddyfile_changed=true
+  if ! git diff --quiet "$previous_commit" HEAD -- gateway; then
     log "validating the new Caddyfile"
     if ! compose "$tag" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; then
       log "Caddyfile is invalid; restoring the previous checkout, nothing was replaced"
@@ -81,20 +80,10 @@ main() {
   compose "$tag" up -d --wait postgres
   scripts/backup.sh "pre-${tag:0:12}"
 
-  log "starting"
-  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 $services; then
+  if ! release "$tag"; then
     fail_deploy "$tag" "$started_at" "$previous_commit" "$previous_tag"
   fi
   case "$services" in *runner*) pull_sandbox_images "$tag" ;; esac
-
-  # A single-file bind mount keeps pointing at the old inode after `git reset` replaces the file, so a reload would
-  # not see the change; recreating the container re-resolves the mount.
-  if [ "$caddyfile_changed" = true ]; then
-    log "recreating the gateway for the new Caddyfile"
-    compose "$tag" up -d --force-recreate --no-deps caddy
-  else
-    compose "$tag" up -d --no-deps caddy
-  fi
 
   # Containers being healthy does not mean pages render; a build once passed every check while all posts returned 500.
   if ! smoke_test; then
@@ -109,6 +98,70 @@ main() {
   report_deploy "$tag" "$started_at" true false
   prune_images "$tag" "$previous_tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
+}
+
+# Puts a release in place of the running one without a moment in which nobody answers (docs/DEPLOY.md, "What a reader notices").
+release() {
+  local tag=$1
+  replace_gateway "$tag" || return 1
+  # On its own: replacing it together with the site made the site wait until it had stopped.
+  case "$services" in
+    *runner*)
+      log "replacing the runner"
+      compose "$tag" up -d --wait --wait-timeout 60 runner || return 1
+      ;;
+  esac
+  # One API at a time: runs, schedules and mail belong to a single process. The gateway lets requests wait meanwhile.
+  log "replacing the API"
+  compose "$tag" up -d --no-deps --remove-orphans --wait --wait-timeout 180 backend || return 1
+  replace_frontend "$tag"
+}
+
+# The gateway's container is only replaced when its own settings changed; a new Caddyfile is read by the running one, which keeps
+# every open connection of every site on this box.
+replace_gateway() {
+  local tag=$1 before after
+  before=$(compose "$tag" ps -q caddy)
+  compose "$tag" up -d --no-deps caddy || return 1
+  after=$(compose "$tag" ps -q caddy)
+  [ "$before" = "$after" ] || return 0
+  compose "$tag" exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+}
+
+# Starts the new page server beside the old one and stops the old one once the new one answers. Both have the same name on the
+# network, and a request that finds one of them not listening goes to the other.
+replace_frontend() {
+  local tag=$1 old new
+  old=$(compose "$tag" ps -aq frontend)
+  log "starting the new page server beside the old one ($(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo) MB of memory free)"
+  compose "$tag" up -d --no-deps --no-recreate --scale "frontend=$(($(wc -w <<<"$old") + 1))" frontend || return 1
+  new=$(compose "$tag" ps -aq frontend | grep -vxF "${old:-none}")
+  if ! shows_home "$new"; then
+    log "the new page server never showed the home page; the old one stays"
+    docker logs --tail 50 "$new" >&2 || true
+    docker rm -f "$new" >/dev/null
+    return 1
+  fi
+  [ -n "$old" ] || return 0
+  log "stopping the old page server"
+  # shellcheck disable=SC2086 # one id per word
+  docker stop $old >/dev/null && docker rm $old >/dev/null
+}
+
+# Its health check says that it listens; a page made once also says that it works, and spares the first reader the slow first one.
+# From the moment it listens readers reach it too, so one that cannot make the page gets three tries and no more.
+shows_home() {
+  local container=$1 deadline=$((SECONDS + ${FOLIO_START_PATIENCE:-180})) try
+  until [ "$(docker inspect --format '{{.State.Health.Status}}' "$container")" = healthy ]; do
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 0.5
+  done
+  for try in 1 2 3; do
+    docker exec "$container" node -e \
+      "fetch('http://127.0.0.1:3000/').then((page) => process.exit(page.ok ? 0 : 1), () => process.exit(1))" && return 0
+    log "it did not show the home page (try $try of 3)"
+  done
+  return 1
 }
 
 # True when the first commit is a strict ancestor of the second.
@@ -187,7 +240,7 @@ roll_back() {
   fi
   log "new version is unhealthy; rolling back to ${previous_tag}"
   git reset -q --hard "$previous_commit"
-  compose "$previous_tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend
+  release "$previous_tag"
 }
 
 # Keep the disk clean: images from earlier deploys, and dangling layers. The release just replaced stays so a
