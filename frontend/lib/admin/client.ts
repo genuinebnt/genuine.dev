@@ -265,12 +265,19 @@ export async function adminGrammarSetRule(rule: string, enabled: boolean): Promi
 
 export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openai-compatible";
 
+/** How the owner's model and the readers' share the work: whether readers may use the owner's when theirs is down, and which one does small jobs. */
+export interface ModelSharing {
+  readers_may_use_main: boolean;
+  small_jobs: "readers" | "main";
+}
+
 /** What `GET` returns — the key is masked (`"sk-...ab12"`), never the real value. */
 export interface AiSettingsView {
   provider: AiProviderKind;
   model: string;
-  /** A smaller model for visitors' questions; null when the main model does everything. */
+  /** A lighter model for readers' questions; null when the main model answers them too. `model` is empty when only this one is set. */
   fast_model: string | null;
+  sharing: ModelSharing;
   api_key_masked: string | null;
   base_url: string | null;
 }
@@ -282,6 +289,7 @@ export interface AiSettingsUpdate {
   provider: AiProviderKind;
   model: string;
   fast_model?: string | null;
+  sharing: ModelSharing;
   api_key?: string;
   base_url?: string | null;
 }

@@ -720,7 +720,7 @@ async fn key_now(pool: &PgPool, settings: &crate::domain::AiSettings) -> Result<
             .requests_per_day
     {
         others.push(OtherModel {
-            name: "Quick jobs",
+            name: "Readers' model",
             used: model_day(pool, &fast.model, day.started).await?.today,
             model: fast.model,
             limit: most,

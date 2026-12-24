@@ -27,15 +27,23 @@ use rig_core::providers::{anthropic, gemini, openai};
 use url::Url;
 
 use crate::app::ports::{AiFile, AiRequest, AiUsage, Role};
-use crate::domain::{AiProviderKind, AiSettings, ExtraModel, is_public_address};
+use crate::domain::{AiProviderKind, AiSettings, ExtraModel, ModelSharing, is_public_address};
 use crate::error::AppError;
 use crate::infra::ai_usage::{Call, Outcome, Sent};
 
 /// Where the provider settings are kept in `site_settings`.
 pub const SETTINGS_KEY: &str = "ai_settings";
 
-/// The stored provider settings, or the unconfigured defaults when none were saved or the stored value no longer fits.
+/// The provider settings to work with: as saved, with the one model named doing both jobs when only one is.
 pub async fn load_settings(pool: &sqlx::PgPool) -> Result<AiSettings, AppError> {
+    Ok(load_settings_as_saved(pool)
+        .await?
+        .with_one_model_for_both())
+}
+
+/// The stored provider settings, or the unconfigured defaults when none were saved or the stored value no longer fits. A
+/// model left empty is empty here: for the form that edits them.
+pub async fn load_settings_as_saved(pool: &sqlx::PgPool) -> Result<AiSettings, AppError> {
     use crate::app::ports::SiteSettingsRepository;
     let stored = crate::infra::repo::PgSiteSettingsRepository::new(pool.clone())
         .get(SETTINGS_KEY)
@@ -78,6 +86,7 @@ pub fn resolve_extra_key(model: &ExtraModel) -> Option<String> {
         provider: model.provider,
         model: model.model_name().unwrap_or_default(),
         fast_model: None,
+        sharing: ModelSharing::default(),
         api_key: model.api_key.clone(),
         base_url: model.base_url.clone(),
     };
@@ -90,6 +99,7 @@ pub fn extra_as_settings(model: &ExtraModel) -> AiSettings {
         provider: model.provider,
         model: model.model_name().unwrap_or_default(),
         fast_model: None,
+        sharing: ModelSharing::default(),
         api_key: resolve_extra_key(model),
         base_url: model.base_url.clone(),
     }
@@ -525,6 +535,7 @@ mod tests {
             provider,
             model: "test-model".to_owned(),
             fast_model: None,
+            sharing: ModelSharing::default(),
             api_key: api_key.map(str::to_owned),
             base_url: None,
         }

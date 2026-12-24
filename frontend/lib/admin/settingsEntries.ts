@@ -77,8 +77,10 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
   },
   ai: {
     "ai-provider": "AI provider",
-    "ai-model": "AI model",
-    "ai-fast-model": "Fast AI model",
+    "ai-model": "AI model for your work",
+    "ai-fast-model": "AI model for readers",
+    "ai-readers-fallback": "When the readers' AI model is down",
+    "ai-small-jobs": "AI model for small jobs",
     "ai-key": "AI API key",
     "embed-provider": "Embedding provider",
     "embed-reindex": "Reindex embeddings",
