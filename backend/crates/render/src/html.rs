@@ -43,7 +43,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 45;
+pub const RENDERER_VERSION: i64 = 46;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {
@@ -1214,6 +1214,24 @@ fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     )
 }
 
+/// A longer entry in a matrix's first column is a sentence, not a name.
+const WHOLE_NAME_CHARS: usize = 36;
+
+/// A matrix keeps the names in its first column on one line. Sentences there would take the width of every other column, so they are
+/// marked to break over lines like the rest.
+fn matrix_class<'a>(table: &'a AstNode<'a>) -> &'static str {
+    let sentences = table
+        .children()
+        .skip(1)
+        .filter_map(|row| row.first_child())
+        .any(|cell| cell_text(cell).trim().chars().count() > WHOLE_NAME_CHARS);
+    if sentences {
+        "comm-matrix-wrap long-names"
+    } else {
+        "comm-matrix-wrap"
+    }
+}
+
 /// `:::matrix` — communication matrix. Body is a markdown table.
 pub(crate) fn render_matrix(body: &str) -> String {
     // The body must be rendered to an HTML `<table>` here: the outer `<div>` makes
@@ -1229,7 +1247,7 @@ pub(crate) fn render_matrix(body: &str) -> String {
         .find(|node| matches!(node.data().value, NodeValue::Table(_)))
         .map_or_else(
             || r#"<div class="comm-matrix-wrap">"#.to_owned(),
-            |table| table_frame("comm-matrix-wrap", table),
+            |table| table_frame(matrix_class(table), table),
         );
     let mut table_html = String::new();
     format_html(root, &options, &mut table_html).expect("formatting into a String cannot fail");
@@ -3154,6 +3172,16 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains("two"));
         // No stray directive markers leak into the output.
         assert!(!out.html.contains(":::"));
+    }
+
+    #[test]
+    fn a_matrix_breaks_its_first_column_only_when_it_holds_sentences() {
+        let matrix = |first: &str| {
+            let md = format!(":::matrix\n| Claim | By |\n|---|---|\n| {first} | b |\n:::");
+            MarkdownRenderer::new().render(&md, &NoLinkTargets).html
+        };
+        assert!(!matrix("FOR UPDATE SKIP LOCKED").contains("long-names"));
+        assert!(matrix("We share a secret nobody watching can compute").contains("long-names"));
     }
 
     #[test]
