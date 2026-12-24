@@ -1067,7 +1067,7 @@ async fn full_thread(pool: &PgPool, title: &str) -> (Uuid, Uuid) {
     let thread = threads::create(&stores(pool), title).await.expect("create");
     let run = turn(pool, thread, "Short intros?", "Yes.", Ending::Finished).await;
     memory::keep(
-        pool,
+        &stores(pool),
         &format!("Prefers short intros {title}"),
         false,
         Some(run),
@@ -1127,7 +1127,7 @@ async fn restore(pool: &PgPool, thread: Uuid) {
 async fn a_cleared_conversation_is_gone_at_once_and_comes_back_whole_when_restored() {
     let pool = fresh_database().await;
     let (thread, _) = full_thread(&pool, "a").await;
-    let before = thread_clear::holds(&pool, &stores(&pool), thread)
+    let before = thread_clear::holds(&stores(&pool), thread)
         .await
         .expect("holds");
 
@@ -1140,7 +1140,10 @@ async fn a_cleared_conversation_is_gone_at_once_and_comes_back_whole_when_restor
         threads::exists(&stores(&pool), thread)
             .await
             .expect("exists"),
-        memory::list(&pool, None, false).await.expect("list").len(),
+        memory::list(&stores(&pool), None, false)
+            .await
+            .expect("list")
+            .len(),
         count(
             &pool,
             "select count(*) from agent_threads where summary is not null",
@@ -1167,7 +1170,7 @@ async fn a_cleared_conversation_is_gone_at_once_and_comes_back_whole_when_restor
     );
     assert_eq!(gone, (false, 0, 0));
     assert_eq!(
-        thread_clear::holds(&pool, &stores(&pool), thread)
+        thread_clear::holds(&stores(&pool), thread)
             .await
             .expect("holds"),
         before
@@ -1187,7 +1190,7 @@ async fn only_what_was_ticked_is_cleared() {
         .await
         .expect("clear");
 
-    let left = thread_clear::holds(&pool, &stores(&pool), thread)
+    let left = thread_clear::holds(&stores(&pool), thread)
         .await
         .expect("holds")
         .expect("the conversation stays");

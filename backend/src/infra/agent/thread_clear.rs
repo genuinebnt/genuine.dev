@@ -2,7 +2,10 @@
 //! ticks stops being used at once and waits 30 days: until then `undo` puts all of it back, after that the daily job deletes
 //! it for good. What a run cost is kept in the usage log whatever is ticked, so the month's total stays right.
 
-use agent_ports::stores::{Clearing, ConversationId, Turn};
+use agent_core::RunId;
+use agent_ports::stores::{
+    Clearing, ConversationId, Memory, MemoryFilter, MemoryId, MemoryState, Turn,
+};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -47,17 +50,23 @@ impl Parts {
 }
 
 /// The runs of the turns asked in `thread`, not of those it shares with the one it was copied from.
-fn its_own(turns: &[Turn], thread: ConversationId) -> Vec<Uuid> {
+fn its_own(turns: &[Turn], thread: ConversationId) -> Vec<RunId> {
     let own = turns.iter().filter(|turn| turn.conversation == thread);
-    own.map(|turn| turn.asked.run.0).collect()
+    own.map(|turn| turn.asked.run).collect()
+}
+
+/// The notes learned in `runs` that are not in the Trash.
+async fn learned_in(stores: &Stores, runs: Vec<RunId>) -> Result<Vec<Memory>, AppError> {
+    let filter = MemoryFilter {
+        learned_in: Some(runs),
+        trashed: Some(false),
+        ..MemoryFilter::default()
+    };
+    Ok(stores.memories.list(&filter).await?)
 }
 
 /// What `thread` holds; `None` when there is no such conversation, or it is deleted already.
-pub async fn holds(
-    pool: &PgPool,
-    stores: &Stores,
-    thread: Uuid,
-) -> Result<Option<Holds>, AppError> {
+pub async fn holds(stores: &Stores, thread: Uuid) -> Result<Option<Holds>, AppError> {
     let id = ConversationId(thread);
     let Some(conversation) = stores.conversations.get(id).await? else {
         return Ok(None);
@@ -70,20 +79,15 @@ pub async fn holds(
     let answers = turns.iter().filter(|turn| {
         turn.conversation == id && turn.answer.as_ref().is_some_and(|said| !said.is_empty())
     });
-    let (memories, proposed): (i64, i64) = sqlx::query_as(
-        "select count(*) filter (where state = 'approved'), count(*) filter (where state = 'proposed')
-         from agent_memories where source_run = any($1) and trashed_at is null",
-    )
-    .bind(&runs)
-    .fetch_one(pool)
-    .await?;
+    let notes = learned_in(stores, runs.clone()).await?;
+    let noted = |state| notes.iter().filter(|note| note.state == state).count();
     let count = |number: usize| i64::try_from(number).unwrap_or(i64::MAX);
     Ok(Some(Holds {
         messages: count(runs.len() + answers.count()),
         runs: count(runs.len()),
         working: conversation.summary.is_some(),
-        memories,
-        proposed,
+        memories: count(noted(MemoryState::Approved)),
+        proposed: count(noted(MemoryState::Proposed)),
     }))
 }
 
@@ -97,12 +101,8 @@ pub async fn clear(
     let id = ConversationId(thread);
     let notes: Vec<Uuid> = if parts.memories {
         let turns = stores.conversations.turns(id).await?;
-        sqlx::query_scalar(
-            "select id from agent_memories where source_run = any($1) and trashed_at is null",
-        )
-        .bind(its_own(&turns, id))
-        .fetch_all(pool)
-        .await?
+        let notes = learned_in(stores, its_own(&turns, id)).await?;
+        notes.iter().map(|note| note.id.0).collect()
     } else {
         Vec::new()
     };
@@ -116,14 +116,11 @@ pub async fn clear(
     if !stores.conversations.clear(id, clearing).await? {
         return Ok(false);
     }
-    sqlx::query(
-        "update agent_memories
-         set trashed_at = now(), embedding = null, embedding_model = null, updated_at = now()
-         where id = any($1) and trashed_at is null",
-    )
-    .bind(notes)
-    .execute(pool)
-    .await?;
+    let named = MemoryFilter {
+        only: Some(notes.into_iter().map(MemoryId).collect()),
+        ..MemoryFilter::default()
+    };
+    stores.memories.trash(&named).await?;
     if parts.messages {
         waiting::hold_for_deleted(pool, thread).await?;
     }
@@ -132,15 +129,11 @@ pub async fn clear(
 
 /// Puts back everything clearings of `thread` set aside: its working memory (unless it has written a new one since) and the
 /// notes they moved to the Trash. Part of bringing a deleted conversation back.
-pub async fn undo(pool: &PgPool, stores: &Stores, thread: Uuid) -> Result<(), AppError> {
+pub async fn undo(stores: &Stores, thread: Uuid) -> Result<(), AppError> {
     let id = ConversationId(thread);
     let notes = stores.conversations.set_aside_elsewhere(id).await?;
-    sqlx::query(
-        "update agent_memories set trashed_at = null, updated_at = now() where id = any($1)",
-    )
-    .bind(notes)
-    .execute(pool)
-    .await?;
+    let notes: Vec<MemoryId> = notes.into_iter().map(MemoryId).collect();
+    stores.memories.restore(&notes).await?;
     Ok(stores.conversations.undo_clearings(id).await?)
 }
 

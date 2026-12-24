@@ -10,11 +10,16 @@ use agent_core::{
     CallId, Config, DetectorConfig, EffectClass, Message, Policy, Role, RoleId, RolePolicy, RunId,
     RunState, Site, ToolCall, ToolName, Usage,
 };
+use agent_ports::stores::{
+    Added, Changed, MemoryChange, MemoryFilter, MemoryId, MemoryState, MemoryStore, NewMemory,
+    StoreFailed,
+};
 use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::{
-    CONVERSATIONS_MIGRATION_SQL, GroupedRunStore, LEDGER_MIGRATION_SQL, MIGRATION_SQL,
-    PROPOSALS_MIGRATION_SQL, PgConversations, PgLedger, PgProposals, PgRunStore,
+    CONVERSATIONS_MIGRATION_SQL, GroupedRunStore, LEDGER_MIGRATION_SQL, MEMORIES_MIGRATION_SQL,
+    MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgConversations, PgLedger, PgMemories, PgProposals,
+    PgRunStore, RecordWriter,
 };
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
@@ -102,6 +107,7 @@ async fn migrate_template(server_url: &str, template: &str) {
         LEDGER_MIGRATION_SQL,
         PROPOSALS_MIGRATION_SQL,
         CONVERSATIONS_MIGRATION_SQL,
+        MEMORIES_MIGRATION_SQL,
     ] {
         sqlx::raw_sql(sql)
             .execute(&pool)
@@ -146,6 +152,75 @@ async fn conversations_in_postgres_pass_the_conformance_suite() {
     let store = PgConversations::new(fresh_pool().await);
     conformance::conversation_store_conformance(&store).await;
     conformance::turn_search_conformance(&store, &store, 1024).await;
+}
+
+#[tokio::test]
+async fn memories_in_postgres_pass_the_conformance_suite() {
+    let store = PgMemories::new(fresh_pool().await);
+    conformance::memory_store_conformance(&store).await;
+    conformance::memory_search_conformance(&store, &store, 1024).await;
+}
+
+/// Keeps records in a table of its own, and refuses the one that says no.
+struct Records;
+
+impl RecordWriter for Records {
+    fn write<'a>(
+        &'a self,
+        change: &'a mut PgConnection,
+        record: serde_json::Value,
+    ) -> agent_ports::BoxFuture<'a, Result<Option<String>, StoreFailed>> {
+        Box::pin(async move {
+            sqlx::query("insert into records values ($1)")
+                .bind(&record)
+                .execute(change)
+                .await
+                .expect("the record is written");
+            Ok((record == "no").then(|| "it said no".to_owned()))
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_change_to_a_memory_stands_only_with_its_record() {
+    let pool = fresh_pool().await;
+    sqlx::query("create table records (said jsonb)")
+        .execute(&pool)
+        .await
+        .expect("table");
+    let store = PgMemories::with_records(pool.clone(), Arc::new(Records));
+    let note = |text: &str| NewMemory {
+        id: MemoryId(Uuid::now_v7()),
+        text: text.to_owned(),
+        about: None,
+        state: MemoryState::Approved,
+        always: false,
+        learned_in: None,
+        origin: None,
+    };
+    let refused = store.add(note("Refused"), Some("no".into())).await;
+    assert_eq!(refused, Ok(Added::RecordRefused("it said no".to_owned())));
+    let kept = note("Kept");
+    let id = kept.id;
+    assert_eq!(store.add(kept, Some("yes".into())).await, Ok(Added::New));
+    let reworded = MemoryChange {
+        text: Some("Reworded".to_owned()),
+        ..MemoryChange::default()
+    };
+    let refused = store.change(id, reworded, Some("no".into())).await;
+    assert_eq!(refused, Ok(Changed::RecordRefused("it said no".to_owned())));
+
+    let left = store.list(&MemoryFilter::default()).await.expect("read");
+    let texts: Vec<&str> = left.iter().map(|note| note.text.as_str()).collect();
+    assert_eq!(texts, ["Kept"]);
+    let records: i64 = sqlx::query_scalar("select count(*) from records")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(records, 1);
+    let without = PgMemories::new(pool);
+    let lost = without.add(note("Lost"), Some("yes".into())).await;
+    assert!(lost.is_err(), "a record is never dropped quietly");
 }
 
 #[tokio::test]

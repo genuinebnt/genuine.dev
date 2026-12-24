@@ -3,21 +3,25 @@
 
 use std::fmt::Write as _;
 
-use sqlx::PgPool;
+use agent_ports::stores::{MemoryFilter, MemoryState};
 use time::Date;
 
-use super::memory::Memory;
+use super::memory::{self, Memory};
+use super::stores::Stores;
 use crate::error::AppError;
 
 /// Every note that is not a rejected proposal: approved, proposed, and the ones waiting in the Trash.
-pub async fn all(pool: &PgPool) -> Result<Vec<Memory>, AppError> {
-    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "select {} from agent_memories where state <> 'rejected'
-         order by scope, scope_ref nulls first, always desc, created_at",
-        super::memory::COLUMNS
-    )))
-    .fetch_all(pool)
-    .await?)
+pub async fn all(stores: &Stores) -> Result<Vec<Memory>, AppError> {
+    let held = MemoryFilter {
+        states: Some(vec![MemoryState::Approved, MemoryState::Proposed]),
+        ..MemoryFilter::default()
+    };
+    let mut notes = memory::matching(stores, &held).await?;
+    notes.reverse();
+    notes.sort_by(|a, b| {
+        (&a.scope, &a.scope_ref, b.always).cmp(&(&b.scope, &b.scope_ref, a.always))
+    });
+    Ok(notes)
 }
 
 /// The notes as Markdown, one section per scope, each note a bullet that says what the page shows beside it.

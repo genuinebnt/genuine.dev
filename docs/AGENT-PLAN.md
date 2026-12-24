@@ -3013,7 +3013,7 @@ owner dropped on 2026-12-22 that comes back here says so.
 `infra/ai_usage`, so nothing but this site's Postgres can hold them. Each gets a trait in `agent-ports`, an in-memory version in `agent-testkit`
 and a Postgres version, and both pass the same list of cases, as the run log already does (`agent-testkit::conformance`). Nothing a reader or the
 owner sees changes. Brings back the dropped half of §33 (`agent-memory-pgvector`), without a crate of its own.
-- [ ] P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
+- [x] (2026-12-24, `agent_ports::stores::{MemoryStore, MemorySearch}`, `infra/agent/memory*.rs`) P1 Memory: remember, propose, decide, list, recall by words and meaning, forget, expiry
 - [x] (2026-12-24, `agent_ports::stores::{ConversationStore, TurnSearch}`, `infra/agent/{threads,context,turn_search,thread_clear}.rs`) P1 Conversations: threads, turns, running summary, search over past turns, clear and undo
 - [x] (2026-12-24, `agent_ports::stores::PageIndex`, `infra/page_index.rs`, `agent_core::retrieval`) P1 Search: passages with a scope inside the query, by words and by meaning, merged by rank
 - [x] (2026-12-24, `agent_ports::stores::ProposalStore`, ADR 2026-12-24-assistant-stores-behind-traits) P1 Proposals: leave, list, decide once, go stale

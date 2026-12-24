@@ -20,7 +20,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// In the draft and in a note the owner keeps, and nowhere a reader can look.
 const SECRET: &str = "zanzibarquartz";
@@ -57,7 +57,7 @@ async fn site() -> (PgPool, AppState) {
     )
     .await;
     memory::keep(
-        &pool,
+        &stores(&pool),
         &format!("Writes about queues for {SECRET}"),
         true,
         None,

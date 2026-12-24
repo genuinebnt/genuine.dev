@@ -96,6 +96,12 @@ pub async fn trim_summaries(pool: &PgPool, keep_days: i32) -> Result<u64, sqlx::
     .rows_affected())
 }
 
+/// Forgets which runs were shown which note, past its keep time; the counts on the notes stay.
+async fn trim_recalls(stores: &Stores) -> Result<u64, AppError> {
+    let before = super::threads::days_ago(RECALL_KEEP_DAYS);
+    Ok(stores.memories.remove_recalls(before).await?)
+}
+
 /// One step of the daily job. The steps fail with errors of different kinds, and only the words are logged.
 fn swept<E: std::fmt::Display>(
     what: &'static str,
@@ -128,7 +134,7 @@ pub async fn clear_old(pool: &PgPool, stores: &Stores) -> JobOutcome {
         ),
         swept(
             "trashed memories",
-            super::memory_cleanup::purge_trashed(pool, super::memory_cleanup::TRASH_DAYS).await,
+            super::memory_cleanup::purge_trashed(stores, super::memory_cleanup::TRASH_DAYS).await,
         ),
         swept(
             "cleared conversations",
@@ -161,10 +167,7 @@ pub async fn clear_old(pool: &PgPool, stores: &Stores) -> JobOutcome {
             "AI requests",
             crate::infra::ai_usage::keep::trim(pool).await,
         ),
-        swept(
-            "memory recalls",
-            super::memory::trim_recalls(pool, RECALL_KEEP_DAYS).await,
-        ),
+        swept("memory recalls", trim_recalls(stores).await),
     ];
     let mut rows = 0;
     let mut failed = Vec::new();

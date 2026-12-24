@@ -238,9 +238,15 @@ async fn a_started_series_becomes_drafts_and_one_undo_takes_them_back() {
         .expect("journal");
     entries.reverse();
     for entry in &entries {
-        let undone = undo(app.owner.as_ref(), &app.state.pool, entry, None)
-            .await
-            .expect("undo");
+        let undone = undo(
+            app.owner.as_ref(),
+            &app.state.pool,
+            &app.state.stores,
+            entry,
+            None,
+        )
+        .await
+        .expect("undo");
         assert!(
             matches!(undone, Undo::Done(_)),
             "{}: {undone:?}",

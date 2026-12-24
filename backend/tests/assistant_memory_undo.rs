@@ -12,7 +12,7 @@ use genuine_dev::infra::agent::{journal, memory, memory_pack};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use support::fresh_database;
+use support::{fresh_database, stores};
 
 /// The memory pack never reaches an admin route; this stands in where the undo asks for one.
 struct NoRoutes;
@@ -38,7 +38,7 @@ fn ctx(run: Uuid) -> ToolContext {
 }
 
 async fn kept(pool: &sqlx::PgPool) -> Vec<String> {
-    memory::list(pool, None, false)
+    memory::list(&stores(pool), None, false)
         .await
         .expect("list")
         .into_iter()
@@ -50,7 +50,9 @@ async fn kept(pool: &sqlx::PgPool) -> Vec<String> {
 async fn a_remembered_note_is_forgotten_by_undo_and_remembered_again_by_redo() {
     let pool = fresh_database().await;
     let run = Uuid::now_v7();
-    let remember = memory_pack::tools(&pool).expect("tools").remove(0);
+    let remember = memory_pack::tools(&pool, &stores(&pool))
+        .expect("tools")
+        .remove(0);
     remember
         .call(ctx(run), json!({ "text": "Prefers short posts" }))
         .await
@@ -59,14 +61,17 @@ async fn a_remembered_note_is_forgotten_by_undo_and_remembered_again_by_redo() {
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
     assert_eq!(entries.len(), 1, "one note, one row");
-    let Undo::Done(redo) = undo(&NoRoutes, &pool, &entries[0], None)
+    let Undo::Done(redo) = undo(&NoRoutes, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
         panic!("the note is forgotten");
     };
     assert!(kept(&pool).await.is_empty());
-    let Undo::Done(_) = undo(&NoRoutes, &pool, &redo, None).await.expect("redo") else {
+    let Undo::Done(_) = undo(&NoRoutes, &pool, &stores(&pool), &redo, None)
+        .await
+        .expect("redo")
+    else {
         panic!("the note is remembered again");
     };
     assert_eq!(kept(&pool).await, ["Prefers short posts"]);
@@ -76,17 +81,19 @@ async fn a_remembered_note_is_forgotten_by_undo_and_remembered_again_by_redo() {
 async fn a_note_the_owner_edited_since_is_left_alone() {
     let pool = fresh_database().await;
     let run = Uuid::now_v7();
-    let remember = memory_pack::tools(&pool).expect("tools").remove(0);
+    let remember = memory_pack::tools(&pool, &stores(&pool))
+        .expect("tools")
+        .remove(0);
     remember
         .call(ctx(run), json!({ "text": "Prefers short posts" }))
         .await
         .expect("remembered");
-    let note = memory::list(&pool, None, false)
+    let note = memory::list(&stores(&pool), None, false)
         .await
         .expect("list")
         .remove(0);
     memory::update(
-        &pool,
+        &stores(&pool),
         note.id,
         memory::Patch {
             body: Some("Prefers short posts with code".to_owned()),
@@ -98,7 +105,7 @@ async fn a_note_the_owner_edited_since_is_left_alone() {
     .expect("accepted");
 
     let entries = journal::for_run(&pool, run).await.expect("journal");
-    let Undo::Refused(reason) = undo(&NoRoutes, &pool, &entries[0], None)
+    let Undo::Refused(reason) = undo(&NoRoutes, &pool, &stores(&pool), &entries[0], None)
         .await
         .expect("undo")
     else {
@@ -111,7 +118,9 @@ async fn a_note_the_owner_edited_since_is_left_alone() {
 #[tokio::test]
 async fn a_note_that_was_already_remembered_writes_no_second_row() {
     let pool = fresh_database().await;
-    let remember = memory_pack::tools(&pool).expect("tools").remove(0);
+    let remember = memory_pack::tools(&pool, &stores(&pool))
+        .expect("tools")
+        .remove(0);
     let first = Uuid::now_v7();
     remember
         .call(ctx(first), json!({ "text": "Prefers short posts" }))
