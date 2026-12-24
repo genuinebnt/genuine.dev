@@ -121,6 +121,7 @@ pub mod spec_agents;
 pub mod stores;
 pub mod style_sheet;
 pub mod tags_pack;
+mod thinking;
 pub mod thread_clear;
 pub mod threads;
 pub mod tool_usage;
@@ -204,10 +205,15 @@ pub async fn models_from_settings(
             .map(|(_, model)| model.clone())
     };
 
-    let smaller = match settings.fast_model_name() {
-        Some(_) if readers.same_model(settings) => Some(main.clone()),
-        Some(_) => Some(model_or_keyless(&readers, &files, call).await?),
+    let set_beside = match settings.fast_model_name() {
+        Some(_) => None,
         None => of_tier(ModelTier::Fast),
+    };
+    let smaller = match set_beside {
+        Some(model) => Some(model),
+        // One model for both is built twice when it thinks harder for the owner: readers get its usual answers.
+        None if readers.same_model(settings) && readers.thinking == settings.thinking => None,
+        None => Some(model_or_keyless(&readers, &files, call).await?),
     };
 
     let mut models = by_size(main, smaller, of_tier(ModelTier::Deep));
@@ -294,9 +300,11 @@ async fn rig_model(
     call: &Call,
 ) -> Result<Metered<RigModel>, AppError> {
     let model = completion_model(settings, api_key).await?;
-    let longest_answer = output_cap(settings, MAX_STEP_TOKENS).await;
+    let thinking = settings.thinking;
+    let longest_answer = output_cap(settings, MAX_STEP_TOKENS + thinking.extra_room()).await;
     let mut inner = RigModel::new(model)
         .with_max_tokens(longest_answer)
+        .with_effort(move |request| thinking.effort(request))
         .with_files(files.clone(), senses::of(settings).await.reads);
     if let Some(pricing) = call.charged(settings).await {
         inner = inner.with_pricing(pricing);

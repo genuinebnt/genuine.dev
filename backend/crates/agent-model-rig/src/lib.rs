@@ -20,15 +20,20 @@ use agent_ports::{
 };
 use futures_util::StreamExt;
 use rig_core::DynModel;
+use rig_core::completion::OnUnsupported;
 use rig_core::message::AssistantContent;
 use rig_core::operation::Completion;
 use rig_core::streaming::{Item, Part as RigPart, PartKind, StreamEvent};
 
 pub use errors::classify;
+pub use rig_core::completion::Effort;
 pub use wire::{
     FileBytes, Pricing, Reads, RepeatedFields, file_as_content, from_rig_response,
     harness_tool_name, to_rig_request, wire_tool_name,
 };
+
+/// How hard the model is to think about a step; `None` leaves it to the provider's own default.
+type EffortOf = Arc<dyn Fn(&ModelRequest) -> Option<Effort> + Send + Sync>;
 
 /// A rig completion model as the harness's [`ModelPort`].
 #[derive(Clone)]
@@ -36,6 +41,7 @@ pub struct RigModel {
     model: DynModel<Completion>,
     max_tokens: Option<u64>,
     pricing: Option<Pricing>,
+    effort: Option<EffortOf>,
     files: Option<(Arc<dyn FileSource>, Reads)>,
 }
 
@@ -46,6 +52,7 @@ impl RigModel {
             model,
             max_tokens: None,
             pricing: None,
+            effort: None,
             files: None,
         }
     }
@@ -59,6 +66,15 @@ impl RigModel {
     /// Prices steps at `pricing`, whatever the provider's client works out for them.
     pub fn with_pricing(mut self, pricing: Pricing) -> Self {
         self.pricing = Some(pricing);
+        self
+    }
+
+    /// Says for each step how hard the model is to think. A model that has no such level answers as if nothing was said.
+    pub fn with_effort(
+        mut self,
+        effort_of: impl Fn(&ModelRequest) -> Option<Effort> + Send + Sync + 'static,
+    ) -> Self {
+        self.effort = Some(Arc::new(effort_of));
         self
     }
 
@@ -90,11 +106,17 @@ impl RigModel {
         request: ModelRequest,
         sink: &mut dyn ChunkSink,
     ) -> Result<ModelResponse, ModelError> {
-        let rig_request = to_rig_request(
+        let mut rig_request = to_rig_request(
             &request,
             self.max_tokens,
             self.bytes_of_files(&request).await?,
         )?;
+        if let Some(effort) = self.effort.as_ref().and_then(|of| of(&request)) {
+            rig_request.options = rig_request
+                .options
+                .reasoning(effort)
+                .on_unsupported(OnUnsupported::Ignore);
+        }
         let mut stream = self
             .model
             .stream(rig_request)

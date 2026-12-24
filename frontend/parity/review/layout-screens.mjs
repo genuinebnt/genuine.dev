@@ -257,7 +257,7 @@ const named = (...names) => names.map((name) => ({ name, can: null }));
 const MODELS_OF_TWO = (gone) => ({
   "/api/admin/ai/settings": {
     provider: "anthropic", model: "strong-5", fast_provider: "gemini", fast_model: "light-2.5-flash-preview", base_url: null,
-    sharing: { readers_may_use_main: false, small_jobs: "readers" }, api_keys_masked: { anthropic: "sk-...a1b2", gemini: "sk-...c3d4" },
+    sharing: { readers_may_use_main: false, small_jobs: "readers" }, thinking: "normal", api_keys_masked: { anthropic: "sk-...a1b2", gemini: "sk-...c3d4" },
   },
   "/api/admin/ai/settings/models": {
     providers: [

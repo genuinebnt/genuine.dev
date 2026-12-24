@@ -5,7 +5,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import { AI_PROVIDERS, aiConnected, listProblem, modelRows, pickOf, pickProblem, pickValue, savedPicks, typedRows, type ModelPick } from "@/lib/admin/aiModels";
 import { testFailureReason } from "@/lib/admin/aiSettings";
-import { adminGetAiSettings, adminOfferedModels, adminPutAiSettings, adminTestAi, type AiProviderKind, type AiSettingsView, type ModelSharing, type OfferedModels } from "@/lib/admin/client";
+import { adminGetAiSettings, adminOfferedModels, adminPutAiSettings, adminTestAi, type AiProviderKind, type AiSettingsView, type ModelSharing, type OfferedModels, type Thinking } from "@/lib/admin/client";
 import { countChanges, isChanged } from "@/lib/admin/settingsDraft";
 import { refreshAiGate } from "@/lib/ai/useAiGate";
 import { failureWords } from "@/lib/failureWords";
@@ -27,6 +27,13 @@ const SMALL_JOBS: { value: ModelSharing["small_jobs"]; label: string }[] = [
   { value: "main", label: "Your model" },
 ];
 
+const THINKING: { value: Thinking; label: string }[] = [
+  { value: "low", label: "Low" },
+  { value: "normal", label: "Normal" },
+  { value: "high", label: "High" },
+  { value: "auto", label: "Auto" },
+];
+
 /** What a key of each provider looks like. */
 const KEY_HINTS: Record<AiProviderKind, string> = { anthropic: "sk-ant-…", openai: "sk-…", gemini: "AIza…", openrouter: "sk-or-…", "openai-compatible": "sk-…" };
 
@@ -45,6 +52,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
   const [main, setMain] = useState("");
   const [readers, setReaders] = useState("");
   const [sharing, setSharing] = useState<ModelSharing>(USUAL_SHARING);
+  const [thinking, setThinking] = useState<Thinking>("normal");
   const [baseUrl, setBaseUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +62,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
     setMain(pickValue(picks.main));
     setReaders(pickValue(picks.readers));
     setSharing(view.sharing);
+    setThinking(view.thinking);
     setBaseUrl(view.base_url ?? "");
   }, []);
 
@@ -95,6 +104,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
         fast_provider: readersPick?.provider ?? null,
         fast_model: readersPick?.model ?? null,
         sharing,
+        thinking,
         base_url: baseUrl.trim() || null,
         api_keys: keys,
       });
@@ -108,11 +118,11 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
     }
   }
 
-  const draft = { main, readers, readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, baseUrl: baseUrl.trim() };
+  const draft = { main, readers, readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, thinking, baseUrl: baseUrl.trim() };
   const picks = saved && savedPicks(saved);
   const savedDraft =
     saved && picks
-      ? { main: pickValue(picks.main), readers: pickValue(picks.readers), readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, baseUrl: saved.base_url ?? "" }
+      ? { main: pickValue(picks.main), readers: pickValue(picks.readers), readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, thinking: saved.thinking, baseUrl: saved.base_url ?? "" }
       : draft;
   const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
@@ -189,6 +199,14 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
           {...field("main", () => setMain(savedDraft.main))}
           {...picker("ai-model-input", "Model for your work", main, setMain, Boolean(offered?.main_gone) && main === savedDraft.main, readersPick, "Same as for readers")}
         />
+        <SettingField
+          id="ai-thinking"
+          label="Thinking"
+          help="How hard your model thinks for the assistant. High makes fewer mistakes, at about twice the cost and time. Auto is High only while it works on a post."
+          {...field("thinking", () => setThinking(savedDraft.thinking))}
+        >
+          <Segmented label="Thinking" value={thinking} options={THINKING} onChange={setThinking} color="var(--vio)" />
+        </SettingField>
         <SettingField
           id="ai-fast-model"
           label="Model for readers"

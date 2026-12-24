@@ -19,7 +19,7 @@ use crate::api::state::AppState;
 use crate::app::ports::{ContentRepository, SiteSettingsRepository};
 use crate::domain::{
     AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
-    EmbeddingSettingsView, ModelSharing,
+    EmbeddingSettingsView, ModelSharing, Thinking,
 };
 use crate::infra::ai;
 use crate::infra::ai::model_check;
@@ -142,6 +142,8 @@ pub struct AiSettingsUpdate {
     fast_model: Option<String>,
     #[serde(default)]
     sharing: ModelSharing,
+    #[serde(default)]
+    thinking: Thinking,
     /// Only the keys that change: a provider left out keeps its key, an empty string clears it, a value sets it. A save
     /// that only changes a model never has to resend a real key, so it never has to leave the client again.
     #[serde(default)]
@@ -167,6 +169,7 @@ pub async fn put_settings(
         fast_provider: req.fast_provider,
         fast_model: req.fast_model,
         sharing: req.sharing,
+        thinking: req.thinking,
         api_keys,
         base_url: req.base_url,
     };
