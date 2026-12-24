@@ -1,3 +1,4 @@
+import { plural } from "../plural";
 import type { ToolCall } from "./wire";
 
 /** One argument of a call as text, trimmed, or empty when the call did not pass it. */
@@ -113,6 +114,14 @@ export function doingLabel(call: ToolCall): string {
 
 /** The verbs {@link stepLabel} opens with, as they are said while the work goes. */
 const PRESENT: Record<string, string> = { Read: "Reading", Listed: "Listing", Looked: "Looking", Checked: "Checking", Searched: "Searching", Opened: "Opening", Prepared: "Preparing", Asked: "Asking", Reviewed: "Reviewing", Ran: "Running" };
+
+const LOOKS = new Set(["Read", "Listed", "Looked", "Checked", "Searched", "Opened", "Reviewed"]);
+
+/** What a run's steps come to, in a few words: "Looked in 2 places". A change it made is not a place it looked in. */
+export function workDone(calls: ToolCall[]): string {
+  const looks = calls.filter((call) => LOOKS.has(stepLabel(call).split(" ")[0])).length;
+  return looks > 0 ? `Looked in ${plural(looks, "place")}` : calls.length > 0 ? plural(calls.length, "step") : "";
+}
 
 /** "14 ms", "2.1 s": how long a step took. */
 export function took(ms: number): string {

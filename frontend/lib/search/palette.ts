@@ -173,6 +173,8 @@ export type PaletteItem =
   | { type: "command"; command: Command }
   | { type: "tool"; tool: ToolResult }
   | { type: "chat"; chat: ThreadSummary }
+  /** The conversation the assistant was left at, with a few words about how it stands. */
+  | { type: "kept"; title: string; sub: string }
   | { type: "card"; card: PaletteCard };
 
 /** `found` is set where the group shows only the first few of what was found. */
@@ -222,6 +224,7 @@ export type GroupInput = {
   commands: Command[];
   /** The owner's earlier conversations, listed in the assistant. */
   chats?: ThreadSummary[];
+  kept?: Extract<PaletteItem, { type: "kept" }> | null;
   /** What the utilities made of the text: answers above the results, or below the documents for command-like text. */
   tools?: { results: ToolResult[]; forced: boolean; commandLike: boolean } | null;
 };
@@ -282,7 +285,7 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   const { scope, server } = input;
   if (scope === "ask") {
     const earlier = (input.chats ?? []).slice(0, EARLIER_CHATS).map((chat): PaletteItem => ({ type: "chat", chat }));
-    return [...commandGroups(ASSISTANT_SECTIONS, input.commands), ...(earlier.length > 0 ? [{ key: "earlier", label: "Earlier", items: earlier }] : [])];
+    return [...(input.kept ? [{ key: "kept", label: "Go on where you were", items: [input.kept] }] : []), ...commandGroups(ASSISTANT_SECTIONS, input.commands), ...(earlier.length > 0 ? [{ key: "earlier", label: "Earlier", items: earlier }] : [])];
   }
   const commands = input.commands.filter((command) => !isAssistants(command));
   const filter = input.filter ?? NO_FILTER;
