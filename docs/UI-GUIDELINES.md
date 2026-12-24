@@ -52,6 +52,9 @@ Most layout bugs hide in what is closed when a page loads, so there are two chec
   one that asks the model gets a made-up answer from `parity/review/answers.mjs`, so the result cards show. While
   working on one page: `npm run layout:hidden -- --only editor --live`; `--shots DIR` keeps a picture of every state,
   worth a look by eye. It prints the presses that lead to a finding.
+- **`npm run layout:safari`** (`parity/review/safari.mjs`) opens the public pages and every article at 390px in Chromium and in
+  WebKit, Safari's engine, and fails when a page does not open there or a drawing lacks a part (an arrowhead is enough). CI runs it
+  and keeps both pictures of each drawing that differs. It is the engine and not an iPhone: the address bar, gestures and iOS are not in it.
 
 It exists because the editor's "More like this" list was broken for a day in plain sight of the first check: the fold
 starts closed and nobody had listed it.

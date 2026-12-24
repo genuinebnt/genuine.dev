@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectInPage, TAP_TARGET_PX, TOUCH_MAX_WIDTH } from "./detectors.mjs";
+import { drawingsOf, missingPart } from "./drawings.mjs";
 import { duplicateClassFindings, rawColourFindings } from "./source.mjs";
 import { pageWideClasses } from "../../lint/selectorIndex.mjs";
 import { groupByCause, makeFinding } from "./findings.mjs";
@@ -131,5 +132,19 @@ const six = ["Main", "Writing", "Post", "Series", "Topic", "Status"].map((screen
 const groups = groupByCause(six);
 check("the same cause on six screens groups to one", groups.length === 1 && groups[0].count === 6 && groups[0].screens.length === 6);
 check("a malformed finding is refused", (() => { try { makeFinding({ detector: "nope", severity: "warn", message: "x" }); return false; } catch { return true; } })());
+
+// The Safari check: a drawing that loses its arrowhead is seen, one that only lies between two pixels is not.
+const drawn = async ({ arrow = true, moved = 0 }) => {
+  const page = await artist.newPage({ viewport: { width: 390, height: 400 }, deviceScaleFactor: 2 });
+  await page.setContent(`<main><svg width="300" height="80" style="transform: translate(${moved}px, ${moved}px)"><rect x="8" y="24" width="60" height="32" rx="6" fill="#d8e6f0" stroke="#065da0"/><path d="M68 40H200" stroke="#065da0" stroke-width="1.6"/>${arrow ? '<path d="M200 34L212 40L200 46Z" fill="#065da0"/>' : ""}</svg></main>`);
+  const [{ parts }] = await drawingsOf(page);
+  await page.close();
+  return parts[0].picture;
+};
+const artist = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const whole = await drawn({});
+check("a drawing without its arrowhead lacks a part", missingPart(whole, await drawn({ arrow: false })) !== null);
+check("a drawing half a pixel away is all there", missingPart(whole, await drawn({ moved: 0.4 })) === null);
+await artist.close();
 
 process.exit(failed ? 1 : 0);
