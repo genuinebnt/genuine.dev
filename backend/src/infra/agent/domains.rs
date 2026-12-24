@@ -492,7 +492,7 @@ impl AgentDomains {
             Whose::new(Audience::Researcher),
         )
         .map_err(|error| config_error("contracts", error))?;
-        let governor = Arc::new(Governor::new());
+        let governor = Arc::new(Governor::new(pool.clone()));
         shared
             .helpers
             .attach(Helpers::new(
@@ -1448,22 +1448,18 @@ fn host_bindings(
         notifications_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
-    let mut hard = lifecycle_pack::tools(port.clone(), pool.clone())
-        .map_err(|error| config_error("tools", error))?;
+    let mut hard =
+        lifecycle_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?;
     hard.extend(removals_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     hard.extend(
-        moderation_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
+        moderation_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?,
     );
     hard.extend(reply_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     hard.extend(
         media_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
     );
-    hard.extend(
-        sample_pack::tools(port.clone(), pool.clone())
-            .map_err(|error| config_error("tools", error))?,
-    );
+    hard.extend(sample_pack::tools(port.clone()).map_err(|error| config_error("tools", error))?);
     hard.extend(
         operations_pack::tools(port.clone(), pool.clone())
             .map_err(|error| config_error("tools", error))?,
@@ -2567,28 +2563,44 @@ stop = ["budget", "owner_cancel"]
     }
 
     #[tokio::test]
-    async fn a_pack_that_brings_a_connector_waits_for_a_restart() {
+    async fn a_connector_comes_changes_and_goes_with_its_pack_at_a_reload() {
         let dir = folder_with("reload-connector", &[]);
         std::fs::create_dir_all(&dir).expect("folder");
         let settings = settings_with(&dir, &["https://api.example.org"], &[]);
         let domains = AgentDomains::load(&lazy_pool(), &settings).expect("loads");
-        write_contract(
-            &dir,
-            "recent",
-            &with_connector(json!(["admin"]), json!({ "kind": "none" })),
-        );
+        let registered = || domains.shared.outside.conditions();
+        let mut contract = with_connector(json!(["admin"]), json!({ "kind": "none" }));
+        write_contract(&dir, "recent", &contract);
 
         let report = domains.reload(&lazy_pool()).expect("reloads");
-
-        let refused = outcome(&report, "recent");
-        assert_eq!(refused.status, PackStatus::Refused);
-        assert!(
-            refused
-                .why
-                .as_deref()
-                .is_some_and(|why| why.contains("restarts")),
-            "{refused:?}"
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Added);
+        assert_eq!(
+            registered(),
+            [("recent".into(), "papers".into(), Condition::Ready)]
         );
+
+        // Another address in the same version is refused, and the one running stays.
+        contract["connectors"][0]["url"] = json!("https://api.example.org/v2");
+        write_contract(&dir, "recent", &contract);
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+        assert_eq!(outcome(&report, "recent").status, PackStatus::Refused);
+        assert_eq!(registered().len(), 1);
+
+        contract["version"] = json!(9);
+        write_contract(&dir, "recent", &contract);
+        let report = domains.reload(&lazy_pool()).expect("reloads");
+        let changed = outcome(&report, "recent");
+        assert_eq!(changed.status, PackStatus::Changed);
+        assert!(
+            changed
+                .changes
+                .contains(&"connector `papers` changed".to_owned()),
+            "{changed:?}"
+        );
+
+        std::fs::remove_dir_all(dir.join("recent")).expect("remove");
+        domains.reload(&lazy_pool()).expect("reloads");
+        assert!(registered().is_empty());
     }
 
     #[tokio::test]

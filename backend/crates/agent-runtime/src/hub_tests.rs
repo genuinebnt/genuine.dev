@@ -817,6 +817,89 @@ async fn background_work_cannot_take_the_slot_kept_for_the_owner() {
     ));
 }
 
+/// A background run whose place four questions of the owner's have taken, with its answer from the client just in, so its
+/// next model call is what it holds at.
+async fn set_aside(hub: &Hub) -> (Arc<TestRuntime>, Watch) {
+    let (runtime, config) = waiting_setup(Arc::new(InMemoryRunStore::new()));
+    let mut background = hub
+        .launch(
+            Class::Background,
+            runtime.clone(),
+            id(1),
+            opening(),
+            config,
+            |_| {},
+        )
+        .expect("room");
+    until_effect(&mut background).await;
+    for n in 2..=5 {
+        launch_waiting(hub, Class::Interactive, n)
+            .await
+            .expect("the fourth question takes the background run's place");
+    }
+    hub.deliver(
+        id(1),
+        Inbound::ClientToolResult {
+            call: CallId::new("c1").expect("id"),
+            result: Ok(ToolOutput::content(json!({}))),
+        },
+    )
+    .expect("live");
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    (runtime, background)
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_background_run_gives_its_place_to_the_owners_question_and_goes_on_when_there_is_room() {
+    let (hub, decisions) = four_slots_one_reserved();
+    let (runtime, mut background) = set_aside(&hub).await;
+    assert_eq!(hub.load().live, [4, 0, 0, 0]);
+    assert_eq!(runtime.model.requests().len(), 1, "it holds");
+    assert_eq!(
+        hub.no_room(Class::Interactive),
+        Some(Refusal::Full),
+        "there is nobody left to step aside"
+    );
+
+    for n in [2, 3] {
+        hub.deliver(id(n), Inbound::Cancel).expect("live");
+    }
+    while background.next().await.is_some() {}
+    assert_eq!(runtime.model.requests().len(), 2, "it went on");
+    let kinds: Vec<_> = decisions.recent(8).into_iter().map(|d| d.kind).collect();
+    assert!(
+        matches!(
+            kinds[..],
+            [
+                DecisionKind::BackgroundSteppedBack { aged: false, .. },
+                DecisionKind::BackgroundSteppedAside
+            ]
+        ),
+        "{kinds:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_background_run_that_stepped_aside_goes_on_after_two_minutes_even_without_room() {
+    let (hub, _) = four_slots_one_reserved();
+    let (runtime, mut background) = set_aside(&hub).await;
+    let began = tokio::time::Instant::now();
+    while background.next().await.is_some() {}
+    assert_eq!(runtime.model.requests().len(), 2);
+    assert!(began.elapsed() > Duration::from_secs(100));
+}
+
+#[tokio::test(start_paused = true)]
+async fn stop_reaches_a_run_that_stepped_aside() {
+    let (hub, _) = four_slots_one_reserved();
+    let (runtime, mut background) = set_aside(&hub).await;
+    let asked = tokio::time::Instant::now();
+    hub.deliver(id(1), Inbound::Cancel).expect("live");
+    while background.next().await.is_some() {}
+    assert!(asked.elapsed() < Duration::from_secs(1));
+    assert_eq!(runtime.model.requests().len(), 1);
+}
+
 #[tokio::test]
 async fn a_class_stops_at_its_own_limit_while_others_still_start() {
     let (hub, _) = four_slots_one_reserved();

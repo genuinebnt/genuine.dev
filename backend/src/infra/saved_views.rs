@@ -3,7 +3,9 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::app::ports::ChangeNote;
 use crate::error::AppError;
+use crate::infra::agent::journal::commit_noted;
 
 /// How many views the Library shows. Older ones stay stored but are not listed.
 const VIEWS_LISTED: i64 = 8;
@@ -40,20 +42,38 @@ impl PgSavedViewRepository {
         .await?)
     }
 
-    /// Removes a view by name (any case); whether there was one.
-    pub async fn remove(&self, user_id: Uuid, name: &str) -> Result<bool, AppError> {
+    /// Removes a view by name (any case); whether there was one. `note` is the assistant's journal row, written in the same
+    /// transaction.
+    pub async fn remove(
+        &self,
+        user_id: Uuid,
+        name: &str,
+        note: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query(
             "delete from library_saved_views where user_id = $1 and lower(name) = lower($2)",
         )
         .bind(user_id)
         .bind(name)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        commit_noted(tx, note).await?;
+        Ok(true)
     }
 
-    /// Saves a view, replacing the one with the same name (any case) and making it the newest.
-    pub async fn save(&self, user_id: Uuid, view: &StoredSavedView) -> Result<(), AppError> {
+    /// Saves a view, replacing the one with the same name (any case) and making it the newest. `note` is the assistant's
+    /// journal row, written in the same transaction.
+    pub async fn save(
+        &self,
+        user_id: Uuid,
+        view: &StoredSavedView,
+        note: Option<&ChangeNote>,
+    ) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into library_saved_views (user_id, name, status, query, sort) \
              values ($1, $2, $3, $4, $5) \
@@ -66,8 +86,8 @@ impl PgSavedViewRepository {
         .bind(&view.status)
         .bind(&view.query)
         .bind(&view.sort)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
-        Ok(())
+        commit_noted(tx, note).await
     }
 }

@@ -12,14 +12,14 @@ use std::sync::Arc;
 use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolName};
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_ops::safe_segment;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
-use super::writes::send;
+use super::writes::{send, with_note};
 
 pub const APPROVE_NOTE: &str = "guestbook.approve";
 pub const DELETE_NOTE: &str = "guestbook.delete";
@@ -100,10 +100,6 @@ impl Record for Notes {
             body: None,
         }
     }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
 }
 
 /// A change note on a published post; the key is `slug/id`.
@@ -157,10 +153,6 @@ impl Record for ChangeNotes {
             uri: format!("/api/admin/docs/{slug}/changes/{id}"),
             body: None,
         }
-    }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
     }
 }
 
@@ -219,10 +211,6 @@ impl Record for Links {
             uri: format!("/api/admin/review-links/{token}"),
             body: None,
         }
-    }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
     }
 }
 
@@ -289,11 +277,12 @@ pub fn owns(tool: &str) -> bool {
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &super::journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let Some(which) = TOOLS.iter().find(|which| which.tool == entry.tool) else {
         return Ok(Reversal::Refused("not a moderation change".to_owned()));
     };
-    records::reverse(dispatch, which.record(), entry).await
+    records::reverse(dispatch, which.record(), entry, key).await
 }
 
 fn argument<'a>(args: &'a Value, name: &str) -> Result<&'a str, ToolError> {
@@ -402,7 +391,6 @@ struct Moderate {
     which: Which,
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Moderate {
@@ -421,24 +409,18 @@ impl Tool for Moderate {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (key, before, next) = plan(self.which, &*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let which = self.which;
+            let note =
+                records::made_note_for(which.record(), entry, which.tool, &key, &before, &next);
             send(
                 &*self.dispatch,
                 &context,
-                request_for(self.which, &key),
+                with_note(request_for(which, &key), note),
                 "doing it",
                 "it is already gone",
             )
             .await?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                self.which.tool,
-                self.which.record(),
-                &key,
-                before,
-                next,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "done": true, "journal": entry }),
             ))
@@ -472,10 +454,7 @@ fn schema(which: Which) -> (&'static str, Value) {
 }
 
 /// The pack's tools, ready to register at tier T3.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     TOOLS
         .iter()
         .map(|&which| {
@@ -497,7 +476,6 @@ pub fn tools(
                     owner_when_tainted: false,
                 },
                 dispatch: dispatch.clone(),
-                pool: pool.clone(),
             });
             Ok(tool)
         })

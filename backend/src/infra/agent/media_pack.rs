@@ -13,12 +13,15 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::records::{self, Record, Request};
-use super::writes::send;
+use super::writes::{send, with_note};
+use crate::app::ports::{ChangeNote, MadeChange};
 use crate::infra::storage::upload_file_name;
 
 pub const DELETE: &str = "media.delete";
@@ -34,6 +37,32 @@ fn fields_of(item: &Value) -> Value {
         "url": item["url"], "original_name": item["original_name"], "mime": item["mime"],
         "byte_size": item["byte_size"], "created_at": item["created_at"],
     })
+}
+
+/// `note` with the upload the library now has as what the change made: its address and time are settled by the insert. A note
+/// that takes a change back is as it was.
+pub fn noting_added(
+    note: &ChangeNote,
+    url: &str,
+    original_name: &str,
+    mime: &str,
+    byte_size: i64,
+    created_at: OffsetDateTime,
+) -> ChangeNote {
+    match note {
+        ChangeNote::Made(change) => {
+            let item = json!({
+                "url": url, "original_name": original_name, "mime": mime, "byte_size": byte_size,
+                "created_at": created_at.format(&Rfc3339).unwrap_or_default(),
+            });
+            ChangeNote::Made(MadeChange {
+                target_id: url.to_owned(),
+                after: json!({ Upload.kind(): fields_of(&item) }),
+                ..change.clone()
+            })
+        }
+        taken_back @ ChangeNote::TakenBack { .. } => taken_back.clone(),
+    }
 }
 
 async fn library(dispatch: &dyn AdminDispatch) -> Result<Vec<Value>, ToolError> {
@@ -91,10 +120,6 @@ impl Record for Upload {
             body: None,
         }
     }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
 }
 
 /// Undoes a removal or an addition, or does it again on a redo: the shared record rule. A picture something shows by now
@@ -102,6 +127,7 @@ impl Record for Upload {
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &super::journal::Entry,
+    key: Option<&str>,
 ) -> Result<super::undo::Reversal, ToolError> {
     let takes_away = entry.before.get(Upload.kind()).is_none_or(Value::is_null);
     if takes_away
@@ -114,7 +140,7 @@ pub async fn reverse(
             "a page shows this picture now. Take it out of the text first".to_owned(),
         ));
     }
-    records::reverse(dispatch, &Upload, entry).await
+    records::reverse(dispatch, &Upload, entry, key).await
 }
 
 /// The upload the owner would lose, or why it cannot be removed.
@@ -145,7 +171,6 @@ async fn locate(dispatch: &dyn AdminDispatch, args: &Value) -> Result<(String, V
 struct Delete {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Delete {
@@ -164,24 +189,16 @@ impl Tool for Delete {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (url, fields) = locate(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let note = records::made_note_for(&Upload, entry, DELETE, &url, &fields, &Value::Null);
             send(
                 &*self.dispatch,
                 &context,
-                Upload.delete(&url),
+                with_note(Upload.delete(&url), note),
                 "removing the file",
                 "it is already gone",
             )
             .await?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                DELETE,
-                &Upload,
-                &url,
-                fields,
-                Value::Null,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "deleted": true, "url": url, "journal": entry }),
             ))
@@ -243,32 +260,27 @@ impl Tool for AddAttached {
                 uri: format!("/api/admin/agent/files/{id}/library"),
                 body: None,
             };
-            let what = "adding the picture to the library";
+            let entry = Uuid::now_v7();
+            // The library settles the address and the rest of the row ([`noting_added`]).
+            let note = records::made_note_for(
+                &Upload,
+                entry,
+                ADD_ATTACHED,
+                &id.to_string(),
+                &Value::Null,
+                &Value::Null,
+            );
             let answer = send(
                 &*self.dispatch,
                 &context,
-                request,
-                what,
+                with_note(request, note),
+                "adding the picture to the library",
                 "there is no attached file with that id",
             )
             .await?;
             let url = answer["url"]
                 .as_str()
                 .ok_or_else(|| failed("the library gave no address for the picture"))?;
-            let added = Upload
-                .fetch(&*self.dispatch, url)
-                .await?
-                .ok_or_else(|| failed("the picture is not in the library"))?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                ADD_ATTACHED,
-                &Upload,
-                url,
-                Value::Null,
-                added,
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "added": true, "url": url, "journal": entry }),
             ))
@@ -302,7 +314,7 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch: dispatch.clone(),
-        pool: pool.clone(),
+        pool,
     });
     let delete: Arc<dyn Tool> = Arc::new(Delete {
         descriptor: ToolDescriptor {
@@ -322,7 +334,6 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     });
     Ok(vec![add, delete])
 }

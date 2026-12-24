@@ -12,7 +12,6 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
@@ -23,7 +22,8 @@ use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, made_note, send, take_back, with_note};
+use super::writes::{made_note, send, send_back, take_back, with_note};
+use crate::app::ports::ChangeNote;
 
 pub const SET_STATUS: &str = "docs.set_status";
 pub const DELETE: &str = "docs.delete";
@@ -280,26 +280,55 @@ fn same_words(left: &Value, right: &Value) -> bool {
         && text(left, "body_markdown") == text(right, "body_markdown")
 }
 
-/// Restores a deleted document from the Trash. `false` when the Trash has nothing under that id.
-async fn from_trash(dispatch: &dyn AdminDispatch, id: &str, run: &str) -> Result<bool, ToolError> {
-    if id.is_empty() {
-        return Ok(false);
+/// `note` with the Trash entry the document became, so Undo can put that back. A note that takes a change back is as it was.
+pub fn noting_trashed(note: &ChangeNote, trash_id: Uuid) -> ChangeNote {
+    let mut note = note.clone();
+    if let ChangeNote::Made(change) = &mut note
+        && let Some(document) = change.before.get_mut(DOCUMENT_SIDE)
+    {
+        document[TRASH_ID] = json!(trash_id);
     }
-    let (status, answer) = dispatch
-        .post(
-            format!("/api/admin/trash/{id}/restore"),
-            json!({}),
-            run.to_owned(),
-        )
-        .await
-        .map_err(failed)?;
-    match status {
-        200..=299 => Ok(true),
-        404 => Ok(false),
-        _ => Err(failed(format!(
-            "putting it back from the Trash failed with status {status}: {}",
+    note
+}
+
+fn delete_request(slug: &str) -> Request {
+    Request {
+        verb: WriteVerb::Delete,
+        uri: format!("/api/admin/docs/{slug}"),
+        body: None,
+    }
+}
+
+/// Restores a deleted document from the Trash. `None` when the Trash has nothing under that id.
+async fn from_trash(
+    dispatch: &dyn AdminDispatch,
+    entry: &journal::Entry,
+    key: Option<&str>,
+    id: &str,
+) -> Result<Option<Reversal>, ToolError> {
+    if id.is_empty() {
+        return Ok(None);
+    }
+    let request = Request {
+        verb: WriteVerb::Post,
+        uri: format!("/api/admin/trash/{id}/restore"),
+        body: None,
+    };
+    let taken = send_back(dispatch, entry, key, None, request).await?;
+    Ok(match taken {
+        (404, _) => None,
+        (status, answer) => Some(reversal(status, answer)),
+    })
+}
+
+fn reversal(status: u16, answer: Value) -> Reversal {
+    if (200..300).contains(&status) {
+        Reversal::Noted
+    } else {
+        Reversal::Refused(format!(
+            "it could not be done ({status}: {}). Nothing was changed",
             super::admin_pack::fit(answer, 200)
-        ))),
+        ))
     }
 }
 
@@ -307,6 +336,7 @@ async fn from_trash(dispatch: &dyn AdminDispatch, id: &str, run: &str) -> Result
 pub async fn reverse_delete(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (
         entry.after.get(DOCUMENT_SIDE),
@@ -317,7 +347,6 @@ pub async fn reverse_delete(
         ));
     };
     let slug = &entry.target_id;
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
     let current = fetch(dispatch, slug).await?;
     let request = match (now.is_null(), then.is_null()) {
         // The deletion is undone: the document comes back.
@@ -328,8 +357,8 @@ pub async fn reverse_delete(
                         .to_owned(),
                 ));
             }
-            if from_trash(dispatch, text(then, TRASH_ID), &run).await? {
-                return Ok(Reversal::Reversed { target: None });
+            if let Some(back) = from_trash(dispatch, entry, key, text(then, TRASH_ID)).await? {
+                return Ok(back);
             }
             Request {
                 verb: WriteVerb::Post,
@@ -348,11 +377,7 @@ pub async fn reverse_delete(
                         .to_owned(),
                 ));
             }
-            Request {
-                verb: WriteVerb::Delete,
-                uri: format!("/api/admin/docs/{slug}"),
-                body: None,
-            }
+            delete_request(slug)
         }
         _ => {
             return Ok(Reversal::Refused(
@@ -360,24 +385,13 @@ pub async fn reverse_delete(
             ));
         }
     };
-    let (status, answer) = dispatch
-        .write(request.verb, request.uri, request.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "it could not be done ({status}: {}). Nothing was changed",
-            super::admin_pack::fit(answer, 200)
-        ))
-    })
+    let (status, answer) = send_back(dispatch, entry, key, None, request).await?;
+    Ok(reversal(status, answer))
 }
 
 struct Delete {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 impl Tool for Delete {
@@ -395,29 +409,23 @@ impl Tool for Delete {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let (slug, mut doc) = plan_delete(&*self.dispatch, &args).await?;
-            let answer = send(
-                &*self.dispatch,
-                &context,
-                Request {
-                    verb: WriteVerb::Delete,
-                    uri: format!("/api/admin/docs/{slug}"),
-                    body: None,
-                },
-                "deleting the document",
-                "there is no such document",
-            )
-            .await?;
-            doc[TRASH_ID] = answer[TRASH_ID].clone();
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let (slug, doc) = plan_delete(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 DELETE,
                 (DOCUMENT_SIDE, &slug),
                 &json!({ DOCUMENT_SIDE: doc }),
                 &json!({ DOCUMENT_SIDE: Value::Null }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(delete_request(&slug), note),
+                "deleting the document",
+                "there is no such document",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "deleted": true, "slug": slug, "journal": entry }),
             ))
@@ -426,10 +434,7 @@ impl Tool for Delete {
 }
 
 /// The pack's tools, ready to register at tier T3.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let descriptor = |name: &str, description: &str, schema: Value| -> Result<_, IdError> {
         Ok(ToolDescriptor {
             name: ToolName::new(name)?,
@@ -476,7 +481,6 @@ pub fn tools(
                 }),
             )?,
             dispatch,
-            pool,
         }),
     ])
 }

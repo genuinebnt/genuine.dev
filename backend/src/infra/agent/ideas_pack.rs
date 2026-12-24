@@ -294,7 +294,7 @@ pub async fn reverse(
     entry: &journal::Entry,
     key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse_noted(dispatch, &Ideas, entry, key).await
+    records::reverse(dispatch, &Ideas, entry, key).await
 }
 
 fn descriptor(

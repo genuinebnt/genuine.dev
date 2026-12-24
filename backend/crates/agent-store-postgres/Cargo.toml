@@ -10,6 +10,7 @@ publish = false
 agent-core = { path = "../agent-core" }
 agent-ports = { path = "../agent-ports" }
 serde_json = "1"
+tokio = { version = "1", features = ["rt", "sync"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "uuid"] }
 uuid = "1"
 

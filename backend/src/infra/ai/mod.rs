@@ -13,6 +13,7 @@ pub mod reindex;
 pub mod saved_pages;
 pub mod senses;
 pub mod tools;
+pub mod warm;
 
 use futures_util::stream::{BoxStream, StreamExt};
 use rig_agent::agent::MultiTurnStreamItem;

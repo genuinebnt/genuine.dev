@@ -3,7 +3,7 @@ import { TYPING_REPORT_EVERY_MS, createTypingReporter } from "./typing";
 
 function rig(active = true) {
   const state = { sent: 0, at: 0, active };
-  const report = createTypingReporter({ send: () => void (state.sent += 1), active: () => state.active, now: () => state.at });
+  const report = createTypingReporter({ send: () => void (state.sent += 1), active: () => state.active, now: () => state.at, every: TYPING_REPORT_EVERY_MS });
   return { state, report };
 }
 

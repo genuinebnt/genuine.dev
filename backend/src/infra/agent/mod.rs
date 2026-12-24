@@ -76,6 +76,7 @@ pub mod notifications_pack;
 pub mod operations_pack;
 pub mod panel_pack;
 pub mod passages_pack;
+pub mod places;
 pub mod proposals;
 pub mod publish_links;
 pub mod quota;
@@ -262,7 +263,8 @@ async fn rig_model(
     })
 }
 
-/// Where runs are recorded: the app's own database, in the tables migration 0080 created.
+/// Reads runs back from the app's own database, in the tables migration 0080 created. A live run records itself through
+/// [`governor::Governor::run_log`].
 pub fn run_store(pool: PgPool) -> PgRunStore {
     PgRunStore::new(pool)
 }

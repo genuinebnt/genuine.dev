@@ -10,8 +10,9 @@ use sqlx::{FromRow, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::journal::commit_noted;
 use super::memory_scope::Scope;
-use crate::app::ports::EmbeddingProvider;
+use crate::app::ports::{ChangeNote, EmbeddingProvider};
 use crate::domain::retrieval::fuse;
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
@@ -133,6 +134,19 @@ pub async fn keep_for(
     always: bool,
     source_run: Option<Uuid>,
 ) -> Result<Result<Kept, Refused>, AppError> {
+    keep_noted(pool, scope, body, always, source_run, |_, _| None).await
+}
+
+/// `keep_for` that also writes the assistant's journal row in the same transaction: `note` is given the new memory's id and
+/// its words as they are kept, and is not asked when nothing new is kept.
+pub async fn keep_noted(
+    pool: &PgPool,
+    scope: &Scope,
+    body: &str,
+    always: bool,
+    source_run: Option<Uuid>,
+    note: impl FnOnce(Uuid, &str) -> Option<ChangeNote>,
+) -> Result<Result<Kept, Refused>, AppError> {
     let text = match clean(body) {
         Ok(text) => text,
         Err(refusal) => return Ok(Err(refusal)),
@@ -151,6 +165,7 @@ pub async fn keep_for(
         return Ok(Ok(Kept::Already(id)));
     }
     let id = Uuid::now_v7();
+    let mut tx = pool.begin().await?;
     sqlx::query(
         "insert into agent_memories (id, body, always, source_run, scope, scope_ref) values ($1, $2, $3, $4, $5, $6)",
     )
@@ -160,8 +175,9 @@ pub async fn keep_for(
     .bind(source_run)
     .bind(scope.kind())
     .bind(scope.reference())
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
+    commit_noted(tx, note(id, &text).as_ref()).await?;
     Ok(Ok(Kept::New(id)))
 }
 
@@ -242,10 +258,21 @@ pub async fn update(
     id: Uuid,
     patch: Patch,
 ) -> Result<Result<bool, Refused>, AppError> {
+    update_noted(pool, id, patch, None).await
+}
+
+/// `update` that also writes `note` (the assistant's journal row) in the same transaction.
+pub async fn update_noted(
+    pool: &PgPool,
+    id: Uuid,
+    patch: Patch,
+    note: Option<&ChangeNote>,
+) -> Result<Result<bool, Refused>, AppError> {
     let body = match patch.body.as_deref().map(clean).transpose() {
         Ok(body) => body,
         Err(refusal) => return Ok(Err(refusal)),
     };
+    let mut tx = pool.begin().await?;
     let done = sqlx::query(
         "update agent_memories set
             body = coalesce($2, body),
@@ -262,9 +289,13 @@ pub async fn update(
     .bind(patch.always)
     .bind(patch.trashed)
     .bind(patch.decision.map(Decision::state))
-    .execute(pool)
+    .execute(&mut *tx)
     .await?;
-    Ok(Ok(done.rows_affected() > 0))
+    if done.rows_affected() == 0 {
+        return Ok(Ok(false));
+    }
+    commit_noted(tx, note).await?;
+    Ok(Ok(true))
 }
 
 /// The words of a question that can be matched against a memory: letters and digits, three or more, no repeats.

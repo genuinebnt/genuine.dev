@@ -1251,7 +1251,7 @@ pub fn read_op(name: &str) -> Option<&'static ReadOp> {
     READS.iter().find(|op| op.name == name)
 }
 
-fn words(text: &str) -> Vec<String> {
+pub(super) fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|w| w.chars().count() >= 3)
         .map(str::to_lowercase)

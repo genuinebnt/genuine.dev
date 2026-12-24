@@ -9,14 +9,14 @@ use agent_core::{EffectClass, IdError, Idempotency, Site, ToolDescriptor, ToolNa
 use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
-use super::writes::{journal_change, send};
+use super::writes::{made_note, send, take_back, with_note};
 
 pub const SET_SHOWN: &str = "sample.set_shown";
 
@@ -52,6 +52,7 @@ fn request(shown: bool) -> Request {
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
     let (Some(now), Some(then)) = (entry.after.get(SIDE), entry.before.get(SIDE)) else {
         return Ok(Reversal::Refused(
@@ -69,25 +70,20 @@ pub async fn reverse(
                 .to_owned(),
         ));
     }
-    let run = entry.run_id.map(|id| id.to_string()).unwrap_or_default();
-    let put = request(then);
-    let (status, _) = dispatch
-        .write(put.verb, put.uri, put.body, run)
-        .await
-        .map_err(failed)?;
-    Ok(if (200..300).contains(&status) {
-        Reversal::Reversed { target: None }
-    } else {
-        Reversal::Refused(format!(
-            "the sample content could not be set back ({status}). Nothing was changed"
-        ))
-    })
+    take_back(
+        dispatch,
+        entry,
+        key,
+        None,
+        request(then),
+        "the sample content could not be set back",
+    )
+    .await
 }
 
 struct SetShown {
     descriptor: ToolDescriptor,
     dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
 }
 
 async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<(bool, bool), ToolError> {
@@ -119,23 +115,22 @@ impl Tool for SetShown {
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
             let (was, shown) = plan(&*self.dispatch, &args).await?;
-            send(
-                &*self.dispatch,
-                &context,
-                request(shown),
-                "changing the sample content",
-                "there is no sample content setting",
-            )
-            .await?;
-            let entry = journal_change(
-                &self.pool,
-                &context,
+            let entry = Uuid::now_v7();
+            let note = made_note(
+                entry,
                 SET_SHOWN,
                 (SIDE, "content"),
                 &json!({ SIDE: { "shown": was } }),
                 &json!({ SIDE: { "shown": shown } }),
+            );
+            send(
+                &*self.dispatch,
+                &context,
+                with_note(request(shown), note),
+                "changing the sample content",
+                "there is no sample content setting",
             )
-            .await;
+            .await?;
             Ok(ToolOutput::content(
                 json!({ "shown": shown, "journal": entry }),
             ))
@@ -144,10 +139,7 @@ impl Tool for SetShown {
 }
 
 /// The pack's tool, ready to register at tier T3.
-pub fn tools(
-    dispatch: Arc<dyn AdminDispatch>,
-    pool: PgPool,
-) -> Result<Vec<Arc<dyn Tool>>, IdError> {
+pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdError> {
     let tool: Arc<dyn Tool> = Arc::new(SetShown {
         descriptor: ToolDescriptor {
             name: ToolName::new(SET_SHOWN)?,
@@ -166,7 +158,6 @@ pub fn tools(
             owner_when_tainted: false,
         },
         dispatch,
-        pool,
     });
     Ok(vec![tool])
 }

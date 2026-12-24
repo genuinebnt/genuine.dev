@@ -26,6 +26,7 @@ import type { Background, OpenPage } from "../../../lib/agent/context";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { ACCEPT, unreadWarning } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
+import { reportAsking } from "../../../lib/agent/typing";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { holdsImportedWords } from "../../../lib/imported";
@@ -482,6 +483,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
           value={draft}
           onChange={(event) => {
+            reportAsking();
             setDraft(event.target.value);
             setCaret(event.target.selectionStart);
           }}

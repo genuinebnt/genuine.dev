@@ -48,6 +48,9 @@ pub struct PackOutcome {
     pub changes: Vec<String>,
     /// Why it was refused.
     pub why: Option<String>,
+    /// Set when its connectors are not the ones running, so they are registered again.
+    #[serde(skip)]
+    connectors_changed: bool,
 }
 
 /// What a reload did.
@@ -60,7 +63,8 @@ pub struct ReloadReport {
 
 impl AgentDomains {
     /// Reads the extra contracts folder again and swaps in what is accepted. Nothing is changed when the whole cannot be built.
-    /// Blocking: it reads files and prepares sandboxed modules, so call it from a blocking task.
+    /// Blocking: it reads files and prepares sandboxed modules, so call it from a blocking task. A connector that is
+    /// registered again has forgotten the owner's approvals: call [`AgentDomains::restore_connector_approvals`] after.
     pub fn reload(&self, pool: &PgPool) -> Result<ReloadReport, String> {
         let _one_at_a_time = self
             .reloading
@@ -93,10 +97,15 @@ impl AgentDomains {
                 to_version: Some(loaded.contract.version),
                 changes: Vec::new(),
                 why: None,
+                connectors_changed: false,
             };
             match self.judge(pool, &contracts, &loaded, running) {
                 Ok((status, diff)) => {
                     outcome.status = status;
+                    outcome.connectors_changed = match &diff {
+                        Some(diff) => !diff.connectors.is_empty(),
+                        None => status == PackStatus::Added,
+                    };
                     outcome.changes = diff.as_ref().map(describe).unwrap_or_default();
                     folders.insert(domain, folder);
                     contracts.push(loaded);
@@ -127,6 +136,7 @@ impl AgentDomains {
                 to_version: None,
                 changes: Vec::new(),
                 why: Some(why.clone()),
+                connectors_changed: false,
             };
             if let Some(kept) = kept {
                 outcome.pack = kept.contract.domain.clone();
@@ -148,6 +158,7 @@ impl AgentDomains {
                     to_version: None,
                     changes: Vec::new(),
                     why: None,
+                    connectors_changed: true,
                 }),
         );
 
@@ -175,6 +186,19 @@ impl AgentDomains {
                 site: guest.clone(),
                 web,
             });
+        }
+        for pack in packs.iter().filter(|pack| pack.connectors_changed) {
+            match contracts
+                .own
+                .iter()
+                .find(|loaded| loaded.contract.domain == pack.pack)
+            {
+                Some(loaded) => self
+                    .shared
+                    .outside
+                    .mount(&pack.pack, &loaded.contract.connectors),
+                None => self.shared.outside.unmount(&pack.pack),
+            }
         }
         let next = Live {
             contracts,
@@ -218,17 +242,11 @@ impl AgentDomains {
             )?;
         }
         let Some(running) = running else {
-            if loaded.contract.connectors.is_empty() {
-                return Ok((PackStatus::Added, None));
-            }
-            return Err(RESTART_FOR_CONNECTORS.to_owned());
+            return Ok((PackStatus::Added, None));
         };
         let next = assembled(&with, loaded, pool, &self.guest_port, &self.shared)?;
         let live = assembled(&with, running, pool, &self.guest_port, &self.shared)?;
         let diff = next.diff(&live);
-        if !diff.connectors.is_empty() {
-            return Err(RESTART_FOR_CONNECTORS.to_owned());
-        }
         if diff.is_empty() && next.version == live.version {
             return Ok((PackStatus::Unchanged, None));
         }
@@ -237,10 +255,6 @@ impl AgentDomains {
         Ok((PackStatus::Changed, Some(diff)))
     }
 }
-
-/// Connectors are registered once, at startup, with the owner's approvals kept against them.
-const RESTART_FOR_CONNECTORS: &str =
-    "it adds or changes a connector, which takes effect only when the app restarts";
 
 /// The extra contract running under `domain`, if any.
 fn running_extra<'a>(live: &'a Live, built_in: usize, domain: &str) -> Option<&'a Loaded> {
@@ -278,6 +292,7 @@ fn describe(diff: &DomainDiff) -> Vec<String> {
         ("agent", &diff.agents),
         ("skill", &diff.skills),
         ("prompt", &diff.prompts),
+        ("connector", &diff.connectors),
     ] {
         for (verb, names) in [
             ("added", &changes.added),

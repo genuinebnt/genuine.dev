@@ -13,13 +13,14 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
 use super::records::{self, Record, Request};
 use super::undo::Reversal;
-use super::writes::{send, within_daily_limit};
+use super::writes::{send, with_note, within_daily_limit};
 
 pub const SAVE: &str = "library.save_view";
 
@@ -88,17 +89,14 @@ impl Record for SavedViews {
             body: Some(json!({ "name": key })),
         }
     }
-
-    fn key_in(&self, _answer: &Value) -> Option<String> {
-        None
-    }
 }
 
 pub async fn reverse(
     dispatch: &dyn AdminDispatch,
     entry: &journal::Entry,
+    key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse(dispatch, &SavedViews, entry).await
+    records::reverse(dispatch, &SavedViews, entry, key).await
 }
 
 #[derive(Deserialize)]
@@ -188,24 +186,17 @@ impl Tool for Save {
         Box::pin(async move {
             within_daily_limit(&self.pool).await?;
             let (key, before, next) = plan(&*self.dispatch, &args).await?;
+            let entry = Uuid::now_v7();
+            let before = before.unwrap_or(Value::Null);
+            let note = records::made_note_for(&SavedViews, entry, SAVE, &key, &before, &next);
             send(
                 &*self.dispatch,
                 &context,
-                SavedViews.create(&next),
+                with_note(SavedViews.create(&next), note),
                 "saving the view",
                 "there is nowhere to save it",
             )
             .await?;
-            let entry = records::journaled(
-                &self.pool,
-                &context,
-                SAVE,
-                &SavedViews,
-                &key,
-                before.unwrap_or(Value::Null),
-                next.clone(),
-            )
-            .await;
             Ok(ToolOutput::content(
                 json!({ "saved": true, "name": next["name"], "journal": entry }),
             ))

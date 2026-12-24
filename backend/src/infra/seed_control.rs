@@ -9,9 +9,10 @@
 use serde::{Deserialize, Serialize};
 use sqlx::{AssertSqlSafe, PgConnection, PgPool};
 
-use crate::app::ports::ContentRepository;
+use crate::app::ports::{ChangeNote, ContentRepository};
 use crate::domain::Slug;
 use crate::error::AppError;
+use crate::infra::agent::journal::commit_noted;
 use crate::infra::repo::PgContentRepository;
 use crate::infra::{seed, seed_demo};
 
@@ -114,9 +115,16 @@ pub async fn apply_choice(pool: &PgPool) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Records the owner's decision without touching any content.
-pub async fn record_choice(pool: &PgPool, choice: &SeedChoice) -> Result<(), AppError> {
-    store_choice(&mut *pool.acquire().await?, choice).await
+/// Records the owner's decision without touching any content. `note` is the assistant's journal row, written in the same
+/// transaction.
+pub async fn record_choice(
+    pool: &PgPool,
+    choice: &SeedChoice,
+    note: Option<&ChangeNote>,
+) -> Result<(), AppError> {
+    let mut tx = pool.begin().await?;
+    store_choice(&mut tx, choice).await?;
+    commit_noted(tx, note).await
 }
 
 /// Marks a document the seed just wrote as sample content. Pages are site furniture
@@ -227,7 +235,7 @@ async fn impact(conn: &mut PgConnection) -> Result<SeedImpact, AppError> {
 
 /// Removes the sample content in one transaction and remembers the choice. Anything the
 /// owner wrote, edited or got a reader reaction on is kept.
-pub async fn hide(pool: &PgPool) -> Result<SeedImpact, AppError> {
+pub async fn hide(pool: &PgPool, note: Option<&ChangeNote>) -> Result<SeedImpact, AppError> {
     let mut tx = pool.begin().await?;
     let summary = impact(&mut tx).await?;
 
@@ -275,7 +283,7 @@ pub async fn hide(pool: &PgPool) -> Result<SeedImpact, AppError> {
     current.enabled = false;
     current.decided = true;
     store_choice(&mut tx, &current).await?;
-    tx.commit().await?;
+    commit_noted(tx, note).await?;
     Ok(summary)
 }
 

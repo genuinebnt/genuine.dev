@@ -93,7 +93,7 @@ pub async fn reverse(
     entry: &journal::Entry,
     key: Option<&str>,
 ) -> Result<Reversal, ToolError> {
-    records::reverse_noted(dispatch, &Suggestions, entry, key).await
+    records::reverse(dispatch, &Suggestions, entry, key).await
 }
 
 #[derive(Deserialize)]

@@ -7,6 +7,10 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod grouped;
+
+pub use grouped::GroupedRunStore;
+
 use agent_core::RunId;
 use agent_ports::{
     BoxFuture, Claim, Ledger, LedgerError, Recorded, RunStore, StepRecord, StoreError,

@@ -2181,6 +2181,10 @@ pub async fn reload_packs(
         .await
         .map_err(|_| ApiError::Internal)?
         .map_err(ApiError::BadRequest)?;
+    state
+        .agent_domains
+        .restore_connector_approvals(&state.pool)
+        .await;
     Ok(Json(report))
 }
 

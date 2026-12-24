@@ -77,7 +77,7 @@ async fn discard(pool: &PgPool, slug: &str) -> Uuid {
 }
 
 async fn restored(pool: &PgPool, id: Uuid, how: PutBack) -> trash::Outcome {
-    match trash::restore(pool, &uploads(), id, how)
+    match trash::restore(pool, &uploads(), id, how, None)
         .await
         .expect("restore")
     {
@@ -228,7 +228,7 @@ async fn a_comment_comes_back_with_its_replies_but_not_without_its_post() {
     assert_eq!(listed[0].comes_back_with(), "1 reply");
 
     let post_entry = discard(&pool, "pacelc").await;
-    let refused = trash::restore(&pool, &uploads(), comment, PutBack::AsDraft)
+    let refused = trash::restore(&pool, &uploads(), comment, PutBack::AsDraft, None)
         .await
         .expect("restore");
     assert!(matches!(refused, Restored::Refused(_)));
@@ -259,12 +259,12 @@ async fn an_image_leaves_the_web_and_comes_back_and_one_a_trashed_post_shows_is_
     let post = discard(&pool, "pacelc").await;
     assert!(!media.list().await.expect("list")[0].unused);
 
-    let entry = trash::discard_image(&pool, &storage, &url)
+    let entry = trash::discard_image(&pool, &storage, &url, None)
         .await
         .expect("moved")
         .expect("there");
     assert!(media.list().await.expect("list").is_empty());
-    let back = trash::restore(&pool, &storage, entry, PutBack::AsDraft)
+    let back = trash::restore(&pool, &storage, entry, PutBack::AsDraft, None)
         .await
         .expect("restore");
     assert!(matches!(back, Restored::Done(_)));

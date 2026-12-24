@@ -11,7 +11,7 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::api::featured;
-use crate::api::journal_note::{JournalNote, NoteOnly};
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::api::revision_origin::Origin;
 use crate::api::series::SeriesPlacementOut;
 use crate::api::site_blob;
@@ -20,7 +20,9 @@ use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
 use crate::app::document_use_cases::{
     DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
-use crate::app::ports::{ContentRepository, MediaRepository, RevisionRepository, StorageBackend};
+use crate::app::ports::{
+    ChangeNote, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
+};
 use crate::cpu;
 use crate::domain::media_settings::MediaSettings;
 use crate::domain::{DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status};
@@ -673,17 +675,18 @@ pub async fn upload(
         .await
         .map_err(|_| ApiError::BadRequest("file too large or unreadable".to_owned()))?;
 
-    let url = save_image(&pool, &site_settings, &data, &original_name).await?;
+    let url = save_image(&pool, &site_settings, &data, &original_name, None).await?;
     Ok(Json(UploadOut { url }))
 }
 
 /// Checks `data` is a supported image, stores it with its resized copies and records it in the media library. The one way
-/// a picture enters the library, whether uploaded or generated.
+/// a picture enters the library, whether uploaded or generated. `note` is the assistant's journal row for it.
 pub(crate) async fn save_image(
     pool: &PgPool,
     site_settings: &SharedSiteSettingsRepo,
     data: &[u8],
     original_name: &str,
+    note: Option<&ChangeNote>,
 ) -> Result<String, ApiError> {
     if data.len() > MAX_UPLOAD_BYTES {
         return Err(ApiError::BadRequest(
@@ -695,11 +698,12 @@ pub(crate) async fn save_image(
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
     let (url, stored_bytes) = store_upload(&storage, site_settings, data, extension).await?;
     PgMediaRepository::new(pool.clone())
-        .insert(
+        .add(
             &url,
             original_name,
             &format!("image/{extension}"),
             stored_bytes as i64,
+            note,
         )
         .await?;
     Ok(url)
@@ -828,9 +832,12 @@ pub async fn media_delete(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Query(query): Query<MediaQuery>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<Json<TrashedOut>, ApiError> {
+    let (note, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    let trash_id = trash::discard_image(&pool, &storage, &query.url)
+    let trash_id = trash::discard_image(&pool, &storage, &query.url, note.as_ref())
         .await?
         .ok_or(ApiError::NotFound)?;
     tracing::info!(url = %query.url, "an upload was moved to the Trash");
@@ -854,10 +861,18 @@ pub struct MediaUnshelveBody {
 pub async fn media_unshelve(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(body): Json<MediaUnshelveBody>,
+    headers: HeaderMap,
+    Json(Noted { body, journal }): Json<Noted<MediaUnshelveBody>>,
 ) -> Result<StatusCode, ApiError> {
+    let (note, _) = JournalNote::resolve(journal, &headers)?;
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    if put_back(&pool, trash::image_at(&pool, &body.url).await?).await? {
+    if put_back(
+        &pool,
+        trash::image_at(&pool, &body.url).await?,
+        note.as_ref(),
+    )
+    .await?
+    {
         return Ok(StatusCode::NO_CONTENT);
     }
     if !storage.unshelve(&body.url).await? {
@@ -871,6 +886,7 @@ pub async fn media_unshelve(
             &body.mime,
             body.byte_size,
             body.created_at,
+            note.as_ref(),
         )
         .await?;
     if !restored {
@@ -882,12 +898,16 @@ pub async fn media_unshelve(
 }
 
 /// Restores a deleted image from the Trash. `false` when the Trash has no such thing.
-async fn put_back(pool: &PgPool, entry: Option<Uuid>) -> Result<bool, ApiError> {
+async fn put_back(
+    pool: &PgPool,
+    entry: Option<Uuid>,
+    note: Option<&ChangeNote>,
+) -> Result<bool, ApiError> {
     let Some(entry) = entry else {
         return Ok(false);
     };
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    match trash::restore(pool, &storage, entry, PutBack::AsItWas).await? {
+    match trash::restore(pool, &storage, entry, PutBack::AsItWas, note).await? {
         Restored::Done(_) => Ok(true),
         Restored::NotThere => Ok(false),
         Restored::Refused(reason) => Err(ApiError::Conflict(reason.to_owned())),

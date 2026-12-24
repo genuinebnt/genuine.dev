@@ -137,6 +137,15 @@ pub enum DecisionKind {
         /// True when it went on because it had waited as long as it may, not because the owner stopped.
         aged: bool,
     },
+    /// A background run gave its place to a question of the owner's, and holds at its next model call.
+    BackgroundSteppedAside,
+    /// A background run that had given its place went on, because there was room or because it had waited as long as it may.
+    BackgroundSteppedBack {
+        /// How long it held still.
+        waited: Duration,
+        /// True when it went on without room, having waited as long as it may.
+        aged: bool,
+    },
     /// The limit on model calls in flight moved.
     ModelLimitChanged {
         /// Before.

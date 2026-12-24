@@ -507,8 +507,36 @@ pub trait RunStore: Send + Sync {
         record: StepRecord,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
 
+    /// Hands a record over and returns what settles once it is kept (or was refused), so the run can start on what follows
+    /// while it is written. Records of one run are kept in the order they were handed over. A store that cannot write
+    /// behind the run appends first and returns the answer.
+    fn submit(&self, run: RunId, record: StepRecord) -> impl Future<Output = Receipt> + Send {
+        async move { Receipt::settled(self.append(run, record).await) }
+    }
+
     /// Every record of a run, in order.
     fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send;
+}
+
+/// What [`RunStore::submit`] gives for a record: the way to learn that it was kept.
+#[must_use = "a record that was refused is only known by asking its receipt"]
+pub struct Receipt(BoxFuture<'static, Result<(), StoreError>>);
+
+impl Receipt {
+    /// A receipt that settles when `kept` does.
+    pub fn pending(kept: impl Future<Output = Result<(), StoreError>> + Send + 'static) -> Self {
+        Self(Box::pin(kept))
+    }
+
+    /// The receipt of a record whose fate is known.
+    pub fn settled(kept: Result<(), StoreError>) -> Self {
+        Self::pending(std::future::ready(kept))
+    }
+
+    /// Waits until the record is kept or refused.
+    pub async fn kept(self) -> Result<(), StoreError> {
+        self.0.await
+    }
 }
 
 /// One named text a host keeps: a `SKILL.md` or a prompt segment, exactly as written.
@@ -675,6 +703,12 @@ pub enum Inbound {
 pub trait Inbox: Send {
     /// The next outside event, or `None` once no more can come.
     fn next(&mut self) -> impl Future<Output = Option<Inbound>> + Send;
+
+    /// Resolves when the run may start its next model call. A host that gives a run's place to somebody in a hurry holds
+    /// the run here, at a step boundary; most never do.
+    fn turn(&self) -> BoxFuture<'static, ()> {
+        Box::pin(std::future::ready(()))
+    }
 }
 
 impl<T: RunStore + ?Sized> RunStore for std::sync::Arc<T> {
@@ -684,6 +718,10 @@ impl<T: RunStore + ?Sized> RunStore for std::sync::Arc<T> {
         record: StepRecord,
     ) -> impl Future<Output = Result<(), StoreError>> + Send {
         (**self).append(run, record)
+    }
+
+    fn submit(&self, run: RunId, record: StepRecord) -> impl Future<Output = Receipt> + Send {
+        (**self).submit(run, record)
     }
 
     fn load(&self, run: RunId) -> impl Future<Output = Result<Vec<StepRecord>, StoreError>> + Send {

@@ -31,6 +31,10 @@ const RUN_MEMORY_RESERVE: usize = 512 * 1024;
 /// How long an ended run's frames stay readable, for a watcher that reconnects just after the end.
 const KEEP_ENDED: Duration = Duration::from_secs(120);
 
+/// The longest a background run holds still after giving its place away, and how often it looks for room meanwhile.
+const LONGEST_ASIDE: Duration = Duration::from_secs(120);
+const LOOK_FOR_ROOM_EVERY: Duration = Duration::from_millis(500);
+
 /// Keeps what running tools said, so the trace of a run is still there after its live stream has gone (plan §53).
 pub trait FrameLog: Send + Sync {
     /// Notes a `progress`, `partial` or `heartbeat` frame of `run`. Called from the driver, so it must not wait: a host that
@@ -183,12 +187,14 @@ struct Entry {
     inbox: Option<mpsc::Sender<Inbound>>,
     shared: Arc<Shared>,
     class: Class,
+    /// Set while the run has given its place to a more urgent one: it holds at its next model call until there is room.
+    aside: bool,
 }
 
 impl Entry {
-    /// Whether the run is live and working: one that ended or stands still takes no slot.
+    /// Whether the run is live and working: one that ended, stands still or gave its place away takes no slot.
     fn working(&self) -> bool {
-        self.inbox.is_some() && !self.shared.feed().parked()
+        self.inbox.is_some() && !self.aside && !self.shared.feed().parked()
     }
 }
 
@@ -433,7 +439,7 @@ impl Hub {
 
     /// Why a launch of `class` would be refused now, or `None` when there is room. Asking is not a refusal, so it is not noted.
     pub fn no_room(&self, class: Class) -> Option<Refusal> {
-        self.refusal(&lock(&self.runs), class)
+        self.room_for(&lock(&self.runs), class).err()
     }
 
     /// Whether the hub has stopped taking runs because the server is going down.
@@ -620,10 +626,17 @@ impl Hub {
         if runs.contains_key(&run) {
             return Err(LaunchError::Duplicate);
         }
-        if let Some(reason) = self.refusal(&runs, class) {
-            drop(runs);
-            self.decisions.note(DecisionKind::Refused { class, reason });
-            return Err(LaunchError::Refused { class, reason });
+        let gives_way = match self.room_for(&runs, class) {
+            Ok(gives_way) => gives_way,
+            Err(reason) => {
+                drop(runs);
+                self.decisions.note(DecisionKind::Refused { class, reason });
+                return Err(LaunchError::Refused { class, reason });
+            }
+        };
+        if let Some(entry) = gives_way.and_then(|run| runs.get_mut(&run)) {
+            entry.aside = true;
+            self.decisions.note(DecisionKind::BackgroundSteppedAside);
         }
         let shared = Arc::new(Shared::new(self.memory.clone()));
         runs.insert(
@@ -632,6 +645,7 @@ impl Hub {
                 inbox: Some(sender),
                 shared: shared.clone(),
                 class,
+                aside: false,
             },
         );
         let inbox = HubInbox {
@@ -642,16 +656,17 @@ impl Hub {
         Ok((inbox, shared))
     }
 
-    /// Why a run of `class` may not start now, if it may not.
-    fn refusal(&self, runs: &HashMap<RunId, Entry>, class: Class) -> Option<Refusal> {
-        let (mut of_class, mut all) = (0, 0);
-        for entry in runs.values().filter(|entry| entry.working()) {
-            all += 1;
-            of_class += usize::from(entry.class == class);
-        }
-        if all >= self.capacity.usable_by(class) || of_class >= self.capacity.limit(class) {
-            return Some(Refusal::Full);
-        }
+    /// Whether a run of `class` may start now, and which run gives its place for it when every slot is taken.
+    fn room_for(
+        &self,
+        runs: &HashMap<RunId, Entry>,
+        class: Class,
+    ) -> Result<Option<RunId>, Refusal> {
+        let gives_way = if self.has_a_slot(runs, class) {
+            None
+        } else {
+            Some(self.may_step_aside(runs, class).ok_or(Refusal::Full)?)
+        };
         // A run's frames grow after it starts, so a live run is counted at no less than the room a run usually needs: without
         // that, a burst of launches would all see an empty hub and together outgrow the budget.
         let committed: usize = runs
@@ -666,9 +681,59 @@ impl Hub {
             })
             .sum();
         if committed + RUN_MEMORY_RESERVE > self.capacity.memory_bytes {
-            return Some(Refusal::Memory);
+            return Err(Refusal::Memory);
         }
-        None
+        Ok(gives_way)
+    }
+
+    /// A background run whose place a full hub can give to the owner's question. It is not stopped: what it is doing
+    /// finishes, and it holds at its next model call.
+    fn may_step_aside(&self, runs: &HashMap<RunId, Entry>, class: Class) -> Option<RunId> {
+        let of_class = runs
+            .values()
+            .filter(|entry| entry.working() && entry.class == class)
+            .count();
+        if class != Class::Interactive || of_class >= self.capacity.limit(class) {
+            return None;
+        }
+        runs.iter()
+            .find(|(_, entry)| entry.working() && entry.class == Class::Background)
+            .map(|(run, _)| *run)
+    }
+
+    /// Holds a run that gave its place away until there is room for it again, for at most [`LONGEST_ASIDE`].
+    async fn until_there_is_room(self, run: RunId) {
+        if !lock(&self.runs).get(&run).is_some_and(|entry| entry.aside) {
+            return;
+        }
+        let began = tokio::time::Instant::now();
+        loop {
+            tokio::time::sleep(LOOK_FOR_ROOM_EVERY).await;
+            let aged = began.elapsed() >= LONGEST_ASIDE;
+            let mut runs = lock(&self.runs);
+            let room = self.has_a_slot(&runs, Class::Background);
+            let Some(entry) = runs.get_mut(&run) else {
+                return;
+            };
+            if room || aged {
+                entry.aside = false;
+                drop(runs);
+                self.decisions.note(DecisionKind::BackgroundSteppedBack {
+                    waited: began.elapsed(),
+                    aged: !room,
+                });
+                return;
+            }
+        }
+    }
+
+    fn has_a_slot(&self, runs: &HashMap<RunId, Entry>, class: Class) -> bool {
+        let (mut of_class, mut all) = (0, 0);
+        for entry in runs.values().filter(|entry| entry.working()) {
+            all += 1;
+            of_class += usize::from(entry.class == class);
+        }
+        all < self.capacity.usable_by(class) && of_class < self.capacity.limit(class)
     }
 
     fn ended(&self, run: RunId) {
@@ -795,6 +860,10 @@ pub struct HubInbox {
 impl Inbox for HubInbox {
     async fn next(&mut self) -> Option<Inbound> {
         self.receiver.recv().await
+    }
+
+    fn turn(&self) -> agent_ports::BoxFuture<'static, ()> {
+        Box::pin(self.hub.clone().until_there_is_room(self.run))
     }
 }
 

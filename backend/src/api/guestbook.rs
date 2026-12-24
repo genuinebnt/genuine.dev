@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::journal_note::{JournalNote, NoteOnly, Noted};
 use crate::api::site_blob;
 use crate::domain::GuestbookNote;
 use crate::infra::cache::SharedSiteSettingsRepo;
@@ -158,8 +159,14 @@ pub async fn approve(
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgGuestbook::new(pool.clone()).approve(id).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgGuestbook::new(pool.clone())
+        .approve(id, journal.as_ref())
+        .await?
+    {
         settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {
@@ -172,8 +179,14 @@ pub async fn unapprove(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgGuestbook::new(pool).unapprove(id).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgGuestbook::new(pool)
+        .unapprove(id, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -199,8 +212,13 @@ pub struct RestoreNoteIn {
 pub async fn restore(
     _user: AuthUser,
     State(pool): State<PgPool>,
-    Json(note): Json<RestoreNoteIn>,
+    headers: HeaderMap,
+    Json(Noted {
+        body: note,
+        journal,
+    }): Json<Noted<RestoreNoteIn>>,
 ) -> Result<StatusCode, ApiError> {
+    let (journal, _) = JournalNote::resolve(journal, &headers)?;
     let stored = StoredNote {
         id: note.id,
         name: note.name,
@@ -211,7 +229,10 @@ pub async fn restore(
         reply: note.reply,
         replied_at: note.replied_at,
     };
-    if PgGuestbook::new(pool).restore(&stored).await? {
+    if PgGuestbook::new(pool)
+        .restore(&stored, journal.as_ref())
+        .await?
+    {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::Conflict(
@@ -248,8 +269,14 @@ pub async fn remove(
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
     Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Option<Json<NoteOnly>>,
 ) -> Result<StatusCode, ApiError> {
-    if PgGuestbook::new(pool.clone()).remove(id).await? {
+    let (journal, _) = JournalNote::resolve(body.and_then(|Json(body)| body.journal), &headers)?;
+    if PgGuestbook::new(pool.clone())
+        .remove(id, journal.as_ref())
+        .await?
+    {
         settle_and_refresh(pool, &hub).await;
         Ok(StatusCode::NO_CONTENT)
     } else {

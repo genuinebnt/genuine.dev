@@ -337,13 +337,23 @@ impl PgReviewLinks {
         Ok(true)
     }
 
-    /// Opens a link that was closed early again. Returns false for an unknown token.
-    pub async fn reopen(&self, token: &str) -> Result<bool, AppError> {
+    /// Opens a link that was closed early again. Returns false for an unknown token. `journal` is the assistant's row,
+    /// written in the same transaction.
+    pub async fn reopen(
+        &self,
+        token: &str,
+        journal: Option<&ChangeNote>,
+    ) -> Result<bool, AppError> {
+        let mut tx = self.pool.begin().await?;
         let result = sqlx::query("update review_links set revoked_at = null where token = $1")
             .bind(token)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(result.rows_affected() > 0)
+        if result.rows_affected() == 0 {
+            return Ok(false);
+        }
+        crate::infra::agent::journal::commit_noted(tx, journal).await?;
+        Ok(true)
     }
 
     /// Adds a comment to a link's thread. The assistant names its own reply (`id`) and sends its journal row (`journal`),

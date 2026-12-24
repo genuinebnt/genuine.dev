@@ -16,7 +16,7 @@ use agent_runtime::key_shapes::KeyShapes;
 use agent_runtime::limit::Limited;
 use agent_runtime::router::Escalating;
 use agent_runtime::{Runtime, Tools};
-use agent_store_postgres::PgRunStore;
+use agent_store_postgres::GroupedRunStore;
 use sqlx::PgPool;
 
 use super::context::Carried;
@@ -132,7 +132,7 @@ impl Admission for HostAdmission {
 
 /// The runtime type the app drives.
 pub type AssistantRuntime =
-    Runtime<Limited<Escalating>, Arc<PgRunStore>, HostAdmission, MonotonicClock>;
+    Runtime<Limited<Escalating>, Arc<GroupedRunStore>, HostAdmission, MonotonicClock>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -459,7 +459,7 @@ pub async fn assemble(
     };
     let runtime = Runtime {
         model: Limited::new(model, governor.model_limit().clone(), class),
-        store: Arc::new(super::run_store(pool.clone())),
+        store: governor.run_log().clone(),
         admission: HostAdmission {
             pool: pool.clone(),
             feature: audience.feature(),

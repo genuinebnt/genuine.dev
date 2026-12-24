@@ -182,6 +182,18 @@ fn say(decision: &Decision) -> Said {
                 format!("you stopped typing after {} s", waited.as_secs())
             },
         ),
+        DecisionKind::BackgroundSteppedAside => (
+            "background run gave its place".to_owned(),
+            "you asked something while every slot was taken".to_owned(),
+        ),
+        DecisionKind::BackgroundSteppedBack { waited, aged } => (
+            "background run went on".to_owned(),
+            if *aged {
+                format!("it had waited {} s, as long as it may", waited.as_secs())
+            } else {
+                format!("a slot came free after {} s", waited.as_secs())
+            },
+        ),
         DecisionKind::ModelLimitChanged { from, to, why } => (
             format!("model limit {from} \u{2192} {to}"),
             (*why).to_owned(),
