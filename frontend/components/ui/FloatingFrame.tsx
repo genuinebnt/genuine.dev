@@ -1,12 +1,15 @@
 "use client";
 
 import { leaveMotion } from "@/lib/leaveMotion";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { useViewport } from "../../hooks/useViewport";
 import { clampFloat, defaultFloat, EDGES, expandedBox, LAYOUTS, resizeBox, snapsToDock, type Edge, type FloatBox, type FloatLayout } from "../../lib/floating/box";
 import { usePlaced, type Placed, type Placements } from "../../lib/floating/placements";
 import { FestivalLayer } from "../FestivalLayer";
 import { useDismiss } from "../../hooks/useDismiss";
+import CloseIcon from "./CloseIcon";
+import LineIcon from "./LineIcon";
+import { useMenuFocus } from "./menuFocus";
 
 /** The header's height; a floating pane stays below it. */
 function navHeight(): number {
@@ -183,6 +186,14 @@ export default function FloatingFrame({ placements, scope, label, className = ""
     }
   };
 
+  const { opening, takeFocus, onKeyDown: onMenuKey } = useMenuFocus();
+  const openLayouts = useCallback(
+    (list: HTMLDivElement | null) => {
+      takeFocus(list);
+      return leaveMotion(list);
+    },
+    [takeFocus],
+  );
   useDismiss(menu, (target) => target.closest(".fl-menu, .fl-lay") !== null, () => setMenu(false));
 
   return (
@@ -208,21 +219,21 @@ export default function FloatingFrame({ placements, scope, label, className = ""
           </button>
           <span className="sp" />
           {actions}
-          <button type="button" className="fl-lay k-chip sm" aria-expanded={menu} aria-label="Layouts" data-tip="Layouts" onClick={() => setMenu(!menu)}>
+          <button type="button" className="fl-lay k-chip sm" aria-expanded={menu} aria-label="Layouts" data-tip="Layouts" aria-haspopup="menu" onClick={(event) => (opening(event), setMenu(!menu))}>
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
               <rect x="2" y="3" width="12" height="10" rx="1.6" />
               <path d="M9.5 3v10" />
             </svg>
           </button>
           <button type="button" className="k-chip sm" aria-pressed={expanded} aria-label={expanded ? "Shrink" : "Expand"} data-tip={expanded ? "Shrink" : "Expand"} onClick={toggleExpanded}>
-            {expanded ? "⤡" : "⤢"}
+            <LineIcon name={expanded ? "shrink" : "expand"} size={14} />
           </button>
           <button type="button" className="fl-x" aria-label="Close" data-tip="Close" onClick={onClose}>
-            ×
+            <CloseIcon size={14} />
           </button>
         </div>
         {menu && (
-          <div ref={leaveMotion} className="fl-menu" role="menu" aria-label="Layouts">
+          <div ref={openLayouts} className="fl-menu" role="menu" aria-label="Layouts" onKeyDown={onMenuKey}>
             <div className="grid">
               {LAYOUTS.map((layout) => (
                 <button key={layout.id} type="button" role="menuitem" className="item" onClick={() => apply(layout)}>

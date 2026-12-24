@@ -45,7 +45,7 @@
 .fl-rz.se:hover::after, .fl-rz.sw:hover::after, .fl-rz.se:active::after, .fl-rz.sw:active::after { background-color: transparent; }
 
 // The layout menu opens over the chat, inside the frame, so the frame's clipping never cuts it.
-.fl-menu { position: absolute; z-index: 8; top: 52px; inset-inline-end: 8px; width: min(340px, calc(100% - 16px)); display: grid; gap: 4px; padding: 8px; box-sizing: border-box; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -18px var(--shadow); animation: fl-pop var(--dur) var(--ease) both; }
+.fl-menu { position: absolute; z-index: 8; top: 52px; inset-inline-end: 8px; width: min(340px, calc(100% - 16px)); display: grid; gap: 4px; padding: 8px; box-sizing: border-box; @include menu-shell; animation: fl-pop var(--dur) var(--ease) both; }
 @keyframes fl-pop { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .fl-menu { animation: none; } }
 .fl-menu .grid { display: grid; gap: 2px; }

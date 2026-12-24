@@ -32,6 +32,7 @@ import type { RunResult } from "./useCodebase";
 import EmptyState from "../../ui/EmptyState";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
+import CloseIcon from "../../ui/CloseIcon";
 
 declare module "@tiptap/core" {
   interface EditorEvents {
@@ -472,7 +473,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 {openTabs.map((path) => (
                   <div key={path} className={`cp-tab${path === activePath ? " on" : ""}${isDirty(path) ? " dirty" : ""}`}>
                     <button type="button" role="tab" aria-keyshortcuts="Delete" aria-selected={path === activePath} data-tip={path} onClick={() => open(path)} onKeyDown={(e) => { if (e.key === "Delete") close(path); }}>{baseName(path)}</button>
-                    <button type="button" className="x" aria-hidden="true" tabIndex={-1} data-tip="Close (Delete)" onClick={() => close(path)}>×</button>
+                    <button type="button" className="x" aria-hidden="true" tabIndex={-1} data-tip="Close (Delete)" onClick={() => close(path)}><CloseIcon size={12} /></button>
                   </div>
                 ))}
               </div>

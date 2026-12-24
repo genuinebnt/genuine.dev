@@ -1,5 +1,5 @@
 import { useCallback, useRef, type KeyboardEvent, type MouseEvent } from "react";
-import { moveMenuFocus } from "../ui/menuKeyboard";
+import { moveMenuFocus } from "./menuKeyboard";
 
 /** A menu's keys (the WAI-ARIA menu pattern): Up and Down go round its enabled items, Home and End jump to its ends, a letter to the next item starting with it. */
 export function moveInMenu(event: KeyboardEvent<HTMLElement>) {
@@ -31,4 +31,12 @@ export function useMenuFocus() {
     else moveInMenu(event);
   }, []);
   return { opening, takeFocus, onKeyDown };
+}
+
+/**
+ * The `ref` of a menu that takes the place of the one its row was in. A row chosen with the keys goes and leaves the focus on nothing, so
+ * the first row here has it; a pointer never took it from the text.
+ */
+export function takeLostFocus(menu: HTMLElement | null) {
+  if (menu && document.activeElement === document.body) menu.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
 }

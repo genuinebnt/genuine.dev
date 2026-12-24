@@ -8,6 +8,7 @@ import { fieldProps } from "../../lib/fieldKinds";
 import { usePhone } from "../../lib/phone";
 import Sheet from "../ui/Sheet";
 import RichAnswer from "./RichAnswer";
+import CloseIcon from "../ui/CloseIcon";
 
 const SPARK = "M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z";
 
@@ -140,7 +141,7 @@ export default function AnswerDrawer() {
         <b>Answer</b>
         <span className="ans-about">{session.about}</span>
         <button type="button" className="ans-x" aria-label="Close the answer" onClick={closeAnswer}>
-          ×
+          <CloseIcon size={14} />
         </button>
       </div>
       <Body session={session} onClose={closeAnswer} />

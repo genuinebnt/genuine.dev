@@ -14,7 +14,8 @@
   box-shadow: 0 28px 70px -22px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 4%, transparent);
   transform-origin: top right; animation: k-pop-in var(--dur) var(--ease) both;
   font-family: var(--sans); color: var(--fg); text-align: start; transition: width var(--dur) var(--ease);
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  // It holds the focus so that Tab starts inside it; a ring round the whole panel would point at nothing.
+  outline: 0;
   // A whole body is for reading: more room, and the way back stays in reach.
   &.reading {
     width: min(640px, calc(100vw - 32px));

@@ -134,16 +134,16 @@ function SelectionBubble({
   }
 
   const actions: SelectionMenuAction[] = [
-    { id: "highlight", label: "Highlight", glyph: "◐", onSelect: () => onDone({ made: highlight("y") }) },
-    { id: "note", label: "Note", glyph: "✎", onSelect: () => onDone({ made: highlight("y"), openNote: true }) },
-    { id: "quote", label: "Quote", glyph: "❝", onSelect: () => setSharing(true) },
-    { id: "link", label: said("Copy link"), glyph: "#", onSelect: () => void copyQuote() },
+    { id: "highlight", label: "Highlight", icon: "highlight", onSelect: () => onDone({ made: highlight("y") }) },
+    { id: "note", label: "Note", icon: "edit", onSelect: () => onDone({ made: highlight("y"), openNote: true }) },
+    { id: "quote", label: "Quote", icon: "quote", onSelect: () => setSharing(true) },
+    { id: "link", label: said("Copy link"), icon: "link", onSelect: () => void copyQuote() },
   ];
   if (ask !== "hidden") {
     actions.push({
       id: "ask",
       label: "Ask",
-      glyph: "✦",
+      icon: "star",
       disabled: ask === "paused",
       reason: "AI answers are paused until next month.",
       onSelect: () => {

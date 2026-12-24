@@ -22,6 +22,7 @@ import FillBar from "../../ui/FillBar";
 import type { Busy } from "./useStartPost";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
+import CloseIcon from "../../ui/CloseIcon";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -601,7 +602,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
                 <li key={piece.id}>
                   <span>{pieceName(piece)}</span>
                   <button type="button" aria-label={`Remove ${pieceName(piece)}`} disabled={busy !== null} onClick={() => remove(piece)}>
-                    ✕
+                    <CloseIcon size={14} />
                   </button>
                 </li>
               ))}

@@ -19,13 +19,14 @@ import { setVariant } from "./blockAssist";
 import { ConvertField, convertibleFrom } from "./ConvertField";
 import { drawingAskAt, isDrawing } from "./extensions/drawingAsk";
 import { openSourceAt } from "./extensions/sourceView";
-import { moveInMenu } from "./menuKeys";
+import { moveInMenu } from "../ui/menuFocus";
 import { TONE_COLOURS } from "./nodeViews";
 import { AskSheet } from "./TouchAsk";
 import { turnBlock } from "./turnBlock";
 import { TURN_MARKS } from "./turnMarks";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
+import LineIcon from "../ui/LineIcon";
 
 /** The space between the bar and its block. */
 const GAP = 8;
@@ -182,7 +183,11 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
   const turns = what !== "code" && what !== "image" && (turnTargets(node).length > 0 || convertibleFrom(session, node) !== null || directive || what === "table");
   const ask: AskTarget = { from, to, what, inCode: what === "code", kind: caretKind(editor.state.doc, from), block: { pos } };
   const root = column.closest<HTMLElement>(".ed-ws");
-  const toggle = (next: Menu) => setMenu(menu === next ? null : next);
+  const toggle = (next: Menu) => {
+    // A phone's half-height sheet would cover the list.
+    if (next === "turn") editor.storage.bridge.uncoverPage();
+    setMenu(menu === next ? null : next);
+  };
   const askOpen = inPlace ? asking : menu === "ask";
   const toggleAsk = () => {
     if (!inPlace) return toggle("ask");
@@ -247,7 +252,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
             setMore(more ? null : { pos, anchor: event.currentTarget, fromBar: true });
           }}
         >
-          ⋯
+          <LineIcon name="more" />
         </button>
         <i className="vr" />
         <button type="button" className="k-btn xs ghost del" aria-label="Delete block" data-tip="Delete block" onClick={() => void runAction("editor.deleteBlock")}>

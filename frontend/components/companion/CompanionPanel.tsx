@@ -19,6 +19,7 @@ import { articleBlocks } from "../post/highlightDom";
 import type { PickedPassage } from "./useArticleSelection";
 import type { PillPosition } from "./usePlacement";
 import AnswerSlot from "../ai/AnswerSlot";
+import LineIcon from "../ui/LineIcon";
 import { useCompanion } from "./useCompanion";
 
 const MAX_SELECTION = 2000;
@@ -189,8 +190,8 @@ export function CompanionPanel({
           <button type="button" className="cmp-sel" aria-expanded={listing} onClick={() => setListing((o) => !o)}>
             <span className="k-lab">Section</span>
             <span className="cmp-sel-v">{through ?? "Top of the post"}</span>
-            <span className="cmp-chev" aria-hidden>
-              ▾
+            <span className="cmp-chev">
+              <LineIcon name="unfold" size={14} />
             </span>
           </button>
           {listing && (

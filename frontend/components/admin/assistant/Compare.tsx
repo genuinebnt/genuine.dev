@@ -9,6 +9,7 @@ import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import { showToast } from "../../../lib/toast";
 import RichAnswer from "../../ai/RichAnswer";
+import LineIcon from "../../ui/LineIcon";
 import { Select } from "../../ui/Select";
 import { useAssistantThread } from "./AssistantProvider";
 import { SentWith } from "./FileCard";
@@ -125,7 +126,7 @@ export default function Compare({ thread, run, onClose }: { thread: string; run:
             {sameBefore > 0 && (
               <>
                 <button type="button" className="fold" aria-expanded={before} onClick={() => setBefore(!before)}>
-                  <span aria-hidden="true">{before ? "▾" : "▸"}</span>
+                  <LineIcon name={before ? "unfold" : "next"} size={12} />
                   {plural(sameBefore, "question")} before this {sameBefore === 1 ? "is" : "are"} the same in both
                 </button>
                 {before && (

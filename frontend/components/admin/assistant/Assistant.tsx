@@ -7,6 +7,7 @@ import { useViewport } from "../../../hooks/useViewport";
 import { MODES } from "../../../lib/agent/composer";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import ClearSessionDialog from "./ClearSessionDialog";
+import LineIcon from "../../ui/LineIcon";
 import AssistantChat, { HISTORY_BESIDE_MIN } from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
 import { HeaderPlace } from "../../header/HeaderPlace";
@@ -60,7 +61,7 @@ export default function Assistant() {
         header={
           <div className="hd">
             <button type="button" className="hbtn" aria-expanded={historyOpen} onClick={toggleHistory}>
-              <span aria-hidden="true">☰</span> History
+              <LineIcon name="contents" size={14} /> History
             </button>
             {renaming ? (
               <input

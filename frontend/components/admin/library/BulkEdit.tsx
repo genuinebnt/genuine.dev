@@ -12,6 +12,7 @@ import { useDismiss } from "@/hooks/useDismiss";
 import { fetchTopics, topicColor, type Topic } from "@/lib/topic";
 import { showToast, showUndoToast } from "@/lib/toast";
 import { plural } from "../../../lib/plural";
+import CloseIcon from "../../ui/CloseIcon";
 
 type Field = "topic" | "tags" | "series" | "email";
 const FIELDS: { id: Field; label: string }[] = [
@@ -155,7 +156,7 @@ function TagsEdit({ items, known, busy, onSave }: { items: AdminItem[]; known: s
             const goes = removing.includes(tag);
             return (
               <button key={tag} type="button" className={`k-chip sm${goes ? " on" : ""}`} style={{ "--c": "var(--bad)" } as CSSProperties} aria-pressed={goes} aria-label={`Remove ${tag} from ${on}`} onClick={() => setRemoving((all) => (goes ? all.filter((one) => one !== tag) : [...all, tag]))}>
-                {goes ? `− ${tag}` : `${tag} · ${on} of ${items.length}`} {!goes && <span className="x">×</span>}
+                {goes ? `− ${tag}` : `${tag} · ${on} of ${items.length}`} {!goes && <CloseIcon size={11} />}
               </button>
             );
           })}

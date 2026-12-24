@@ -11,6 +11,7 @@ import { usePhone } from "@/lib/phone";
 import { useFloatingMenu } from "./useFloatingMenu";
 import { Scrim } from "./Scrim";
 import { formatDay, weekColumn, weekOrder, weekdayName } from "@/lib/dates";
+import LineIcon from "./LineIcon";
 
 // The week starts on the owner's chosen day (Monday by default, as the board draws it).
 const weekdayLetters = () => weekOrder().map((weekday) => weekdayName(weekday)[0]);
@@ -174,11 +175,11 @@ export function DateTimeField({ id, value, onChange, ariaLabel, className, autoF
       {compact && presetRow}
       <div className="k-cal-head">
         <button type="button" aria-label="Previous month" onClick={() => setCursor(shiftMonth(cursor, -1))}>
-          ‹
+          <LineIcon name="previous" />
         </button>
         <b aria-live="polite">{monthLabel(view.year, view.month)}</b>
         <button type="button" aria-label="Next month" onClick={() => setCursor(shiftMonth(cursor, 1))}>
-          ›
+          <LineIcon name="next" />
         </button>
       </div>
       <div className="k-cal-dow" aria-hidden="true">

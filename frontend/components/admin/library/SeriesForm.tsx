@@ -19,6 +19,7 @@ import { Select } from "@/components/ui/Select";
 import type { FormValues } from "../../../lib/admin/editWithAi";
 import EditWithAi from "../editAi/EditWithAi";
 import { rebaseDraft } from "../../../lib/admin/settingsDraft";
+import CloseIcon from "../../ui/CloseIcon";
 
 const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad", "dashed"];
 
@@ -205,7 +206,7 @@ export default function SeriesForm({
                       aria-label={`Remove step ${k + 1}`}
                       onClick={() => editOutcome(i, { diagram: outcome.diagram.filter((_, j) => j !== k) })}
                     >
-                      ×
+                      <CloseIcon size={14} />
                     </button>
                   </span>
                 ))}

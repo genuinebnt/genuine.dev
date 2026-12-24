@@ -12,6 +12,7 @@ import { PostBody } from "../post/PostBody";
 import { StatusCentre, StatusIcon } from "../status/StatusCentre";
 import { formatDay } from "../../lib/dates";
 import { failureWords } from "../../lib/failureWords";
+import CloseIcon from "../ui/CloseIcon";
 
 const NAME_KEY = "folio_reviewer_name";
 
@@ -173,7 +174,7 @@ function CommentForm({
         <blockquote className="rv-quote">
           {anchor}
           <button type="button" aria-label="Comment on the whole draft instead" onClick={onClearAnchor}>
-            ×
+            <CloseIcon size={14} />
           </button>
         </blockquote>
       ) : (

@@ -48,6 +48,7 @@ import { filesOfSame } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import { useStamped } from "./useStamped";
 import VoiceBar from "./VoiceBar";
+import CloseIcon from "../../ui/CloseIcon";
 
 const DRAFT_KEY = "genuine:assistant.draft";
 const MAX_HEIGHT = 200;
@@ -471,9 +472,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             ? menu.items.map((post, index) => (
                 <button key={post.slug} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseMove={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choosePost(post)}>
                   <b>{post.title}</b>
-                  <small>
-                    {post.status} · {post.slug}
-                  </small>
+                  <small>{post.status}</small>
                 </button>
               ))
             : menu.items.map((command, index) => (
@@ -529,7 +528,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             <span className="chip post" key={post.id}>
               <span className="nm">@{post.slug}</span>
               <button type="button" aria-label={`Remove ${post.slug}`} onClick={() => setAttachedPosts((all) => all.filter((other) => other.id !== post.id))}>
-                ×
+                <CloseIcon size={14} />
               </button>
             </span>
           ))}

@@ -2,6 +2,7 @@ import { OUTPUT_EVENT, type OutputChange } from "./codeProject/output";
 import { deepLinkHash } from "./codeProject/reader";
 import { splitOutputLinks } from "./codeProject/outputLinks";
 import { describeFinish, RunRefused, streamRun } from "./runCode";
+import { lineIcon } from "./lineIcon";
 import { rememberRun } from "./runnerReport";
 
 /** Cleanup returned to the caller, which re-runs this each time the HTML is replaced. */
@@ -38,7 +39,8 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     const status = element("div", isProject ? "st run" : "st meta", "running…");
     const output = element("div", "o");
     if (isProject) {
-      const close = element("button", "x", "×");
+      const close = element("button", "x");
+      close.append(lineIcon("close", 14));
       close.setAttribute("type", "button");
       close.setAttribute("aria-label", "Close output");
       close.addEventListener("click", () => {

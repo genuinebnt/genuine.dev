@@ -13,6 +13,7 @@ import { Popover } from "./Popover";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import LineIcon from "../ui/LineIcon";
 
 const LAYOUT_KEY = "ed-diff-layout";
 
@@ -280,7 +281,7 @@ export function PhoneRewriteBar({ session }: { session: EditorSession }) {
       </button>
       {(tweakable || rewrites.length > 1) && (
         <button type="button" className="more" aria-label="More" aria-haspopup="dialog" onClick={(event) => setMore(more ? null : event.currentTarget)}>
-          ⋯
+          <LineIcon name="more" />
         </button>
       )}
       {more && (

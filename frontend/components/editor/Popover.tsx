@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { onOutsidePress } from "../../lib/outsidePress";
-import { moveInMenu } from "./menuKeys";
+import { moveInMenu } from "../ui/menuFocus";
 
 /** An element, or a function that reads a rectangle afresh (the caret, which moves when the page scrolls). */
 type Anchor = HTMLElement | (() => DOMRect | null) | null;

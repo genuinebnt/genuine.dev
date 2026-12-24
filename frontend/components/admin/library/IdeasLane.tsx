@@ -27,6 +27,7 @@ import { formatDay } from "../../../lib/dates";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
 import { usePageContext } from "../../../hooks/usePageContext";
 import { ideasContext } from "../../../lib/agent/pageWords";
+import CloseIcon from "../../ui/CloseIcon";
 
 /** "20 Nov" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
 function dateLabel(isoDate: string): string {
@@ -176,7 +177,7 @@ export default function IdeasLane({
               Edit
             </button>
             <button type="button" className="x" aria-label={`Delete the idea ${idea.title}`} onClick={() => void remove(idea.id, idea.title)}>
-              ✕
+              <CloseIcon size={14} />
             </button>
           </div>
           <ItemAssist item={{ kind: "idea", id: idea.id }} title={idea.title} />

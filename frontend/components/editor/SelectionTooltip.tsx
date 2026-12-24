@@ -22,6 +22,7 @@ import { openFormula } from "./extensions/formulas";
 import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
 import { MenuGroup, MenuRow } from "../ui/MenuRow";
+import { moveInMenu, takeLostFocus } from "../ui/menuFocus";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -44,7 +45,7 @@ function FormatMenu({ editor }: { editor: Editor }) {
       side="above"
       actions={[
         ...emphasis(editor),
-        { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
+        { id: "link", label: "Link", icon: "link", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
       ]}
       extras={afterTableAt(editor.state.selection.$from) !== null ? [] : [
         { id: "paragraph", label: "Text", icon: "paragraph", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
@@ -251,20 +252,20 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const submenuExtra = (id: Mode, label: string): SelectionMenuExtra => ({ id, label, icon: id === "make" ? "blocks" : id === "convert" ? "code" : "wrench", expanded: mode === id, onSelect: () => toggle(id) });
   const codeEditExtra = (id: string): SelectionMenuExtra[] => {
     const codeEdit = CODE_EDITS.find((entry) => entry.id === id);
-    return codeEdit ? [{ id, label: codeEdit.label, glyph: "✦", onSelect: () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction }) }] : [];
+    return codeEdit ? [{ id, label: codeEdit.label, icon: "star", onSelect: () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction }) }] : [];
   };
   const registryExtra = (id: string, label: string): SelectionMenuExtra[] => {
     const tool = toolById(id);
-    return tool ? [{ id, label, glyph: "✦", onSelect: () => runTool(session, tool, range) }] : [];
+    return tool ? [{ id, label, icon: "star", onSelect: () => runTool(session, tool, range) }] : [];
   };
   const commonExtras: SelectionMenuExtra[] = [
-    { id: "suggest", label: "Suggest", glyph: "✦", onSelect: () => void suggest.run(range) },
+    { id: "suggest", label: "Suggest", icon: "star", onSelect: () => void suggest.run(range) },
     { id: "about", label: "Ask about this", icon: "chat", onSelect: () => setMode("about") },
   ];
   // The shared menu's order (M346): Ask ✦ and Link in the bar; what only the editor does is behind "⋯".
   const actions: SelectionMenuAction[] = [
-    { id: "ask", label: "Ask", glyph: "✦", on: mode === "ask", onSelect: () => setMode("ask") },
-    { id: "link", label: "Link", glyph: "#", onSelect: () => void runAction("editor.openLink") },
+    { id: "ask", label: "Ask", icon: "star", on: mode === "ask", onSelect: () => setMode("ask") },
+    { id: "link", label: "Link", icon: "link", onSelect: () => void runAction("editor.openLink") },
     // Zen has no formatting strip, so the bar carries it.
     ...(zenText ? emphasis(editor) : []),
   ];
@@ -282,7 +283,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         ]
       : [
           ...(zenText ? [{ id: "code", label: "Inline code", icon: "code" as const, onSelect: () => void runAction("editor.toggleMark", { mark: "code" }) }] : []),
-          ...AI_ACTIONS.map((action) => ({ id: action, label: action, glyph: "✦", onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
+          ...AI_ACTIONS.map((action) => ({ id: action, label: action, icon: "star" as const, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
           ...commonExtras,
           submenuExtra("make", "Make block"),
           submenuExtra("tools", "Tools"),
@@ -291,13 +292,12 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const subMenus = (
     <>
       {mode === "tools" && (
-        <div className="ag-menu" role="menu" aria-label="Tools for this selection">
+        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Tools for this selection" onKeyDown={moveInMenu}>
           {toolsFor(selection.place, true).map((tool, index, list) => (
             <div key={tool.id}>
               {(index === 0 || list[index - 1].group !== tool.group) && <MenuGroup>{tool.group}</MenuGroup>}
               <MenuRow
-                glyph="✦"
-                tone="var(--vio)"
+                icon="star"
                 note={tool.hint}
                 onClick={() => {
                   setMode("bar");
@@ -311,12 +311,11 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         </div>
       )}
       {mode === "convert" && (
-        <div className="ag-menu" role="menu" aria-label="Convert the code to another language">
+        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Convert the code to another language" onKeyDown={moveInMenu}>
           {CONVERT_LANGUAGES.map((language) => (
             <MenuRow
               key={language}
-              glyph="✦"
-              tone="var(--vio)"
+              icon="star"
               onClick={() => {
                 setMode("bar");
                 edit({ kind: `Convert to ${language}`, instruction: convertInstruction(language) });
@@ -328,7 +327,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         </div>
       )}
       {mode === "make" && (
-        <div className="ag-menu" role="menu" aria-label="Make the selection a block">
+        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Make the selection a block" onKeyDown={moveInMenu}>
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
               {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}

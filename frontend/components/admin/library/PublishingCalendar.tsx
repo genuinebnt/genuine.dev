@@ -74,6 +74,7 @@ import { formatDay, formatMonth, getTimeSettings, formatTime, formatWallTime, mo
 import type { Anchor } from "../../../hooks/useBeside";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
+import LineIcon from "../../ui/LineIcon";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -532,13 +533,13 @@ export default function PublishingCalendar() {
           <h2>{title}</h2>
           <div className="c-nav">
             <button className="c-nb" type="button" aria-label={view === "year" ? "Previous year" : view === "week" ? "Previous week" : "Previous month"} onClick={() => shiftMonth(-1)}>
-              ‹
+              <LineIcon name="previous" />
             </button>
             <button className="c-tb" type="button" onClick={goToday}>
               Today
             </button>
             <button className="c-nb" type="button" aria-label={view === "year" ? "Next year" : view === "week" ? "Next week" : "Next month"} onClick={() => shiftMonth(1)}>
-              ›
+              <LineIcon name="next" />
             </button>
           </div>
           <YearStrip

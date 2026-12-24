@@ -28,6 +28,7 @@ import { ReferenceTie } from "./ReferenceTie";
 import { ReferenceHealth } from "./ReferenceHealth";
 import { useSetField } from "./useSetField";
 import type { EditorSession } from "./useEditorSession";
+import CloseIcon from "../ui/CloseIcon";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
 
@@ -113,7 +114,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
                   <Arrow down />
                 </button>
                 <button type="button" className="k-btn xs" aria-label={`Remove reference ${index + 1}`} onClick={() => setField("references", rows.filter((other) => other.key !== row.key))}>
-                  ×
+                  <CloseIcon size={14} />
                 </button>
               </div>
               <input {...fieldProps("text")} className="k-inp" placeholder="Title" aria-label={`Reference ${index + 1} title`} maxLength={REFERENCE_LIMITS.title} value={row.title} onChange={(event) => change(row.key, { title: event.target.value })} />

@@ -350,7 +350,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 }
 
 // The jobs tray (board 16, `.mx2-tray`).
-.ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 30px 70px -30px #000; animation: k-fade-in var(--dur) var(--ease) both; }
+.ag-tray { position: fixed; z-index: 120; top: calc(var(--nav-h) + 6px); inset-inline-end: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; @include menu-shell; animation: k-fade-in var(--dur) var(--ease) both; }
 .ag-tray::-webkit-scrollbar { display: none; }
 .ag-tray .h { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line2); font: 600 13.5px var(--sans); color: var(--fg); }
 .ag-tray .h span { font: 500 11px var(--mono); color: var(--dim); }
@@ -865,14 +865,15 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-say { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
 .cz-say.warn { color: var(--warn); .k-btn { margin-inline-start: 6px; } }
 .cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
-.cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; gap: 1px; padding: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 18px 40px -20px var(--shadow); animation: k-up var(--dur-fast) var(--ease) both; }
+.cz-menu { position: absolute; inset: auto 0 calc(100% + 6px) 0; z-index: 6; display: grid; padding: 6px; max-height: min(300px, 45dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; @include menu-shell; animation: k-up var(--dur-fast) var(--ease) both; }
 .cz-menu::-webkit-scrollbar { display: none; }
 .cz-menu.none { padding: 10px 12px; font-size: 12.5px; color: var(--dim); }
-.cz-menu button { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: start; cursor: pointer; color: var(--mut); }
+.cz-menu button { display: flex; align-items: center; gap: 11px; min-inline-size: 0; min-block-size: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: start; cursor: pointer; color: var(--mut); }
 .cz-menu button.on { background: var(--raise); color: var(--fg); }
-.cz-menu b { font: 600 13px var(--sans); color: var(--fg); white-space: nowrap; }
-.cz-menu small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--mono); color: var(--dim); }
-@media (max-width: $phone-max) { .cz-menu small { white-space: normal; } }
+.cz-menu b { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; font: 500 13.5px/1.35 var(--sans); color: var(--fg); white-space: nowrap; }
+.cz-menu small { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px var(--mono); color: var(--dim); }
+// Side by side the two would each get half a phone: what a row is stands over what it does.
+@media (max-width: $phone-max) { .cz-menu button { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; min-block-size: 50px; padding-block: 6px; } .cz-menu small { margin-inline-start: 0; } }
 .cz .send { width: 32px; height: 32px; border: 0; border-radius: 10px; display: grid; place-items: center; background: var(--vio); color: var(--on-acc); cursor: pointer; transition: transform var(--dur) var(--spring), opacity var(--dur) var(--ease), background var(--dur) var(--ease); }
 .cz .send.stop { background: var(--raise); color: var(--fg); border: 1px solid var(--line); }
 .cz .send:disabled { opacity: 0.45; cursor: not-allowed; }

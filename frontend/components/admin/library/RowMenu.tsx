@@ -12,6 +12,7 @@ import { useAssistantOn } from "../../../lib/agent/available";
 import { holdsImportedWords } from "../../../lib/imported";
 import RowActions, { type RowHandlers } from "./RowActions";
 import SchedulePrompt from "./SchedulePrompt";
+import LineIcon from "../../ui/LineIcon";
 
 /** A row's "⋯": the lifecycle moves its state allows, then open, duplicate and delete. */
 export default function RowMenu({
@@ -52,7 +53,7 @@ export default function RowMenu({
         aria-expanded={open !== null}
         onClick={() => (open ? close() : setOpen("menu"))}
       >
-        ⋯
+        <LineIcon name="more" />
       </button>
       {open &&
         createPortal(

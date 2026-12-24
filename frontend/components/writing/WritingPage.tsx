@@ -74,6 +74,7 @@ import { Select } from "@/components/ui/Select";
 import { useNewSinceVisit, VisitLine, type NewSinceVisit } from "./VisitLine";
 import { formatDay, formatMonth } from "../../lib/dates";
 import { plural } from "../../lib/plural";
+import CloseIcon from "../ui/CloseIcon";
 
 const STATE_LABELS: [ReadState, string][] = [
   ["all", "All"],
@@ -494,7 +495,7 @@ function FilterBar({
         >
           {chip.label}
           <span className="x" aria-hidden="true">
-            ×
+            <CloseIcon size={14} />
           </span>
         </button>
       ))}

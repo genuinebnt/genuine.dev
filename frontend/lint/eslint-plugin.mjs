@@ -114,6 +114,26 @@ const editsRunActions = {
   },
 };
 
-const plugin = { rules: { "edits-run-actions": editsRunActions, "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
+/** Characters that stand for a drawing the site has: a cross, dots, chevrons, a triangle, a pencil, two sheets, a pair of arrows. */
+const TYPED_ICON = /^[×✕✖⋯…‹›▾▸▴◂✎⧉⤢⤡]$/;
+
+const drawnIcons = {
+  meta: { type: "suggestion", schema: [], messages: { typed: "“{{character}}” as the whole of a button takes its size and weight from whatever font is there: use LineIcon or CloseIcon." } },
+  create(context) {
+    return {
+      JSXElement(node) {
+        if (!["a", "button", "Link"].includes(node.openingElement.name.name)) return;
+        const said = node.children.filter((child) => child.type !== "JSXText" || child.value.trim() !== "");
+        const only = said.length === 1 ? said[0] : null;
+        const inBraces = only?.type === "JSXExpressionContainer" ? only.expression : null;
+        const typed = [only?.type === "JSXText" ? only : null, ...(inBraces?.type === "ConditionalExpression" ? [inBraces.consequent, inBraces.alternate] : [inBraces])];
+        const icon = typed.map((part) => (typeof part?.value === "string" ? part.value.trim() : "")).find((words) => TYPED_ICON.test(words));
+        if (icon) context.report({ node, messageId: "typed", data: { character: icon } });
+      },
+    };
+  },
+};
+
+const plugin = { rules: { "drawn-icons": drawnIcons, "edits-run-actions": editsRunActions, "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
 
 export default plugin;

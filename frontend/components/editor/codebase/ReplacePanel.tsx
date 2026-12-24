@@ -8,6 +8,7 @@ import { applyReplacements, previewReplacements, replacementProblem, type Replac
 import { DEFAULT_SEARCH, MAX_HITS, searchProject, type SearchOptions } from "../../../lib/codeProject/search";
 import { plural } from "../../../lib/plural";
 import { useFocusBack } from "./useFocusBack";
+import CloseIcon from "../../ui/CloseIcon";
 
 interface ReplacePanelProps {
   project: CodeProject;
@@ -93,7 +94,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
       <div className="fbar">
         <b>Replace</b>
         <span className="n">{count}</span>
-        <button type="button" className="ib on" aria-label="Close replace" data-tip="Close (Esc)" onClick={onClose}>×</button>
+        <button type="button" className="ib on" aria-label="Close replace" data-tip="Close (Esc)" onClick={onClose}><CloseIcon size={14} /></button>
       </div>
       <div className="sin">
         <input {...fieldProps("search")} ref={queryRef} value={query} onChange={(e) => { setQuery(e.target.value); setSkipped(new Set()); }} placeholder="Find" aria-label="Find" />

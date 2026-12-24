@@ -3,6 +3,7 @@ import { visibleForFilter } from "./filter";
 import { foldRegions, foldTarget, hiddenLines } from "./fold";
 import { fadeEdges } from "../edgeFade";
 import { openLayer, type LayerHandle } from "../layerHistory";
+import { lineIcon } from "../lineIcon";
 import { plural } from "../plural";
 import { stepHoldMs } from "../stepPace";
 import { showToast } from "../toast";
@@ -191,7 +192,7 @@ function activateOne(figure: HTMLElement): () => void {
   if (filterField && filterNone) figure.querySelector('.cp-tree [role="tree"]')?.after(filterNone);
   const grip = figure.querySelector<HTMLElement>(".cp-grip");
   // On a phone the step's text is one line with a handle; the handle opens all of it (the stylesheet decides where it shows).
-  const sayHandle = sayTarget ? el("button", { type: "button", class: "cp-sayh", "aria-expanded": "false", "aria-label": "Show the whole step" }, "▾") : null;
+  const sayHandle = sayTarget ? el("button", { type: "button", class: "cp-sayh", "aria-expanded": "false", "aria-label": "Show the whole step" }, lineIcon("unfold")) : null;
   if (sayHandle) figure.querySelector(".cp-narr .pl-say")?.append(sayHandle);
   /** Where the keyboard was before an overlay or the expanded popup took it, so closing gives it back. */
   let returnFocus: HTMLElement | null = null;
@@ -272,7 +273,7 @@ function activateOne(figure: HTMLElement): () => void {
   figure.append(quickOpen.element, viewMenu.element);
   // The side pane's own way out, drawn only on the pane that is on the side.
   for (const file of project.files) {
-    const close = el("button", { type: "button", class: "cp-sidex", "aria-label": `Close ${file.path} on the side` }, "×");
+    const close = el("button", { type: "button", class: "cp-sidex", "aria-label": `Close ${file.path} on the side` }, lineIcon("close", 14));
     file.panel.querySelector(".cp-path")?.append(close);
   }
   /** While it plays: the step being held, and the timer that moves on from it. */
@@ -547,7 +548,7 @@ function activateOne(figure: HTMLElement): () => void {
     for (const region of state.regions[path] ?? []) {
       const gutter = rows[region.start - 1]?.querySelector<HTMLElement>(".g");
       if (!gutter) continue;
-      const handle = el("button", { type: "button", class: "fo", tabindex: "-1", "aria-hidden": "true", "data-start": String(region.start) }, "▾");
+      const handle = el("button", { type: "button", class: "fo", tabindex: "-1", "aria-hidden": "true", "data-start": String(region.start) }, lineIcon("unfold", 11));
       gutter.prepend(handle);
     }
   }
@@ -568,7 +569,7 @@ function activateOne(figure: HTMLElement): () => void {
         const isClosed = closed?.includes(region.start) ?? false;
         const handle = row?.querySelector<HTMLElement>(".fo");
         if (handle) {
-          handle.textContent = isClosed ? "▸" : "▾";
+          handle.replaceChildren(lineIcon(isClosed ? "next" : "unfold", 11));
           handle.classList.toggle("shown", isClosed);
         }
         row?.classList.toggle("fold", isClosed);
@@ -1073,7 +1074,7 @@ function activateOne(figure: HTMLElement): () => void {
     if (!path || !canSplit() || path === state.active) return;
     e.preventDefault();
     closeSideMenu();
-    const open = el("button", { type: "button", class: "o", role: "menuitem" }, el("b", {}, "Open to the side"));
+    const open = el("button", { type: "button", class: "o", role: "menuitem" }, lineIcon("sideBySide"), el("b", {}, "Open to the side"));
     sideMenu = el("div", { class: "cp-menu cp-ctx", role: "menu", "aria-label": path }, open);
     open.addEventListener("click", () => {
       closeSideMenu();

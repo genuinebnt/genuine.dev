@@ -175,13 +175,13 @@ export function MarkdownAssist({ session, text, area, selection, onEdit }: Props
   }
 
   // The shared selection menu (M346): Ask ✦ in the bar, what only the editor does behind "⋯".
-  const actions: SelectionMenuAction[] = [{ id: "ask", label: "Ask", glyph: "✦", onSelect: () => setMode("ask") }];
+  const actions: SelectionMenuAction[] = [{ id: "ask", label: "Ask", icon: "star", onSelect: () => setMode("ask") }];
   const extras: SelectionMenuExtra[] = [
     ...AI_ACTIONS.flatMap((action) => {
       const spec = editSpecFor(action);
-      return spec ? [{ id: action, label: action, glyph: "✦", onSelect: () => start(spec.kind, spec.instruction) }] : [];
+      return spec ? [{ id: action, label: action, icon: "star" as const, onSelect: () => start(spec.kind, spec.instruction) }] : [];
     }),
-    { id: "suggest", label: "Suggest", glyph: "✦", onSelect: () => start("Suggest", SUGGEST_INSTRUCTION, true) },
+    { id: "suggest", label: "Suggest", icon: "star", onSelect: () => start("Suggest", SUGGEST_INSTRUCTION, true) },
   ];
 
   return (

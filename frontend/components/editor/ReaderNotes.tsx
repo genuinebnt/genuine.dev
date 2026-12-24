@@ -7,6 +7,7 @@ import type { ChangeEntry } from "../../lib/changes";
 import { changeDay } from "../../lib/changes";
 import { ChangeNoteText } from "../post/ChangeNotes";
 import { failureWords } from "../../lib/failureWords";
+import CloseIcon from "../ui/CloseIcon";
 
 /**
  * "Notes for readers" on a live document: the lines its readers see under "What changed"
@@ -66,7 +67,7 @@ export function ReaderNotes({ slug }: { slug: string }) {
             <ChangeNoteText note={note.note} />
           </span>
           <button type="button" aria-label="Delete the note" onClick={() => void remove(note.id)}>
-            ×
+            <CloseIcon size={14} />
           </button>
         </div>
       ))}

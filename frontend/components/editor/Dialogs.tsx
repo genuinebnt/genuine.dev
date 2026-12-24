@@ -24,6 +24,7 @@ import { formatDay } from "../../lib/dates";
 import { plural } from "../../lib/plural";
 import { Scrim } from "../ui/Scrim";
 import { Working } from "../admin/assistant/Progress";
+import CloseIcon from "../ui/CloseIcon";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
@@ -597,7 +598,7 @@ function EditorToast({ toast, onDismiss }: { toast: Toast; onDismiss: (id: strin
         </button>
       )}
       <button className="x" type="button" aria-label="Dismiss" onClick={() => onDismiss(toast.id)}>
-        ×
+        <CloseIcon size={14} />
       </button>
     </div>
   );
