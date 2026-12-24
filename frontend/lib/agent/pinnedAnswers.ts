@@ -16,6 +16,8 @@ export type PinnedAnswer = {
   answered_at: string;
   /** It was asked again and the answer is not here yet. */
   asking: boolean;
+  /** Its conversation is paused: a question asked again waits until the owner goes on with it. */
+  paused: boolean;
   /** Why there is no newer answer, when it was asked again and got none. */
   problem: string | null;
 };
@@ -53,7 +55,7 @@ export async function pinAnswer(run: string): Promise<void> {
 }
 
 /** The grey line under a pinned answer. */
-export function pinnedMeta({ asking, problem, answered_at }: PinnedAnswer, now: number = Date.now()): string {
-  if (asking) return "being asked again";
+export function pinnedMeta({ asking, paused, problem, answered_at }: PinnedAnswer, now: number = Date.now()): string {
+  if (asking) return paused ? "waits, the conversation is paused" : "being asked again";
   return problem ? `answer from ${ago(answered_at, now)}` : `answered ${ago(answered_at, now)}`;
 }

@@ -293,6 +293,18 @@ async fn a_pinned_question_says_why_it_was_not_asked_again_until_the_next_try() 
         .expect("add");
     assert!(pinned_answers::list(&pool).await.expect("list")[0].asking);
 
+    let pause = |paused| {
+        let pool = &pool;
+        async move {
+            threads::set_paused(pool, thread, paused)
+                .await
+                .expect("pause")
+        }
+    };
+    pause(true).await;
+    assert!(pinned_answers::list(&pool).await.expect("list")[0].paused);
+    pause(false).await;
+
     waiting::fail(&pool, tried, "No model is chosen.")
         .await
         .expect("failed");

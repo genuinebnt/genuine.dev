@@ -24,6 +24,8 @@ pub struct PinnedAnswer {
     pub answered_at: OffsetDateTime,
     /// It was asked again and the answer is not here yet.
     pub asking: bool,
+    /// Its conversation is paused, so a question asked again waits until the owner goes on with it.
+    pub paused: bool,
     /// Why there is no newer answer, when it was asked again and got none.
     pub problem: Option<String>,
 }
@@ -42,6 +44,7 @@ pub async fn list(pool: &PgPool) -> Result<Vec<PinnedAnswer>, AppError> {
     Ok(sqlx::query_as(
         "select p.run_id, t.thread_id, t.prompt, left(shown.answer, $1) as answer, shown.created_at as answered_at,
                 newest.status = 'running' or (line.run_id is not null and line.problem is null) as asking,
+                h.paused_at is not null as paused,
                 case when line.problem is not null then line.problem
                      when newest.status = 'failed' then 'The last try ended without an answer.' end as problem
          from agent_pinned_answers p

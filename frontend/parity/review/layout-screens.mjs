@@ -396,8 +396,8 @@ const THREE_WAYS = {
 /** Two questions pinned to the home: a long answer, and one that could not be asked again. */
 const PINNED_ANSWERS = {
   "/api/admin/agent/pinned": [
-    { run_id: "pin-1", thread_id: "a", prompt: "Which drafts have waited longest, and what does each still need before it can go out?", answer: "**Lock-free queues** has waited 41 days and needs a figure for the retry loop. **Epochs, explained** has waited 30 days: its last section is empty and two links go nowhere. **Arena allocators, part 2** only needs a cover. If you have one evening, start with the arena post, since it could go out tomorrow. The queue post needs the most work, because the figure decides how the second half reads.", answered_at: "2026-12-23T09:40:00Z", asking: false, problem: null },
-    { run_id: "pin-2", thread_id: "b", prompt: "Which links are broken?", answer: "None since the last check.", answered_at: "2026-12-20T09:40:00Z", asking: false, problem: "The assistant is over this month's budget." },
+    { run_id: "pin-1", thread_id: "a", prompt: "Which drafts have waited longest, and what does each still need before it can go out?", answer: "**Lock-free queues** has waited 41 days and needs a figure for the retry loop. **Epochs, explained** has waited 30 days: its last section is empty and two links go nowhere. **Arena allocators, part 2** only needs a cover. If you have one evening, start with the arena post, since it could go out tomorrow. The queue post needs the most work, because the figure decides how the second half reads.", answered_at: "2026-12-23T09:40:00Z", asking: false, paused: false, problem: null },
+    { run_id: "pin-2", thread_id: "b", prompt: "Which links are broken?", answer: "None since the last check.", answered_at: "2026-12-20T09:40:00Z", asking: false, paused: false, problem: "The assistant is over this month's budget." },
   ],
 };
 
