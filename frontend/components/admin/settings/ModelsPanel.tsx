@@ -274,7 +274,7 @@ function AddModel({
 
   return (
     <div className="pk-add">
-      <SettingField id="model-route" label="Name" labelFor="model-route-input" error={problem} help="What agents and the panel call it, for example opus or gpt.">
+      <SettingField id="model-route" label="Name" labelFor="model-route-input" error={problem} help="What agents and the panel call it, for example drafts or checks.">
         <input {...fieldProps("code")} id="model-route-input" className="k-inp mono" value={route} onChange={(e) => setRoute(e.target.value.trim())} />
       </SettingField>
       <SettingField id="model-provider" label="Provider">

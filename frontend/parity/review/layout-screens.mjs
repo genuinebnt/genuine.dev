@@ -376,7 +376,7 @@ const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /** The assistant's message box with files on it, and while it listens: a seeded site has neither a model nor a microphone. */
 const HEARING = {
   "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] },
-  "/api/admin/ai/availability": { model: "m", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, reads: { pictures: true, pdf: false }, assistant_reads: { pictures: true, pdf: false }, listener: "Gemini", features: [{ feature: "agent", state: "ready" }] },
+  "/api/admin/ai/availability": { model: "m", monthly_cap_cents: 1000, spent_cents: 0, selection_only: false, reads: { pictures: true, pdf: false }, assistant_reads: { pictures: true, pdf: false }, listener: "a-model", features: [{ feature: "agent", state: "ready" }] },
 };
 const file = (name, mimeType, text) => ({ name, mimeType, buffer: Buffer.from(text) });
 const attachFiles = async (p) => {
@@ -982,6 +982,13 @@ export const SCREENS = [
       await grid.scrollIntoViewIfNeeded();
       await grid.locator("[data-word]").first().click();
       await grid.locator(".cw-tools").waitFor();
+    },
+  }),
+  // A matrix with whole sentences in its first column, and a row in use whose buttons must cover no words.
+  admin("editor-matrix-words", "/admin/edit/what-a-tls-1-3-handshake-proves", {
+    open: async (p) => {
+      await p.locator(".comm-matrix-wrap td").filter({ hasText: "Certificate chain plus" }).first().click();
+      await p.locator(".cw-tools").waitFor();
     },
   }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.

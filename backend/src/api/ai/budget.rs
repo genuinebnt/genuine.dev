@@ -273,7 +273,7 @@ pub struct AiAvailabilityView {
     /// The same for the model the assistant's chat runs on, which the owner may have chosen apart from it.
     assistant_reads: ReadsView,
     /// Who writes down the owner's speech; none when no model that is set up hears.
-    listener: Option<&'static str>,
+    listener: Option<String>,
 }
 
 pub async fn availability(
@@ -291,7 +291,7 @@ pub async fn availability(
         reads: ReadsView::of(&settings),
         assistant_reads: ReadsView::of(&chat),
         listener: ai::hearing::listener(&settings, &extras)
-            .map(|listener| ai::hearing::provider_name(&listener)),
+            .map(|listener| ai::hearing::model_name(&listener).to_owned()),
         model: settings.model,
         monthly_cap_cents: features.monthly_cap_cents,
         spent_cents: (spent.total_usd * 100.0).round() as u32,

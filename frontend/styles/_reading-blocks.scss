@@ -183,6 +183,7 @@
   td { padding: 10px 14px; color: var(--mut); border-top: 1px solid var(--line2); }
   tr:first-child td { border-top: 0; }
   td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+  &.long-names td:first-child { white-space: normal; }
 }
 // A phone cannot hold what a desktop column can. Two columns share the width; more are each as wide as their text up to a
 // readable line, and the table scrolls (unless it is one that stacks, _phone-article.scss). Words stay whole: a hyphen in every line of a narrow cell is harder to read than a scroll.

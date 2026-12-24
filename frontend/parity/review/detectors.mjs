@@ -347,13 +347,15 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     const look = styleOf(element);
     if (look.position === "fixed") continue;
     // Only what is painted can be seen outside: an unframed wrapper or a transparent field shows its text, not its box.
-    const painted = hasSurface(look) || element.matches("img, svg, canvas, video, table, pre");
+    // A table's cell is a box of its own, lines or not: past its edge begin the words of the next column.
+    const cell = look.display === "table-cell";
+    const painted = !cell && (hasSurface(look) || element.matches("img, svg, canvas, video, table, pre"));
     const marks = painted ? [rectOf(element)] : textRects(element);
     if (marks.length === 0) continue;
-    for (let box = element.parentElement; box && box !== document.body; box = box.parentElement) {
+    for (let box = cell ? element : element.parentElement; box && box !== document.body; box = box.parentElement) {
       const style = styleOf(box);
       if (style.overflowX !== "visible" || style.position === "fixed" || box.matches(POPUP)) break;
-      const sides = side(style, "Left") && side(style, "Right");
+      const sides = style.display === "table-cell" || (side(style, "Left") && side(style, "Right"));
       const ends = side(style, "Top") && side(style, "Bottom");
       if (!sides && !ends) continue;
       const frame = rectOf(box);

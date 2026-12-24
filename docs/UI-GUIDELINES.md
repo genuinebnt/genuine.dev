@@ -33,6 +33,8 @@ Rules that already had their own checks:
   do not download the editor's (`lib/ownerStyles.test.ts`).
 - A scroll region has `overscroll-behavior: contain` (`lib/scrollChaining.test.ts`).
 - Nothing from the old design comes back (`npm run parity:legacy`).
+- No sentence names a model or the company that makes it, because models change. Say "the model", or show the name the settings
+  hold (`settings.model`). Only the provider pickers in Settings → AI name companies.
 - Phones: nothing gets smaller, narrower or distorted; text stays readable in place; touch targets are 44px.
 
 ## Two layout checks
