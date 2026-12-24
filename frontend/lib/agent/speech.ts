@@ -63,7 +63,7 @@ export function insertWords(text: string, caret: number, words: string): { text:
   return { text: put + trail + after, caret: put.length };
 }
 
-export const NO_LISTENER = "None of your models can listen. Add a Gemini or OpenAI model in Settings → AI, or use the microphone on your phone’s keyboard.";
+export const NO_LISTENER = "None of your models can listen. Add one that takes audio in Settings → AI, or use the microphone on your phone’s keyboard.";
 export const NOTHING_HEARD = "No words were heard. Try again, a little closer to the microphone.";
 
 /** Why the microphone did not open, in words that say what to do. */

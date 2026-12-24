@@ -7,7 +7,6 @@ import {
   FAILURE_WORDS,
   WHOLE_LOG,
   keyTitle,
-  providerName,
   requestsText,
   shareText,
   type JobKey,
@@ -253,7 +252,7 @@ function KeyPanel({ usage }: { usage: UsageKey }) {
         ))}
       </p>
       <Link className="aiu-lk" href="/admin/settings/ai?tab=models#key-limits">
-        {known ? `${providerName(usage.provider)} changed them? Update in Settings` : "Add your key’s limits in Settings"}
+        {known ? "Limits changed? Update in Settings" : "Add your key’s limits in Settings"}
       </Link>
     </Panel>
   );
@@ -266,7 +265,7 @@ function Cost({ data }: { data: UsageReport }) {
     <Panel title={free ? "If you paid" : "What it cost"} className="aiu-cost">
       <div className="ly-kv">
         <div>
-          <span>{free ? `At ${providerName(key?.provider ?? "")}’s list price` : `Last ${data.range}`}</span>
+          <span>{free ? "At the list price" : `Last ${data.range}`}</span>
           <b>{formatCost(paid.list_usd)}</b>
         </div>
         {!free && (

@@ -436,7 +436,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
           placeholder={EMBEDDING_DEFAULTS[provider].keyHint}
           help={
             provider === "gemini"
-              ? "With no key here, Gemini embeddings use the chat model's Gemini key above (or GEMINI_API_KEY on the server). A free key is limited per minute, so a full reindex pauses and carries on."
+              ? "With no key here, this uses the chat model's key above when both are from this provider, or the one set on the server. A free key is limited per minute, so a full reindex pauses and carries on."
               : undefined
           }
           onSave={(key) => save(key)}

@@ -4,7 +4,7 @@ import { aiErrorMessage } from "./aiErrorMessage";
 
 describe("aiErrorMessage", () => {
   it("says when the provider takes requests again, which the server knows, rather than to wait a moment", () => {
-    const reason = "Gemini's quota for this model is used up. It resets in about 56 minutes; choose another model in Settings → AI to go on now.";
+    const reason = "The quota for a-model is used up. It resets in about 56 minutes; choose another model in Settings → AI to go on now.";
     expect(aiErrorMessage(new ApiRequestError("/api/admin/ai/compose → 429", 429, reason))).toBe(reason);
     expect(aiErrorMessage(new ApiRequestError("/api/admin/ai/compose → 429", 429))).toMatch(/no more requests/i);
   });

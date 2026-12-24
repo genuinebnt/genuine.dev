@@ -203,16 +203,19 @@ describe("the year ahead", () => {
 
 describe("the script that names the festival before the first paint", () => {
   type Kept = { preview?: string; pick?: string | null; visit?: string };
-  /** What the page is named by a server on one day for a reader whose own clock shows another. */
-  const named = (serverDay: string, readerNow: string, address = "/", { preview, pick, visit }: Kept = {}, change: Partial<FestivalSettings> = {}) => {
-    vi.useFakeTimers({ now: new Date(readerNow) });
-    const document = { documentElement: { dataset: {} as Record<string, string> } };
-    const window: { __siteFestivals?: FestivalSettings } = {};
-    const local = { getItem: (key: string) => (key === VISIT_KEY ? visit : pick) ?? null };
-    const script = festivalBootScript({ ...DEFAULT_FESTIVALS, ...change }, on(serverDay));
-    new Function("window", "document", "location", "sessionStorage", "localStorage", script)(window, document, new URL(address, "https://blog.test"), { getItem: () => preview ?? null }, local);
-    return { outfit: document.documentElement.dataset.festival, window };
+  /** The page as a server sends it on one day: opened by a reader whose own clock shows another, it says what it is named. */
+  const sent = (serverDay: string, change: Partial<FestivalSettings> = {}) => {
+    const script = new Function("window", "document", "location", "sessionStorage", "localStorage", festivalBootScript({ ...DEFAULT_FESTIVALS, ...change }, on(serverDay)));
+    return (readerNow: string, address = "/", { preview, pick, visit }: Kept = {}) => {
+      vi.useFakeTimers({ now: new Date(readerNow) });
+      const document = { documentElement: { dataset: {} as Record<string, string> } };
+      const window: { __siteFestivals?: FestivalSettings } = {};
+      const local = { getItem: (key: string) => (key === VISIT_KEY ? visit : pick) ?? null };
+      script(window, document, new URL(address, "https://blog.test"), { getItem: () => preview ?? null }, local);
+      return { outfit: document.documentElement.dataset.festival, window };
+    };
   };
+  const named = (serverDay: string, readerNow: string, address?: string, kept?: Kept, change?: Partial<FestivalSettings>) => sent(serverDay, change)(readerNow, address, kept);
   afterEach(() => vi.useRealTimers());
 
   it("goes by the reader's date, a day before or after the server's", () => {
@@ -237,13 +240,14 @@ describe("the script that names the festival before the first paint", () => {
     for (const readers_choose of [false, true])
       for (const between of SCENERY)
         for (const turns of between === "turns" ? PACES : PACES.slice(0, 1))
-          for (const pick of picks)
-            for (const day of ["2026-12-24", "2027-01-20", "2027-02-14", "2027-07-01"]) {
-              const settings = { ...DEFAULT_FESTIVALS, readers_choose, between, turns };
-              const clock = { hour: 21, visit: 4 };
-              const visit = JSON.stringify({ count: 3, last: new Date(`${day}T20:15:00`).getTime() });
-              expect(named(day, `${day}T21:00:00`, "/", { pick, visit }, settings).outfit ?? null, `${readers_choose} ${between} ${turns} ${pick} ${day}`).toBe(outfitOn(settings, on(day), parseSceneryPick(pick), clock));
-            }
+          for (const day of ["2026-12-24", "2027-01-20", "2027-02-14", "2027-07-01"]) {
+            const settings = { ...DEFAULT_FESTIVALS, readers_choose, between, turns };
+            const open = sent(day, settings);
+            const clock = { hour: 21, visit: 4 };
+            const visit = JSON.stringify({ count: 3, last: new Date(`${day}T20:15:00`).getTime() });
+            for (const pick of picks)
+              expect(open(`${day}T21:00:00`, "/", { pick, visit }).outfit ?? null, `${readers_choose} ${between} ${turns} ${pick} ${day}`).toBe(outfitOn(settings, on(day), parseSceneryPick(pick), clock));
+          }
   });
 
   it("still shows scenery on a page that was kept for longer than its three days", () => {

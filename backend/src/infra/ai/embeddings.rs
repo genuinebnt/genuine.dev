@@ -111,14 +111,6 @@ fn embedding_model(settings: &EmbeddingSettings) -> Result<DynModel<Embedding>, 
     })
 }
 
-fn provider_name(settings: &EmbeddingSettings) -> &'static str {
-    match settings.provider {
-        EmbeddingProviderKind::Voyage => "voyage",
-        EmbeddingProviderKind::OpenAi => "openai",
-        EmbeddingProviderKind::Gemini => "gemini",
-    }
-}
-
 /// How many chunks one reindex call carries. Gemini's free tier counts tokens per minute
 /// (30,000 at the time of writing), so a hundred-chunk call can exceed it on its own.
 pub fn reindex_batch_size(settings: &EmbeddingSettings) -> usize {
@@ -175,7 +167,7 @@ async fn embed_texts(
             let words = error.to_string();
             let error = AppError::Ai(format!(
                 "{} embedding request failed: {words}",
-                provider_name(settings)
+                settings.model
             ));
             let outcome = if words.contains(TOO_MANY) {
                 Outcome::of_limit(asked_to_wait(&words), &words)
@@ -281,7 +273,7 @@ mod rate_limit_tests {
     use super::*;
 
     fn failure(text: &str) -> AppError {
-        AppError::Ai(format!("gemini embedding request failed: {text}"))
+        AppError::Ai(format!("a-model embedding request failed: {text}"))
     }
 
     #[test]
