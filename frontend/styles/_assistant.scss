@@ -270,7 +270,10 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-all small { font: 500 11px/1.5 var(--mono); color: var(--dim); }
 @media (max-width: 560px) {
   .ag-all .k-ai-acts button { height: 44px; padding: 0 16px; }
-  .ag-hs .k-btn.xs { min-height: 44px; }
+  .ag-hs .k-btn.xs, .ag-bar .k-btn { min-height: 44px; }
+  .ag-day button { min-block-size: 44px; }
+  .ag-tk .e { padding-inline-start: 14px; }
+  .ag-bar .k-btn.go { flex: 1 0 auto; }
 }
 
 // Phone: the shared sheet (`_sheet.scss`), up to the header, where the conversation scrolls above its message box.
@@ -483,13 +486,10 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @media (prefers-reduced-motion:reduce){.ag-cb .caret,.ag-tr .caret,.ag-ans.streaming > :last-child::after,.ag-held.streaming::after{animation:none}}
 
 /* What a run changed, with Undo and Redo (board 34). */
-.ag-hs{display:grid;gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
+.ag-hs{display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
 .ag-hs .g{padding:8px 12px;background:var(--inset);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:8px}
 .ag-hs .g .sp{flex:1}
 .ag-hs .g.run{background:transparent;text-transform:none;letter-spacing:0;font:600 12px var(--sans);color:var(--fg)}
-.ag-hs .g .ask{min-inline-size:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:start}
-.ag-hs .g button.ask{cursor:pointer;&:hover{text-decoration:underline;text-underline-offset:3px}}
-.ag-hs .g time{flex:none;font:500 11px var(--mono);color:var(--dim)}
 .ag-hs .e{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;min-block-size:38px;padding:4px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
 .ag-hs .e b{color:var(--fg);font-weight:600;overflow-wrap:anywhere}
 .ag-hs .e small{display:block;font:500 11px var(--mono);color:var(--dim);overflow-wrap:anywhere}
@@ -497,6 +497,29 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-hs .e.undone{opacity:.7}
 .ag-hs .e.undone b{text-decoration:line-through}
 .ag-hs .e.cf{background:color-mix(in oklab,var(--warn) 7%,transparent)}
+
+/* The changes of every conversation, ticked and taken back together (board UndoAndCompare.html). */
+.ag-dayset{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.ag-day{display:flex;align-items:center;justify-content:space-between;gap:12px;min-block-size:32px;margin-block-start:8px;font:600 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ag-day h2{margin:0;font:inherit;letter-spacing:inherit}
+.ag-day button{min-block-size:32px;padding:0;border:0;background:none;font:600 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--vio);cursor:pointer}
+.ag-tk{transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.ag-tk.on{border-color:var(--vio);background:color-mix(in oklab,var(--vio) 5%,var(--bg))}
+.ag-tk .top{display:flex;align-items:center;gap:12px;min-block-size:46px;padding-inline:14px 10px}
+.ag-tk .top>.k-check,.ag-tk .top>.nm{flex:1;min-inline-size:0;gap:12px;padding-block:10px;font:600 14.5px/1.4 var(--sans);color:var(--fg);overflow-wrap:anywhere}
+.ag-tk .top :is(.k-check,.nm)>span:not(.k-box){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.ag-tk .k-box{inline-size:20px;block-size:20px;border-radius:6px;svg{inline-size:12px;block-size:12px}}
+.ag-tk [aria-checked=true] .k-box{background:var(--vio);border-color:var(--vio)}
+.ag-tk .top time{flex:none;font:500 12px var(--mono);color:var(--dim)}
+.ag-tk .e{grid-template-columns:minmax(0,1fr) auto;padding-inline:46px 10px;.ag-sv{display:none}}
+.ag-tk .e.cf small{font:500 13px/1.45 var(--sans);color:var(--warn)}
+.ag-bar{position:sticky;inset-block-end:var(--dock-h,0px);z-index:3;display:grid;gap:10px;margin-block-start:4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:0 18px 44px -18px var(--shadow);animation:k-up var(--dur) var(--ease) both;
+  >div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  p{flex:1 1 180px;margin:0;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+  p small{display:block;font-size:13px;color:var(--dim)}
+  .also{padding:9px 12px;border-radius:10px;background:color-mix(in oklab,var(--warn) 12%,transparent);p{font-size:13.5px}}
+  .k-btn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
+}
 
 .ag-inbox{display:grid;gap:14px;align-content:start;max-inline-size:820px;margin-inline:auto;padding-block-end:40px}
 // The kit's page head, in a page whose own gap spaces it.

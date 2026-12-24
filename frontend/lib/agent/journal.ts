@@ -89,11 +89,23 @@ export type Change = {
   at: string;
   /** The call it was made for, when one waited for the owner. */
   call?: string;
+  /** What the first row changed, to tell whether a later change was made on top of it. */
+  wrote: Pick<JournalEntry, "target_kind" | "before" | "after">;
 };
+
+/** Whether `later` was made on what `change` left behind, so `change` cannot go back while `later` stands. */
+export function builtOn(later: Change, change: Change): boolean {
+  if (later.slug !== change.slug || later.wrote.target_kind !== change.wrote.target_kind) return false;
+  const left = change.wrote.after;
+  const found = later.wrote.before;
+  if (typeof left.text === "string" || typeof found.text === "string") return Boolean(left.text && found.text && (found.text.includes(left.text) || left.text.includes(found.text)));
+  return Object.keys(left).some((field) => field in found);
+}
 
 const SHOWN_CHARS = 48;
 
-function shorten(text: string): string {
+/** `text` on one line, cut where a label ends. */
+export function shorten(text: string): string {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > SHOWN_CHARS ? `${flat.slice(0, SHOWN_CHARS - 1)}…` : flat;
 }
@@ -335,6 +347,7 @@ export function changesOf(entries: JournalEntry[]): Change[] {
       label: labelFor(root),
       slug: root.target_id,
       at: root.created_at,
+      wrote: { target_kind: root.target_kind, before: root.before, after: root.after },
       ...(root.call_id ? { call: root.call_id } : {}),
     });
   }
@@ -410,17 +423,18 @@ export async function undoChange(id: string): Promise<JournalEntry> {
 export type Skipped = { change: Change; reason: string };
 
 /**
- * Takes several changes back, newest first, so each one finds the text it was made on. A change that cannot be taken back
- * (the owner edited it since) is left alone and the rest still go: it undoes what still applies and says what it skipped.
- * `changes` is oldest first, as `changesOf` returns them.
+ * Takes several changes back, from the end of the list to its start, so each one finds the text it was made on. A change that
+ * cannot be taken back (the owner edited it since) is left alone and the rest still go: it undoes what still applies and says
+ * what it skipped. `changes` is oldest first, as `changesOf` returns them; what is `done` comes in the order it was done and with
+ * the row to send next, so handing it over again puts everything back.
  */
-export async function undoMany(changes: Change[], undo: (head: string) => Promise<unknown> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
+export async function undoMany(changes: Change[], undo: (head: string) => Promise<Pick<JournalEntry, "id">> = undoChange): Promise<{ done: Change[]; skipped: Skipped[] }> {
   const done: Change[] = [];
   const skipped: Skipped[] = [];
   for (const change of [...changes].reverse()) {
     try {
-      await undo(change.head);
-      done.push(change);
+      const row = await undo(change.head);
+      done.push({ ...change, head: row.id, inEffect: !change.inEffect });
     } catch (error) {
       skipped.push({ change, reason: failureWords(error, "That couldn't be undone.") });
     }

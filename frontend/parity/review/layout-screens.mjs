@@ -266,6 +266,21 @@ const MODELS_OF_TWO = (gone) => ({
     readers_gone: gone,
   },
 });
+/** Three answers that changed one post: a long question, one that changed the same words later, and one on its own. */
+const CHANGED = [
+  ["r1", "Say it stronger", "Length alone says little.", "Length alone hides the problem."],
+  ["r2", "Shorten the part about measuring, and keep every word that somebody who only skims the page would still need to follow what comes after it", "The length tells you nothing on its own.", "Length alone says little."],
+  ["r3", "Tidy the last line", "A log is a list.", "A log is only a list."],
+];
+const CHANGE_LIST = {
+  "/api/admin/agent/journal/runs": CHANGED.map(([run, question], index) => ({ run, thread: "0190aaaa-0000-7000-8000-000000000001", question, routine: null, changes: 1, last_at: `2026-12-22T10:0${5 - index}:00Z` })),
+  ...Object.fromEntries(
+    CHANGED.map(([run, , before, after], index) => [
+      `/api/admin/agent/journal?run=${run}`,
+      [{ id: run, run_id: run, call_id: null, actor: "assistant", tool: "docs.replace_text", target_kind: "document", target_id: PACELC, before: { text: before }, after: { text: after }, state: "applied", parent_id: null, created_at: `2026-12-22T10:0${5 - index}:00Z` }],
+    ]),
+  ),
+};
 /** Findings about the site's health, as the admin home gets them, worst first. */
 const FAULTS = [
   ["failed_deploy", "act", "Deploy 4f2a91c was rolled back", "The site is running the version before it.", "Open deploys", "/admin/settings/deploy"],
@@ -611,6 +626,13 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".aiu-lr").first().click();
       await p.locator(".aiu-stp").waitFor();
+    },
+  }),
+  admin("assistant-changes-ticked", "/admin/assistant/changes", {
+    mock: CHANGE_LIST,
+    open: async (p) => {
+      await p.getByRole("checkbox", { name: /^Shorten the part/ }).click();
+      await p.getByRole("button", { name: "Take it too" }).waitFor();
     },
   }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),

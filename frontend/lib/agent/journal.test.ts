@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { draftForNewPost, undoChange, undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
+import { builtOn, draftForNewPost, undoChange, undoMany, undoSummary, changesOf, type JournalEntry } from "./journal";
 
 function row(id: string, parent: string | null, before: string, after: string, state: "applied" | "undone" = "applied"): JournalEntry {
   return {
@@ -181,12 +181,26 @@ describe("changesOf", () => {
     const { done, skipped } = await undoMany(changes, async (head) => {
       order.push(head);
       if (head === "b") throw new Error("You edited this passage since.");
+      return { id: `${head}'` };
     });
     expect(order).toEqual(["c", "b", "a"]);
-    expect(done.map((change) => change.head)).toEqual(["c", "a"]);
+    expect(done.map((change) => change.head)).toEqual(["c'", "a'"]);
     expect(skipped.map((entry) => entry.change.head)).toEqual(["b"]);
     expect(undoSummary(done, skipped)).toBe("Undid 2 of 3 changes. “Changed “two” to “dos”” was left alone: You edited this passage since.");
     expect(undoSummary(done, [])).toBe("Undid 2 changes.");
+
+    order.length = 0;
+    await undoMany(done, async (head) => ({ id: `${order.push(head)}` }));
+    expect(order, "what was done, handed over again, is put back oldest first").toEqual(["a'", "c'"]);
+  });
+
+  it("knows which later change was made on top of an earlier one", () => {
+    const [first, onTop, elsewhere] = changesOf([row("a", null, "one two", "uno dos"), row("b", null, "dos", "zwei"), row("c", null, "three", "tres")]);
+    expect(builtOn(onTop, first)).toBe(true);
+    expect(builtOn(elsewhere, first)).toBe(false);
+    const fields = (id: string, before: JournalEntry["before"], after: JournalEntry["after"]) => changesOf([{ ...row(id, null, "", ""), tool: "docs.set_metadata", before, after }])[0];
+    expect(builtOn(fields("t2", { title: "B" }, { title: "C" }), fields("t1", { title: "A" }, { title: "B" }))).toBe(true);
+    expect(builtOn(fields("s", { summary: "x" }, { summary: "y" }), fields("t1", { title: "A" }, { title: "B" }))).toBe(false);
   });
 });
 
