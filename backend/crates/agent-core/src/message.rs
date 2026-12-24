@@ -143,6 +143,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_message_is_from_outside_when_any_of_its_parts_is() {
+        let mut message = Message::sourced(Role::User, Provenance::Owner, "read this");
+        assert!(!message.from_outside());
+
+        message.parts.push(Part::ToolResult {
+            call: CallId::new("call-1").expect("an id"),
+            content: json!("a stranger's comment"),
+            is_error: false,
+            provenance: Some(Provenance::Outside),
+        });
+        assert!(message.from_outside());
+    }
+
+    #[test]
     fn a_part_logged_before_provenance_existed_still_reads_and_says_nothing_new_when_written_back()
     {
         let old = json!({ "role": "user", "parts": [{ "part": "text", "text": "hi" }] });

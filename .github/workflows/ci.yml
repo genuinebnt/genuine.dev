@@ -128,8 +128,13 @@ jobs:
           shared-key: backend-build
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: cargo test --locked -p genuine-render --no-default-features
-      # Every suite runs, so one push shows everything that needs fixing.
-      - run: cargo test --workspace --locked --no-fail-fast
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest@0.9.154
+      # Every suite runs, so one push shows everything that needs fixing. nextest runs tests of different suites side by side,
+      # which `cargo test` does not; it leaves out the examples in doc comments.
+      - run: cargo nextest run --workspace --locked --no-fail-fast
+      - run: cargo test --workspace --locked --doc
       # The wire contract (agent-core/contract) must match the Rust types; UPDATE_CONTRACT=1 regenerates it.
       - run: cargo test --locked -p agent-core --features schema
       # The sandbox's guarantees (no network, read-only root, limits) only mean something against a
@@ -155,6 +160,59 @@ jobs:
           tool: cargo-audit
       - run: cargo audit
         working-directory: backend
+
+  # What a passing test run cannot say: which deliberate mistakes in the assistant's state machine no test notices, and what an
+  # app that uses the agent crates would have to change since last week. Weekly, and it only reports, in the run's summary
+  # (docs/AGENT-REFERENCES.md §3).
+  agent-crates:
+    name: Agent crates, once a week
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+          save-if: false
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants@27.1.0,cargo-semver-checks@0.52.0
+      - name: Mistakes no test notices
+        run: |
+          # 2 and 3 say that some went unnoticed or ran on for too long, which is what the report is for.
+          cargo mutants -p agent-core --jobs 2 --colors never || [ $? -eq 2 ] || [ $? -eq 3 ]
+          {
+            echo "## agent-core: mistakes no test notices"
+            echo "$(wc -l < mutants.out/caught.txt) noticed, $(wc -l < mutants.out/missed.txt) not, $(wc -l < mutants.out/timeout.txt) ran on for too long."
+            echo '```'
+            cat mutants.out/missed.txt mutants.out/timeout.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: What another app would have to change
+        if: ${{ !cancelled() }}
+        run: |
+          before=$(git rev-list -1 --before="7 days ago" HEAD)
+          {
+            echo "## The agent crates since ${before::8}"
+            echo '```'
+            # One at a time, so a crate that is newer than a week does not hide the others.
+            for crate in core ports pack spec domain runtime insights workflow; do
+              echo "agent-$crate"
+              if found=$(cargo semver-checks --baseline-rev "$before" --package "agent-$crate" --color never 2>/dev/null); then
+                echo "  nothing"
+              else
+                grep -E '^--- failure|^  [^ ]' <<< "$found" || echo "  could not be compared (a new crate has nothing to compare with)"
+              fi
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # The checks and the build are separate jobs so they run side by side; each installs its own dependencies.
   frontend:

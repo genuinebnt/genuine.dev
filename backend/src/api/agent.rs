@@ -52,7 +52,8 @@ use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::waiting;
 use crate::infra::agent::{
-    memory, memory_cleanup, memory_export, memory_judge, memory_scope, reworded, style_sheet, voice,
+    memory, memory_cleanup, memory_export, memory_judge, memory_merge, memory_scope, reworded,
+    style_sheet, voice,
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai::model_list;
@@ -96,6 +97,7 @@ const MEMORY_RECALLS: &str = "/admin/agent/memories/{id}/recalls";
 const MEMORY_EXPORT: &str = "/admin/agent/memories/export";
 const MEMORY_SEED: &str = "/admin/agent/memories/seed";
 const MEMORY_CONFLICTS: &str = "/admin/agent/memories/conflicts";
+const MEMORY_WORDING: &str = "/admin/agent/memories/wording";
 const JOURNAL: &str = "/admin/agent/journal";
 const PREFERENCE_CHANGES: &str = "/admin/agent/journal/preferences";
 /// The runs that changed something, newest first.
@@ -156,6 +158,7 @@ pub fn routes() -> Router<AppState> {
         .route(STYLE_SHEET, get(show_style_sheet).put(save_style_sheet))
         .route(VOICE_READ, post(read_voice))
         .route(MEMORY_CONFLICTS, post(memory_conflicts))
+        .route(MEMORY_WORDING, post(memory_wording))
         .route(MEMORY, axum::routing::patch(update_memory))
         .route(JOURNAL, get(list_journal))
         .route(PREFERENCE_CHANGES, get(preference_changes))
@@ -1155,6 +1158,8 @@ pub async fn review_memories(
 
 /// A model check costs a call per pair, so a runaway tab is stopped.
 const MEMORY_JUDGEMENTS_PER_MINUTE: usize = 4;
+/// One call for a group of notes the owner is looking at.
+const MEMORY_WORDINGS_PER_MINUTE: usize = 20;
 
 /// What a model-backed memory route answers when no model can be asked (no key, assistant switched off, or over its cap).
 fn model_unavailable() -> Json<Value> {
@@ -1244,6 +1249,51 @@ pub async fn memory_conflicts(
     let found = memory_judge::conflicts(&pool, &model).await?;
     Ok(Json(
         serde_json::json!({ "available": true, "found": found }),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct WordingReq {
+    /// The notes that say the same thing.
+    notes: Vec<Uuid>,
+}
+
+/// One wording for several notes that say the same thing, for the owner to keep or not; nothing is changed.
+pub async fn memory_wording(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(req): Json<WordingReq>,
+) -> Result<Json<Value>, ApiError> {
+    if req.notes.len() > memory_merge::MOST_NOTES {
+        return Err(ApiError::BadRequest(format!(
+            "at most {} notes at once",
+            memory_merge::MOST_NOTES
+        )));
+    }
+    let notes = memory_merge::notes(&pool, &req.notes).await?;
+    if notes.len() < 2 {
+        return Err(ApiError::Conflict(
+            "Those notes have changed. Look at the list again.".to_owned(),
+        ));
+    }
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "memory-wording",
+        MEMORY_WORDINGS_PER_MINUTE,
+        Duration::from_secs(60),
+    )?;
+    let settings = Arc::new(load(&pool).await?);
+    let Some(model) =
+        MeteredModel::admitted(&pool, settings, AiFeature::Agent, "memory wording").await
+    else {
+        return Ok(model_unavailable());
+    };
+    let wording = memory_merge::wording(&model, &notes).await?;
+    Ok(Json(
+        serde_json::json!({ "available": true, "wording": wording }),
     ))
 }
 
@@ -2718,6 +2768,7 @@ mod tests {
             (Method::PUT, STYLE_SHEET),
             (Method::POST, VOICE_READ),
             (Method::POST, MEMORY_CONFLICTS),
+            (Method::POST, MEMORY_WORDING),
         ];
         posts
             .into_iter()

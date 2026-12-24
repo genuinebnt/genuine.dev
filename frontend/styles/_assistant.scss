@@ -468,8 +468,8 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cl .rv::-webkit-scrollbar{display:none}
 .ag-cl .rv li{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--line2)}
 .ag-cl .rv p{margin:0;display:flex;gap:10px;align-items:baseline;justify-content:space-between;color:var(--fg);overflow-wrap:anywhere}
-.ag-cl .rv button{flex:none;border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
-.ag-cl .rv button:hover{color:var(--fg)}
+.ag-cl .rv p button{flex:none;border:0;background:transparent;font:600 11.5px var(--sans);color:var(--mut);cursor:pointer}
+.ag-cl .rv p button:hover{color:var(--fg)}
 .ag-mem .tabs{display:flex;gap:4px}
 .ag-mem .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-mem .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
@@ -479,7 +479,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-mem .list li.pin{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
 .ag-mem .list li.none{border-style:dashed;color:var(--dim);font-size:13px}
 .ag-mem .list p{margin:0;font-size:14px;line-height:1.6;color:var(--fg);overflow-wrap:anywhere}
-.ag-mem .list .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
+.ag-mem .list .edit,.ag-cl .edit{width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--vio);border-radius:8px;background:var(--panel);font:400 14px/1.6 var(--sans);color:var(--fg);resize:vertical;outline:0}
 .ag-styl .top{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .ag-styl .top > div{display:grid;gap:2px}
 .ag-styl .top b{color:var(--fg);font-size:13.5px}

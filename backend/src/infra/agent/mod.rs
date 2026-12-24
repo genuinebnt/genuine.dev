@@ -65,6 +65,7 @@ pub mod memory;
 pub mod memory_cleanup;
 pub mod memory_export;
 pub mod memory_judge;
+pub mod memory_merge;
 pub mod memory_pack;
 pub mod memory_scope;
 pub mod memory_verdicts;

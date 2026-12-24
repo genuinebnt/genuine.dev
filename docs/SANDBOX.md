@@ -15,7 +15,7 @@ scripts/sandbox.sh status
 scripts/sandbox.sh down           # stops only the processes `up` started, by pid
 eval "$(scripts/sandbox.sh env)"  # the same environment in your own shell (cargo, playwright, parity)
 scripts/sandbox.sh token         # owner login token from the running API, for curl/scripts
-scripts/sandbox.sh test [args]    # cargo test --workspace --locked against the sandbox Postgres
+scripts/sandbox.sh test [args]    # cargo test --workspace --locked against the sandbox Postgres; every test leaves its database behind (about 12 MB), so watch the disk after a few full runs
 scripts/sandbox.sh wasm           # rebuild the renderer WASM after touching backend/crates/render*
 scripts/sandbox.sh reset-db       # empty dev database (or `reset-db genuine_scratch`); stop the backend first
 ```

@@ -235,6 +235,17 @@ erDiagram
     agent_workflow_slots ||--o{ agent_workflow_step_runs : "what each step of the run did: answer, cost, outcome; a dry run replays them (ADR-208)"
     agent_workflows ||--o| agent_workflow_tokens : "an inbound trigger's token: only its SHA-256 is kept (ADR 2026-12-21-workflow-switches-and-inbound)"
     agent_workflows ||--o| agent_workflow_state : "whether a state trigger's question held at the last look (ADR-208)"
+    agent_memories ||--o{ agent_memory_recalls : "which note was put in front of which run, for Why was this used; goes with the note"
+    agent_runs ||--o{ agent_run_frames : "what a run showed, as sent to the page, so a page opened late catches up; no foreign key"
+    agent_runs ||--o| agent_run_requests : "the key a start was sent with, so sending it twice starts one run; no foreign key"
+    agent_runs ||--o{ agent_run_skills : "each skill a run read, with the version of its text; no foreign key"
+    users ||--o{ agent_imported_skills : "a skill brought in from outside, off until the owner turns it on; no foreign key, the site has one owner"
+    users ||--o{ agent_specs : "every version of an agent the owner changed, as TOML with its hash; no foreign key"
+    users ||--o{ connector_approvals : "an outside tool the owner allowed, bound to the hash of its schema: a changed one asks again; no foreign key"
+    users ||--o{ ai_outcomes : "one row per suggestion taken or turned down, by kind, for how often each helps; no foreign key"
+    users ||--o{ grammar_dictionary : "a word the spelling check leaves alone; no foreign key"
+    users ||--o{ grammar_disabled_rules : "a grammar rule the owner switched off; no foreign key"
+    screen_runs ||--o{ screen_findings : "one row per cause a check of the screens found, with the first and last run that saw it; no foreign key"
 
     documents {
         uuid id PK

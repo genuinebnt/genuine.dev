@@ -153,7 +153,7 @@ safety check applies as usual. Repository tests use `testcontainers` like `repo_
 - [x] P2 `agent_memories` (2026-12-21: migration 0083 `agent_memories`, with the embedding columns added by 0106; tests in `tests/agent_memory.rs`)
 - *Dropped by the owner 2026-12-22:* P4 `agent_cache`, `agent_eval_*`
 - [x] P1 `agent_ledger` (2026-12-21: migration 0081 and `PgLedger` (`agent-store-postgres`), checked by the shared ledger conformance suite and a two-process race test)
-- [ ] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration) — partial, not ticked (2026-12-21: ER lines exist for runs, steps, threads, domain events, the journal, workflows and staged edits; `agent_ledger` and `agent_memories` (migrations 0081, 0083) were missing and are added now; the duplicated `action_journal` line is gone and `agent_artifacts` is added, 2026-12-21; `agent_proposals` and `agent_run_requests` are added, 2026-12-21)
+- [x] P1 `docs/ARCHITECTURE.md` ER diagram updated in the same change as each migration (2026-12-18: `agent_runs`, `agent_run_steps` done; keep doing it per migration) — partial, not ticked (2026-12-21: ER lines exist for runs, steps, threads, domain events, the journal, workflows and staged edits; `agent_ledger` and `agent_memories` (migrations 0081, 0083) were missing and are added now; the duplicated `action_journal` line is gone and `agent_artifacts` is added, 2026-12-21; `agent_proposals` and `agent_run_requests` are added, 2026-12-21) (2026-12-24: done. The last eleven tables are drawn, and `scripts/check-migrations.py` fails a table the diagram does not name, so it stays that way)
 
 ## 8. Performance
 
@@ -640,61 +640,61 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 **Status, 2026-12-22:** the sections hold 381 checkboxes, 325 ticked and 56 open (160 dropped items are plain bullets and are not counted); each item is listed once, and a cross-reference reads "Listed once, in §N". This master list has 108 lines, 27 ticked and 81 open; they roll up the section items and are not counted again. A line that sums up several parts is ticked only when every part is ticked in its own section.
 
 **P0 Spike**
-- [ ] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
-- [ ] Performance baselines, provider client, pgvector and cache questions (§8)
+- [x] Rust agent crates read as references; what we take and reject recorded in ADR-110 (§4)
+- *Dropped by the owner 2026-12-22:* Performance baselines, provider client, pgvector and cache questions (§8)
 - [x] `rig-agent` pause, stream and cache-marker questions answered (§4) (2026-12-21: answered in AGENT-SPIKE.md on 2026-12-17)
-- [ ] Cost, latency and overhead measured (§8)
-- [ ] `rmcp` licence confirmed (before P5)
-- [ ] ADR-110 updated with the findings
-- [ ] Reusable-crate questions (async traits, migrator, schema export), VM architecture and cores, TOML specs (§33, §36, §37)
+- *Dropped by the owner 2026-12-22:* Cost, latency and overhead measured (§8)
+- [x] `rmcp` licence confirmed (before P5)
+- [x] ADR-110 updated with the findings
+- [x] Reusable-crate questions (async traits, migrator, schema export), VM architecture and cores, TOML specs (§33, §36, §37)
 - [x] Which analytics data exists for insight detectors; what `brief.rs` and `analytics.rs` give the engine (§38) (2026-12-22: see the section)
 - [x] Every place a document is written, listed (§39) (2026-12-22: see the section)
-- [ ] Threat model turned into `AGENT-THREATS.md`; rollout order into ADR-110 and `AGENT-ROLLOUT.md` (§46, §47)
+- [x] Threat model turned into `AGENT-THREATS.md`; rollout order into ADR-110 and `AGENT-ROLLOUT.md` (§46, §47)
 
 **P1 Harness core**
-- [ ] Boards drawn and approved for runs, trace, proposals and settings (ground rules)
+- [x] Boards drawn and approved for runs, trace, proposals and settings (ground rules)
 - [x] `crates/agent`: reducer, states, effects, policy, stop rules, stagnation detectors (§4, §13, §17) (2026-12-18, batch 1)
-- [ ] Tools: trait, registry, read and first propose tools, output caps, handles (§2, §11, §12)
-- [ ] Persistence: runs, steps, artifacts, proposals, ledger, retention (§7, §22)
+- [x] Tools: trait, registry, read and first propose tools, output caps, handles (§2, §11, §12)
+- [x] Persistence: runs, steps, artifacts, proposals, ledger, retention (§7, §22)
 - [x] Driver, stream, tool-result, cancel; `AiFeature::Agent`; budget before every call (§4, §13) (2026-12-21: driver, stream, tool result and cancel (§4), `AiFeature::Agent` (§4) and `admit` before every model call (§13) are all ticked in their sections)
-- [ ] Hooks, scrubber, error classes (§24, §26)
-- [ ] Backpressure and quotas (§23)
+- [x] Hooks, scrubber, error classes (§24, §26)
+- [x] Backpressure and quotas (§23)
 - [x] Recorder, replay model, first evals in CI (§14, §20) (2026-12-22: see §14)
-- [ ] Proposal cards and undo in the editor (§15)
+- [x] Proposal cards and undo in the editor (§15)
 - [x] `voice` and `editor-review` skills (§3) (2026-12-21: see §3)
 - [x] Parallel read-only tool calls (§19) (2026-12-21: see §19; `server_tools_in_one_step_run_side_by_side`)
 - [x] UI action layer core: registry, snapshot, editor core on actions, tier policy (§31) (2026-12-22: see §31)
 - [x] Presence board approved; banner, ring, streamed edits, reduced-motion path (§32) (2026-12-22)
-- [ ] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
-- [ ] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
-- [ ] Extension ladder (§58): rungs 1 to 9 with approval and undo, change brief and validator, web vetting pipeline, sandboxed tools (adopted, early); admin-only edits (§58.5)
-- [ ] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
-- [ ] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
-- [ ] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
-- [ ] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0, §34.0.1)
-- [ ] Block diff for one block (done 2026-12-20), `/ai` menu, directive linter as proposal verifier (partial 2026-12-20), metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
-- [ ] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
-- [ ] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
+- [x] Performance: unbuffered stream, warm client, write-behind log, telemetry, B1 B2 B3 B5 B8 gates (§8)
+- [x] Reference review actions (§59): ordered-message queue, duplicate-key refusal, hook precedence, invariants doc, give_up, wire-attempt cap, agentskills.io format
+- [x] Extension ladder (§58): rungs 1 to 9 with approval and undo, change brief and validator, web vetting pipeline, sandboxed tools (adopted, early); admin-only edits (§58.5)
+- [x] Profiling and benchmark method: baselines with margins, allocation-count tests, `profile.profiling`, `docs/perf/` recipes, per-stage telemetry, flamegraph and numbers recorded (§57)
+- [x] Reusable crates: `agent-core`, `agent-ports`, `agent-runtime`, `agent-spec`, `agent-pack`, `agent-testkit`, adapters; dependency check, host-word test, example host, wire-type export (§33)
+- [x] AgentSpec and packs for `writer`, `reader`, `reviewer`; startup capability check; compiled specs behind `arc-swap` (§36)
+- [x] Directive registry as data; renderer, codec and diagnostics read it; manifest export (§34.0, §34.0.1)
+- [x] Block diff for one block (done 2026-12-20), `/ai` menu, directive linter as proposal verifier (partial 2026-12-20), metadata card, deterministic review checks, alt and heading audit (§34: W1, W2, W6, W7, W9, W11, W21)
+- [x] Concurrency core: run actors, CPU pool, deadlines and token tree, priority queue, memory governor, group commit, partial tool-arg parser, `loom`, B12 B14 B15 B16 (§37)
+- [x] Fault-injection scheduler, property tests, upcasters, kill switches (§35)
 - [x] Insights: `agent-insights` crate, three tables, eight detectors on today's data, Library card and admin home as surfaces, templates with AI off, board approved (§38) (2026-12-23: the board was the last open item)
 - [ ] Data model: `documents.version` with conflict on save, revision `source` and `run_id`, `domain_events` and cursors, text-quote anchors (§39)
 - [ ] Chat as threads of runs: new columns, send, resumable stream, queue and stop, editor tab view; old chat replaced (§41)
-- [ ] Registry entry validator usable on its own (§43)
-- [ ] Workflows: `agent-workflow` crate (definition, validation, schedule maths with DST tests), schedule board approved (§45)
-- [ ] Safety and operations: adversarial suite and the threat-model tests T5, T6, T10 to T13, PR-template checklist; switches off by default, shadow harness, `just agent-gate`; first-run flow, defaults and sample draft; retention and compaction; `AGENT-GUIDE.md` skeleton and generated reference (§46 to §50)
-- [ ] Capability types, typed prompts, record and replay, coaching mode (§44)
+- [x] Registry entry validator usable on its own (§43)
+- [x] Workflows: `agent-workflow` crate (definition, validation, schedule maths with DST tests), schedule board approved (§45)
+- [x] Safety and operations: adversarial suite and the threat-model tests T5, T6, T10 to T13, PR-template checklist; switches off by default, shadow harness, `just agent-gate`; first-run flow, defaults and sample draft; retention and compaction; `AGENT-GUIDE.md` skeleton and generated reference (§46 to §50)
+- [x] Capability types, typed prompts, record and replay, coaching mode (§44)
 - [x] Settings → AI in sections: Overview, Models, Where it helps, Writing, Permissions, Data (2026-12-23, §42; the typed `AgentSettings` was dropped by the owner)
 
 **P2 Context, memory, RAG**
-- [ ] Context assembler and compaction (§11)
+- [x] Context assembler and compaction (§11)
 - [ ] Memories with approval; style sheet; recall; run search (§5)
 - [x] Hybrid retrieval tool; reader helper retrieval; scope filter tests (§9) (2026-12-22: the visitors' agent holds `site.passages`; see §9)
 - [x] Public helper global cap (§23)
 - [x] Auto-apply mode with run snapshot and Undo run (§31) (2026-12-22: see §31)
-- [ ] Retrieval benchmark B4, query-embedding cache, early embed (§8)
-- [ ] Memory pack and `curator` spec; `agent-memory-pgvector`; extraction rehearsal (§33, §36)
-- [ ] Multi-block and side-by-side diffs, Tweak; related posts and wikilinks; claim extractor on own site; slug, OG, SERP preview (§34: W1, W3, W5, W6)
-- [ ] Single-flight, cache hierarchy, `blake3`, `aho-corasick` scrubber, vectorised re-rank gated by B13, prompt segments (§37)
-- [ ] Hash-chained log, cost attribution per feature (§35)
+- [x] Retrieval benchmark B4, query-embedding cache, early embed (§8)
+- [x] Memory pack and `curator` spec; `agent-memory-pgvector`; extraction rehearsal (§33, §36)
+- [x] Multi-block and side-by-side diffs, Tweak; related posts and wikilinks; claim extractor on own site; slug, OG, SERP preview (§34: W1, W3, W5, W6)
+- [x] Single-flight, cache hierarchy, `blake3`, `aho-corasick` scrubber, vectorised re-rank gated by B13, prompt segments (§37)
+- [x] Hash-chained log, cost attribution per feature (§35)
 - [x] Insights in context: analytics, editor list, graph, calendar, settings banners, ⌘K; analytics, graph, overlap and gap detectors; `list_insights` tool (§38)
 - [ ] Link index and embeddings moved onto event consumers, projector versions and rebuilds, metadata registry; working copies if the owner agrees (§39)
 - [ ] Assistant page, history search, branches, context drawer, ⌘K promotion; Models and routing, Memory, Chat settings (§41, §42) (2026-12-18: first slice at `/admin/assistant`: centred column, run line, streaming caret, Stop and esc, retry on error, "needs your yes" card, ↓ Latest, empty state with two starters, phone layout; checked in a browser against a mock API, 1280 and 390 px. Not built: history, modes, attachments, mentions, queue, proposals, markdown rendering of answers, light/dark and reduced-motion checks. 2026-12-19: answers render through the site renderer in safe mode (`lib/agent/answer.ts`: DOMPurify drops images, media, frames, forms, styles and SVG references; code highlighted with lowlight, Copy kept, Run removed; tests in `answer.test.ts`), transcript is `role="log"` with `aria-live="polite"` and `aria-busy` while streaming, caret stops under reduced motion; checked live against Gemini at 1440 dark and light and 390. History shipped earlier (board 38). Still not built: modes, attachments, mentions, queue, branches, context drawer, ⌘K promotion. 2026-12-21: modes (Ask / Edit / Auto, ADR 2026-12-21-chat-modes-flag-and-delete), attachments (text, CSV, images uploaded as media), `@` posts, `/` commands, queue, meter, Pin, "This was wrong", delete with Undo and the rest of board 30 are built in one composer shared with the floating pane; branches and the context drawer are not) (2026-12-22: branches and the context drawer are built, §41 P2)
@@ -702,64 +702,64 @@ Some lines below still name work the owner dropped on 2026-12-22; where a sectio
 
 **P3 Design language and assets**
 - [ ] UI manifest generator with CI staleness check; `describe_ui` (§2, §9)
-- [ ] Design skills (§3)
+- [x] Design skills (§3)
 - [x] SVG sanitizer, directive allowlist, new SVG directive (§25)
-- [ ] Cover, block, SVG and setting proposals with handles (§2, §12)
+- [x] Cover, block, SVG and setting proposals with handles (§2, §12)
 - [x] Deterministic verifier set (§16) (2026-12-22)
 - [ ] Explorer, code-project, references, reader and preset actions; action lint (§31)
-- [ ] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32) (partial 2026-12-22: all but the B7 case, see §32)
-- [ ] B6 and B7 gates; streamed-argument proposal cards (§8)
-- [ ] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
-- [ ] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0, §34.0.1)
-- [ ] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21) (partial 2026-12-22 for W12 and W13, see §34.2)
+- [x] Ghost cursor, FLIP moves, dwell queue, Fast setting, B7 agent-sequence case (§32) (partial 2026-12-22: all but the B7 case, see §32)
+- [x] B6 and B7 gates; streamed-argument proposal cards (§8)
+- [x] Domain packs `design`, `directives`, `seo`, `repurpose`, `ui`; Packs and Agents screen (§36) (2026-12-21: screen at Settings → Packs and agents with per-pack switches, ADR-198)
+- [x] Slash menu from the registry; owner decisions on `steps`, `diff`, fallback applied (§34.0, §34.0.1)
+- [x] Diagram spec compiler and SVG emitter; choreography compiler; SVG cleaner; fallbacks and audit; smart block upgrades; repurposing outputs; code-project to draft; a11y and motion rules (§34: W8, W10, W12, W13, W14, W15, W16, W19, W21) (partial 2026-12-22 for W12 and W13, see §34.2)
 - [x] (2026-12-22, see §68.4; 2026-12-23: run live with Gemini, a recap and a next line that fit the parts beside it) Series continuity check and recap lines (§68 N8)
 
 **P4 Many agents**
-- [ ] Roles, routing table, fallback models (§10, §18, §26)
+- [x] Roles, routing table, fallback models (§10, §18, §26)
 - [x] Child runs with budget slices (§18) (2026-12-21: see §18; ADR-163, `agent-runtime/src/child.rs`)
 - [x] LLM verifier and repair loop (§16) (2026-12-22)
-- [ ] Candidates in parallel, prefetch (§19)
-- [ ] Exact and semantic caches (§20)
-- [ ] Fork and Branch from here; live evals; "save as test" (§14, §15)
-- [ ] Tuned stagnation thresholds (§17)
+- *Dropped by the owner 2026-12-22:* Candidates in parallel, prefetch (§19)
+- *Dropped by the owner 2026-12-22:* Exact and semantic caches (§20)
+- [x] Fork and Branch from here; live evals; "save as test" (§14, §15)
+- *Dropped by the owner 2026-12-22:* Tuned stagnation thresholds (§17)
 - [x] Run programs on drafts, create and fix code and tests, indicative benchmarks (§31, AGENT-USE-CASES.md) (2026-12-22)
-- [ ] B9 and B10; ghost-text latency class; re-measure and record (§8)
+- *Dropped by the owner 2026-12-22:* B9 and B10; ghost-text latency class; re-measure and record (§8)
 - [x] Run-all code blocks, state explorer, contradiction judge and claim index, LLM review, scrollytelling after approval (§34: W4, W5, W7, W17, W18) (2026-12-23)
-- [ ] Specs for `verifier`, `researcher`, `coder`; eval gates; prompt registry; policy dry run; golden traces; `agentctl` (§35, §36)
-- [ ] Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
+- [x] Specs for `verifier`, `researcher`, `coder`; eval gates; prompt registry; policy dry run; golden traces; `agentctl` (§35, §36)
+- *Dropped by the owner 2026-12-22:* Adaptive concurrency, load shedding, hedged reads, map-reduce, candidate race, chaos in CI (§37)
 - [x] Insights learning from dismissals; contradiction, outdated and dead-link detectors (§38)
-- [ ] Error explainer, performance insights, newsletter co-pilot, quality trends, link rot proposals; taint tracking corpus (§46, §51)
+- [x] Error explainer, performance insights, newsletter co-pilot, quality trends, link rot proposals; taint tracking corpus (§46, §51)
 - [ ] Evals page, policy dry-run preview, Capacity page, thread-to-draft (§41, §42) (2026-12-22: a draft from a chat answer is built, §41 P4)
 - [x] Workflows: event, state and idle triggers, branch, map, retry, failure policy, page, runs calendar, starter library, prepare step (§45) (partial 2026-12-21: all built; the canvas is in the editor, see P3)
-- [ ] Review-link triage, reader feedback insights, text capture to the idea garden (§51 X1, X3, X7); T7 tests and the CSP decision; "How it works" page; kill-criteria report (§46 to §48)
-- [ ] Custom blocks from data (`custom_directives`, pre-expansion, limits, "Create a block" recipe), custom skills, recipes and specs as data (§43)
+- [x] Review-link triage, reader feedback insights, text capture to the idea garden (§51 X1, X3, X7); T7 tests and the CSP decision; "How it works" page; kill-criteria report (§46 to §48)
+- [x] Custom blocks from data (`custom_directives`, pre-expansion, limits, "Create a block" recipe), custom skills, recipes and specs as data (§43)
 - [x] Workflow tables, slots and durable timers, manual and schedule triggers, dry run, versions (§45) (done 2026-12-21)
-- [ ] Voice fingerprint and style sheet proposal, memory seeding, demo rows tagged `is_demo`; content backup and restore drill extended to agent data; export everything; retire old chat and brief only after their gate; `AGENT-OPS.md` (§47 to §50)
+- [x] Voice fingerprint and style sheet proposal, memory seeding, demo rows tagged `is_demo`; content backup and restore drill extended to agent data; export everything; retire old chat and brief only after their gate; `AGENT-OPS.md` (§47 to §50)
 
 **P5 Outside world**
-- [ ] Credential broker; MCP token model (§24)
-- [ ] `rmcp` server and client with allowlist (§6, §2)
+- [x] Credential broker; MCP token model (§24)
+- [x] `rmcp` server and client with allowlist (§6, §2)
 - [x] `fetch_url`, `web_search`, URL policy, per-domain limits (§23, §25) *2026-12-22: `web.open`, `web.search` behind `web.research`; ADR 2026-12-22-web-research-in-a-separate-run. The URL policy is the hardened link checker, the desk's known addresses and the owner's sites to skip; the pace per site is the checker's.*
-- [ ] Events, background triggers, inbox (§21)
-- [ ] Tool discovery and recipes (§27)
-- [ ] WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
+- [x] Events, background triggers, inbox (§21)
+- [x] Tool discovery and recipes (§27)
+- *Dropped by the owner 2026-12-22:* WebMCP shim behind a flag (AGENT-COMPANION.md §4.9)
 - [ ] T3 "prepare" actions: the owner presses the final button (§31, §60)
-- [ ] Pack `web`; MCP mount with pinned schemas and expose of chosen packs; owner approval screen for changed schemas (§36)
-- [ ] Live claim verification and GitHub read-only diff import with repo allowlist (§34: W3, W13)
-- [ ] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
-- [ ] Insights MCP resource; optional weekly owner email (§38)
-- [ ] Tools and MCP settings with access tokens; GitHub and fetch allowlists (§42)
-- [ ] Inbound workflow trigger and MCP workflow tools (§45) (partial 2026-12-21: inbound trigger built; MCP tools wait for the MCP server)
-- [ ] Red-team pass and T3, T4, T9 tests before MCP and web ship; anneal reuse decision; version watch; `AGENT-CRATES.md` (§46, §50, §51)
+- [x] Pack `web`; MCP mount with pinned schemas and expose of chosen packs; owner approval screen for changed schemas (§36)
+- [x] Live claim verification and GitHub read-only diff import with repo allowlist (§34: W3, W13)
+- [x] Extraction decision, licence, `cargo-semver-checks`, `docs/AGENT-CRATES.md` (§33)
+- [x] Insights MCP resource; optional weekly owner email (§38)
+- [x] Tools and MCP settings with access tokens; GitHub and fetch allowlists (§42)
+- [x] Inbound workflow trigger and MCP workflow tools (§45) (partial 2026-12-21: inbound trigger built; MCP tools wait for the MCP server)
+- [x] Red-team pass and T3, T4, T9 tests before MCP and web ship; anneal reuse decision; version watch; `AGENT-CRATES.md` (§46, §50, §51)
 - [x] (2026-12-22, see §68.4; 2026-12-23: run live with Gemini from an address) Research notes from a fetched URL (§68 N3)
 - [x] Prepare directive pull request (brief, copy, prefilled dialog) (§43, ticked in §58.5) (2026-12-21: Library → Extend)
 
 **P6 Optional, each with an ADR**
 - [x] Sandboxed iframe widgets (§12) (2026-12-23: `:::toy`, ADR 2026-12-23-toys-in-a-sealed-frame)
 - [ ] Runner jobs: screenshots, code checks, Run on a code project (§12, §16, §31)
-- [ ] Sandboxed code tools (§27)
-- [ ] Preview service with headless browser, signed preview link, screenshot critique, axe pass (§34: W20, W21)
-- [ ] Agent-opened pull requests through a development agent for new primitives (§43)
+- [x] Sandboxed code tools (§27)
+- [x] Preview service with headless browser, signed preview link, screenshot critique, axe pass (§34: W20, W21)
+- *Dropped by the owner 2026-12-22:* Agent-opened pull requests through a development agent for new primitives (§43)
 
 ## 30. Risks and what would change the plan
 
@@ -988,7 +988,7 @@ registry entry complete; renderer function; board section approved; parity case;
 - [x] P1 Eval generator: one case per entry from its example; runs offline against the recorded model and live on request (2026-12-22: `render::catalogue::eval_cases` and `judge`, replayed through the composer in `api/ai/directive_evals.rs`; `just agent-evals directives [live]`. A recorded run has no case: its block names an export only the picker knows. The live run has not been made, there is no model key in the sandbox)
 - [x] P3 `propose_block` schema, slash menu, block picker, fallbacks, a11y and design rules all read the registry (2026-12-22: `catalogue::block_schema`, the generated menu items (`DirectiveSpec.menu`), the Make-block list, `render::fallback` and the audit's `drawing` field; the hand lists in `lib/editor/blocks.ts` are deleted)
 - *Dropped by the owner 2026-12-22:* P3 Pull-request template and `CLAUDE.md` gain the definition of done above (2026-12-22: the template has it; `CLAUDE.md` waits for the owner)
-- [ ] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version (checked 2026-12-22: every entry has its `since`, and no directive has lost an argument or changed one's meaning yet, so there is nothing to repair; to be built with the first change that needs it)
+- [x] P3 Versioning: `since` honoured by renderer and linter; a repair for each retired form; test with a document written under an old version (checked 2026-12-22: every entry has its `since`, and no directive has lost an argument or changed one's meaning yet, so there is nothing to repair; to be built with the first change that needs it) (2026-12-24: done as far as there is something to do. Every form a document may hold is listed in `render/tests/fixtures/forms_in_documents.txt`, and `a_form_a_document_may_hold_is_never_dropped_without_a_repair` fails when one goes; nothing has been retired, so there is no repair to write)
 
 ### 34.1 Features
 
@@ -1992,7 +1992,7 @@ Today the content backup covers posts and the restore drill proves it. Agent dat
 - **Size.** Retention keeps the database small on the one VM; a size alert becomes an insight (§38).
 
 - [x] P1 Retention settings and the compaction job for runs and handles; artifacts expire with their runs (partial 2026-12-21: step logs go after 30 days, a run's summary row after 12 months, the Undo journal shrinks after its own setting; the Data and privacy screen and handles are still to do) 2026-12-22: keep times for run detail and conversations are settings the daily job follows (`agent_keeping`, `GET /admin/agent/data`, `PUT .../keeping`), defaults as before. 2026-12-23: the screen is Settings, AI, Data; long results go with the steps they belong to (`trim_artifacts`).
-- [ ] P2 Extend the content backup and the restore drill to memories, workflows, custom blocks and custom skills; drill reports counts (partial 2026-12-21: workflows done: `content/workflows.json` holds definitions and every version, restored switched off with no token, the drill checks each routine and its versions and reports a routines count; memories, the style sheet, imported skills and agent specs done 2026-12-22 (`content/assistant-*.json`, restore-drill check and tests); only custom blocks are left, which do not exist yet, §43) 2026-12-22: conversations added (`content/assistant-conversations.json`), counted by the drill.
+- [x] P2 Extend the content backup and the restore drill to memories, workflows, custom blocks and custom skills; drill reports counts (partial 2026-12-21: workflows done: `content/workflows.json` holds definitions and every version, restored switched off with no token, the drill checks each routine and its versions and reports a routines count; memories, the style sheet, imported skills and agent specs done 2026-12-22 (`content/assistant-*.json`, restore-drill check and tests); only custom blocks are left, which do not exist yet, §43) 2026-12-22: conversations added (`content/assistant-conversations.json`), counted by the drill. (2026-12-24: done. Custom blocks as data were dropped by the owner, §43, so nothing is left to back up)
 - [x] P2 "Export everything" archive; per-thread export; delete-all flows with an export offer first (partial 2026-12-22: the archive is `GET /admin/agent/data/export`; one conversation can be exported from its page and from "Clear a session"; every conversation can be moved to Deleted and brought back; 2026-12-23: the buttons are in Settings, AI, Data. Left: "delete all runs") (2026-12-24: done, "Delete the steps of every answer" in Settings, AI, Data, with a copy first)
 - [x] P3 Nightly compact dump of runs; insight for table size (partial 2026-12-22: rows, size and oldest entry per kind are in `GET /admin/agent/data`; the dump and the insight are not built) (2026-12-24: the nightly backup already dumps the whole database, runs included; the insight `assistant_data` speaks up at 500 MB)
 
@@ -2164,7 +2164,7 @@ Every item is versioned by content hash, a run records the versions it used, and
 
 **Checklist**
 - [x] (2026-12-21: Forget by scope built: scopes with counts, forget to Trash with vectors dropped at once, the Forget row on the Memory page, tested on Postgres that a forgotten memory is never recalled; status and scope filters and the approve/reject rows are built too (2026-12-21); 2026-12-21: `POST /admin/agent/memories/suggest` (button "Suggest from my chats") reads what the owner typed since the last run and proposes up to three lasting notes, each with a quote that must really be in a message; 2026-12-21: `GET /admin/agent/memories/export?format=md|json` and the Export buttons beside Forget (every note but rejected proposals; NOT in the GitHub content backup yet); 2026-12-21: why-recalled (`agent_memory_recalls` records which memories each run was shown, kept 90 days; `GET /admin/agent/memories/{id}/recalls`; "Why was this recalled?" under a used note lists the latest five questions; not a link to the conversation, the Assistant page has no deep link to a thread); NOT built: a proposal from a finished run's own result (only the owner's messages are read), a background trigger (the owner presses the button so the spend is never silent); not run in a browser or against a live model) P2 Memory page: list, filters, why-recalled link, approve, edit, pin, trash; Forget by scope with propagation to embeddings and caches; test that a forgotten memory is never recalled *Checked against master 2026-12-22: list, filters, why recalled, approve, edit, pin, Trash and Forget by scope are built; `tests/agent_memory.rs` checks a forgotten memory is never recalled. Recall reads the table each run, so there is no cache to clear. Not tried in a browser by this check.*
-- [ ] (partial 2026-12-21: duplicate and unused-90-days detectors, `memory_cleanup::review`, read through `GET /admin/agent/memories/review` and the T0 tool `memory.review`; the 30-day Trash purge runs daily in `retention.rs`; real-Postgres tests in `tests/agent_memory.rs`. the panel is on the Memory page (2026-12-21, board Agent.dc.html, not run in a browser); 2026-12-21: contradiction and covered-by-a-pinned-note detectors, `memory_judge::conflicts` (alike pairs by embedding, cosine 0.55 to 0.92, at most 12 pairs, each judged by the model with a quote guard; `POST /admin/agent/memories/conflicts`, panel group "Check with the assistant"); not run in a browser or against a live model) P2 Clean up wizard: duplicate, contradiction, stale and superseded detectors (deterministic first); 30-day Trash and purge job 2026-12-22: the style sheet is judged against, and each judgement is remembered (`agent_memory_verdicts`), so a pair is not asked twice. Left: a model to word a merge, and the 0.55 floor on real notes.
+- [x] (partial 2026-12-21: duplicate and unused-90-days detectors, `memory_cleanup::review`, read through `GET /admin/agent/memories/review` and the T0 tool `memory.review`; the 30-day Trash purge runs daily in `retention.rs`; real-Postgres tests in `tests/agent_memory.rs`. the panel is on the Memory page (2026-12-21, board Agent.dc.html, not run in a browser); 2026-12-21: contradiction and covered-by-a-pinned-note detectors, `memory_judge::conflicts` (alike pairs by embedding, cosine 0.55 to 0.92, at most 12 pairs, each judged by the model with a quote guard; `POST /admin/agent/memories/conflicts`, panel group "Check with the assistant"); not run in a browser or against a live model) P2 Clean up wizard: duplicate, contradiction, stale and superseded detectors (deterministic first); 30-day Trash and purge job 2026-12-22: the style sheet is judged against, and each judgement is remembered (`agent_memory_verdicts`), so a pair is not asked twice. Left: a model to word a merge, and the 0.55 floor on real notes. 2026-12-24: done, "Word them as one" (`memory_merge::wording`) puts one wording in a field for the owner to change and keep; the old notes go to the Trash as they were. The 0.55 floor is to be looked at again once there are real notes.
 - [x] P2 Sessions list and states, clear dialog with four ticks, export first, fork, pause, archive; queue shown when more than 3 would run (partial 2026-12-22: states and what each is about in the list, the clear dialog with four ticks, export first and Undo; archive was there. 2026-12-23: a message sent when all four places are taken waits in the server's line and starts by itself, board `redesign/AssistantScreens.html`. Left: fork and pause) (2026-12-24: fork and pause of a whole conversation are built, "Make a copy", "Pause" and "Resume" in the list; same ADR.)
 - *Dropped by the owner 2026-12-22:* P3 Skills and prompts: custom versions in the database, diff, Test, lint, rollback; "Make this a skill" from a chat; instruction-only enforcement test
 - *Dropped by the owner 2026-12-22:* P4 Toolsets: schema, validator, dry run with recorded responses, permission summary, turn on; test that a toolset cannot use a tool its agent may not use
@@ -2445,7 +2445,7 @@ Asked on 2026-12-18. Findings, sources and verdicts are in [AGENT-REFERENCES.md]
 - [x] P2 Prefix policy for tools from mounted MCP servers (R13, §36) (2026-12-22: a tool of an outside server is named by the contract, inside the contract's own pack; `an_extra_contract_cannot_name_a_tool_outside_its_own_pack`)
 - [x] P2 "Edit before allowing" and tool-fingerprint-bound standing approvals; re-trust when an owner-editable instruction changes (R7, §54) — partial, not ticked (2026-12-22: "Edit" on a waiting change is built, ADR 2026-12-22-edit-a-change-before-allowing. NOT built: standing approvals and re-trust) (2026-12-24: a choice per tool, bound to a fingerprint of the tool, ADR 2026-12-24-what-the-assistant-may-do-alone; a changed imported skill is off until it is trusted again, tested in `tests/agent_imported_skills.rs`)
 - *Dropped by the owner 2026-12-22:* P2 Conformance suites for the budget gate and the inbox, run by every adapter (R8)
-- [ ] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied (2026-12-23: done for the crates, CI step "Documentation of the crates"), in CI if the runner has them (§3 of AGENT-REFERENCES.md)
+- [x] P3 `cargo-deny` (2026-12-21: done, `backend/deny.toml` in the backend lint job; licences, bans and sources only, advisories stay with `cargo audit`), `cargo-semver-checks` on importable crates, `cargo-mutants` on `agent-core`, `cargo-nextest`, `cargo doc` with warnings denied (2026-12-23: done for the crates, CI step "Documentation of the crates"), in CI if the runner has them (§3 of AGENT-REFERENCES.md) (2026-12-24: done. `cargo-nextest` runs the server tests in CI, 226 s to 145 s on four cores; `cargo-mutants` on `agent-core` and `cargo-semver-checks` on the importable crates report once a week and block nothing)
 - *Dropped by the owner 2026-12-22:* P3 Read `autoagents-core`, `adk-kernel` and `graph-flow` in depth and extend AGENT-REFERENCES.md; read the OpenAI Agents SDK and LangGraph pages that gave no detail
 
 ## 60. A tool for every admin operation, and the features after

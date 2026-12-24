@@ -242,6 +242,48 @@ mod tests {
         );
     }
 
+    /// Everything a writer can type for a directive: its names, its arguments and the choices each takes.
+    fn forms() -> std::collections::BTreeSet<String> {
+        let mut forms = std::collections::BTreeSet::new();
+        for spec in DIRECTIVES {
+            for name in std::iter::once(&spec.name).chain(spec.aliases) {
+                forms.insert(format!(":::{name}"));
+            }
+            for arg in spec.args {
+                let form = format!(":::{} {}", spec.name, arg.name);
+                if let ArgKind::Choice(options) = arg.kind {
+                    forms.extend(options.iter().map(|option| format!("{form}={option}")));
+                }
+                forms.insert(form);
+            }
+        }
+        forms
+    }
+
+    #[test]
+    fn a_form_a_document_may_hold_is_never_dropped_without_a_repair() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/forms_in_documents.txt");
+        let kept = std::fs::read_to_string(&path).unwrap_or_default();
+        let kept: std::collections::BTreeSet<String> = kept.lines().map(str::to_owned).collect();
+        let now = forms();
+        let dropped: Vec<&String> = kept.difference(&now).collect();
+        assert!(
+            dropped.is_empty(),
+            "posts written before may still hold {dropped:?}. Keep reading each, or rewrite it where it is stored and test \
+             that with a post that has it; only then take its line out of tests/fixtures/forms_in_documents.txt"
+        );
+        if std::env::var_os("UPDATE_GENERATED").is_some() {
+            let lines: String = now.iter().map(|form| format!("{form}\n")).collect();
+            std::fs::write(&path, lines).unwrap();
+        } else {
+            assert!(
+                kept == now,
+                "a new form is not written down: run `UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`"
+            );
+        }
+    }
+
     #[test]
     fn every_content_directive_has_a_schema_case_with_its_own_arguments() {
         let schema = block_schema();
