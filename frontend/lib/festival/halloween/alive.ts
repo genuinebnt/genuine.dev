@@ -67,7 +67,7 @@ export const halloweenAlive = (look: Look): Alive => {
   return {
     icon: halloweenIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 284, y: h - 12, size: 0.9 } : { x: w - 838, y: h - 18, size: 1.35 }),
       board: (g) => {
         k.at(g, 0, 0, 1, () => {
           k.form(g, "M-1.8-14L2-14L2.4 1L-2.2 1Z", k.wash([96, 78, 80], 0.9), 0.5);
@@ -77,7 +77,7 @@ export const halloweenAlive = (look: Look): Alive => {
         k.draw(g, "M17-41Q22-39 22-34V-29M22-29l-2.5 2M22-29l2.5 2M22-29v3", 0.6);
         k.disc(g, 22, -28.5, 1.7, dark, 0);
       },
-      face: { up: 27, size: 1, ink: light ? "#2d2230" : "#f4e4d0" },
+      face: { up: 27, size: 1, ink: "#f4e4d0" },
     },
     tale: { chapters: DAYS, draw: ghosts },
     lamps: leftOut("Each is lit where it is drawn: they are inside carved pumpkins and behind the cottage’s glass."),

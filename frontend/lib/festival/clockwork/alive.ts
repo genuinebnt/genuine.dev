@@ -96,7 +96,7 @@ export const clockworkAlive = (look: Look): Alive => {
   return {
     icon: clockworkIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 224, y: h - 12, size: 0.9 } : { x: w - 489, y: h - 22, size: 1.35 }),
       board: (g) => {
         // An enamel plate on an iron post, held by two brass screws.
         near.plate(g, -1.6, -50, 3.2, 51, 0.6, hue([70, 80, 100]), 0.6);

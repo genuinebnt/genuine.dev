@@ -82,7 +82,7 @@ export const skyAlive = (look: Look): Alive => {
   return {
     icon: skyIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 240, y: h - 34, size: 0.9 } : { x: w - 613, y: h - 58, size: 1.35 }),
       board: (g) => {
         // A drone holds it up, over a cloud.
         for (const [x, y, r] of [[-9, -3, 5], [0, -5, 7], [9, -3, 5]]) k.disc(g, x, y, r, light ? "#ffffff" : tone(0.4, ink.shell), 0, r * 0.62);

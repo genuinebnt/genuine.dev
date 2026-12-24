@@ -6,6 +6,7 @@
  */
 
 import { objectPosition, parseCoverFocus } from "./cover/focus";
+import type { World } from "./outfits";
 
 export const SOCIAL_LAYOUTS = ["title", "diagram", "quote"] as const;
 export type SocialLayout = (typeof SOCIAL_LAYOUTS)[number];
@@ -15,6 +16,12 @@ export type SocialSettings = { layout: SocialLayout; title?: string; quote?: str
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
+/**
+ * A theme's scene on the card (`scripts/share-pictures.mjs`), along the foot of it: Home's scene as far down as there is something to see,
+ * the rest is ground that fades out.
+ */
+export const SCENE_WIDTH = 925;
+export const SCENE_HEIGHT = 300;
 /** Matches `TITLE_MAX` and `QUOTE_MAX` in backend/src/domain/social.rs. */
 export const CARD_TITLE_MAX = 120;
 export const CARD_QUOTE_MAX = 280;
@@ -140,11 +147,13 @@ export function shareFits(title: string): { x: boolean; linkedin: boolean } {
 
 /**
  * The share image's address. The version is a hash of what the card draws from, so
- * the image can be cached for good and a change to any of it is a new URL.
+ * the image can be cached for good and a change to any of it is a new URL. A festival
+ * is not part of it: it only shows to who keeps nothing (`lib/shareTheme.ts`).
  */
 export function socialImagePath(
   slug: string,
   doc: { title: string; reading_min: number; cover_image: string | null; metadata?: Record<string, unknown> },
+  world: World | null,
 ): string {
   const inputs = JSON.stringify([
     doc.title,
@@ -154,6 +163,7 @@ export function socialImagePath(
     doc.metadata?.tags,
     doc.metadata?.social,
     doc.metadata?.coverFocus,
+    ...drawnWorld(world),
   ]);
   return `/social/${encodeURIComponent(slug)}?v=${fnv1a(inputs)}`;
 }
@@ -178,9 +188,12 @@ export function sectionCardModel(input: {
 }
 
 /** A section card's address, versioned by what it draws from like a post's. */
-export function sectionImagePath(path: string, inputs: unknown[]): string {
-  return `/social/${path}?v=${fnv1a(JSON.stringify(inputs))}`;
+export function sectionImagePath(path: string, inputs: unknown[], world: World | null): string {
+  return `/social/${path}?v=${fnv1a(JSON.stringify([...inputs, ...drawnWorld(world)]))}`;
 }
+
+/** The world that everyone's picture shows (`worldForAll`). Without one the addresses stay as they were, and so do the copies others have. */
+const drawnWorld = (world: World | null) => (world ? [world] : []);
 
 /** The longest quote a quote card holds, cut at a word boundary with an ellipsis. */
 export function truncateQuote(quote: string, max = CARD_QUOTE_MAX): string {

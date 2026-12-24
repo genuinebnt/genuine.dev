@@ -142,7 +142,7 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
   const deadEnd: WorldTools["lost"] = {
     deep: { phone: 40, wide: 78 },
     headroom: { phone: 46, empty: 94, lost: 118 },
-    draw: (g, { w, h, ground: top, phone, besideNumber }, s) => {
+    draw: (g, { w, h, ground: top, phone, number, besideNumber }, s) => {
       const curb = (top + h) / 2 - (phone ? 4 : 8);
       const from = phone ? 0 : w * 0.12;
       const beyond = w * 1.22 - from;
@@ -181,9 +181,9 @@ export function neonTools(look: Look, { ink, tube, sign, letters }: Signs, thing
         at(g, 66, 0, 0, 1, () => {
           house(g, 36, 62, 31);
           town.roof(g, 6, -63, 1, light ? 0.3 : 0.22);
-          says(g, -36, { kind: "tall", says: "404", ink: "pink", size: 9 });
+          says(g, -36, { kind: "tall", says: number, ink: "pink", size: 9 });
         });
-        machine(g, 36, 1, 1.2, 0.6);
+        machine(g, 36, 1, 1.2, 0.6, number);
       });
     },
   };

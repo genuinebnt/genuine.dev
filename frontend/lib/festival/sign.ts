@@ -33,6 +33,8 @@ const PICTURES: Record<Exclude<Fault, "missing">, string> = {
   // A spanner.
   maintenance: "M7.2-4.6L4.6-2L2-2.6L1.4-5.2L4-7.8A4.7 4.7 0 0 0-1.6-1.8L-7 3.6A1.9 1.9 0 0 0-3.6 7L1.8 1.6A4.7 4.7 0 0 0 7.2-4.6Z",
 };
+/** Nearer to the card's left side than this the board would be cut. */
+const FROM_EDGE = 44;
 export const isFault = (value: string | undefined): value is Fault => (FAULTS as readonly (string | undefined)[]).includes(value);
 
 /** The scene of a page that came to nothing, with the theme's sign in front of it that says what is wrong. A page that is not there needs none: that is what the scene is about. */
@@ -42,12 +44,14 @@ export function withSign(scene: Drawing | null, { box, element }: Part, { stand,
   const { w, h } = box;
   const phone = w < 600;
   const { x, y, size } = stand({ w, h, phone });
+  /** Themes measure from the right, where their scene is; a narrow card may end before that. */
+  const foot = Math.max(x, FROM_EDGE);
   return {
     ...scene,
     area: scene?.area ?? { x: 0, y: 0, w, h },
     still: (g) => {
       scene?.still?.(g);
-      at(g, x, y, 0, size, () => {
+      at(g, foot, y, 0, size, () => {
         board(g);
         at(g, face.x ?? 0, -face.up, 0, face.size ?? 1, () => {
           g.strokeStyle = face.ink;

@@ -94,7 +94,7 @@ export const neonAlive = (look: Look): Alive => {
   return {
     icon: neonIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 208, y: h - 12, size: 0.9 } : { x: w - 467, y: h - 22, size: 1.35 }),
       board: (g) => {
         k.plate(g, -1.4, -16, 2.8, 17, 0.4, edge, 0.5);
         k.plate(g, -7, -1, 14, 2.4, 0.8, edge, 0.5);

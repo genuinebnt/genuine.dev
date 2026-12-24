@@ -56,7 +56,7 @@ export const valentineAlive = (look: Look): Alive => {
   return {
     icon: valentineIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 211, y: h - 30, size: 0.9 } : { x: w - 584, y: h - 42, size: 1.35 }),
       board: (g) => {
         k.draw(g, "M0-14V1", 2.2, k.wash([150, 122, 112], 0.9));
         k.plate(g, -18, -41, 36, 27, 2, `rgb(${(paper as Rgb).join()})`, 0.7);

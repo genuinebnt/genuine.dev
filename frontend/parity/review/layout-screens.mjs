@@ -426,6 +426,7 @@ const dressed = (festival) => {
       },
     }),
     page(`not-found-${name}`, `/nothing-here?festival=${festival}`, { status: 404 }),
+    page(`offline-${name}`, `/offline?festival=${festival}`),
   ];
 };
 const dressedAdmin = (festival) => {

@@ -75,7 +75,7 @@ export const sliceAlive = (look: Look): Alive => {
   return {
     icon: sliceIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 204, y: h - 12, size: 0.9 } : { x: w - 496, y: h - 22, size: 1.35 }),
       board: (g) => {
         // The board of a road crew, over its striped rail.
         for (const x of [-15, 15]) k.draw(g, `M${x} -20L${x - 3} 1M${x} -20L${x + 3} 1`, 1.1);

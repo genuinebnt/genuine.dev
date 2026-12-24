@@ -64,7 +64,7 @@ export const autumnAlive = (look: Look): Alive => {
   return {
     icon: autumnIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 10 : 18), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 240, y: h - 12, size: 0.9 } : { x: w - 613, y: h - 18, size: 1.35 }),
       board: (g) => {
         k.form(g, "M-2.5-14L2.5-14L3 1L-3 1Z", k.wash([126, 90, 64], 0.9), 0.5);
         // A slice of a trunk, with its bark on.

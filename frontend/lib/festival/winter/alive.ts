@@ -86,7 +86,7 @@ export const winterAlive = (look: Look): Alive => {
   return {
     icon: winterIcon,
     sign: {
-      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      stand: ({ w, h, phone }) => (phone ? { x: w - 186, y: h - 14, size: 0.9 } : { x: w - 520, y: h - 22, size: 1.35 }),
       board: (g) => {
         k.form(g, "M-2-14L2-14L2.4 1L-2.4 1Z", k.wash([120, 98, 86], 0.9), 0.5);
         k.plate(g, -17, -42, 34, 28, 2, k.wash([146, 118, 100], 0.9), 0.7);

@@ -93,7 +93,7 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
     });
 
   /** A machine that sells cans. */
-  const machine = (g: Pen, x: number, y: number, s: number, on: number) =>
+  const machine = (g: Pen, x: number, y: number, s: number, on: number, brand = "404") =>
     at(g, x, y, s, () => {
       if (!light) glow(g, 0, -13, 21, ink.cyan, 0.14 + on * 0.24);
       plate(g, -8, -26, 16, 25, 1.6, wash(ink.cyan, light ? 0.7 : 0.6), 0.7);
@@ -113,7 +113,7 @@ export function gear(look: Look, { ink, tube, letters }: Signs) {
       plate(g, -5.4, -6, 8, 2.6, 0.6, dark, 0.45);
       g.fillStyle = shell;
       g.fillRect(-7, -24.6, 14, 1.9);
-      letters(g, "404", 0, -23.6, 2.6, ink.pink, 1);
+      letters(g, brand, 0, -23.6, 2.6, ink.pink, 1);
     });
 
   /** A cooling unit with its fan, and a plant that likes the warm air. */
