@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import type { Look } from "../look";
 import { skyIcon } from "./icon";
@@ -7,10 +8,10 @@ import { skyThings } from "./things";
 /** Between two parts of the city a small island grows from bare rock to somebody's home. By the lone hut on its cloud a kite has been left. */
 export const skyAlive = (look: Look): Alive => {
   const { light, tone } = look;
-  const { ink, white, bush, tree } = skyThings(look);
+  const { ink, white, room, shed, bush, tree } = skyThings(look);
   const k = kit(look, ink.line);
   const wood = k.wash([170, 128, 92], light ? 0.8 : 0.7);
-  const lit = light ? k.wash(ink.teal, 0.5) : `rgb(${ink.lamp})`;
+  const lit = look.isLit(5) || !light ? room(5) : k.wash(ink.teal, 0.5);
 
   const island: Alive["tale"]["draw"] = (g, chapter) =>
     k.at(g, 1122, 148, 1, () => {
@@ -25,6 +26,7 @@ export const skyAlive = (look: Look): Alive => {
         k.plate(g, -7, -12, 12, 10, 0.4, white, 0.6);
         if (chapter > 7) k.form(g, "M-9-11.6L-1-19L7-11.6Z", k.wash(ink.coral, 0.86), 0.6);
         k.plate(g, -1.6, -8, 3.4, 6, 0.4, wood, 0.4);
+        if (chapter > 7) shed(g, 5, -4.3, -7.5, 9, light ? 0.3 : 0);
         k.plate(g, -5.6, -9, 2.6, 3, 0.3, chapter > 7 ? lit : k.wash(ink.shell, 0.5), 0.4);
       }
       if (chapter === 5 || chapter === 6) {
@@ -89,7 +91,7 @@ export const skyAlive = (look: Look): Alive => {
       face: { up: 31, size: 1.05, ink: light ? "#2c4a68" : "#f2f6ff" },
     },
     tale: { chapters: 12, draw: island },
-    lamps: [],
+    lamps: leftOut("Every tower, garden and tram lights its own rooms where they are drawn, floor by floor."),
     secret: { spot: { x: 934, y: 120, w: 30, h: 26 }, draw: kite },
   };
 };

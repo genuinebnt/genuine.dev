@@ -1,5 +1,5 @@
 import { SCENE, backdrop } from "../backdrop";
-import { TAU, seeded, smooth, type Look, type Pen } from "../look";
+import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { chimneyOf, type ClockBuildings, type House } from "./buildings";
@@ -19,7 +19,7 @@ const ROUTE = [1400, 860] as const;
 
 /** Home: the terrace above the town, the lamplighter, and the clock that all of it runs by. */
 export function clockCity(look: Look, things: ClockThings, people: ClockPeople, buildings: ClockBuildings, { tram }: ClockTrams) {
-  const { light, pick, hue, near, mid, back, distant, lit, metal, shine, wheel, meshed, jewel, screw, hands, streetLamp, seedHead, mist } = things;
+  const { light, hour, isLit, pick, hue, near, mid, back, distant, lit, glass, metal, shine, wheel, meshed, jewel, screw, hands, streetLamp, seedHead, mist } = things;
   const { lamplighter, dog, passerBy } = people;
   const { house, row, chimney, workshop } = buildings;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
@@ -32,7 +32,10 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
   /** The clean glass of the dial, its numerals, and the small dial for the seconds. */
   const dial = (g: Pen) => {
     const face = g.createRadialGradient(0, 0, 0, 0, 0, R);
-    for (const [at, colour] of pick([[0, "rgb(255,254,250)"], [1, "rgb(243,243,239)"]] as const, [[0, "rgb(248,230,190)"], [0.7, "rgb(230,206,162)"], [1, "rgb(180,154,122)"]] as const)) face.addColorStop(at, colour);
+    // The lamps behind the glass are turned up slowly, so the dial brightens as the evening goes on.
+    const turnedUp = (off: Rgb, on: Rgb) => `rgb(${off.map((v, i) => Math.round(v + (on[i] - v) * hour.lamps))})`;
+    const stops = pick<readonly (readonly [number, Rgb, Rgb])[]>([[0, [255, 254, 250], [255, 236, 178]], [1, [243, 243, 239], [255, 214, 138]]], [[0, [138, 142, 156], [248, 230, 190]], [0.7, [124, 130, 148], [230, 206, 162]], [1, [98, 106, 128], [180, 154, 122]]]);
+    for (const [at, off, on] of stops) face.addColorStop(at, turnedUp(off, on));
     k.at(g, CX, CY, 1, () => {
       g.beginPath();
       g.arc(0, 0, R, 0, TAU);
@@ -56,7 +59,7 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
       circle(R * 0.9, 0.4, ink);
       circle(R - 0.8, 1.9, pick(hue(BRASS, 0.3), "rgb(120,94,62)"));
       for (let i = 1; i <= 12; i++) k.label(g, `${i}`, Math.sin((i / 12) * TAU) * R * 0.785, -Math.cos((i / 12) * TAU) * R * 0.785, i % 3 ? 7 : 9.2, ink, "500 {} Georgia, serif");
-      k.disc(g, 0, R * 0.4, R * 0.17, pick("rgb(249,248,243)", "rgb(242,222,182)"), 0.4);
+      k.disc(g, 0, R * 0.4, R * 0.17, light ? turnedUp([249, 248, 243], [255, 230, 168]) : turnedUp([132, 136, 152], [242, 222, 182]), 0.4);
       for (let i = 0; i < 12; i++) k.at(g, 0, R * 0.4, 1, () => k.draw(g, "M0-7L0-8.6", 0.35, ink), (i / 12) * TAU);
     });
   };
@@ -76,7 +79,7 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
   const greatClock = (g: Pen) => {
     const [wall, shade, roof] = [hue(ENAMEL, AWAY, 0.02), hue(STONE, AWAY, 0.12), hue(SLATE, 0.5)];
     const gilt = hue(BRASS, 0.4);
-    const pane = (x: number, y: number, on: boolean) => k.plate(g, x, y, 1.3, 2.2, 0, light ? hue(SLATE, 0.46) : on ? lit(0.62) : hue(SLATE, AWAY, 0.5), 0);
+    const pane = (x: number, y: number, on: boolean) => k.plate(g, x, y, 1.3, 2.2, 0, on ? glass(x + y, hue(SLATE, 0.46), lit(0.62), 0.2) : hue(SLATE, light ? 0.46 : AWAY, light ? 0 : 0.5), 0);
     const q = seeded(3);
     // The west wing, where the offices are.
     k.plate(g, 1046, 92, 46, 50, 0, wall, 0.4);
@@ -92,12 +95,13 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     k.form(g, "M1206 38L1206 25L1324 25L1338 38Z", roof, 0.4);
     for (let v = 0; v < 3; v++) k.draw(g, `M1206 ${n(28.4 + v * 3.2)}L${n(1327.6 + v * 3.4)} ${n(28.4 + v * 3.2)}`, 0.22);
     k.plate(g, 1204, 37, 135, 2, 0.4, gilt, 0.35);
-    for (let x = 1230; x < 1320; x += 21) (k.plate(g, x - 2.4, 28.6, 4.8, 5.4, 0, wall, 0.3), k.form(g, `M${x - 3.4} 28.8L${x} 25.4L${x + 3.4} 28.8Z`, roof, 0.3), k.plate(g, x - 1.2, 30, 2.4, 3, 0, light ? hue(SLATE, 0.46) : lit(x === 1251 ? 0.7 : 0.1), 0));
-    k.form(g, OPEN, pick(hue(SLATE, 0.74), "rgb(96,74,50)"), 0);
+    for (let x = 1230; x < 1320; x += 21) (k.plate(g, x - 2.4, 28.6, 4.8, 5.4, 0, wall, 0.3), k.form(g, `M${x - 3.4} 28.8L${x} 25.4L${x + 3.4} 28.8Z`, roof, 0.3), k.plate(g, x - 1.2, 30, 2.4, 3, 0, x === 1251 ? glass(x, hue(SLATE, 0.46), lit(0.7), 0.2) : light ? hue(SLATE, 0.46) : lit(0.1), 0));
+    const hall = 1276;
+    k.form(g, OPEN, light ? (isLit(hall) ? "rgb(250,222,172)" : hue(SLATE, 0.74)) : isLit(hall) ? "rgb(96,74,50)" : hue(SLATE, 0.4, 0.5), 0);
     k.inside(g, OPEN, () => {
       // The plate behind the wheels is finished in stripes, as good movements are.
       for (let x = 1160; x < 1330; x += 9) k.draw(g, `M${x} 146L${x + 62} 38`, 3, pick("rgba(255,255,255,.15)", "rgba(255,220,160,.06)"));
-      shine(g, 1276, 76, 88, 0.62);
+      shine(g, hall, 76, 88, light ? 0.3 : 0.62);
     });
     k.draw(g, OPEN, 1.6, gilt);
     k.draw(g, OPEN, 0.45);
@@ -110,7 +114,12 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     for (const s of [-1, 1]) for (let y = 96; y < 134; y += 8) pane(CX + s * 58 - 0.65, y, q() < 0.5);
     k.draw(g, `M${CX} 10L${CX} 4.6`, 0.6, gilt);
     k.disc(g, CX, 8, 1.3, gilt, 0);
-    shine(g, CX, CY, 118, 0.34);
+    if (hour.lamps) {
+      g.save();
+      g.globalAlpha = hour.lamps;
+      shine(g, CX, CY, 118, 0.34, 0);
+      g.restore();
+    }
     dial(g);
     // The gallery below it, with its rail.
     k.plate(g, CX - 50, 131, 100, 1.8, 0, shade, 0.35);
@@ -230,6 +239,15 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
           const q = seeded(17);
           for (let i = 0; i < 46; i++) near.disc(c, 870 + q() * 570, 4 + q() * 74, 0.35 + q() * 0.4, `rgba(214,224,246,${n(0.2 + q() * 0.5)})`, 0);
         }
+        if (light && hour.warm) {
+          // The sun touches the hills beyond the town.
+          const y = 78 + hour.lamps * 24;
+          c.save();
+          c.globalAlpha = hour.warm;
+          glow(c, 984, y, 84, hour.rising ? [255, 214, 160] : [255, 146, 78], 0.7);
+          distant.disc(c, 984, y, 12, hour.rising ? "#fff2cf" : "#ff9d62", 0);
+          c.restore();
+        }
         distant.form(c, "M700 126C800 118 880 98 960 100C1010 101 1040 112 1090 112L1330 112C1370 100 1410 94 1450 92L1450 240L700 240Z", hue(SLATE, 0.84), 0);
         row(c, 41, 872, 1040, (x) => 126 - Math.sin((x - 850) / 60) * 6, { s: 1.05, away: 0.78, k: distant, gap: 1.6 });
         greatClock(c);
@@ -266,16 +284,16 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     near.draw(g, `M1352 ${STREET - 66}l-9 0M1352 ${STREET - 57}C1351 ${STREET - 62} 1348 ${STREET - 65} 1344 ${STREET - 66}`, 1, hue(IRON));
     near.plate(g, 1351.4, STREET - 68.6, 2, 13.6, 0.4, hue(IRON), 0.35);
     near.at(g, 1343, STREET - 3, 0.9, () => {
-      shine(g, 0, -53, 58, 0.5);
+      shine(g, 0, -53, 58, 0.5, 1343);
       near.draw(g, "M0-70L0-60", 0.8, hue(IRON));
-      near.form(g, "M-2.6-46.4L-4.4-56.6L4.4-56.6L2.6-46.4Z", pick("rgba(238,245,249,.9)", lit(1)), 0.5);
+      near.form(g, "M-2.6-46.4L-4.4-56.6L4.4-56.6L2.6-46.4Z", glass(1343, "rgba(238,245,249,.9)", lit(1)), 0.5);
       near.draw(g, "M-1-46.4L-1.7-56.6M1-46.4L1.7-56.6", 0.3);
-      if (!light) near.disc(g, 0, -51, 1.4, "#fffbe8", 0, 2.4);
+      if (isLit(1343)) near.disc(g, 0, -51, 1.4, "#fffbe8", 0, 2.4);
       near.form(g, "M-5.4-56.4L-2-60.4L2-60.4L5.4-56.4Z", hue(VERDIGRIS, 0, 0.1), 0.45);
       near.plate(g, -2.8, -46.6, 5.6, 1.4, 0.4, hue(IRON), 0.35);
     });
     streetLamp(g, near, 1000, STREET, 0.94, { on: 0.8, wide: 56 });
-    for (const x of [1000, 1348, 1386]) shine(g, x, STREET - 6, 56, 0.34);
+    for (const [x, lamp] of [[1000, 1000], [1348, 1343], [1386, 13]]) shine(g, x, STREET - 6, 56, light ? 0.2 : 0.34, lamp);
     seedHead(g, 992, STREET, 8, -1);
     seedHead(g, 1356, STREET, 9, 1.4);
     near.at(g, 1019, STREET, 1.06, () => lamplighter(g, -15.2, -42));

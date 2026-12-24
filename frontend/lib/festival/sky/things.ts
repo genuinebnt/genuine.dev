@@ -1,5 +1,6 @@
 import { kit } from "../kit";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 function skyInks({ light }: Look) {
   const pick = (day: Rgb, night: Rgb) => (light ? day : night);
@@ -18,13 +19,25 @@ function skyInks({ light }: Look) {
 
 /** What the city in the sky is built from, and who lives there. Feet at x, y; `on` from 0 to 1 is how awake one is, `since` the seconds it has been. */
 export function skyThings(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = skyInks(look);
   const pens = kit(look, ink.line);
   const { wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const white = light ? "#ffffff" : tone(0.62, [196, 212, 240]);
   const shade = light ? tone(0.2, ink.shell) : tone(0.36, ink.shell);
   const glass = light ? tone(0.36, ink.teal) : `rgb(${ink.lamp})`;
+  /** The glass of the room at `place`, which somebody lights in the evening. */
+  const room = (place: number) => (isLit(place) ? (light ? "#ffce66" : `rgb(${ink.lamp})`) : tone(light ? 0.36 : 0.3, ink.teal));
+  /** What a lit room sheds round it. */
+  const shed = (g: Pen, place: number, x: number, y: number, R: number, alpha: number) => {
+    if (isLit(place)) glow(g, x, y, R, light ? EVENING_LAMP : ink.lamp, light ? Math.min(0.6, alpha * 1.6) : alpha);
+  };
+  /** A small lamp that is on after dark; by day only its colour shows. */
+  const beacon = (g: Pen, x: number, y: number, r: number, colour: Rgb, reach: number, place = x) => {
+    const isOn = isLit(place);
+    if (light && isOn) glow(g, x, y, reach, colour, 0.6);
+    lamp(g, x, y, r, colour, light || isOn ? 1 : 0, reach);
+  };
 
   const bush = (g: Pen, x: number, y: number, r: number, colour: Rgb = ink.leaf) => {
     for (const [a, b, k, c] of [[-0.7, -0.6, 0.8, 0.62], [0.7, -0.6, 0.8, 0.7], [0, -1.1, 1, 0.52]]) disc(g, x + a * r, y + b * r, k * r, wash(colour, c), 0);
@@ -155,18 +168,18 @@ export function skyThings(look: Look) {
       g.fillRect(x + w * 0.16, y - h, w, h);
       for (let i = 0; i < bands; i++) {
         const v = y - h * (0.12 + (i / bands) * 0.78);
-        if (!light) glow(g, x, v, 7, ink.lamp, 0.22);
-        g.fillStyle = glass;
+        shed(g, x + i * 5, x, v, 7, 0.22);
+        g.fillStyle = room(x + i * 5);
         g.fillRect(x - w, v, w * 2, h * 0.035);
       }
     });
     draw(g, `M${x} ${y - h}L${x} ${y - h - 8}`, 0.7);
-    lamp(g, x, y - h - 8.4, 0.9, ink.coral, 1, 9);
+    beacon(g, x, y - h - 8.4, 0.9, ink.coral, 9);
   };
   const greenhouse = (g: Pen, x: number, y: number, r: number) => {
     const d = `M${x - r} ${y}C${x - r} ${y - r * 1.3} ${x + r} ${y - r * 1.3} ${x + r} ${y}Z`;
-    if (!light) glow(g, x, y - r * 0.4, r * 1.5, ink.lamp, 0.34);
-    form(g, d, light ? "rgba(236,250,252,.9)" : tone(0.4, ink.teal), 0);
+    shed(g, x, x, y - r * 0.4, r * 1.5, 0.34);
+    form(g, d, light ? (isLit(x) ? "rgba(255,232,172,.95)" : "rgba(236,250,252,.9)") : tone(isLit(x) ? 0.4 : 0.2, ink.teal), 0);
     inside(g, d, () => {
       for (const [u, k] of [[-0.5, 0.26], [0, 0.4], [0.5, 0.3]]) tree(g, x + u * r, y, r * k);
     });
@@ -198,6 +211,6 @@ export function skyThings(look: Look) {
     plate(g, x - w / 2, -1.6, w, 2.6, 1.3, white, 0.5);
     draw(g, `M${x - w / 2 + 4} -.3L${x + w / 2 - 4} -.3`, 0.6, `rgb(${ink.teal})`);
   };
-  return { ink, pens, white, shade, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip };
+  return { ink, pens, white, shade, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip };
 }
 export type SkyThings = ReturnType<typeof skyThings>;

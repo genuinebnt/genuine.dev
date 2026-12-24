@@ -14,7 +14,7 @@ export const LANTERNS = 16;
 /** A village high in the mist whose people are hard to spot. Each finished post lights one more lantern on the way up. */
 export const ninja: MakeCostume = (look, moving) => {
   const alive = ninjaAlive(look);
-  const { light, tone, finished } = look;
+  const { light, tone, finished, hour } = look;
   const things = ninjaThings(look);
   const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
@@ -100,6 +100,15 @@ export const ninja: MakeCostume = (look, moving) => {
           glow(c, 1180, 48, 66, [236, 240, 255], 0.22);
           disc(c, 1180, 48, 25, tone(0.9, [240, 240, 236]), 0);
           for (const [dx, dy, r] of [[-8, -6, 5], [7, 3, 6.4], [-3, 10, 3.6]]) disc(c, 1180 + dx, 48 + dy, r, tone(0.8, [226, 226, 230]), 0);
+        }
+        if (light && hour.warm) {
+          // The sun goes down between the peaks, large and red in the mist.
+          const y = 72 + hour.lamps * 46;
+          c.save();
+          c.globalAlpha = hour.warm;
+          glow(c, 1190, y, 96, hour.rising ? [255, 214, 176] : [255, 150, 96], 0.6);
+          disc(c, 1190, y, 18, hour.rising ? "#fff3dc" : "#ffa27a", 0);
+          c.restore();
         }
         // Far peaks, each behind its own mist.
         for (const [d, k, my] of [

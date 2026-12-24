@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
-import { TAU, haze, seeded, smooth, type Look, type Pen } from "../look";
-import { twilight, type Airs } from "../twilight";
+import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
+import { EVENING_LAMP, twilight, type Airs } from "../twilight";
 import { icons, type Icons } from "./icons";
 
 type P = readonly [number, number];
@@ -61,7 +61,7 @@ export const stopsReached = (finished: number) => Math.min(PLACES.length, 1 + fi
 
 /** A map of a small country. Everything on it is there from the start as a thin outline; each finished post takes the trail one stop further and puts that stop in colour. */
 export function questMap(look: Look, drawn: Icons = icons(look)) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 236, PARCHMENT);
   const { ink, line, pencil, blank, wash, stroke, STOPS } = drawn;
@@ -109,6 +109,15 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
     // Old paper is never one colour.
     const q = seeded(3);
     for (let i = 0; i < 26; i++) haze(g, 1000 + q() * 440, q() * 190, 22 + q() * 40, 12 + q() * 20, q(), tone(light ? 0.6 : 0.36, q() < 0.6 ? ink.paper : ink.leaf), 0.16);
+    g.restore();
+    // The sea keeps its blue and takes only a little of the colour.
+    g.save();
+    g.globalAlpha = 0.34;
+    evening(g);
+    g.globalAlpha = 1;
+    land(g);
+    g.clip();
+    evening(g);
     g.restore();
     land(g);
     g.strokeStyle = line;
@@ -278,13 +287,14 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
     g.globalAlpha = 1;
   };
 
-  /** By night the map lies under a lamp, which stands where the reader is and lights the road behind them. */
+  /** By night the map lies under a lamp, which stands where the reader is and lights the road behind them. On a light page it only shines on the places. */
   const lamplight = (g: Pen) => {
+    if (light) return PLACES.slice(0, reached).forEach(([x, y]) => glow(g, x, y - 6, 34, EVENING_LAMP, 0.3 * hour.lamps));
     g.save();
     g.globalCompositeOperation = "lighter";
     const pool = (x: number, y: number, r: number, alpha: number) => {
       const G = g.createRadialGradient(x, y, 0, x, y, r);
-      for (const [at, k] of [[0, 1], [0.35, 0.72], [0.7, 0.24], [1, 0]]) G.addColorStop(at, `rgba(${ink.lamp},${alpha * k})`);
+      for (const [at, k] of [[0, 1], [0.35, 0.72], [0.7, 0.24], [1, 0]]) G.addColorStop(at, `rgba(${ink.lamp},${alpha * k * hour.lamps})`);
       g.fillStyle = G;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     };
@@ -300,7 +310,6 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
       c,
       aside((g) => {
         seaAndLand(g);
-        evening(g);
         waves(g);
         rays(g, 936, 66);
         rose(g, 936, 66, 30);
@@ -317,7 +326,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
             draw(g, inked);
             g.restore();
           });
-        if (!light) lamplight(g);
+        lamplight(g);
         // Down where the tiles stand the map ends in the page.
         g.globalCompositeOperation = "destination-in";
         const down = g.createLinearGradient(0, 176, 0, 236);

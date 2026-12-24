@@ -1,4 +1,5 @@
 import { TAU, glow, seeded, type Pen, type Rand, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import type { OvergrownPlants } from "./plants";
 
 /** How far the robot leans over to pour. */
@@ -7,7 +8,7 @@ export const POUR = 0.3;
 /** The robot that keeps the garden, and everything it grows. All of it stands with its foot at y. */
 export function overgrownGarden(plants: OvergrownPlants) {
   const { look, ink, pens, c, white, dark, stem, greens, leaf, frond, trail, tuft, seedling, board } = plants;
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { line, form, draw, inside, disc, plate, at, fall, label } = pens;
   const cream = light ? "#fbf1dc" : tone(0.72, ink.cream);
   const paper = light ? "#fff8e6" : tone(0.66, ink.cream);
@@ -63,13 +64,14 @@ export function overgrownGarden(plants: OvergrownPlants) {
           for (const [dx, dy] of [[-1.1, -1], [1.3, -1], [-1.1, 1], [1.3, 1]]) disc(g, dx, dy, 0.28, line, 0);
         }, 0.12);
         disc(g, 3, -12.6, 3.3, cream, 0.55);
-        disc(g, 3, -12.6, 2.3, light ? tone(0.86, [40, 62, 72]) : `rgb(${ink.lamp})`, 0.4);
+        const isOn = isLit(0);
+        disc(g, 3, -12.6, 2.3, isOn ? (light ? "#ffcf6b" : `rgb(${ink.lamp})`) : light ? tone(0.86, [40, 62, 72]) : tone(0.3, ink.lamp), 0.4);
         disc(g, 3.8, -13.4, 0.7, "#fff", 0);
         // Its lamp, on a wire that bends over the rim.
         draw(g, "M-2.6-19.4C-3-25 .4-27.4 4-26.4", 0.8);
         form(g, "M2-26.6C2.6-28.6 6.4-28.6 7-26.4L8.2-24.2L1.4-24.6Z", cream, 0.5);
-        disc(g, 4.7, -24, 1.4, light ? c(ink.sun, 0.5) : "#ffeec4", 0.35, 0.9);
-        if (!light) glow(g, 5, -23, 12, ink.lamp, 0.36);
+        disc(g, 4.7, -24, 1.4, isOn ? (light ? "#ffd36e" : "#ffeec4") : c(ink.sun, 0.5), 0.35, 0.9);
+        if (isOn) glow(g, 5, -23, light ? 15 : 12, light ? EVENING_LAMP : ink.lamp, light ? 0.7 : 0.36);
       }, tip);
       if (!falls) return;
       const [rx, ry] = [Math.cos(tip) * 25 + Math.sin(tip) * 18, HIP + Math.sin(tip) * 25 - Math.cos(tip) * 18];
@@ -203,15 +205,17 @@ export function overgrownGarden(plants: OvergrownPlants) {
       const q = seeded(19);
       const [sage, blue, brick, sun, wood] = [c(ink.sage, 0.84), c(ink.blue, 0.72), c(ink.brick, 0.76), c(ink.sun, 0.66), c(ink.wood, 0.78)];
       const shell = "M0-4L0-39L13-61L86-61L98-39L98-4Z";
-      form(g, shell, light ? tone(0.3, ink.sage) : fall(g, -62, 0, tone(0.32, [150, 120, 70]), tone(0.5, [214, 160, 86])), 0);
-      if (!light) glow(g, 56, -28, 26, ink.lamp, 0.5);
+      const isOn = isLit(x);
+      if (isOn) form(g, shell, light ? "#ffe2a4" : fall(g, -62, 0, tone(0.32, [150, 120, 70]), tone(0.5, [214, 160, 86])), 0);
+      else form(g, shell, tone(light ? 0.3 : 0.18, ink.sage), 0);
+      if (isOn) glow(g, 56, -28, light ? 44 : 26, light ? EVENING_LAMP : ink.lamp, light ? 0.8 : 0.5);
       for (const [tx, h] of [[24, 33], [35, 30], [47, 35], [58, 29], [69, 34], [81, 31], [91, 26]]) tomato(g, tx, -5, h, q, 0.72);
       for (const [tx, ty] of [[30, -50], [74, -51]]) for (const dx of [-2, 0, 2]) trail(g, tx + dx, ty, 7 + q() * 5, 2.4, q, 0.66);
-      form(g, shell, light ? "rgba(236,246,246,.42)" : "rgba(255,216,150,.12)", 0);
+      form(g, shell, light && !isOn ? "rgba(236,246,246,.42)" : isOn ? `rgba(255,216,150,${light ? 0.24 : 0.12})` : "rgba(150,190,200,.1)", 0);
       // One bulb hangs from the ridge.
       draw(g, "M52-61L52-45", 0.5);
-      disc(g, 52, -43.4, 1.7, light ? white : "#fff0c8", 0.35);
-      if (!light) glow(g, 52, -43, 17, ink.lamp, 0.5);
+      disc(g, 52, -43.4, 1.7, isOn ? "#fff0c8" : light ? white : tone(0.4, ink.cream), 0.35);
+      if (isOn) glow(g, 52, -43, 17, light ? EVENING_LAMP : ink.lamp, light ? 0.7 : 0.5);
       plate(g, -1, -7, 100, 8, 0.4, c(ink.brick, 0.62), 0.55);
       draw(g, "M-1-4.4L99-4.4M-1-1.8L99-1.8", 0.35);
       for (let i = 0; i < 16; i++) draw(g, `M${i * 6 + 2} -7l0 2.6M${i * 6 + 5} -4.4l0 2.6M${i * 6 + 2} -1.8l0 2.6`, 0.35);

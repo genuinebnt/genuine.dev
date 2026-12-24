@@ -1,6 +1,8 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { clockworkIcon } from "./icon";
 import { BRASS, LAMP, ROSE, SLATE, STONE, WOOD, clockThings } from "./things";
 
@@ -9,7 +11,7 @@ const TOWER = { x: 1025, y: 145, half: 8, course: 9, courses: 5 };
 
 /** Behind the viaduct a bell tower goes up inside its scaffold. On the railing sits a bird that has run down. */
 export const clockworkAlive = (look: Look): Alive => {
-  const { light, hue, mid, lit, metal } = clockThings(look);
+  const { light, isLit, hue, mid, lit, glass, metal } = clockThings(look);
   const near = kit(look, light ? [44, 54, 78] : [150, 160, 188]);
 
   const tower: Alive["tale"]["draw"] = (g, chapter) => {
@@ -26,7 +28,7 @@ export const clockworkAlive = (look: Look): Alive => {
       const at = y - (i + 1) * course;
       mid.plate(g, x - half, at, half * 2, course, 0, hue(STONE, 0.3, i % 2 ? 0.05 : 0), 0.5);
       mid.plate(g, x + half * 0.4, at, half * 0.6, course, 0, hue(STONE, 0.3, 0.18), 0);
-      if (i === 1 || i === 2) mid.form(g, `M${x - 1.6} ${at + 7.4}V${at + 3.6}a1.6 1.6 0 0 1 3.2 0V${at + 7.4}Z`, light ? hue(SLATE, 0.2) : lit(0.7), 0.4);
+      if (i === 1 || i === 2) mid.form(g, `M${x - 1.6} ${at + 7.4}V${at + 3.6}a1.6 1.6 0 0 1 3.2 0V${at + 7.4}Z`, glass(x + i * 9, hue(SLATE, 0.2), lit(0.7)), 0.4);
     }
     // The stage the bell will hang in, its roof, then the bell and the dial.
     if (chapter > 5) {
@@ -39,12 +41,12 @@ export const clockworkAlive = (look: Look): Alive => {
       mid.disc(g, x, top - 30, 1.2, metal.brass, 0.4);
     }
     if (chapter > 7) {
-      if (!light) glow(g, x, top - 6, 13, LAMP, 0.4);
+      if (isLit(x)) glow(g, x, top - 6, 13, light ? EVENING_LAMP : LAMP, light ? 0.7 : 0.4);
       mid.form(g, `M${x - 3.8} ${top - 2.8}Q${x - 2.4} ${top - 4.6} ${x - 2.2} ${top - 7.4}A2.2 2.2 0 0 1 ${x + 2.2} ${top - 7.4}Q${x + 2.4} ${top - 4.6} ${x + 3.8} ${top - 2.8}Z`, metal.brass, 0.5);
       mid.disc(g, x, top - 2.4, 0.9, metal.deep, 0);
     }
     if (chapter > 9) {
-      if (!light) glow(g, x, top + 6, 15, LAMP, 0.4);
+      if (isLit(x + 1)) glow(g, x, top + 6, 15, light ? EVENING_LAMP : LAMP, light ? 0.8 : 0.4);
       mid.disc(g, x, top + 6, 5, metal.enamel, 0.8);
       mid.draw(g, `M${x} ${top + 6}V${top + 2.4}M${x} ${top + 6}L${x + 2.4} ${top + 7.4}`, 0.8, metal.ink);
     }
@@ -107,7 +109,7 @@ export const clockworkAlive = (look: Look): Alive => {
       face: { up: 31, size: 1.1, ink: "#2f3a56" },
     },
     tale: { chapters: 12, draw: tower },
-    lamps: [],
+    lamps: leftOut("The lamplighter starts with the lamp on the terrace; windows, tram and the great dial are lit where they are drawn."),
     secret: { spot: { x: 1166, y: 146, w: 34, h: 26 }, draw: bird },
   };
 };

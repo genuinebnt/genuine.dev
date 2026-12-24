@@ -1,9 +1,10 @@
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import type { TinyThings } from "./things";
 
 /** The houses of the town: each is a part of a computer, with doors and windows. */
 export function tinyBuildings(look: Look, things: TinyThings) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const { ink, pens, dark, white, skin, far, edge, pane, block, cut, head } = things;
   const { wash, form, draw, inside, disc, plate, at, fall, label, dayNight } = pens;
 
@@ -33,10 +34,10 @@ export function tinyBuildings(look: Look, things: TinyThings) {
     // Windows, one to a landing; they close up towards the side as it turns away.
     const step = s * 1.55;
     for (let v = y - h + step * 0.9, i = 0; v < groove - s * 1.5; v += step, i++)
-      for (const [u, w] of [[-0.78, 0.7], [-0.36, 1]]) if (q() < 0.86) block(g, x + u * r - (s * 0.24 * w), v + (1 - u * u) * high * 0.4, s * 0.48 * w, s * 0.62, 0.3, pane(k, q() < 0.62), k, 0.35);
+      for (const [u, w] of [[-0.78, 0.7], [-0.36, 1]]) if (q() < 0.86) block(g, x + u * r - (s * 0.24 * w), v + (1 - u * u) * high * 0.4, s * 0.48 * w, s * 0.62, 0.3, pane(k, q() < 0.62, x + i * 7 + u), k, 0.35);
     // The way in.
     const door = x - r * 0.24;
-    cut(g, `M${door - s * 0.34} ${y + low}l0 ${-s * 0.9}q0 ${-s * 0.34} ${s * 0.34} ${-s * 0.34}t${s * 0.34} ${s * 0.34}l0 ${s * 0.9}Z`, pane(k), k, 0.45);
+    cut(g, `M${door - s * 0.34} ${y + low}l0 ${-s * 0.9}q0 ${-s * 0.34} ${s * 0.34} ${-s * 0.34}t${s * 0.34} ${s * 0.34}l0 ${s * 0.9}Z`, pane(k, true, x), k, 0.45);
     draw(g, `M${door} ${y - s * 1.2 + low}L${door} ${y + low}`, 0.35, edge(k));
     if (words) at(g, x + r * 0.16, y - h * 0.5, 1, () => label(g, words, 0, 0, Math.min(6.4, r * 0.34), far(ink.cream, k, light ? 0.95 : 0.8)), -Math.PI / 2);
   };
@@ -116,27 +117,27 @@ export function tinyBuildings(look: Look, things: TinyThings) {
       inside(g, body, () => (plate(g, 0, -38, 133, 32, 0, wash(ink.slate, dayNight(0.94, 0.4)), 0), plate(g, 0, -65, 133, 2.2, 0, wash(ink.slate, dayNight(0.6, 0.72)), 0)));
       draw(g, body, 0.8);
       draw(g, "M0-38L133-38", 0.6);
-      const glass = light ? tone(0.3, ink.sky) : `rgb(${ink.lamp})`;
+      const glass = (place: number) => (isLit(x + place) ? (light ? "#ffcf74" : `rgb(${ink.lamp})`) : light ? tone(0.3, ink.sky) : tone(0.2, ink.sky));
       // Upstairs.
       for (const [u, on] of [[9, 1], [23, 0], [101, 1], [115, 1]]) {
-        plate(g, u, -58, 9, 12, 0.6, on || light ? glass : tone(0.2, ink.sky), 0.5);
+        plate(g, u, -58, 9, 12, 0.6, on || !isLit(x + u) ? glass(u) : tone(light ? 0.3 : 0.2, ink.sky), 0.5);
         draw(g, `M${u + 4.5} -58l0 12M${u} -52.6l9 0`, 0.4);
         plate(g, u - 1, -46, 11, 1.4, 0.3, wash(ink.tin, 0.8), 0.4);
       }
       form(g, "M116-46.4C116-49 118-50 119.6-48.6C121-50.4 123.4-49 123-46.4Z", wash(ink.mask, 0.95), 0.35);
       // The bays: a window, the door, a window.
-      if (!light) (glow(g, 66.5, -14, 40, ink.lamp, 0.3), glow(g, 30.5, -14, 30, ink.lamp, 0.22));
+      for (const [u, reach, alpha] of [[66.5, 40, 0.3], [30.5, 30, 0.22]]) if (isLit(x + u)) glow(g, u, -14, reach, light ? EVENING_LAMP : ink.lamp, light ? 0.6 : alpha);
       for (const [u, kind] of [[30.5, 0], [66.5, 1], [102.5, 0]]) {
         if (kind) {
           plate(g, u - 7.4, -32, 14.8, 25, 0.6, wash(ink.gold, 0.85), 0.5);
           plate(g, u - 5.6, -30, 11.2, 23, 0.4, wash(ink.red, 0.72), 0.5);
-          plate(g, u - 3.8, -28, 7.6, 11, 0.4, glass, 0.4);
+          plate(g, u - 3.8, -28, 7.6, 11, 0.4, glass(u), 0.4);
           draw(g, `M${u} -28l0 11`, 0.35);
           disc(g, u + 3.8, -14.4, 0.7, wash(ink.gold, 1), 0.3);
           plate(g, u - 9, -7, 18, 3.5, 0.3, wash(ink.tin, 0.7), 0.45);
           plate(g, u - 11, -3.5, 22, 3.5, 0.3, wash(ink.tin, 0.8), 0.45);
         } else {
-          plate(g, u - 9, -30, 18, 17, 0.5, glass, 0.55);
+          plate(g, u - 9, -30, 18, 17, 0.5, glass(u), 0.55);
           draw(g, `M${u - 9} -20.6l18 0`, 0.5);
           // On the shelves: things kept close at hand.
           for (const [dx, w, h, c] of [[-7, 3, 5, ink.red], [-3, 4, 3.6, ink.blue], [2.2, 2.6, 6, ink.gold], [5.4, 2.4, 4, ink.mask]] as const) plate(g, u + dx, -13.6 - h, w, h, 0.4, wash(c, 0.86), 0.3);
@@ -145,7 +146,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
         }
       }
       // The sign, on two brackets.
-      plate(g, 40, -58, 53, 13, 1.2, light ? "#fffaf0" : tone(0.86, ink.lamp), 0.65);
+      plate(g, 40, -58, 53, 13, 1.2, light ? "#fffaf0" : tone(isLit(x + 40) ? 0.86 : 0.5, ink.lamp), 0.65);
       label(g, "cache only", 66.5, -51.4, 7.8, light ? "#4a5160" : "#2a2420", "700 {} ui-monospace, monospace");
       // The legs: broad at the wall, narrow in the board, a cone of solder round each.
       for (const u of [12.5, 48.5, 84.5, 120.5]) {
