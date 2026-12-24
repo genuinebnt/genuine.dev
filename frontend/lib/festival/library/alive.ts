@@ -1,10 +1,101 @@
 import type { Alive } from "../alive";
-import type { Look } from "../look";
+import { kit } from "../kit";
+import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { libraryIcon } from "./icon";
+import { libraryInks as ink } from "./things";
 
-export const libraryAlive = (_: Look): Alive => ({
-  icon: libraryIcon,
-  sign: { stand: ({ w, h }) => ({ x: w * 0.3, y: h - 40, size: 1 }), board: () => undefined, face: { up: 30, ink: "#000" } },
-  tale: { chapters: 12, draw: () => undefined },
-  secret: { spot: { x: 1100, y: 100, w: 30, h: 30 }, draw: () => undefined },
-});
+/** The bridge's floor, and the rail along it. */
+const FLOOR = 160;
+const RAIL = 145.6;
+const COVERS: readonly Rgb[] = [ink.oxblood, ink.navy, ink.ochre, ink.moss, ink.plum, ink.slate, ink.leather];
+
+/** On the bridge the books that people bring back pile up over the weeks. On its rail somebody has left the one they were reading. */
+export const libraryAlive = (look: Look): Alive => {
+  const { light } = look;
+  const k = kit(look, light ? ink.line : [150, 138, 128]);
+  const paper = light ? "#fffbef" : k.wash(ink.paper, 0.86);
+  const cover = (colour: Rgb) => k.wash(colour, light ? 0.92 : 0.8);
+
+  const lying = (g: Pen, x: number, y: number, w: number, h: number, colour: Rgb) => {
+    k.plate(g, x - w / 2, y - h, w, h, 0.5, cover(colour), 0.5);
+    k.plate(g, x + w / 2 - 2.2, y - h + 0.7, 2, h - 1.4, 0, paper, 0);
+    k.draw(g, `M${x - w / 2 + 2.4} ${y - h + 0.5}V${y - 0.5}`, 0.5, k.wash(ink.brass, 1));
+  };
+  /** One pile, `count` high; gives back where its top is. */
+  const pile = (g: Pen, x: number, count: number, seed: number) => {
+    const q = seeded(seed);
+    let y = FLOOR;
+    for (let i = 0; i < count; i++) {
+      const h = 2.6 + q() * 1.3;
+      lying(g, x + (q() - 0.5) * 3, y, 12 + q() * 3.4, h, COVERS[(i * 3 + seed) % COVERS.length]);
+      y -= h;
+    }
+    return y;
+  };
+  const returned: Alive["tale"]["draw"] = (g, chapter) => {
+    if (!light) glow(g, 1096, 150, 34, ink.lamp, 0.16);
+    const first = pile(g, 1092, Math.min(8, 1 + chapter), 3);
+    if (chapter > 5) pile(g, 1110, Math.min(4, chapter - 5), 8);
+    if (chapter > 8) {
+      // One stands and leans on the rest.
+      k.at(g, 1079, FLOOR, 1, () => {
+        k.plate(g, -1.8, -13, 3.6, 13, 0.5, cover(ink.moss), 0.5);
+        k.draw(g, "M-1.8-10H1.8M-1.8-3H1.8", 0.5, k.wash(ink.brass, 1));
+      }, 0.3);
+    }
+    if (chapter > 9) {
+      // The house cat has found the warmest place.
+      const fur = cover([112, 104, 108]);
+      const y = FLOOR - 13.4;
+      k.form(g, `M1103 ${y}C1101 ${y - 6} 1106 ${y - 8.4} 1111 ${y - 7.6}C1117 ${y - 7.4} 1119 ${y - 3} 1118 ${y}Z`, fur, 0.55);
+      k.form(g, `M1102 ${y - 2}L1101.4 ${y - 7.4}L1104 ${y - 5.8}H1106L1108.4 ${y - 7.4}L1108 ${y - 2}Q1105 ${y + 1.6} 1102 ${y - 2}Z`, fur, 0.5);
+      k.draw(g, `M1103 ${y - 3}h1.4M1105.8 ${y - 3}h1.4`, 0.5, light ? "#2c262c" : "#120e12");
+      k.draw(g, `M1118 ${y - 0.6}Q1121 ${y + 4} 1118.4 ${y + 7}`, 1.6, fur);
+    }
+    if (chapter > 10) {
+      // Somebody left a flag in the middle of the pile: this one next.
+      k.form(g, `M1099 ${first + 7}h7l-1.6 1.6 1.6 1.6h-7Z`, k.wash(ink.slip, 1), 0.3);
+    }
+  };
+
+  const left: Alive["secret"]["draw"] = (g, found) =>
+    k.at(g, 1238, RAIL, 1, () => {
+      k.plate(g, -12, -0.4, 30, 1.8, 0.4, k.wash(ink.wood, light ? 0.9 : 0.7), 0.5);
+      if (!found) {
+        lying(g, 0, -0.6, 15, 3.8, ink.red);
+        return k.draw(g, "M2-1.6V3.6", 1.3, k.wash(ink.mustard, 1));
+      }
+      // Open at the page they had come to.
+      k.form(g, "M-11-1L-9.4-8.6Q-4.6-10 0-7.4Q4.6-10 9.4-8.6L11-1Q5-2.4 0-.4Q-5-2.4-11-1Z", cover(ink.red), 0.5);
+      k.form(g, "M-9.6-2L-8.4-9.2Q-4-10.4 0-8Q4-10.4 8.4-9.2L9.6-2Q4.6-3.2 0-1.2Q-4.6-3.2-9.6-2Z", paper, 0.5);
+      k.draw(g, "M0-8V-1.2", 0.5);
+      k.draw(g, "M-7-7.6Q-4.6-8-2-7M-7.2-5.8Q-4.6-6.2-2-5.2M-7.4-4Q-4.6-4.4-2-3.4M2-7Q4.6-8 7-7.6M2-5.2Q4.6-6.2 7.2-5.8M2-3.4Q4.6-4.4 7.4-4", 0.35);
+      if (found === 1) return;
+      // They are back: their tea, their glasses.
+      if (!light) glow(g, 2, -8, 26, ink.lamp, 0.34);
+      k.form(g, "M12.4-7.4H19L18.4-1.6Q15.6-.2 13-1.6Z", light ? "#ffffff" : k.wash([226, 222, 216], 0.9), 0.55);
+      k.draw(g, "M19-6.2Q22-6 21-3.8Q20-2.6 18.6-3", 0.7);
+      k.draw(g, "M14.6-9.4q-1.4-1.6 0-3.2t0-3.2M17.2-9.4q-1.4-1.6 0-3.2", 0.55);
+      for (const x of [-5.4, 0.2]) k.disc(g, x, -5.2, 2.2, light ? "rgba(255,255,255,.5)" : "rgba(255,255,255,.12)", 0.8);
+      k.draw(g, "M-3.2-5.4Q-2.6-6-2-5.4", 0.7);
+    });
+
+  return {
+    icon: libraryIcon,
+    sign: {
+      stand: ({ w, h, phone }) => ({ x: phone ? w - 44 : w * 0.42, y: h - (phone ? 12 : 22), size: phone ? 0.9 : 1.35 }),
+      board: (g) => {
+        // A notice on the brass stand that also keeps people out of the stacks.
+        k.plate(g, -1.4, -18, 2.8, 18, 0.4, k.wash(ink.brass, 1), 0.6);
+        k.form(g, "M-8 1Q-7-3-1.4-3.4H1.4Q7-3 8 1Z", k.wash(ink.brass, 1), 0.6);
+        k.plate(g, -17, -48, 34, 31, 1.6, k.wash(ink.brass, 1), 0.8);
+        k.plate(g, -14.6, -45.6, 29.2, 26.2, 0.6, light ? "#fffaf0" : "rgb(226,214,190)", 0.5);
+        k.draw(g, "M-8-22.4H8", 0.5, k.wash(ink.red, 0.9));
+      },
+      face: { up: 34, size: 1.0, ink: "#463a3c" },
+    },
+    tale: { chapters: 12, draw: returned },
+    lamps: [],
+    secret: { spot: { x: 1222, y: 124, w: 38, h: 28 }, draw: left },
+  };
+};

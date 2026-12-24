@@ -2,6 +2,7 @@ import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
 import { cherry } from "../cherry";
 import { TAU, seeded, type Look, type Pen, type Rand } from "../look";
+import { twilight } from "../twilight";
 import { springInks } from "./inks";
 import { passing } from "./passing";
 
@@ -20,6 +21,7 @@ function openingOrder(clusters: number): number[] {
 export function bay(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 150);
   const { vermilion: VER, bark: BARK } = springInks(look);
   const { blossom, bud, petal, pinks } = cherry(look);
   const { limb, twigs } = branches(look);
@@ -92,9 +94,11 @@ export function bay(look: Look) {
     const r = seeded(52);
     if (light) {
       stamp(g, sky([182, 206, 236], 0.6));
+      evening(g);
       cloud(g, 1010, 24, 46);
       cloud(g, 1180, 60, 38, 0.7);
     } else {
+      evening(g);
       stars(g, 40);
       const sx = 880,
         sy = 44,

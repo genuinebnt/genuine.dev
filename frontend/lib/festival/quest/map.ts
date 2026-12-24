@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, haze, seeded, smooth, type Look, type Pen } from "../look";
+import { twilight, type Airs } from "../twilight";
 import { icons, type Icons } from "./icons";
 
 type P = readonly [number, number];
@@ -43,6 +44,18 @@ const COAST: readonly P[] = [
   [1046, -20], [1030, 6], [1042, 26], [1022, 44], [1030, 62], [1008, 80], [1014, 98], [990, 112], [996, 130], [974, 144], [984, 160], [966, 176], [972, 196], [948, 214], [952, 250],
 ];
 
+/** A lamp is held low over the map: the paper turns to honey, and by night to embers. */
+const PARCHMENT: Airs = {
+  dusk: {
+    day: { top: [250, 214, 160], middle: [252, 206, 146], low: [246, 184, 120], strength: 0.42 },
+    night: { top: [92, 66, 74], middle: [128, 84, 66], low: [168, 104, 66], strength: 0.3 },
+  },
+  dawn: {
+    day: { top: [246, 222, 206], middle: [250, 226, 196], low: [252, 214, 168], strength: 0.4 },
+    night: { top: [66, 76, 104], middle: [96, 92, 102], low: [150, 116, 96], strength: 0.3 },
+  },
+};
+
 /** How far the reader has come: how many stops are in colour. The first one always is. */
 export const stopsReached = (finished: number) => Math.min(PLACES.length, 1 + finished);
 
@@ -50,6 +63,7 @@ export const stopsReached = (finished: number) => Math.min(PLACES.length, 1 + fi
 export function questMap(look: Look, drawn: Icons = icons(look)) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 236, PARCHMENT);
   const { ink, line, pencil, blank, wash, stroke, STOPS } = drawn;
   const W = SCENE.sheet;
   const reached = stopsReached(look.finished);
@@ -286,6 +300,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
       c,
       aside((g) => {
         seaAndLand(g);
+        evening(g);
         waves(g);
         rays(g, 936, 66);
         rose(g, 936, 66, 30);

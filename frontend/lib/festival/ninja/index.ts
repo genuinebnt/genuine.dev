@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { banks, fadeScene, worldCostume } from "../world";
 import { ninjaAlive } from "./alive";
 import { ninjaThings } from "./things";
@@ -18,6 +19,7 @@ export const ninja: MakeCostume = (look, moving) => {
   const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 170);
   const lit = Math.min(LANTERNS, finished);
 
   // ── The village ──
@@ -92,6 +94,7 @@ export const ninja: MakeCostume = (look, moving) => {
         G.addColorStop(1, tone(light ? 0.4 : 0.34, ink.dusk));
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 260);
+        evening(c);
         if (!light) {
           stars(c, 90);
           glow(c, 1180, 48, 66, [236, 240, 255], 0.22);

@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
 import { skyAlive } from "./alive";
 import { skyThings } from "./things";
@@ -18,6 +19,7 @@ export const sky: MakeCostume = (look, moving) => {
   const { ink, pens, white, glass, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 170);
   const built = Math.min(FLOORS, finished);
 
   /** The tower that is still being built: a floor for every finished post, and a crane while there is one to come. */
@@ -59,6 +61,7 @@ export const sky: MakeCostume = (look, moving) => {
         G.addColorStop(1, tone(light ? 0.3 : 0.34, ink.dusk));
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 300);
+        evening(c);
         if (!light) stars(c, 120);
         // Far off, two more cities of the same kind.
         for (const [x, y, r] of [[1010, 92, 17], [1284, 58, 13]]) {

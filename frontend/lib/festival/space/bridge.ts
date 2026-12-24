@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { twilight, type Airs } from "../twilight";
 import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
@@ -17,6 +18,18 @@ const WORLDS: readonly (readonly [World, x: number, y: number, R: number])[] = [
 const STOPS = 3;
 /** Where the window ends and the desk begins. */
 const DESK = 160;
+/** Seen from above, a sunrise is a thin line of light along the edge of the world below, and the dark over it stays dark. */
+const ORBIT: Airs = {
+  dusk: {
+    day: { top: [176, 190, 232], middle: [214, 186, 214], low: [255, 178, 120], strength: 0.62 },
+    night: { top: [14, 18, 34], middle: [44, 34, 70], low: [236, 128, 84], strength: 0.5 },
+  },
+  dawn: {
+    day: { top: [178, 204, 240], middle: [206, 214, 236], low: [255, 212, 170], strength: 0.6 },
+    night: { top: [14, 20, 36], middle: [30, 52, 84], low: [132, 196, 232], strength: 0.5 },
+  },
+};
+
 /** How far the ship has come, in stops from the first world. Every finished series is a world reached, and the posts outside them bring the next one nearer. */
 export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">): number {
   const reached = Math.min(WORLDS.length - 1, series.finished);
@@ -28,6 +41,7 @@ export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">
 export function bridge(look: Look, ship: Craft) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, 160, ORBIT);
   const { world, nebula, white, outline } = planets(look);
   const { ink, line, shell, panel, dark, wash, stroke, fill, lamp } = ship;
   const done = wayFlown(look);
@@ -264,6 +278,7 @@ export function bridge(look: Look, ship: Craft) {
 
   const far = (c: Pen) => {
     if (light) stamp(c, sky([176, 196, 232], 0.72));
+    evening(c);
     stamp(
       c,
       aside((g) => {

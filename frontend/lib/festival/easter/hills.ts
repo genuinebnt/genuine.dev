@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Tip } from "../branches";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { animals } from "./animals";
 import { eggs } from "./eggs";
 import { easterInks } from "./inks";
@@ -10,6 +11,7 @@ import { meadow } from "./meadow";
 export function hills(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 150);
   const { paints: eggInks, grass: GR, canes } = easterInks(look);
   const { egg, cane } = eggs(look);
   const { blades, daisy } = meadow(look);
@@ -108,10 +110,12 @@ export function hills(look: Look) {
     const r = seeded(31);
     if (light) {
       stamp(g, sky([178, 212, 238], 0.6));
+      evening(g);
       cloud(g, 1000, 40, 54);
       cloud(g, 1150, 22, 40, 0.8);
       cloud(g, 900, 74, 34, 0.7);
     } else {
+      evening(g);
       stars(g, 46);
       const sx = 900,
         sy = 44,

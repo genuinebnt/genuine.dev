@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
 import type { Light, LibraryThings } from "./things";
@@ -32,6 +33,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
   const { cliff, blade, stroke, rail } = stacks;
   const { line, form, draw, inside, disc, plate, at, fall, label } = pens;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, GLASS.foot);
   const white = "rgb(255,255,255)";
   const iron = tone(light ? 0.66 : 0.46, ink.iron);
   const read = Math.min(SHELVES, finished);
@@ -50,6 +52,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     form(g, GLASS_SHAPE, light ? fall(g, 7, 151, tone(0.32, ink.sky), tone(0.12, ink.sky), "#ffffff") : fall(g, 7, 151, tone(0.24, ink.night), tone(0.4, ink.night), tone(0.6, [96, 118, 158])), 0);
     inside(g, GLASS_SHAPE, () => {
       const { x, w, foot } = GLASS;
+      evening(g);
       if (!light) {
         const q = seeded(23);
         for (let i = 0; i < 26; i++) disc(g, x + q() * w, 10 + q() * 96, 0.3 + q() * 0.35, `rgba(226,234,255,${0.35 + q() * 0.5})`, 0);

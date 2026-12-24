@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, smooth, type Look, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { chimneyOf, type ClockBuildings, type House } from "./buildings";
 import type { ClockPeople } from "./people";
@@ -22,6 +23,7 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
   const { lamplighter, dog, passerBy } = people;
   const { house, row, chimney, workshop } = buildings;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, 150);
 
   // ── The great clock ──
   const AWAY = 0.6;
@@ -217,12 +219,14 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
 
   const still = (g: Pen) => {
     if (light) stamp(g, sky([150, 172, 196], 0.5));
+    if (light) evening(g);
     stamp(
       g,
       aside((c) => {
         if (!light) {
           c.fillStyle = near.fall(c, 0, 170, "rgb(12,17,30)", "rgb(30,38,58)");
           c.fillRect(SCENE.left, 0, SCENE.width, 240);
+          evening(c);
           const q = seeded(17);
           for (let i = 0; i < 46; i++) near.disc(c, 870 + q() * 570, 4 + q() * 74, 0.35 + q() * 0.4, `rgba(214,224,246,${n(0.2 + q() * 0.5)})`, 0);
         }

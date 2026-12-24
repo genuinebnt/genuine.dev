@@ -78,6 +78,7 @@ export const nightSkyAlive = (look: Look): Alive => {
       face: { up: 29, ink: "#fff3cf" },
     },
     tale: { chapters: 4, draw: camp },
+    lamps: [],
     secret: { spot: { x: 990, y: 58, w: 40, h: 40 }, draw: wish },
   };
 };

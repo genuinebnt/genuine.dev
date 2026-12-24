@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, type Look, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { lights } from "./lights";
@@ -10,6 +11,7 @@ import { roses } from "./roses";
 export function water(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 132);
   const { lamp: LAMP } = valentineInks(look);
   const { petal, spray } = roses(look);
   const { swan } = birds(look);
@@ -20,7 +22,8 @@ export function water(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([240, 196, 204], 0.6));
-    else stars(g, 50);
+    evening(g);
+    if (!light) stars(g, 50);
     if (light) {
       cloud(g, 960, 40, 54, 0.8);
       cloud(g, 1190, 30, 44, 0.7);

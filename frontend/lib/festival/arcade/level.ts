@@ -1,5 +1,6 @@
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Look, type Pen } from "../look";
+import { airOf } from "../twilight";
 import { CELL, cell, dithered, sprite, type Art } from "./pixels";
 
 const W = SCENE.sheet / CELL;
@@ -33,7 +34,7 @@ export const gemsTaken = (finished: number) => Math.min(GEMS.length, finished);
 
 /** One screen of a run-and-jump game of our own: a fox, gems to pick up on the way, and a flag at the end. */
 export function level(look: Look, drawn: Art) {
-  const { light, tone } = look;
+  const { light, tone, hour } = look;
   const { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, cloud, smallCloud, turf, earth, island, number, flash, goal } = drawn;
   const done = gemsTaken(look.finished);
 
@@ -66,6 +67,7 @@ export function level(look: Look, drawn: Art) {
   };
 
   const skyInk = light ? [150, 196, 236] : [82, 84, 156];
+  const { top, middle, low, strength } = airOf(look);
   const sky = (g: Pen) => {
     // Six bands, each breaking up into the next at its lower edge.
     const steps = light ? [0.62, 0.52, 0.42, 0.33, 0.24, 0.16] : [0.2, 0.26, 0.33, 0.4, 0.47, 0.52];
@@ -74,6 +76,10 @@ export function level(look: Look, drawn: Art) {
         const u = (y / 82) * (steps.length - 1);
         const i = Math.min(steps.length - 1, Math.floor(u) + (dithered(x, y, ((u % 1) - 0.62) * 2.8) ? 1 : 0));
         cell(g, x, y, 1, 1, tone(steps[i], skyInk));
+        if (!hour.warm) continue;
+        g.globalAlpha = hour.warm * strength * (0.5 + i * 0.1);
+        cell(g, x, y, 1, 1, `rgb(${i < 2 ? top : i < 4 ? middle : low})`);
+        g.globalAlpha = 1;
       }
   };
   const hills = (g: Pen, base: number, height: number, stretch: number, shift: number, body: string, lit: string, dark: string) => {

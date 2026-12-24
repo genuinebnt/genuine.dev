@@ -149,6 +149,8 @@ export type Tale = {
   /** From chapter 0 to the last one, over everything that stands still in the scene. */
   draw: (g: Pen, chapter: number) => void;
 };
+/** A lamp or a lit window in Home's scene: where it is on the sheet, and how far it shines. */
+export type Lamp = readonly [x: number, y: number, reach: number];
 /** How much has come of a scene's hidden thing: nothing yet, pressed today, or what is there from the next day on. */
 export type Found = 0 | 1 | 2;
 /** Something small in Home's scene that answers when it is pressed, and is still changed when the reader comes back. */
@@ -181,6 +183,8 @@ export type Costume = {
   sign: Sign;
   tale: Tale;
   secret: Secret;
+  /** What comes on one by one at dusk, in the light look too. The sky behind it is the theme's own (`twilight`). */
+  lamps: readonly Lamp[] | LeftOut;
   /** The theme's own sign, for the browser's tab and the settings. */
   icon: Icon;
   footer: (footer: Footer) => Drawing[];

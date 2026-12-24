@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
 import type { Pt } from "../branches";
+import { twilight } from "../twilight";
 import { iceLanterns } from "./iceLanterns";
 import { winterInks } from "./inks";
 import { shore } from "./shore";
@@ -9,6 +10,7 @@ import { shore } from "./shore";
 export function lake(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 136);
   const { ice: ICE, snow: SN } = winterInks(look);
   const { birch, fox, skater, reeds } = shore(look);
   const W = SCENE.sheet;
@@ -74,7 +76,8 @@ export function lake(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([164, 196, 230], 0.72));
-    else stars(g, 60);
+    evening(g);
+    if (!light) stars(g, 60);
     if (light) {
       cloud(g, 980, 42, 50, 0.75);
       cloud(g, 1290, 28, 64, 0.8);

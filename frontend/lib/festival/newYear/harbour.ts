@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { boats } from "./boats";
 import { fireworks } from "./fireworks";
 import { partyInks } from "./inks";
@@ -14,6 +15,7 @@ const CLOCK = { x: 1146, y: 66, R: 10.5 };
 export function harbour(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, QUAY);
   const { gold, rose, blue, mint, lamp } = partyInks(look);
   const { balloon, string } = partyPaper(look);
   const { burst } = fireworks(look);
@@ -122,10 +124,14 @@ export function harbour(look: Look) {
   const far = (c: Pen) => {
     if (light) {
       stamp(c, sky([190, 206, 232], 0.62));
+      evening(c);
       cloud(c, 1010, 34, 56);
       cloud(c, 1236, 58, 44, 0.7);
       cloud(c, 900, 70, 30, 0.7);
-    } else stars(c, 44);
+    } else {
+      evening(c);
+      stars(c, 44);
+    }
     const shore = aside((g) => {
       town(g, 31, 790, 1450, QUAY + 1, 22, 58, 0.13, light ? 0.1 : 0.2, (x) => 0.62 + 0.38 * Math.exp(-(((x - 1200) / 190) ** 2)));
       clockTower(g);

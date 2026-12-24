@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { autumnInks } from "./inks";
 import { litter } from "./litter";
 import { wood } from "./wood";
@@ -9,6 +10,7 @@ import { wood } from "./wood";
 export function valley(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 150);
   const { leaves, bark, moss, lamp } = autumnInks(look);
   const { leafInk, maple, oak, acorn, mushroom } = litter(look);
   const { hedgehog, tree, blade, goose } = wood(look);
@@ -23,9 +25,13 @@ export function valley(look: Look) {
   const far = (g: Pen) => {
     if (light) {
       stamp(g, sky([188, 204, 214], 0.6));
+      evening(g);
       cloud(g, 960, 36, 54, 0.8);
       cloud(g, 1180, 54, 40, 0.65);
-    } else stars(g, 46);
+    } else {
+      evening(g);
+      stars(g, 46);
+    }
 
     // the harvest moon, low and wide
 

@@ -1,5 +1,6 @@
 import { backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import type { TinyBuildings } from "./buildings";
 import type { TinyThings } from "./things";
@@ -15,6 +16,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
   const { tower, terraces, fan, blades, shop } = buildings;
   const { wash, form, draw, disc, plate, at, lamp, fall, label, dayNight } = pens;
   const { aside, stamp, fadeLeft } = backdrop(look);
+  const { wash: evening } = twilight(look, 112);
 
   /** One vanishing point for everything: `s` is how tall a person is at a distance, and the eye is this many people up. */
   const [VX, H, EYE, FOCAL] = [1246, 106, 3.6, 320];
@@ -153,6 +155,7 @@ export function square(look: Look, things: TinyThings, buildings: TinyBuildings)
         // The air in the case, and the back wall with its vents.
         c.fillStyle = light ? fall(c, 0, 118, tone(0.36, ink.sky), tone(0.22, ink.sky), tone(0.34, ink.air)) : fall(c, 0, 118, tone(0.08, ink.sky), tone(0.13, ink.sky), tone(0.26, ink.air));
         c.fillRect(700, 0, 744, 122);
+        evening(c);
         const slots = (x1: number, n: number) => {
           for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) plate(c, x1 + i * 5 + (r % 2) * 2.5, 9 + r * 6.4, 2.2, 5, 1.1, light ? "rgba(255,255,255,.6)" : tone(0.24, ink.sky), 0);
         };

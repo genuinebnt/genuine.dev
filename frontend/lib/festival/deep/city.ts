@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { twilight, type Airs } from "../twilight";
 import { fadeScene } from "../world";
 import type { Life } from "./life";
 
@@ -7,12 +8,25 @@ const FLOOR = 172;
 /** One coral for each finished post. */
 export const CORALS = 16;
 
+/** Down here the evening comes from above: gold at the surface, and the blue goes on below it. */
+const UNDER_WATER: Airs = {
+  dusk: {
+    day: { top: [255, 208, 146], middle: [178, 204, 190], low: [104, 164, 196], strength: 0.7 },
+    night: { top: [206, 122, 110], middle: [92, 84, 138], low: [26, 60, 116], strength: 0.56 },
+  },
+  dawn: {
+    day: { top: [255, 226, 200], middle: [186, 220, 222], low: [112, 176, 206], strength: 0.66 },
+    night: { top: [120, 168, 190], middle: [58, 104, 146], low: [24, 60, 112], strength: 0.5 },
+  },
+};
+
 /** A city on the sea bed: houses and gardens under glass, towers grown like shells, and tubes from one to the next. */
 export function city(look: Look, sea: Life) {
   const { light, tone, ground, finished } = look;
   const { ink, pens, white, glass, coral, kelp, fish, jelly, submarine, bubble } = sea;
   const { wash, form, draw, disc, plate, at, lamp, inside, label } = pens;
   const { aside, stamp, fadeLeft } = backdrop(look);
+  const { wash: evening } = twilight(look, FLOOR, UNDER_WATER);
   const grown = Math.min(CORALS, finished);
   const pane = light ? "#fff3cf" : `rgb(${ink.lamp})`;
   const wall = light ? "#f6fbfd" : tone(0.44, [176, 206, 232]);
@@ -107,6 +121,7 @@ export function city(look: Look, sea: Life) {
         G.addColorStop(1, tone(light ? 0.46 : 0.5, ink.abyss));
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 300);
+        evening(c);
         shafts(c, light ? 0.5 : 0.09, 0);
         // The city goes on behind, fainter with every row.
         for (const [k, seed, h] of [[light ? 0.36 : 0.46, 4, 72], [light ? 0.44 : 0.4, 9, 50]]) {

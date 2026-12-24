@@ -21,7 +21,7 @@ const TREE = { x: 1068, height: 140 };
 export function valley(look: Look) {
   const { light, tone, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars, mist } = backdrop(look);
-  const { wash, fall } = twilight(look, 178);
+  const { wash } = twilight(look, 178);
   const { fir } = firs(look);
   const { snow, snowEdge } = snowInks(look);
   const warm = warmInk(look);
@@ -704,14 +704,12 @@ export function valley(look: Look) {
       wash(c);
       if (hour.isLate) deepSky(c);
       moon(c);
-      // A coloured sky is too bright for most of them.
-      stars(c, Math.round(46 - hour.warm * 30));
+      stars(c, 46);
     }
     mountains(c);
     for (let x = 985; x < 1430; x += 8 + r() * 9) fir(c, r, x, farSlope(x) + 2, 13 + r() * 17, light ? 0.15 : 0.17, false);
     hill(c, farSlope, 0);
     railway(c);
-    fall(c);
   };
 
   const homes = village(look, nearSlope);
@@ -746,7 +744,6 @@ export function valley(look: Look) {
     cabin(c);
     windowLight(c);
     trimTree(c);
-    fall(c);
   };
 
   const lit = [

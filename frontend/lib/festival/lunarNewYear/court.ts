@@ -4,6 +4,7 @@ import { branches, type Pt } from "../branches";
 import { at } from "../pen";
 import { TAU, glow, seeded, smooth, type Look, type Pen } from "../look";
 import { phase } from "../moon";
+import { twilight } from "../twilight";
 import { moonOfTheYear } from "./calendar";
 import { dragons, type Spine } from "./dragon";
 import { lunarInks } from "./inks";
@@ -27,6 +28,7 @@ const DRAGON = { long: 374, thick: 8.4, bend: 172 };
 export function court(look: Look) {
   const { light, tone, ground, finished } = look;
   const { aside, stamp, fadeLeft, sky, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, SHORE);
   const { stone, water, bark } = lunarInks(look);
   const { limb } = branches(look);
   const { hang } = lanterns(look);
@@ -43,7 +45,8 @@ export function court(look: Look) {
   /** Behind the dragon: the sky, the moon of the new year, and the hills. */
   const far = (g: Pen) => {
     if (light) stamp(g, sky([186, 206, 226], 0.56));
-    else {
+    evening(g);
+    if (!light) {
       stars(g, 54);
       const grown = moonOfTheYear(today());
       g.save();

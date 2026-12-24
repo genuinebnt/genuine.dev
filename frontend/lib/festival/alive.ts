@@ -1,51 +1,49 @@
-import { backdrop } from "./backdrop";
-import type { Costume, Found } from "./costume";
+import type { Costume, Found, Lamp } from "./costume";
 import { glow, type Look, type Pen, type Rgb } from "./look";
 import { stroke } from "./pen";
-import { twilight } from "./twilight";
+import { EVENING_LAMP, lendLight } from "./twilight";
 
 /** What makes a theme more than a picture that is put up and taken down: each theme's own is in its `alive.ts`. */
-export type Alive = Pick<Costume, "icon" | "sign" | "tale" | "secret">;
+export type Alive = Pick<Costume, "icon" | "sign" | "tale" | "secret" | "lamps">;
 
 /** How far a scene's own story has come: through a festival from its first day (0) to its last (1), or in weeks for a world, which begins again after its last chapter. */
 export type Along = { share: number } | { weeks: number };
 export const chapterOf = (along: Along, chapters: number) => ("share" in along ? Math.round(along.share * (chapters - 1)) : along.weeks % chapters);
 
-/**
- * Home's scene with its story and its hidden thing in it. They are drawn into the last layer that stands still, so they cost the page no
- * canvas of their own, and take on the light of dawn and dusk there.
- */
-export function sceneOf({ scene, tale, secret }: Costume, look: Look, { along, found }: { along: Along; found: Found }): Costume["scene"] {
-  const own = (g: Pen) => {
+/** The lamps in their turn: by day's look each that is on shines, by night's one that is still off, or off again, stands in the dark. */
+function light(g: Pen, look: Look, lamps: readonly Lamp[]) {
+  const ink = look.ground.slice(4, -1).split(",").map(Number);
+  for (const [x, y, reach] of lamps) {
+    const isOn = look.isLit(x + y);
+    if (isOn === !look.light) continue;
+    if (!isOn) glow(g, x, y, reach * 1.2, ink, 0.8);
+    else {
+      glow(g, x, y, reach, EVENING_LAMP, 0.55);
+      glow(g, x, y, reach * 0.3, [255, 244, 206], 0.95);
+    }
+  }
+}
+
+/** Home's scene with its story, its hidden thing and the light of dawn and dusk in it. All of it is drawn into the layers that stand still, so it costs the page no canvas of its own. */
+export function sceneOf({ scene, tale, secret, lamps }: Costume, look: Look, { along, found }: { along: Along; found: Found }): Costume["scene"] {
+  const apart = (g: Pen, draw: () => void) => {
     g.save();
-    tale.draw(g, chapterOf(along, tale.chapters));
+    draw();
     g.restore();
-    g.save();
-    secret.draw(g, found);
-    g.restore();
-  };
-  const drawOwn = (g: Pen) => {
-    if (!look.hour.warm) return own(g);
-    const { aside, stamp } = backdrop(look);
-    const { fall } = twilight(look, 0);
-    stamp(
-      g,
-      aside((sheet) => {
-        own(sheet);
-        fall(sheet);
-      }),
-    );
   };
   const last = scene.findLastIndex(({ still }) => still);
   return scene.map((layer, i) => {
-    if (i !== last) return layer;
+    if (!layer.still) return layer;
     return {
       ...layer,
       still: (g) => {
-        g.save();
-        layer.still?.(g);
-        g.restore();
-        drawOwn(g);
+        apart(g, () => layer.still?.(g));
+        if (i === last) {
+          apart(g, () => tale.draw(g, chapterOf(along, tale.chapters)));
+          apart(g, () => secret.draw(g, found));
+        }
+        lendLight(g, look);
+        if (i === last && !("leftOut" in lamps)) light(g, look, lamps);
       },
     };
   });

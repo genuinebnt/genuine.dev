@@ -85,6 +85,7 @@ export const newYearAlive = (look: Look): Alive => {
       face: { up: 28, size: 1.1, ink: "#fff3d2" },
     },
     tale: { chapters: LIT + 3, draw: year },
+    lamps: [],
     secret: { spot: { x: 1008, y: 165, w: 44, h: 32 }, draw: bottle },
   };
 };

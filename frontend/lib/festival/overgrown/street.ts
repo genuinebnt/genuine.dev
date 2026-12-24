@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import type { OvergrownCity } from "./city";
 import { POUR, type OvergrownGarden } from "./garden";
@@ -17,6 +18,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
   const { light, tone, finished } = look;
   const { form, draw, inside, disc, plate, at, fall } = pens;
   const { aside, stamp, fadeLeft, sky, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 122);
 
   /** The street runs away from us to here. */
   const [VX, VY] = [1168, 104];
@@ -242,6 +244,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
   const still = (g: Pen) => {
     if (light) {
       stamp(g, sky(ink.sky, 0.42));
+      evening(g);
       haze(g, 1180, 108, 260, 46, 0, tone(0.42, ink.haze), 0.8);
     }
     stamp(g, aside((s) => {
@@ -249,6 +252,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
         const [high, middle, low]: Rgb[] = [[70, 110, 160], [80, 126, 160], [110, 156, 166]];
         s.fillStyle = fall(s, 0, 130, tone(0.2, high), tone(0.32, middle), tone(0.46, low));
         s.fillRect(SCENE.left, 0, SCENE.width, 130);
+        evening(s);
         stars(s, 60);
       }
       farAway(s);

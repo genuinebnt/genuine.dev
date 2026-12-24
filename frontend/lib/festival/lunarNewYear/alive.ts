@@ -79,6 +79,7 @@ export const lunarNewYearAlive = (look: Look): Alive => {
       face: { up: 25.5, ink: "#7c1f1c" },
     },
     tale: { chapters: DAYS, draw: row },
+    lamps: [],
     secret: { spot: { x: 1026, y: 169, w: 48, h: 30 }, draw: koi },
   };
 };

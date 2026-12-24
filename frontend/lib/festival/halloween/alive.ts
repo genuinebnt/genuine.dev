@@ -78,6 +78,7 @@ export const halloweenAlive = (look: Look): Alive => {
       face: { up: 27, size: 1, ink: light ? "#2d2230" : "#f4e4d0" },
     },
     tale: { chapters: DAYS, draw: ghosts },
+    lamps: [],
     secret: { spot: { x: 942, y: 117, w: 34, h: 26 }, draw: cat },
   };
 };

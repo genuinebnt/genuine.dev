@@ -73,6 +73,7 @@ export const autumnAlive = (look: Look): Alive => {
       face: { up: 29, size: 0.95, ink: "#4a2f1e" },
     },
     tale: { chapters: WEEKS, draw: heap },
+    lamps: [],
     secret: { spot: { x: 1016, y: 142, w: 36, h: 32 }, draw: oak },
   };
 };

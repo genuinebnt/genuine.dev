@@ -1,5 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
+import { twilight } from "../twilight";
 import { eel } from "./eel";
 import { hologram } from "./hologram";
 import { shows } from "./shows";
@@ -42,6 +43,7 @@ export function city(look: Look, neon: Signs) {
   const { ink, tube, sign } = neon;
   const { light, tone, ground, finished } = look;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
+  const { wash: evening } = twilight(look, 150);
   const { projector, billboards, flying } = shows(look, neon);
   const show = hologram(look, neon);
   const swimmer = eel(look, neon);
@@ -373,6 +375,7 @@ export function city(look: Look, neon: Signs) {
       G.addColorStop(1, tone(light ? 0.34 : 0.2, ink.haze));
       c.fillStyle = G;
       c.fillRect(SCENE.left, 0, SCENE.width, STREET);
+      evening(c);
       if (!light) stars(c, 40);
       haze(c, 1240, 150, 250, 70, 0, tone(light ? 0.36 : 0.34, ink.haze), light ? 0.6 : 0.7);
       farCity(c);

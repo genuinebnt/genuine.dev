@@ -21,7 +21,7 @@ export const slice: MakeCostume = (look, moving) => {
   const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
-  const { wash: sunset, fall, gleam } = twilight(look, 122);
+  const { wash: evening, gleam } = twilight(look, 122);
   /** A window or a lamp at x, by day, dark, or lit. */
   const lit = (x: number, day: string, on = `rgb(${ink.lamp})`) => (isLit(x) ? (light ? "#ffd670" : on) : light ? day : tone(0.24, ink.roof));
   const shine = (g: Pen, x: number, y: number, R: number, alpha: number) => glow(g, x, y, R, light ? EVENING_LAMP : ink.lamp, alpha);
@@ -106,16 +106,15 @@ export const slice: MakeCostume = (look, moving) => {
         G.addColorStop(1, tone(light ? 0.5 : 0.5, ink.dusk));
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 240);
-        sunset(c);
+        evening(c);
         if (!light) {
-          stars(c, Math.round(150 - 110 * hour.warm));
+          stars(c, 150);
           glow(c, 1012, 40, 40, [255, 246, 220], 0.24);
           disc(c, 1012, 40, 8, tone(0.94, [255, 246, 220]), 0);
         }
         tower(c, 1180, 126, 150, 104, 3);
         tower(c, 1300, 128, 118, 66, 8);
         tower(c, 1060, 128, 96, 42, 12);
-        fall(c, 1.4);
         // The sea, and a headland with a small lighthouse.
         c.fillStyle = tone(light ? 0.52 : 0.46, ink.sea);
         c.fillRect(SCENE.left, 118, SCENE.width, 60);
@@ -187,7 +186,6 @@ export const slice: MakeCostume = (look, moving) => {
           for (let i = 0; i <= 16; i++) c.lineTo(...wire(s, side, i / 16));
           c.stroke();
         }
-        fall(c);
         haze(c, 1180, 160, 120, 8, 0, tone(light ? 0.1 : 0.36, light ? ink.dusk : ink.lamp), 0.24);
         signalPost(c, CROSS - 26, STREET + 7, 0.94, 0);
         signalPost(c, CROSS + 30, STREET + 7, 0.94, 0);

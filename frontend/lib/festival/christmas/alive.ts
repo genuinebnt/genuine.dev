@@ -1,4 +1,5 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { christmasIcon } from "./icon";
@@ -85,6 +86,7 @@ export const christmasAlive = (look: Look): Alive => {
         for (let i = 0; i < day - (DAYS - PARCELS - 1); i++) parcel(g, i);
       },
     },
+    lamps: leftOut("Each is lit where it is drawn: they are on trees, on wires and in moving windows."),
     secret: { spot: { x: 944, y: 138, w: 40, h: 42 }, draw: snowman },
   };
 };

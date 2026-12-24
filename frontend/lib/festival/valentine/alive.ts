@@ -65,6 +65,7 @@ export const valentineAlive = (look: Look): Alive => {
       face: { up: 28.5, size: 1, ink: "#7a2236" },
     },
     tale: { chapters: CYGNETS.length + 1, draw: nest },
+    lamps: [],
     secret: { spot: { x: 1246, y: 44, w: 32, h: 32 }, draw: bud },
   };
 };

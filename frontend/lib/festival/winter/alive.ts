@@ -95,6 +95,7 @@ export const winterAlive = (look: Look): Alive => {
       face: { up: 26.5, size: 1.1, ink: light ? "#33251f" : "#eef4ff" },
     },
     tale: { chapters: IGLOO.rows + 2, draw: igloo },
+    lamps: [],
     secret: { spot: { x: 1346, y: 146, w: 38, h: 30 }, draw: cub },
   };
 };

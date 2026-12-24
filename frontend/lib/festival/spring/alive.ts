@@ -75,6 +75,7 @@ export const springAlive = (look: Look): Alive => {
       face: { up: 23.5, size: 0.95, ink: light ? "#5a3426" : "#3c2018" },
     },
     tale: { chapters: GROWN + 1, draw: nest },
+    lamps: [],
     secret: { spot: { x: 984, y: 166, w: 40, h: 30 }, draw: lotus },
   };
 };

@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, haze, seeded, type Look, type Pen } from "../look";
 import { phase } from "../moon";
+import { twilight } from "../twilight";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { FIGURES, stars } from "./stars";
@@ -12,6 +13,7 @@ const DUST = ["rgb(120,140,214)", "rgb(170,130,210)", "rgb(210,170,190)", "rgb(1
 export function nightScene(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, 172);
   const { blue: BL, gold: GO, coat } = nightInks(look);
   const { spark, figure, meteor } = stars(look);
   const { pines, observatory, watcher } = standing(look);
@@ -102,6 +104,7 @@ export function nightScene(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([186, 202, 232], 0.7));
+    evening(g);
     stamp(
       g,
       aside((g) => {

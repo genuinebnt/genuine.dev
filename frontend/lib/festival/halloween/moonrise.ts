@@ -1,6 +1,7 @@
 import { SCENE, backdrop } from "../backdrop";
 import { branches } from "../branches";
 import { TAU, haze, seeded, type Look, type Pen } from "../look";
+import { twilight } from "../twilight";
 import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { pumpkins } from "./pumpkin";
@@ -19,6 +20,7 @@ const AWAY = [
 export function moonrise(look: Look) {
   const { light, tone, ground } = look;
   const { aside, stamp, sky } = backdrop(look);
+  const { wash: evening } = twilight(look, 170);
   const { fallen, lamp: warm } = halloweenInks(look);
   const { limb, twigs, leaf } = branches(look);
   const { bat, flyer } = bats(look);
@@ -316,6 +318,7 @@ export function moonrise(look: Look) {
 
   const far = (g: Pen) => {
     if (light) stamp(g, sky([168, 188, 216], 0.62));
+    evening(g);
     {
       const h = g.createRadialGradient(mx, my, mr * 0.96, mx, my, mr * 1.5);
       h.addColorStop(0, light ? "rgba(255,255,255,.55)" : "rgba(238,226,196,.1)");
