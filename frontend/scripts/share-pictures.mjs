@@ -57,6 +57,8 @@ const { output } = await bundle.generate({ format: "iife", codeSplitting: false 
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage();
+// Clockwork city's clock shows the real time.
+await page.clock.setFixedTime(new Date(2026, 11, 1, 22, 10));
 await page.addScriptTag({ content: output[0].code });
 const asked = process.argv.slice(2);
 for (const theme of asked.length ? asked : [...FESTIVALS, ...WORLDS]) {
