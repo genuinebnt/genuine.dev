@@ -1,5 +1,6 @@
-//! The detectors about what AI is used for (docs/redesign/AiUsage.html, "Worth doing"): a free key that will not last the day,
-//! the same text sent over and over, and a job that asks and finds nothing. They read counts, never what was asked.
+//! The detectors about what AI is used for (docs/redesign/AiUsage.html, "Worth doing"): a model its provider
+//! retired, a free key that will not last the day, the same text sent over and over, and a job that asks and finds nothing.
+//! They read counts, never what was asked.
 
 use agent_insights::{Action, Detector, Fact, Finding, Severity, Subject};
 use sqlx::PgPool;
@@ -9,9 +10,12 @@ use super::owner_clock::OwnerClock;
 use super::pack::InsightInput;
 use crate::domain::AiFeature;
 use crate::error::AppError;
+use crate::infra::ai::model_check::{self, GoneModel, Job};
 use crate::infra::ai_usage::{self, background, limits, report};
 use crate::infra::{ai, ai_usage::StartedBy};
 
+/// Where the models are chosen.
+const MODELS_PAGE: &str = "/admin/settings/ai?tab=models";
 /// Where the page is; a finding links to the part of it that shows what it says.
 const PAGE: &str = "/admin/analytics/ai";
 const SCREENS: [&str; 2] = ["ai", "home"];
@@ -60,6 +64,73 @@ pub struct UsageFacts {
     /// The one with most repeats, of the last seven days.
     pub same_text: Option<SameText>,
     pub glossary: GlossaryFacts,
+    /// The chosen models their providers no longer offer.
+    pub gone_models: Vec<GoneModel>,
+}
+
+/// A chosen model its provider has taken away: every request to it fails until another is picked.
+pub struct ModelGone;
+
+impl Detector<InsightInput> for ModelGone {
+    fn id(&self) -> &'static str {
+        "ai_model_gone"
+    }
+
+    fn describes(&self) -> &'static str {
+        "A model you chose is no longer offered by its provider, asked once a day."
+    }
+
+    fn detect(&self, input: &InsightInput, _now: OffsetDateTime) -> Vec<Finding> {
+        input
+            .usage
+            .gone_models
+            .iter()
+            .map(|gone| {
+                let (key, whose, until_then) = match &gone.job {
+                    Job::Main => (
+                        "main".to_owned(),
+                        "The model for your work".to_owned(),
+                        "Until you pick another one, everything that runs on it fails.",
+                    ),
+                    Job::Readers => (
+                        "readers".to_owned(),
+                        "The model for readers".to_owned(),
+                        "Until you pick another one, it cannot answer readers.",
+                    ),
+                    Job::Extra(route) => (
+                        format!("extra {route}"),
+                        format!("The extra model “{route}”"),
+                        "Until you replace or remove it, what you gave it fails or goes to another model.",
+                    ),
+                };
+                let mut facts = vec![
+                    Fact::new("model", gone.model.clone(), "Settings → AI"),
+                    Fact::new("used for", whose.clone(), "Settings → AI"),
+                ];
+                if let Job::Extra(route) = &gone.job {
+                    facts.push(Fact::new("name here", route.clone(), "Settings → AI"));
+                }
+                Finding {
+                    detector: self.id().to_owned(),
+                    // A model picked instead is another card, should it be retired as well.
+                    subject: Subject::new("ai-model", format!("{key} {}", gone.model)),
+                    severity: Severity::Act,
+                    facts,
+                    headline: format!("{whose} is no longer offered"),
+                    body: format!("Its provider has retired “{}”. {until_then}", gone.model),
+                    action: Some(Action {
+                        label: "Pick another model".to_owned(),
+                        href: MODELS_PAGE.to_owned(),
+                    }),
+                    ask: None,
+                    surfaces: screens(),
+                    value: 1.0,
+                    confidence: 0.95,
+                    valid_until: None,
+                }
+            })
+            .collect()
+    }
 }
 
 /// Today's requests run out before the key's next day.
@@ -312,6 +383,7 @@ impl Detector<InsightInput> for IdleGlossary {
 
 pub fn detectors() -> Vec<Box<dyn Detector<InsightInput>>> {
     vec![
+        Box::new(ModelGone),
         Box::new(DayRunsOut),
         Box::new(SameTextAgain),
         Box::new(IdleGlossary),
@@ -391,6 +463,7 @@ pub async fn gather(
             found,
             weekly: ai_usage::load_features(pool).await.glossary_weekly,
         },
+        gone_models: model_check::gone(pool).await?,
     })
 }
 
@@ -434,6 +507,30 @@ mod tests {
     fn honest(finding: &Finding) {
         let text = format!("{} {}", finding.headline, finding.body);
         assert!(agent_insights::verify(&text, &finding.facts), "{text}");
+    }
+
+    #[test]
+    fn a_retired_model_is_a_card_that_says_whose_it_was() {
+        let found = ModelGone.detect(
+            &with(UsageFacts {
+                gone_models: [Job::Readers, Job::Extra("deep-2".to_owned())]
+                    .map(|job| GoneModel {
+                        provider: crate::domain::AiProviderKind::Gemini,
+                        model: "light-2.5".to_owned(),
+                        job,
+                    })
+                    .to_vec(),
+                ..UsageFacts::default()
+            }),
+            NOW,
+        );
+        assert_eq!(
+            found[0].headline,
+            "The model for readers is no longer offered"
+        );
+        assert!(found[0].body.contains("light-2.5"), "{}", found[0].body);
+        assert_ne!(found[0].subject, found[1].subject);
+        found.iter().for_each(honest);
     }
 
     #[test]

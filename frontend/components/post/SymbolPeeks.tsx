@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { getDoc } from "../../lib/api";
 import { placeCard } from "../../lib/placement";
+import { useBeside } from "../../hooks/useBeside";
 import { definedEarlier, definitionsIn, type PartCode } from "../../lib/symbols";
 
 const OPEN_DELAY_MS = 280;
@@ -39,7 +40,6 @@ type Shown = { name: string; found: NonNullable<ReturnType<typeof definedEarlier
  */
 export function SymbolPeeks({ rootRef, earlier }: { rootRef: RefObject<HTMLElement | null>; earlier: EarlierPart[] }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
@@ -60,7 +60,6 @@ export function SymbolPeeks({ rootRef, earlier }: { rootRef: RefObject<HTMLEleme
       const parts = (await Promise.all(earlier.map(loadPart))).filter((p): p is PartCode => p !== null);
       const found = definedEarlier(name, parts);
       if (!found) return;
-      setPlace(null);
       setShown((current) => (toggle && current?.anchor === anchor ? null : { name, found, anchor }));
     };
     const open = (anchor: HTMLElement) => {
@@ -114,17 +113,12 @@ export function SymbolPeeks({ rootRef, earlier }: { rootRef: RefObject<HTMLEleme
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootRef, key]);
 
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!shown || !card) return;
-    setPlace(
-      placeCard(
-        shown.anchor.getBoundingClientRect(),
-        { width: card.offsetWidth, height: card.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
-    );
-  }, [shown]);
+  const { floating } = useBeside({
+    cardRef,
+    shown,
+    anchor: () => shown?.anchor ?? null,
+    put: (anchor, card, room) => placeCard(anchor.getBoundingClientRect(), card, room),
+  });
 
   if (!shown) return null;
   const { part, definition } = shown.found;
@@ -133,7 +127,7 @@ export function SymbolPeeks({ rootRef, earlier }: { rootRef: RefObject<HTMLEleme
       ref={cardRef}
       className="hc hc-sym"
       data-tile="symbol-card"
-      style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
+      {...floating}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
     >

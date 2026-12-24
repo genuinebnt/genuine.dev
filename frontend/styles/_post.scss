@@ -938,7 +938,8 @@ html[data-code-theme="warm"] .px .cb {
 // The link card (Refresh board 55): the post's own drawing, title, summary and how much is left to read. It unfolds from the link's edge,
 // which `--from-start` and `--from-end` place along the card. Over ⌘K too, whose answers have links.
 .hc.hc-link {
-  z-index: 95; inline-size: min(340px, calc(100vw - 16px)); max-inline-size: none; gap: 0; padding: 0; overflow: hidden; border-radius: 12px; background: var(--panel);
+  &:not([data-in-page]) { z-index: 95; }
+  inline-size: min(340px, calc(100vw - 16px)); max-inline-size: none; gap: 0; padding: 0; overflow: hidden; border-radius: 12px; background: var(--panel);
   box-shadow: 0 22px 44px -22px var(--shadow); animation: hc-unfold var(--dur-slow) var(--ease) both;
   &.up { animation-name: hc-unfold-up; }
   .cov { position: relative; display: block; block-size: 128px; border-block-end: 1px solid var(--line2); }
@@ -1149,7 +1150,7 @@ mark.hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
 mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(--fg) 45%, transparent); text-underline-offset: 3px; }
 
 // The one selection menu (Refresh board 33 M346, components/ui/SelectionMenu.tsx): Highlight, Note, Ask, Quote and "⋯".
-// `.sel-float` only places it; the note and quote card are the editor's popover (`.ed-pop`, `.note-pop`).
+// `.sel-float` only places it (`useBeside`); the note and quote card are the editor's popover (`.ed-pop`, `.note-pop`).
 .sel-float { position: fixed; z-index: 60; animation: k-pop-in var(--dur) var(--ease) both; }
 .sel-menu {
   position: relative; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100vw - 16px); padding: 3px;

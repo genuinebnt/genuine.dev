@@ -1,8 +1,8 @@
 import { SCENE } from "./backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, lowRoom, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
-import { isTooClose, type OnCards } from "./standing";
+import type { OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
@@ -77,7 +77,10 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
       const { box, index } = part;
       const big = box.w > 200;
       const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, BAR.half, BAR.tall);
-      return x === null ? null : { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
+      if (x !== null) return { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
+      const { edge: along } = parts.cards;
+      const at = along ? lowRoom(part) : null;
+      return at === null ? null : { area: edge(box, 17, 9), still: (g) => along?.(g, box, at, index, 0) };
     },
     avatar: (part) =>
       fromMiddle(part, 16, (g, { w }) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { aiConnected } from "../../../lib/admin/aiModels";
 import { adminGetAiSettings } from "../../../lib/admin/client";
 import { fetchSiteProfile, type SiteProfile } from "../../../lib/siteProfile";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
@@ -31,7 +32,7 @@ export default function LibraryFirstRun() {
   useEffect(() => {
     fetchSiteProfile().then(setProfile, () => setProfile(null));
     fetchSiteTheme().then(setTheme, () => setTheme(null));
-    adminGetAiSettings().then((ai) => setAiKey(Boolean(ai.api_key_masked)), () => setAiKey(false));
+    adminGetAiSettings().then((ai) => setAiKey(aiConnected(ai)), () => setAiKey(false));
   }, []);
 
   const steps: Step[] = [

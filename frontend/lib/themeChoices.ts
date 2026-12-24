@@ -9,6 +9,7 @@ export const PLACES = {
   dusk: "Dawn and dusk",
   cards: "Cards and buttons",
   blocks: "Blocks in articles",
+  calm: "Calmer",
   ring: "Progress ring",
   articles: "Articles",
   line: "Progress line",
