@@ -410,6 +410,18 @@ pub fn publishable(source: &str) -> Result<Publishable, XmlError> {
         phone
             .iter_mut()
             .for_each(|root| add_class(root, "fig-tall"));
+        if let Some(name) = wide.first().and_then(name_of) {
+            phone
+                .iter_mut()
+                .filter(|root| name_of(root).is_none())
+                .for_each(|root| root.set_attribute("aria-label", name.clone()));
+        }
+    }
+    // A picture with no name is announced as nothing at all; left as what it holds, its labels are read out.
+    for root in wide.iter_mut().chain(&mut phone) {
+        if root.attribute("role") == Some("img") && name_of(root).is_none() {
+            root.remove_attribute("role");
+        }
     }
     let written = |roots: &[Element]| {
         let drawings: Vec<_> = roots.iter().map(xml::write_as_drawn).collect();
@@ -420,6 +432,19 @@ pub fn publishable(source: &str) -> Result<Publishable, XmlError> {
         phone: (!phone.is_empty()).then(|| written(&phone)),
         problems: cleaner.removals(),
     })
+}
+
+/// What a screen reader calls the drawing: its label, or the words of its `<title>`.
+fn name_of(root: &Element) -> Option<String> {
+    let title = || {
+        root.child_elements()
+            .find(|child| child.name == "title")
+            .map(Element::text)
+    };
+    root.attribute("aria-label")
+        .map(str::to_owned)
+        .or_else(title)
+        .filter(|name| !name.trim().is_empty())
 }
 
 fn add_class(root: &mut Element, class: &str) {

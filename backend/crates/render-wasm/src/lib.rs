@@ -297,6 +297,18 @@ pub unsafe extern "C" fn access_issues(pointer: *mut u8, len: usize, capacity: u
     }
 }
 
+/// A block's Markdown → the same block with its motion slowed and shortened until nothing can flash or play on unasked
+/// (`render::access::calm`). An empty reply means times and repeat counts alone do not settle it.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn calm_motion(pointer: *mut u8, len: usize, capacity: usize) {
+    let block = unsafe { take_input(pointer, len, capacity) };
+    let calmed = render::access::calm::calmed(&block).unwrap_or_default();
+    write_bytes(calmed.into_bytes());
+}
+
 /// `{before, markdown}` → what a model's `markdown` would add in place of `before` that a proposal may not (script, a
 /// load from another site, an unknown block), as a list of strings. The server holds its own answers to the same rule.
 ///
