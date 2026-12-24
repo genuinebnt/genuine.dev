@@ -24,8 +24,8 @@ function field(seed: number, count: number, w: number, h: number, sizeOf: (chanc
   return made;
 }
 
-/** Snow in three depths. The fine snow is everywhere a page is empty; what is far off or close by falls only over Home's valley. */
-export function snowInTheAir(ink: string, dpr: number) {
+/** Snow in three depths. The fine snow is everywhere a page is empty; what is far off or close by falls only over Home's valley. `share` of the usual count comes down. */
+export function snowInTheAir(ink: string, dpr: number, share: number) {
   const dot = spriteOf(2, 4 * dpr, (g) => {
     g.fillStyle = ink;
     g.beginPath();
@@ -69,9 +69,9 @@ export function snowInTheAir(ink: string, dpr: number) {
       fields = {
         w,
         h,
-        far: field(47, Math.round(Math.min(1400, (w * h) / 950)), w, h, (u) => 0.4 + u * 0.42),
-        fine: field(31, FINE, w, h, (u) => u ** 2.2),
-        near: field(59, NEAR, w, h, (u) => 1.3 + u ** 1.8 * 1.7),
+        far: field(47, Math.round(Math.min(1400, (w * h) / 950) * share), w, h, (u) => 0.4 + u * 0.42),
+        fine: field(31, Math.round(FINE * share), w, h, (u) => u ** 2.2),
+        near: field(59, Math.round(NEAR * share), w, h, (u) => 1.3 + u ** 1.8 * 1.7),
       };
     return fields;
   };
@@ -100,7 +100,7 @@ export function snowInTheAir(ink: string, dpr: number) {
       const X = x[i] + Math.sin(p * TAU + i) * 6;
       const Y = y[i] + (p - 0.5) * (70 + size[i] * 120);
       const where = clear(X, Y);
-      if (!where || (home && where === "margin" && i > FINE_IN_HOME_MARGINS)) continue;
+      if (!where || (home && where === "margin" && i > FINE_IN_HOME_MARGINS * share)) continue;
       const alpha = (0.25 + size[i] * 0.6) * Math.min(1, Math.sin(p * Math.PI) * 1.8);
       if (i % 20 === 7) {
         // One in twenty is close enough to show its arms, and turns as it falls.

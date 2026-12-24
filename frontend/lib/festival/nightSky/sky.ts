@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, haze, seeded, type Look, type Pen } from "../look";
 import { phase } from "../moon";
@@ -9,6 +10,9 @@ import { FIGURES, stars } from "./stars";
 /** The colours of the Milky Way's dust. */
 const DUST = ["rgb(120,140,214)", "rgb(170,130,210)", "rgb(210,170,190)", "rgb(110,160,214)"];
 
+/** When a shooting star joins the usual three, from where, and how long its way is. */
+const SHOWER = [[1.6, 1080, 18, 130], [2.9, 1330, 34, 160], [4.2, 1190, 8, 150], [5.3, 1400, 22, 110], [7.8, 1290, 12, 170], [10.6, 1120, 40, 120]];
+
 /** The Milky Way over an observatory. By day, a pale moon and a chart of the same stars. */
 export function nightScene(look: Look) {
   const { light, tone, ground, hour } = look;
@@ -17,6 +21,7 @@ export function nightScene(look: Look) {
   const { blue: BL, gold: GO, coat } = nightInks(look);
   const { spark, figure, meteor } = stars(look);
   const { pines, observatory, watcher } = standing(look);
+  const own = ownOf("night_sky", look);
   const W = SCENE.sheet;
   const hz = 172;
 
@@ -208,6 +213,7 @@ export function nightScene(look: Look) {
       meteor(g, (t - 0.2) / 1.5, 1240, 14, 180);
       meteor(g, (t - 6.4) / 1.2, 1010, 30, 110, 0.5);
       meteor(g, (t - 9.3) / 1.1, 1420, 60, 120, 0.36);
+      if (own.shooting === "often") for (const [at, x, y, long] of SHOWER) meteor(g, (t - at) / 1.2, x, y, long);
     } else {
       // by day a small marker walks along the dashed path of the planets
       const a = Math.PI * (1.12 + 0.76 * (0.5 - 0.5 * Math.cos(q / 2))),

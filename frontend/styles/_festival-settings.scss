@@ -44,22 +44,45 @@
 
 .fst-det > .ly-pnh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .fst-name { display: flex; align-items: center; gap: 8px; svg { inline-size: 26px; block-size: 26px; flex: none; } }
-.fst-view {
-  overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+// The screens of a theme, one at a time.
+.fst-show { display: grid; gap: 10px; min-inline-size: 0; }
+// A page at the size of a whole window, made as small as the stage.
+.fst-stage {
+  position: relative; overflow: hidden; aspect-ratio: calc(var(--view-w) / 1px) / calc(var(--view-h) / 1px); border: 1px solid var(--line); border-radius: 12px; background: var(--bg); touch-action: pan-y;
   img { display: block; inline-size: 100%; block-size: auto; }
+  iframe {
+    position: absolute; inset: 0 auto auto 0; inline-size: var(--view-w); block-size: var(--view-h); border: 0; transform: scale(var(--view-scale)); transform-origin: 0 0;
+    opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+    &.on { opacity: 1; }
+    // A finger on the frame would scroll the page in it, and not this one.
+    @media (hover: hover) { &.on { pointer-events: auto; } }
+  }
 }
-.fst-does {
-  margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px;
-  div { display: grid; gap: 2px; align-content: start; }
-  dt { font-size: 12px; color: var(--dim); }
-  dd { margin: 0; font-size: 13px; line-height: 1.4; color: var(--fg); }
+.fst-turn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.fst-own, .fst-parts {
+  min-inline-size: 0;
+  h6 { margin: 0 0 8px; display: flex; justify-content: space-between; font: 600 13.5px var(--sans); color: var(--fg); span { font: 500 11.5px var(--mono); color: var(--dim); } }
 }
+.fst-parts ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-inline: -10px; }
+.fst-parts li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-content: start; padding: 8px 10px; border-radius: 10px; transition: background var(--dur-fast);
+  b { font: 600 12.5px var(--sans); color: var(--fg); }
+  small { grid-column: 1; font: 400 12px/1.4 var(--sans); color: var(--mut); }
+  .k-switch { grid-area: 1 / 2 / 3; align-self: center; }
+  // What the screen above shows.
+  &.seen { background: color-mix(in oklab, var(--acc) 7%, transparent); }
+  &.off :is(b, small) { opacity: 0.55; }
+}
+.fst-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fst-group { margin: 14px 8px 4px; }
 .fst-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; > span { font-size: 13px; color: var(--mut); } }
 .fst-dates > .k-select { min-inline-size: 78px; }
 .fst-day { display: inline-flex; gap: 4px; .k-select { min-inline-size: 64px; } }
-.fst-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 @container room (max-width: 1100px) { .fst-two { grid-template-columns: minmax(0, 1fr); } }
+// Stacked, an option keeps as far from the line over it as from the one under it.
+@media (max-width: 640px) { .fst-own { display: grid; row-gap: 14px; h6 { margin: 0; } } }
+@container room (max-width: 640px) { .fst-parts ul { grid-template-columns: minmax(0, 1fr); } }
 @container room (max-width: 1000px) { #set-festival-between { --thc-cols: repeat(4, minmax(0, 1fr)); } }
 @container room (max-width: 560px) { #set-festival-between { --thc-cols: repeat(2, minmax(0, 1fr)); } }
 // Every other month has room for its name.

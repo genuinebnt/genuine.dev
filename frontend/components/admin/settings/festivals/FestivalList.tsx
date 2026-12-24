@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { FESTIVALS, FESTIVAL_NAME, nextSpan, type Day, type Festival, type FestivalSettings, type Outfit } from "../../../../lib/festivals";
+import { FESTIVALS, FESTIVAL_NAME, WORLDS, nextSpan, outfitName, type Day, type Festival, type FestivalSettings, type Outfit } from "../../../../lib/festivals";
 import { Switch } from "../controls";
 import { OutfitPicture } from "./OutfitPicture";
 import { OUTFIT_COLOR, spanWords, statusWords } from "./words";
@@ -17,7 +17,7 @@ export function FestivalList({
   settings: FestivalSettings;
   today: Day | null;
   picked: Outfit;
-  onPick: (festival: Festival) => void;
+  onPick: (outfit: Outfit) => void;
   onSwitch: (festival: Festival, on: boolean) => void;
 }) {
   return (
@@ -42,6 +42,22 @@ export function FestivalList({
           </div>
         );
       })}
+      <h5 className="ly-pnh fst-group">
+        <span>Worlds, all year</span>
+      </h5>
+      {WORLDS.map((world) => (
+        <div key={world} className={`fst-item${world === picked ? " on" : ""}`} style={{ "--c": OUTFIT_COLOR[world] } as CSSProperties}>
+          <button type="button" className="fst-pick" aria-pressed={world === picked} onClick={() => onPick(world)}>
+            <span className="fst-pic">
+              <OutfitPicture outfit={world} />
+            </span>
+            <span className="fst-nm">
+              <b>{outfitName(world)}</b>
+            </span>
+            <span className={`fst-st${world === settings.between ? " now" : ""}`}>{world === settings.between ? "picked" : ""}</span>
+          </button>
+        </div>
+      ))}
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { DAY_MS } from "./dates";
 import { isWorld, outfitOn, type Day, type FestivalSettings, type Outfit, type World } from "./festivals";
+import { isOn } from "./themeChoices";
 
 /**
  * Who asks for a share picture on the phone or computer of the person who sends the link, anew for each message. The picture goes along in
@@ -19,8 +20,11 @@ function daysOnEarth(now: Date): Day[] {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
+/** The picture is Home's scene, so a theme whose scene is switched off has none. */
+const withScene = <T extends Outfit>({ themes }: FestivalSettings, outfit: T | null): T | null => (outfit && isOn(themes, outfit, "home") ? outfit : null);
+
 /** The world the owner picked for the whole year. It is the site's own look until they pick another, so everyone's picture may show it. */
-export const worldForAll = (settings: FestivalSettings | null): World | null => (settings && isWorld(settings.between) ? settings.between : null);
+export const worldForAll = (settings: FestivalSettings | null): World | null => (settings && isWorld(settings.between) ? withScene(settings, settings.between) : null);
 
 /**
  * The theme in a share picture, or `null` for the plain card. A festival shows only while it is on for whoever may open the link, wherever
@@ -31,5 +35,5 @@ export function shareTheme(settings: FestivalSettings, now: Date, userAgent: str
   const worn = daysOnEarth(now).map((day) => outfitOn(settings, day));
   const isSame = worn.every((outfit) => outfit === worn[0]);
   // A world has no last day to be shown past.
-  return isSame ? worn[0] : (worn.find((outfit) => outfit !== null && isWorld(outfit)) ?? null);
+  return withScene(settings, isSame ? worn[0] : (worn.find((outfit) => outfit !== null && isWorld(outfit)) ?? null));
 }

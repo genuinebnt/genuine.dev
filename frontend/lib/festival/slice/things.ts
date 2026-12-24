@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { kit } from "../kit";
 import { EVENING_LAMP } from "../twilight";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
@@ -29,6 +30,7 @@ function sliceInks({ light }: Look) {
 /** What the town is built from, and who spends the afternoon there. `on` from 0 to 1 is how awake one is, `since` the seconds it has been. */
 export function sliceThings(look: Look) {
   const { light, tone, isLit } = look;
+  const { cat: hasCat } = ownOf("slice", look);
   const ink = sliceInks(look);
   const pens = kit(look, ink.line);
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
@@ -43,6 +45,7 @@ export function sliceThings(look: Look) {
       form(g, "M5-6.4L7-5.8L5-5.2Z", wash(ink.yellow, 1), 0);
     });
   const cat = (g: Pen, x: number, y: number, s: number, colour: Rgb, on = 0, since = 0) =>
+    hasCat &&
     at(g, x, y, s, () => {
       // Folded up like a loaf. One eye opens when somebody comes.
       const fur = wash(colour, 0.74);

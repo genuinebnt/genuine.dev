@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen } from "../look";
 import { EVENING_LAMP, twilight, type Airs } from "../twilight";
@@ -62,6 +63,7 @@ export const stopsReached = (finished: number) => Math.min(PLACES.length, 1 + fi
 /** A map of a small country. Everything on it is there from the start as a thin outline; each finished post takes the trail one stop further and puts that stop in colour. */
 export function questMap(look: Look, drawn: Icons = icons(look)) {
   const { light, tone, ground, hour } = look;
+  const own = ownOf("quest", look);
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 236, PARCHMENT);
   const { ink, line, pencil, blank, wash, stroke, STOPS } = drawn;
@@ -311,7 +313,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
       aside((g) => {
         seaAndLand(g);
         waves(g);
-        rays(g, 936, 66);
+        if (own.rays) rays(g, 936, 66);
         rose(g, 936, 66, 30);
         river(g);
         country(g);
@@ -453,7 +455,7 @@ export function questMap(look: Look, drawn: Icons = icons(look)) {
   const near = (g: Pen, t: number, moving: boolean) => {
     const q = (t / 12) * TAU;
     ship(g, 914 + Math.sin(q) * 5, 134 + Math.sin(q * 2) * 0.7, 0.86, Math.sin(q * 2 + 0.6) * 0.03);
-    serpent(g, 984, 40, moving ? smooth(Math.sin(q - 0.9) * 1.6 + 0.5) : 1, q);
+    if (own.serpent) serpent(g, 984, 40, moving ? smooth(Math.sin(q - 0.9) * 1.6 + 0.5) : 1, q);
     const [mx, my] = PLACES[1];
     g.save();
     g.translate(mx, my);

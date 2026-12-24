@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -10,6 +11,7 @@ import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { newYearAlive } from "./alive";
 import { fireworks } from "./fireworks";
+import { flagLine } from "./flags";
 import { harbour } from "./harbour";
 import { houses } from "./houses";
 import { partyInks } from "./inks";
@@ -35,7 +37,8 @@ export const newYear: MakeCostume = (look, moving) => {
   const { gold, rose, blue, cream, paper, lamp } = partyInks(look);
   const { bit, curl, ribbon, balloon } = partyPaper(look);
   const { burst } = fireworks(look);
-  const minutes = minutesLine(look);
+  const own = ownOf("new_year", look);
+  const lines = { minutes_to_midnight: minutesLine(look), paper_flags: flagLine(look) };
   const town = houses(look);
   const { far, near } = harbour(look);
   const brass = tone(light ? 0.8 : 0.72, gold);
@@ -249,7 +252,7 @@ export const newYear: MakeCostume = (look, moving) => {
       };
     },
     avatar: partyHat,
-    rule: minutes,
+    rule: lines[own.line],
     ring: clock,
     tools: pocketWatch,
     strip,

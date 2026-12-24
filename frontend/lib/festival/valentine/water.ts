@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
@@ -15,6 +16,7 @@ export function water(look: Look) {
   const { lamp: LAMP } = valentineInks(look);
   const { petal, spray } = roses(look);
   const { swan } = birds(look);
+  const swim = ownOf("valentine", look).swans;
   const { lantern, balloon } = lights(look);
   const W = SCENE.sheet;
   /** Where the water meets the far shore. */
@@ -154,7 +156,7 @@ export function water(look: Look) {
     }
     const d = Math.sin(q / 2) * 5,
       y = hz + 42;
-    for (const [x, dir] of [
+    for (const [x, dir] of !swim ? [] : [
       [1143 - d, 1],
       [1206 + d, -1],
     ]) {

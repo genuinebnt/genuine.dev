@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, haze, seeded, smooth, type Pen, type Rand } from "../look";
 import type { OvergrownGarden } from "./garden";
 import type { OvergrownPlants } from "./plants";
@@ -7,6 +8,7 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
   const { look, ink, pens, c, close, white, dark, lit, stem, greens, leaf, tuft, flower, fern, ivy, trail, bird, board } = plants;
   const { paper, inkOnPaper, pot } = garden;
   const { light, tone } = look;
+  const { animals: hasAnimals } = ownOf("overgrown", look);
   const { line, form, draw, inside, disc, plate, at, label } = pens;
   const signGreen = c([72, 122, 112], 0.9, 0.7);
 
@@ -235,6 +237,7 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
   // ── Who lives here ──
   /** A deer a long way off. A tree beside it is four times as tall. */
   const deer = (g: Pen, x: number, y: number, s: number, grazes: boolean) =>
+    hasAnimals &&
     at(g, x, y, s, () => {
       const coat = c([170, 132, 100], 0.56, 0.44);
       draw(g, "M-7-9L-7.6-4.6L-7 0M-5-9L-4.4-4L-5 0M5-9L5.4-4.4L5 0M7-9.4L7.4-5L8 0", 1.1, coat);
@@ -245,6 +248,7 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
     });
   /** A fox asleep, rolled up in its own tail. 34 wide, 14 high. */
   const fox = (g: Pen, x: number, y: number, s: number) =>
+    hasAnimals &&
     at(g, x, y, s, () => {
       const [coat, cheek] = [c(ink.fur, 0.86, 0.66), light ? "#fff4e4" : tone(0.7, ink.cream)];
       form(g, "M-15-4C-16-11-7-15.4 2-14.4C12-13.4 17.4-8 16-3.4C15-.2 11 .4 4 .4L-8 .4C-12 .4-14.6-1-15-4Z", coat, 0.6);
@@ -261,6 +265,7 @@ export function overgrownCity(plants: OvergrownPlants, garden: OvergrownGarden) 
     });
   /** A hedgehog on its way somewhere, to the right. 15 wide, 9 high. */
   const hedgehog = (g: Pen, x: number, y: number, s: number) =>
+    hasAnimals &&
     at(g, x, y, s, () => {
       const q = seeded(6);
       const spine = close([122, 100, 82], 0.9);

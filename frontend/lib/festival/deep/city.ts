@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP, twilight, type Airs } from "../twilight";
@@ -23,6 +25,7 @@ const UNDER_WATER: Airs = {
 /** A city on the sea bed: houses and gardens under glass, towers grown like shells, and tubes from one to the next. */
 export function city(look: Look, sea: Life) {
   const { light, tone, ground, finished, hour, isLit } = look;
+  const own = ownOf("deep", look);
   const { ink, pens, white, glass, coral, kelp, fish, jelly, submarine, bubble } = sea;
   const { wash, form, draw, disc, plate, at, lamp, inside, label } = pens;
   const { aside, stamp, fadeLeft } = backdrop(look);
@@ -131,7 +134,7 @@ export function city(look: Look, sea: Life) {
         c.fillStyle = G;
         c.fillRect(SCENE.left, 0, SCENE.width, 300);
         evening(c);
-        shafts(c, light ? 0.5 : 0.09 + hour.warm * 0.13, lean);
+        if (own.light) shafts(c, light ? 0.5 : 0.09 + hour.warm * 0.13, lean);
         // The city goes on behind, fainter with every row.
         for (const [k, seed, h] of [[light ? 0.36 : 0.46, 4, 72], [light ? 0.44 : 0.4, 9, 50]]) {
           const q = seeded(seed);
@@ -214,15 +217,16 @@ export function city(look: Look, sea: Life) {
   const move = (g: Pen, t: number, period: number, moving: boolean) => {
     const turn = t / period;
     const q = turn * TAU;
+    const rising = Math.round(4 * HOW_MANY[own.bubbles]);
     // A shoal that keeps together and turns as one.
     const r = seeded(5);
     const [sx, sy] = [1110 + Math.sin(q) * 130, 52 + Math.sin(q * 2) * 14];
     const way = Math.cos(q) >= 0 ? 1 : -1;
-    for (let i = 0; i < 17; i++) fish(g, sx + (r() - 0.5) * 78, sy + (r() - 0.5) * 30 + Math.sin(q * 6 + i) * 1.6, way * (0.5 + r() * 0.26), i % 4 ? ink.brass : ink.coral, Math.sin(q * 30 + i));
+    if (own.shoal) for (let i = 0; i < 17; i++) fish(g, sx + (r() - 0.5) * 78, sy + (r() - 0.5) * 30 + Math.sin(q * 6 + i) * 1.6, way * (0.5 + r() * 0.26), i % 4 ? ink.brass : ink.coral, Math.sin(q * 30 + i));
     for (const [x, y, s, colour, k] of [[1002, 78, 0.9, ink.pink, 0], [1330, 40, 1.1, ink.violet, 2], [1398, 38, 0.7, ink.glow, 4]] as const) jelly(g, x, y + Math.sin(q * 3 + k) * 6, s, colour, Math.sin(q * 12 + k));
     for (const [x, y, k] of [[1062, 128, 0], [1248, 96, 0.3], [1386, 116, 0.6], [964, 160, 0.8]])
-      for (let i = 0; i < 4; i++) {
-        const u = (turn * 8 + k + i / 4) % 1;
+      for (let i = 0; i < rising; i++) {
+        const u = (turn * 8 + k + i / rising) % 1;
         bubble(g, x + Math.sin(u * 7 + i) * 3, y - u * 70, 1 + u * 1.4, Math.sin(Math.PI * u));
       }
     if (!moving) return submarine(g, 1160, 96, 0.72, 0.4, 0.6);

@@ -124,7 +124,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
         draw(g, `M${u + 4.5} -58l0 12M${u} -52.6l9 0`, 0.4);
         plate(g, u - 1, -46, 11, 1.4, 0.3, wash(ink.tin, 0.8), 0.4);
       }
-      form(g, "M116-46.4C116-49 118-50 119.6-48.6C121-50.4 123.4-49 123-46.4Z", wash(ink.mask, 0.95), 0.35);
+      form(g, "M116-46.4C116-49 118-50 119.6-48.6C121-50.4 123.4-49 123-46.4Z", wash(ink.leaf, 0.95), 0.35);
       // The bays: a window, the door, a window.
       for (const [u, reach, alpha] of [[66.5, 40, 0.3], [30.5, 30, 0.22]]) if (isLit(x + u)) glow(g, u, -14, reach, light ? EVENING_LAMP : ink.lamp, light ? 0.6 : alpha);
       for (const [u, kind] of [[30.5, 0], [66.5, 1], [102.5, 0]]) {
@@ -140,7 +140,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
           plate(g, u - 9, -30, 18, 17, 0.5, glass(u), 0.55);
           draw(g, `M${u - 9} -20.6l18 0`, 0.5);
           // On the shelves: things kept close at hand.
-          for (const [dx, w, h, c] of [[-7, 3, 5, ink.red], [-3, 4, 3.6, ink.blue], [2.2, 2.6, 6, ink.gold], [5.4, 2.4, 4, ink.mask]] as const) plate(g, u + dx, -13.6 - h, w, h, 0.4, wash(c, 0.86), 0.3);
+          for (const [dx, w, h, c] of [[-7, 3, 5, ink.red], [-3, 4, 3.6, ink.blue], [2.2, 2.6, 6, ink.gold], [5.4, 2.4, 4, ink.leaf]] as const) plate(g, u + dx, -13.6 - h, w, h, 0.4, wash(c, 0.86), 0.3);
           for (const [dx, w, h, c] of [[-6.4, 4, 3, ink.gold], [-1, 2.6, 5, ink.plum], [3, 4.4, 3.4, ink.orange]] as const) plate(g, u + dx, -20.8 - h, w, h, 0.4, wash(c, 0.8), 0.3);
           plate(g, u - 10, -13.4, 20, 1.8, 0.3, wash(ink.tin, 0.85), 0.4);
         }
@@ -247,7 +247,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
     for (const [i, u] of [-28, -14, 0, 14, 28].entries()) {
       if (i === 2) {
         plate(g, u - 4.4, -16.8, 8.8, 14, 0.4, wash(ink.gold, 0.85), 0.45);
-        plate(g, u - 3.2, -15.6, 6.4, 12.8, 0.3, wash(ink.mask, 0.86), 0.4);
+        plate(g, u - 3.2, -15.6, 6.4, 12.8, 0.3, wash(ink.leaf, 0.86), 0.4);
         plate(g, u - 2, -14, 4, 5, 0.3, lit, 0.35);
         disc(g, u + 2.2, -7, 0.4, wash(ink.gold, 1), 0.2);
         plate(g, u - 5.4, -3, 10.8, 3.4, 0.3, wash(ink.tin, 0.72), 0.4);
@@ -255,7 +255,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
         plate(g, u - 3.4, -13.4, 6.8, 7, 0.4, i === 3 && !light ? tone(0.2, ink.sky) : lit, 0.45);
         draw(g, `M${u} -13.4l0 7M${u - 3.4} -10l6.8 0`, 0.35);
         plate(g, u - 4, -6.4, 8, 1.1, 0.2, wash(ink.tin, 0.8), 0.35);
-        if (i % 3 === 1) for (const dx of [-2, 0.4, 2.4]) disc(g, u + dx, -7.4, 1.2, wash(dx ? ink.mask : ink.red, 0.9), 0.25);
+        if (i % 3 === 1) for (const dx of [-2, 0.4, 2.4]) disc(g, u + dx, -7.4, 1.2, wash(dx ? ink.leaf : ink.red, 0.9), 0.25);
       }
     }
     plate(g, -10, -28.4, 20, 8, 0.8, light ? "#fffaf0" : tone(0.86, ink.lamp), 0.55);
@@ -277,7 +277,7 @@ export function tinyBuildings(look: Look, things: TinyThings) {
     if (!light) haze(g, -4, -14, 20, 10, 0, tone(1, ink.lamp), 0.34);
     plate(g, -16, -21, 25, 12, 0.5, lit, 0.5);
     // Who sells, and what: papers on a line, jars on the counter.
-    form(g, "M-8-9C-8.4-12-7.6-13.8-5.4-14C-3.2-13.8-2.4-12-2.8-9Z", wash(ink.mask, 0.8), 0.4);
+    form(g, "M-8-9C-8.4-12-7.6-13.8-5.4-14C-3.2-13.8-2.4-12-2.8-9Z", wash(ink.leaf, 0.8), 0.4);
     disc(g, -5.4, -15.8, 1.8, skin, 0.35, 2);
     form(g, "M-7.4-15.6C-7.8-18.8-3-18.8-3.4-15.6C-4.2-17-6.6-17-7.4-15.6Z", light ? "#5a463c" : "#87705f", 0.25);
     for (const [dx, h, c] of [[0.6, 3.6, ink.red], [3.4, 2.8, ink.blue], [6, 4, ink.plum]] as const) plate(g, dx, -9 - h, 2.2, h, 0.5, wash(c, 0.84), 0.3);

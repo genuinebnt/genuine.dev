@@ -4,6 +4,9 @@ import type { LibraryThings } from "./things";
 /** Where somebody with a trolley is: `way` is -1 to the left and 1 to the right, in between they turn round, and `steps` is how far they have come since. */
 export type Walk = { x: number; way: number; steps: number };
 
+/** A trolley goes nowhere by itself. */
+export const leftAt = (x: number): Walk => ({ x, way: -1, steps: 0 });
+
 /** From `near` to `far` and back in one turn, with a rest at each end while the trolley is turned round. */
 export function thereAndBack(turn: number, near: number, far: number): Walk {
   const half = (turn * 2) % 1;

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import type { MakeCostume } from "../costume";
 import { strongEnds } from "../kit";
 import { TAU, type Pen } from "../look";
@@ -17,9 +18,10 @@ const PERIOD = 60;
 export const clockwork: MakeCostume = (look, moving) => {
   const alive = clockworkAlive(look);
   const { finished } = look;
+  const own = ownOf("clockwork", look);
   const things = clockThings(look);
   const people = clockPeople(things);
-  const buildings = clockBuildings(things, people, finished);
+  const buildings = clockBuildings(things, people, { finished, smokes: own.smoke });
   const trams = clockTrams(things);
   const trifles = clockTrifles(things);
   const { hue, pick, near: k, distant, metal, jewel, screw, windingKey, streetLamp, seedHead, seed } = things;
@@ -158,10 +160,10 @@ export const clockwork: MakeCostume = (look, moving) => {
         k.at(g, 122, bank(122), 0.72, () => dog(g));
         for (const [x, h] of [[140, 9], [146, 6], [206, 8]]) seedHead(g, x, bank(x), h, 1);
       }
-      // Right: the stop, with the tram that has just come in.
+      // Right: the stop, and the tram that has just come in.
       const at = (x: number, size: number, draw: () => void) => k.at(g, right(x), bank(right(x)), size, draw);
       at(1392, s * 1.16, () => (trams.stop(g, k), k.at(g, -10, -7.4, 0.96, () => passenger(g))));
-      at(1290, s * 1.16, () => trams.tram(g, { k, paint: BLUED, name: "tock", to: "UTC", rolled: 14 }));
+      if (own.tram) at(1290, s * 1.16, () => trams.tram(g, { k, paint: BLUED, name: "tock", to: "UTC", rolled: 14 }));
       if (field) k.at(g, field.x + field.w - 34, field.y, 1, () => halfWheels(g, 0, 0.72));
     },
     bars: (g, bar, i) => k.at(g, bar.x + bar.w / 2, bar.y - 0.2, i % 2 ? 0.8 : 0.96, () => bell(g)),

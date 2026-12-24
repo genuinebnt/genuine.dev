@@ -1,3 +1,4 @@
+import type { Place } from "../themeChoices";
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
@@ -33,8 +34,8 @@ export type Hosts = { back: HTMLElement; front: HTMLElement };
 /** Room a hat on the avatar takes from what stands beside it. */
 const AVATAR_MARGIN = "--fest-avatar";
 export type Dressing = {
-  /** What the browser's tab wears. */
-  icon: Icon;
+  /** What the browser's tab wears, if anything. */
+  icon: Icon | null;
   stop: () => void;
   /** Draws Home's scene again for another hour of the reader's day. The rest of the page stays as it is. */
   redrawScene: (reader: SceneReader) => void;
@@ -59,6 +60,8 @@ function groundColour(): number[] {
  * the next frame, because the new look opens as a circle over the old one and would show the page bare.
  */
 type Options = ReaderLook & {
+  /** The parts the owner switched off. */
+  off: ReadonlySet<Place>;
   days?: readonly string[];
   /** Home's scene, on Home. `onFound` is told when the reader presses what is hidden in it. */
   home: (SceneStory & { onFound: () => void }) | null;
@@ -70,7 +73,8 @@ type Options = ReaderLook & {
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
 export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
-  const { home, admin, motion } = options;
+  const { admin, motion, off } = options;
+  const home = off.has("home") ? null : options.home;
   const moving = motion && !admin;
   const ground = groundColour();
   const lookFor = (reader: ReaderLook) => lookOf(ground, sharpness(), reader);
@@ -83,7 +87,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const sceneFor = (reader: SceneReader) => {
     const look = lookFor(reader);
     const own = make(look, moving);
-    return { layers: sceneOf(own, look, reader), corner: drawnFor(own.corner), spot: own.secret.spot };
+    return { layers: sceneOf(own, look, reader, off), corner: drawnFor(own.corner), spot: own.secret.spot };
   };
   const ownDay = drawnFor(costume.day);
   const days = options.days ?? (ownDay ? [ownDay] : []);
@@ -91,8 +95,11 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const root = document.documentElement;
   const worn = new Map<Element, Worn>();
   const pieces = new Map<Element, Piece>();
-  /** Drawings waiting for their canvas. A few are made in each frame, so dressing a page never holds up a tap or a scroll. */
-  const waiting = new Set<Piece>();
+  /**
+   * Drawings waiting for their canvas. A few are made in each frame, so dressing a page never holds up a tap or a scroll. What came into
+   * sight last goes first: ⌘K opened over a page that is still being dressed is what the reader looks at.
+   */
+  let waiting = new Set<Piece>();
   let making = 0;
   const makeSome = () => {
     const until = performance.now() + MAKE_MS;
@@ -109,15 +116,17 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   const watcher = new IntersectionObserver(
     (entries) => {
+      const came: Piece[] = [];
       for (const entry of entries) {
         const piece = pieces.get(entry.target);
         if (!piece) continue;
-        if (entry.isIntersecting) waiting.add(piece);
+        if (entry.isIntersecting) came.push(piece);
         else {
           waiting.delete(piece);
           piece.setNear(false);
         }
       }
+      waiting = new Set([...came, ...waiting]);
       making ||= requestAnimationFrame(makeSome);
     },
     { rootMargin: READY_WITHIN },
@@ -234,6 +243,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     spot = null;
   };
   const placeSpot = (at: Area, { left, top, scale }: { left: number; top: number; scale: number }) => {
+    if (off.has("hidden")) return;
     const from = placeOf(front);
     const [w, h] = [Math.max(PRESSABLE, at.w * scale), Math.max(PRESSABLE, at.h * scale)];
     if (!spot) {
@@ -261,6 +271,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   let foot: { pieces: Piece[]; signature: string } | null = null;
   const dressFooter = () => {
+    if (off.has("footer")) return;
     const footer = document.querySelector("footer.ft2");
     const measured = footer && measureFooter(footer);
     const signature = JSON.stringify(measured, (_, v: unknown) => (typeof v === "number" ? Math.round(v) : v));
@@ -314,7 +325,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   };
   const dressAir = (main: Element) => {
     // With the motion off nothing may hang in the air, so there is nothing to draw.
-    if (!moving) return;
+    if (!moving || off.has("air")) return;
     airPlace = measureAir(main, home !== null && !showsError(main));
     drift();
   };
@@ -335,7 +346,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     dressAir(main);
     const at = placeOf(main);
     const sheetLeft = at.left + at.width - SCENE.sheet;
-    const found = partsHere(admin, days);
+    const found = partsHere(admin, days, off);
     dressParts(found, sheetLeft);
     // What a reader has finished is known a moment after the page is, and shows in the names of a list's rows, not in its shape.
     for (const { kind, element } of found) {
@@ -380,7 +391,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   if (header) content.observe(header, { childList: true, subtree: true });
   // On the header and not on the page: every element inherits from the page, so a value set there restyles all of them. It stays when the
   // page changes, or the buttons beside the avatar would step aside and back.
-  if (costume.avatarMargin) header?.style.setProperty(AVATAR_MARGIN, costume.avatarMargin);
+  if (costume.avatarMargin && !off.has("logo")) header?.style.setProperty(AVATAR_MARGIN, costume.avatarMargin);
   else header?.style.removeProperty(AVATAR_MARGIN);
   document.addEventListener("animationend", settled, true);
   document.addEventListener("transitionend", settled, true);
@@ -423,7 +434,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   if (options.atOnce) drawAtOnce(pieces.values());
 
   return {
-    icon: costume.icon,
+    icon: off.has("logo") ? null : costume.icon,
     redrawScene(reader) {
       if (!main || !scene) return;
       ofScene = sceneFor(reader);

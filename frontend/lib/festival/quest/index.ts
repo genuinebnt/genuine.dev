@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -16,6 +17,7 @@ const PERIOD = 12;
 export const quest: MakeCostume = (look, moving) => {
   const alive = questAlive(look);
   const { light, tone, ground } = look;
+  const own = ownOf("quest", look);
   const drawn = icons(look);
   const { ink, pencil, wash, stroke } = drawn;
   const out = things(look, drawn);
@@ -49,9 +51,10 @@ export const quest: MakeCostume = (look, moving) => {
       grass(g, x + (kind === 3 ? 19 : 9), 0.6, 8, index + 6);
     };
     const start = side > 0 ? Math.max(box.r, x - 250) : Math.min(box.w - box.r, x + 250);
+    const lies = { area: edge(box, 28, 14), still: (g: Pen) => draw(g, 0) };
+    if (!own.trail) return lies;
     return {
-      area: edge(box, 28, 14),
-      still: (g) => draw(g, 0),
+      ...lies,
       touched: {
         area: edge(box, 30, 14),
         lasts: 0,

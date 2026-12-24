@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { timeNow, type Hands } from "../clock";
 import { kit, type Kit } from "../kit";
 import { TAU, haze, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -21,12 +23,9 @@ const css = (a: Rgb) => `rgb(${a.map(Math.round).join()})`;
 /** A length as it is written in a path. */
 export const n = (v: number) => v.toFixed(2);
 
-/** What the clocks of the town show: the reader's own time, so none of them is wrong. Turns are in radians from the top. */
-export function timeNow() {
-  const now = new Date();
-  const minutes = now.getMinutes() + now.getSeconds() / 60;
-  return { hour: (((now.getHours() % 12) + minutes / 60) / 12) * TAU, minute: (minutes / 60) * TAU, seconds: minutes * 60 + now.getMilliseconds() / 1000 };
-}
+/** What the clocks of the town show: the reader's own time, so none of them is wrong, or ten past ten where the owner wants that. */
+const TEN_PAST_TEN = { hour: ((10 + 1 / 6) / 12) * TAU, minute: TAU / 6 };
+export const townTime = (look: Look): Hands => ({ ...timeNow(), ...(ownOf("clockwork", look).time === "ten_past_ten" ? TEN_PAST_TEN : null) });
 /** Seconds that jump from one to the next, as a hand held by an escapement does. */
 export const ticking = (seconds: number) => Math.floor(seconds) + Math.min(1, (seconds % 1) * 9);
 
@@ -134,7 +133,7 @@ export function clockThings(look: Look) {
   /** One hand of length 1, with a long leaf near its tip. */
   const HAND = "M-.036 .2L-.026-.56C-.09-.68-.062-.84 0-1C.062-.84 .09-.68 .026-.56L.036 .2Z";
   const hands = (g: Pen, k: Kit, x: number, y: number, r: number, colour = metal.blued) => {
-    const { hour, minute } = timeNow();
+    const { hour, minute } = townTime(look);
     g.fillStyle = colour;
     for (const [turn, length, wide] of [[hour, 0.58, 1.7], [minute, 0.86, 1]]) {
       g.save();
@@ -151,7 +150,7 @@ export function clockThings(look: Look) {
   const smallClock = (g: Pen, k: Kit, x: number, y: number, r: number, rim: string) => {
     k.disc(g, x, y, r, rim, 0.35);
     k.disc(g, x, y, r * 0.78, metal.enamel, 0.25);
-    const { hour, minute } = timeNow();
+    const { hour, minute } = townTime(look);
     g.beginPath();
     g.moveTo(x + Math.sin(hour) * r * 0.42, y - Math.cos(hour) * r * 0.42);
     g.lineTo(x, y);

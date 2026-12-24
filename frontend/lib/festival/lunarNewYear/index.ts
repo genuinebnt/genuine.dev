@@ -1,5 +1,7 @@
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
 import { TAU } from "../look";
 import { at } from "../pen";
@@ -113,7 +115,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 7, seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
+  const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
   return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

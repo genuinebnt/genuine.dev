@@ -194,6 +194,58 @@ pub enum Pace {
     Hour,
 }
 
+/// What the page calls a theme, one of its parts, one of its options or a value of one: a word like `fir_garland`. Which words mean
+/// something is the page's to know, as it has the drawings; the server only takes nothing else for one.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct ThemeWord(String);
+
+impl ThemeWord {
+    const LONGEST: usize = 32;
+}
+
+impl TryFrom<String> for ThemeWord {
+    type Error = DomainError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        let is_word = (1..=Self::LONGEST).contains(&value.len())
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+        if is_word {
+            Ok(Self(value))
+        } else {
+            Err(DomainError::Validation(format!(
+                "{value:?} is not a name in a theme"
+            )))
+        }
+    }
+}
+
+impl From<ThemeWord> for String {
+    fn from(ThemeWord(word): ThemeWord) -> Self {
+        word
+    }
+}
+
+/// How an option of a theme is set: on or off, or one of a few.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum OptionValue {
+    Switch(bool),
+    Pick(ThemeWord),
+}
+
+/// What the owner set differently from how a theme comes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ThemeChoices {
+    /// Which of the parts every theme has are on.
+    pub parts: BTreeMap<ThemeWord, bool>,
+    /// The options only this theme has.
+    pub own: BTreeMap<ThemeWord, OptionValue>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct FestivalSettings {
@@ -207,6 +259,8 @@ pub struct FestivalSettings {
     /// Whether readers may have other scenery than the site's, from the Appearance menu. Without it a pick they made earlier does not count.
     pub readers_choose: bool,
     pub seasons: Seasons,
+    /// By theme, festivals and worlds alike. A theme that is not here is as it comes.
+    pub themes: BTreeMap<ThemeWord, ThemeChoices>,
 }
 
 impl FestivalSettings {
@@ -268,6 +322,7 @@ impl Default for FestivalSettings {
             turns: Pace::default(),
             readers_choose: false,
             seasons: Seasons::default(),
+            themes: BTreeMap::new(),
         }
     }
 }
@@ -317,6 +372,26 @@ mod tests {
         );
         let stored = serde_json::to_value(&settings).unwrap();
         assert_eq!(stored["seasons"]["lunar_new_year"]["days"]["2027"], "02-07");
+    }
+
+    #[test]
+    fn a_theme_keeps_only_what_the_owner_set_differently() {
+        let sent = serde_json::json!({
+            "themes": { "christmas": { "parts": { "beside": true }, "own": { "line": "garland", "lights": true } } }
+        });
+        let settings: FestivalSettings = serde_json::from_value(sent.clone()).unwrap();
+        assert_eq!(
+            serde_json::to_value(&settings).unwrap()["themes"],
+            sent["themes"]
+        );
+    }
+
+    #[test]
+    fn rejects_what_cannot_be_a_name_in_a_theme() {
+        for word in ["", "Fir garland", "<b>", "a-b", &"x".repeat(33)] {
+            assert!(ThemeWord::try_from(word.to_owned()).is_err(), "{word}");
+        }
+        assert!(ThemeWord::try_from("fir_garland".to_owned()).is_ok());
     }
 
     #[test]

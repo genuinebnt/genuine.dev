@@ -26,9 +26,9 @@ function alongAt(u: number): number {
 
 /**
  * Santa's sleigh. It comes by close to the ground, climbs in a curve and flies off, smaller, slower and fainter all the way.
- * `where` is the layer it is drawn in: in front of the trees at first, behind them once it is beyond them.
+ * Without `flies` only the clouds of its sky are drawn. `where` is the layer it is drawn in: in front of the trees at first, behind them once it is beyond them.
  */
-export function sleighRide(look: Look) {
+export function sleighRide(look: Look, flies: boolean) {
   const { light, tone } = look;
 
   /** `rot` is the way it climbs, `S` its size, `a` how clearly it shows, `q` where the gallop is, and `turned` how long it looks from behind. */
@@ -307,8 +307,6 @@ export function sleighRide(look: Look) {
     g.restore();
   };
 
-  // Santa comes at night: from late afternoon until the sky turns blue before sunrise.
-  const flies = look.hour.isEvening;
   return (c: Pen, t: number, q: number, where: "near" | "beyond") => {
     const u = ((t / EVERY + 0.3) % 1) / RIDES;
     const s = alongAt(u);

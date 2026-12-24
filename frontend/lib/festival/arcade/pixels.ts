@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { twoDigits } from "../../dates";
 import { type Look, type Pen, type Rand } from "../look";
 
@@ -30,7 +31,8 @@ export function sprite(g: Pen, { rows, inks }: Sprite, x: number, y: number, fli
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const dithered = (x: number, y: number, share: number) => share * 16 > BAYER[(((y % 4) + 4) % 4) * 4 + (((x % 4) + 4) % 4)] + 0.5;
 
-export function arcadeInks({ light, tone }: Look) {
+export function arcadeInks(look: Look) {
+  const { light, tone } = look;
   const c = (day: string, night: string) => (light ? day : night);
   return {
     edge: c("#4a3b52", "#0d0f1e"),
@@ -50,8 +52,11 @@ export function arcadeInks({ light, tone }: Look) {
     leafLit: c("#8fcf7e", "#5fa87c"),
     leafDark: c("#438a5c", "#2a5f56"),
     bark: c("#8f6748", "#5e4a58"),
-    fur: c("#ee8a44", "#e88c50"),
-    furDark: c("#c8652e", "#bd6438"),
+    ...{
+      orange: { fur: c("#ee8a44", "#e88c50"), furDark: c("#c8652e", "#bd6438") },
+      arctic_white: { fur: c("#e4ecf4", "#d3dfec"), furDark: c("#a9bccf", "#8fa5bd") },
+      midnight_blue: { fur: c("#5470b4", "#6d8bd0"), furDark: c("#3a4f8c", "#4761a4") },
+    }[ownOf("arcade", look).fox],
     white: c("#fff8ec", "#f0e6dc"),
     scarf: c("#2f9fa8", "#4fc4c8"),
     scarfDark: c("#1f7884", "#2f96a0"),

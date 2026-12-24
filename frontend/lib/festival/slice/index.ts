@@ -1,6 +1,8 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
+import type { Standing } from "../standing";
 import { EVENING_LAMP, twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
 import { sliceAlive } from "./alive";
@@ -17,9 +19,11 @@ export const BIRDS = 16;
 export const slice: MakeCostume = (look, moving) => {
   const alive = sliceAlive(look);
   const { light, tone, finished, hour, isLit } = look;
+  const own = ownOf("slice", look);
   const things = sliceThings(look);
   const { ink, pens, white, dark, pane, bird, cat, vending, bicycle, rider, fan, noodles, plane, house, oldHouse, tree, signalPost, person, leafy, bloom, sunflower, riceBall } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
+  const napping: Standing = (g, x, on, since) => cat(g, x + 2, 0.4, 1.06, ink.ginger, on, since);
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { wash: evening, gleam } = twilight(look, 122);
   /** A window or a lamp at x, by day, dark, or lit. */
@@ -112,9 +116,7 @@ export const slice: MakeCostume = (look, moving) => {
           glow(c, 1012, 40, 40, [255, 246, 220], 0.24);
           disc(c, 1012, 40, 8, tone(0.94, [255, 246, 220]), 0);
         }
-        tower(c, 1180, 126, 150, 104, 3);
-        tower(c, 1300, 128, 118, 66, 8);
-        tower(c, 1060, 128, 96, 42, 12);
+        if (own.cloud) (tower(c, 1180, 126, 150, 104, 3), tower(c, 1300, 128, 118, 66, 8), tower(c, 1060, 128, 96, 42, 12));
         // The sea, and a headland with a small lighthouse.
         c.fillStyle = tone(light ? 0.52 : 0.46, ink.sea);
         c.fillRect(SCENE.left, 118, SCENE.width, 60);
@@ -198,12 +200,12 @@ export const slice: MakeCostume = (look, moving) => {
     const v = moving ? (turn * 2) % 1 : 0.4;
     const ease = (u: number) => 1 - (1 - u) ** 3;
     const x = v < 0.25 ? 780 + ease(v / 0.25) * 232 : v < 0.5 ? 1012 : v < 0.86 ? 1012 + ((v - 0.5) / 0.36) ** 2.2 * 500 : 1600;
-    const near = moving && v > 0.42 && v < 0.84;
+    const near = own.train && moving && v > 0.42 && v < 0.84;
     g.save();
     g.beginPath();
     g.rect(880, 120, 560, 46);
     g.clip();
-    if (v < 0.86) {
+    if (own.train && v < 0.86) {
       const away = Math.max(0, Math.min(1, (x - 860) / 110));
       g.globalAlpha = away;
       train(g, x - 4, 2);
@@ -245,7 +247,7 @@ export const slice: MakeCostume = (look, moving) => {
     scene: { still, movesIn: { x: 870, y: 0, w: 570, h: 192 }, move },
     cards: {
       half: 21, tall: 42,
-      things: [(g, x, on, since) => cat(g, x + 2, 0.4, 1.06, ink.ginger, on, since), (g, x, on, since) => vending(g, x - 2, 0.4, 0.98, on, since), (g, x, on, since) => bicycle(g, x, 0.4, 1.04, on, since), fan, noodles],
+      things: [...(own.cat ? [napping] : []), (g, x, on, since) => vending(g, x - 2, 0.4, 0.98, on, since), (g, x, on, since) => bicycle(g, x, 0.4, 1.04, on, since), fan, noodles],
       edge: (g, box, x, i) => {
         // Grass in the joints, and daisies.
         const q = seeded(i * 19 + 4);

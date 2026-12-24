@@ -12,7 +12,7 @@ export function hills(look: Look) {
   const { light, tone, ground, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky, cloud, stars } = backdrop(look);
   const { wash: evening } = twilight(look, 160);
-  const { paints: eggInks, grass: GR, canes } = easterInks(look);
+  const { eggPaints: eggInks, grass: GR, canes } = easterInks(look);
   const { egg, cane } = eggs(look);
   const { blades, daisy } = meadow(look);
   const { rabbit, fly, firefly } = animals(look);

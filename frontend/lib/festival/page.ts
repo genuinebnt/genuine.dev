@@ -3,6 +3,7 @@ import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { framedBlocks, quietOnes } from "./blocks";
 import { twoDigits } from "../dates";
+import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
@@ -15,8 +16,10 @@ const CHARTS = ".sn-weeks";
 const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
 /** An error in place of a page keeps that page's address, Home's too. */
 export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
+/** What an author wrote. It has a switch of its own in the settings. */
+const ARTICLE = ".px-body";
 /** What is read from top to bottom: an article, and a series with its list beside it, on a phone all in one page. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
-const READ = ".px-body, .sr-page :is(.ly-cp, .rail-list), .php-page:has(> .sq-parts)";
+const READ = `${ARTICLE}, .sr-page :is(.ly-cp, .rail-list), .php-page:has(> .sq-parts)`;
 const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
@@ -75,6 +78,39 @@ const HEADER_PARTS: [PartKind, string][] = [
   ["mark", ".k-mk"],
 ];
 
+/** Which switch in the settings each part goes with. The admin has one for all of its pages, so a scene beside a title there asks for that. */
+const SWITCH_OF: Record<Exclude<PartKind, "panel" | "card">, Place> = {
+  tile: "cards",
+  button: "cards",
+  numeral: "cards",
+  bar: "cards",
+  tools: "cards",
+  rule: "series",
+  parts: "beside",
+  ring: "ring",
+  medal: "finished",
+  shelf: "articles",
+  heading: "admin",
+  calendar: "admin",
+  day: "admin",
+  lost: "errors",
+  search: "search",
+  lead: "search",
+  key: "search",
+  empty: "search",
+  welcome: "assistant",
+  thinking: "assistant",
+  strip: "line",
+  avatar: "logo",
+  mark: "logo",
+  date: "logo",
+};
+function switchOf(kind: PartKind, element: Element): Place {
+  if (kind === "panel") return element.closest(".sp-sheet") ? "search" : "assistant";
+  if (kind === "card") return element.closest(ARTICLE) ? "blocks" : "cards";
+  return SWITCH_OF[kind];
+}
+
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };
 
 /** Whether a stretch of an element's box holds none of them. They are measured once, when a drawing first asks. */
@@ -101,7 +137,7 @@ function isClearOver(element: Element, area: Area): boolean {
 }
 /** Boxes further over a part than this take no room from what stands on it. */
 const NEAR = 40;
-/** How much is free over a part up to the box above it, or for a part of the header up to the edge of the window. */
+/** How much is free over a part up to the box above it, up to the header, or for a part of the header up to the edge of the window. */
 function roomOver(element: Element): number {
   const { top, left, width } = placeOf(element);
   const header = element.closest(".hdr");
@@ -122,7 +158,10 @@ function roomOver(element: Element): number {
       const gap = Math.min(gapToBox(before), ...Array.from(before.querySelectorAll("*"), gapToBox));
       if (gap < NEAR) return gap;
     }
-  return Infinity;
+  // The header lies over whatever reaches out of the page's top.
+  const main = element.closest("main");
+  const underHeader = main ? top - placeOf(main).top : Infinity;
+  return underHeader < NEAR ? underHeader : Infinity;
 }
 /** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
 const overCard = (element: Element): string => Array.from(upFrom(element), ({ previousElementSibling: before }) => (before ? Math.round(placeOf(before).height) : "")).join();
@@ -155,9 +194,9 @@ const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
 
-function find(kinds: [PartKind, string | HTMLElement[]][]): Found[] {
+function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>): Found[] {
   const onPhone = window.matchMedia(PHONE_QUERY).matches;
-  const elements = kinds.map(([kind, where]) => [kind, typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where] as const);
+  const elements = all.map(([kind, where]) => [kind, (typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where).filter((element) => !off.has(switchOf(kind, element)))] as const);
   const beside = elements.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, rows]) => rows);
   const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
   const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
@@ -181,14 +220,14 @@ const dateToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => twoDigits(part)).join("-");
 };
-/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. */
-export function partsHere(admin: boolean, days: readonly string[]): Found[] {
+/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. A part that is switched `off` is left out before it is measured. */
+export function partsHere(admin: boolean, days: readonly string[], off: ReadonlySet<Place>): Found[] {
   const page = admin ? ADMIN_PARTS : PARTS;
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
   const blocks = Array.from(document.querySelectorAll(`main :is(${READ})`), framedBlocks).flat();
-  const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
   const worn = found.filter(({ isBlock }) => isBlock).sort((one, other) => one.place.top - other.place.top);
   const quiet = quietOnes(worn.map(({ place }) => place.top));
   return found.map((part) => (part.isBlock ? { ...part, isQuiet: quiet[worn.indexOf(part)] } : part));

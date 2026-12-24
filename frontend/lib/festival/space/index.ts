@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
@@ -31,7 +33,7 @@ export const space: MakeCostume = (look, moving) => {
     g.roundRect(x - w / 2, -1.7, w, 2.3, 0.8);
     fill(g, panel, 0.45);
     for (const side of [-1, 1]) {
-      g.fillStyle = wash(ink.amber);
+      g.fillStyle = wash(ink.warn);
       for (const k of [0, 3.4]) {
         g.beginPath();
         g.moveTo(x + side * (w / 2 - 2 - k), 0.3);
@@ -114,7 +116,7 @@ export const space: MakeCostume = (look, moving) => {
       g.lineCap = "butt";
       for (let i = 0; i < steps; i++) {
         const from = -Math.PI / 2 + (i / steps) * TAU + 0.05;
-        g.strokeStyle = (i + 0.5) / steps <= share ? wash(ink.teal, 0.96) : tone(light ? 0.28 : 0.36, ink.hull);
+        g.strokeStyle = (i + 0.5) / steps <= share ? wash(ink.trace, 0.96) : tone(light ? 0.28 : 0.36, ink.hull);
         g.lineWidth = 3.4;
         g.beginPath();
         g.arc(0, 0, R - 2.6, from, from + TAU / steps - 0.1);
@@ -126,7 +128,7 @@ export const space: MakeCostume = (look, moving) => {
         g.beginPath();
         g.roundRect(-4, -R - 4.6, 8, 5.4, 1.4);
         fill(g, shell, 0.7);
-        g.fillStyle = wash(ink.amber);
+        g.fillStyle = wash(ink.warn);
         g.fillRect(-2, -R - 3, 4, 1.4);
         g.restore();
       }
@@ -143,19 +145,19 @@ export const space: MakeCostume = (look, moving) => {
       const at = box.w * (0.52 + q() * 0.26);
       g.fillStyle = ground;
       g.fillRect(0, y - 2, box.w, 4);
-      stroke(g, [[4, y], [at - 13, y]], 1.2, wash(ink.teal, 0.8));
+      stroke(g, [[4, y], [at - 13, y]], 1.2, wash(ink.trace, 0.8));
       g.setLineDash([2.6, 3.6]);
       stroke(g, [[at + 15, y], [box.w - 10, y]], 1, tone(0.46, ink.hull));
       g.setLineDash([]);
       for (let x = 46; x < box.w - 26; x += 46) {
         if (Math.abs(x - at) < 22) continue;
-        stroke(g, [[x, y - 2.6], [x, y + 2.6]], 0.8, x < at ? wash(ink.teal, 0.8) : tone(0.46, ink.hull));
+        stroke(g, [[x, y - 2.6], [x, y + 2.6]], 0.8, x < at ? wash(ink.trace, 0.8) : tone(0.46, ink.hull));
       }
       world(g, "moon", 4, y, 4, true, 3);
       world(g, (["ringed", "garden", "desert"] as const)[index % 3], box.w - 7, y, 5.4, true, 4);
       const jet = g.createLinearGradient(at - 24, 0, at - 8, 0);
-      jet.addColorStop(0, `rgba(${ink.amber},0)`);
-      jet.addColorStop(1, `rgba(${ink.amber},.8)`);
+      jet.addColorStop(0, `rgba(${ink.warn},0)`);
+      jet.addColorStop(1, `rgba(${ink.warn},.8)`);
       g.fillStyle = jet;
       g.fillRect(at - 24, y - 1.1, 16, 2.2);
       g.beginPath();
@@ -231,7 +233,7 @@ export const space: MakeCostume = (look, moving) => {
     stroke(g, [[x - 2.4, -h * 0.62], [x + 2.4, -h * 0.62]], 0.6);
     lamp(g, x, -h - 0.8, 1.2, colour);
   };
-  const lamps = (g: Pen, x: number) => [ink.mint, ink.amber].forEach((colour, i) => {
+  const lamps = (g: Pen, x: number) => [ink.mint, ink.warn].forEach((colour, i) => {
     g.beginPath();
     g.roundRect(x + i * 7 - 2, -1.8, 4, 2.4, 0.7);
     fill(g, panel, 0.4);
@@ -266,7 +268,7 @@ export const space: MakeCostume = (look, moving) => {
       area: edge(box, 16, 6),
       still: (g) => {
         const x = index % 2 ? box.r + 10 : box.w - box.r - 14;
-        aerial(g, x, box.w > 200 ? 8 : 5, index % 2 ? ink.amber : ink.coral);
+        aerial(g, x, box.w > 200 ? 8 : 5, index % 2 ? ink.warn : ink.coral);
         if (box.w > 200) lamps(g, index % 2 ? x + 10 : x - 18);
       },
     }),
@@ -330,7 +332,7 @@ export const space: MakeCostume = (look, moving) => {
           dish(g, fromRight(1330), stand(1330), 1.5, 0.3);
           astronaut(g, fromRight(1186), stand(1186), 1.36, ink.coral, 0.2);
           stroke(g, [[fromRight(1172), 0.6], [fromRight(1172), -27]], 1);
-          ship.poly(g, [[fromRight(1172), -27], [fromRight(1172) + 13, -26], [fromRight(1172) + 13, -18.6], [fromRight(1172), -18]], wash(ink.teal, 0.8), 0.6);
+          ship.poly(g, [[fromRight(1172), -27], [fromRight(1172) + 13, -26], [fromRight(1172) + 13, -18.6], [fromRight(1172), -18]], wash(ink.trace, 0.8), 0.6);
           rover(g, 74, swell(74) + 0.8, 1.5, -0.1);
           dish(g, 26, swell(26) + 0.8, 1.2, -0.2);
           for (const [x, r] of [[1118, 9], [1146, 5], [1226, 7]]) {
@@ -385,7 +387,7 @@ export const space: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, { w, h, left, right }) => {
     const q = (t / PERIOD) * TAU;
     const r = seeded(9);
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 16 * HOW_MANY[ownOf("space", look).stars]; i++) {
       const margin = i % 2 ? right : left;
       const [u, v, size] = [r(), r(), r()];
       if (margin < 14) continue;

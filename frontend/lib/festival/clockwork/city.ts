@@ -1,10 +1,12 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
+import { timeNow } from "../clock";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
 import { fadeScene } from "../world";
 import { chimneyOf, type ClockBuildings, type House } from "./buildings";
 import type { ClockPeople } from "./people";
-import { BLUED, BRASS, ENAMEL, IRON, ROSE, RUBY, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, timeNow, type ClockThings } from "./things";
+import { BLUED, BRASS, ENAMEL, IRON, ROSE, RUBY, SERIF, SLATE, STONE, VERDIGRIS, WOOD, n, ticking, type ClockThings } from "./things";
 import type { ClockTrams } from "./tram";
 
 /** The great dial's middle and its radius, on the scene's sheet. */
@@ -306,6 +308,7 @@ export function clockCity(look: Look, things: ClockThings, people: ClockPeople, 
     hands(g, k, CX, CY, R, pick(hue(BLUED, 0.12), "rgb(54,56,88)"));
     k.at(g, CX, CY + R * 0.4, 1, () => k.draw(g, "M0 2.2L0-7.6", 0.6, metal.ruby), (ticking(seconds) / 60) * TAU);
     cleaners(g);
+    if (!ownOf("clockwork", look).tram) return;
     // Once a round the tram goes over the viaduct.
     const u = moving ? (t / period + 0.4) % 1 : 0.42;
     const x = ROUTE[0] + (ROUTE[1] - ROUTE[0]) * u;

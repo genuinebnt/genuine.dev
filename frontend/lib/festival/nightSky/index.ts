@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
@@ -404,6 +405,7 @@ export const nightSky: MakeCostume = (look, moving) => {
           if (moving && !isLow) {
             meteor(g, (t - 0.1) / 1.4, fromRight(1420), -112, 170, 0.36);
             meteor(g, (t - 6.6) / 1.2, fromRight(1230), -104, 110, 0.5);
+            if (ownOf("night_sky", look).shooting === "often") for (const [at, x] of [[2.4, 1330], [4.5, 1200], [8.8, 1400], [10.4, 1290]]) meteor(g, (t - at) / 1.2, fromRight(x), -108, 130, 0.42);
           }
           const r = seeded(4);
           const q = (t / 6) * TAU;

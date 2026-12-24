@@ -1,3 +1,4 @@
+import type { OwnChoices } from "../themeOptions";
 import { lampIsOn, type Hour } from "./hour";
 
 /**
@@ -24,16 +25,18 @@ export type Look = {
   finished: number;
   /** The series among them that are finished whole, and how many posts those have together. Only fetched for a scene that asks. */
   series: { finished: number; posts: number };
+  /** What the owner set differently among the theme's own options; `ownOf` reads it. */
+  own: OwnChoices;
   /** The ground moved `amount` (0 to 1) towards `ink`. */
   tone: (amount: number, ink?: Rgb) => string;
 };
 
 /** What a drawing is told about the reader and their page. */
-export type ReaderLook = Pick<Look, "light" | "hour" | "finished" | "series">;
+export type ReaderLook = Pick<Look, "light" | "hour" | "finished" | "series" | "own">;
 
 export const TAU = Math.PI * 2;
 
-export function lookOf(ground: Rgb, dpr: number, { light, hour, finished, series }: ReaderLook): Look {
+export function lookOf(ground: Rgb, dpr: number, { light, hour, finished, series, own }: ReaderLook): Look {
   const ownInk = light ? [38, 48, 72] : [196, 208, 232];
   return {
     light,
@@ -43,6 +46,7 @@ export function lookOf(ground: Rgb, dpr: number, { light, hour, finished, series
     isLit: (place) => lampIsOn(hour, place),
     finished,
     series,
+    own,
     tone: (amount, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,
   };
 }

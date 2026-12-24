@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { today } from "../../festivals";
 import { SCENE, backdrop } from "../backdrop";
 import { branches, type Pt } from "../branches";
@@ -36,6 +37,7 @@ export function court(look: Look) {
   const { hall, pagoda } = palace(look);
   const { mountain, crag, town, pine, farPlum, mist, boat, lotus } = landscape(look);
   const { dragon, pearl, cloud } = dragons(look);
+  const flies = ownOf("lunar_new_year", look).dragon;
 
   /** The halls that climb the mountain, the greatest at the water. */
   const buildings = (g: Pen) => {
@@ -197,12 +199,14 @@ export function court(look: Look) {
       const settled = Math.min(1, along / 60);
       return [-along * 0.93, Math.sin(along * (TAU / bend) - wave * 0.5 + 1.2) * (4 + 19 * settled) + Math.sin(along * (TAU / 236) + wave * 0.25 + 2) * 6 * settled + along * 0.02 - 30 * smooth((along - 250) / 124)];
     };
-    g.save();
-    g.translate(906, 50 + lift);
-    g.scale(-1, 1);
-    pearl(g, 48, 2 - lift * 1.6, 1, wave);
-    dragon(g, spine, long, thick, wave);
-    g.restore();
+    if (flies) {
+      g.save();
+      g.translate(906, 50 + lift);
+      g.scale(-1, 1);
+      pearl(g, 48, 2 - lift * 1.6, 1, wave);
+      dragon(g, spine, long, thick, wave);
+      g.restore();
+    }
     const drift = Math.sin((t / 24) * TAU) * 5;
     for (const [x, y, size, seed] of [[934 + drift, 97, 0.66, 7], [1162 - drift, 99, 0.6, 8]]) cloud(g, x, y, size, seed, light ? 0.92 : 0.2);
   };

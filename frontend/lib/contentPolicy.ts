@@ -7,7 +7,7 @@ export const NONCE_HEADER = "x-nonce";
 
 export const POLICY_HEADER = "Content-Security-Policy";
 
-/** The editor's preview frames this one page; no other page may be framed. */
+/** The editor's preview frames this one page, and the festival settings any page that is asked for as a theme's frame (`themeFrame.ts`). No other may be framed. */
 const FRAMED_BY_THE_EDITOR = "/draft-preview";
 
 /** A value nobody can guess, new for every page view. */
@@ -18,6 +18,8 @@ type Where = {
   /** The site's own address, and the API's when it has another one (development). Live updates are sockets on either. */
   site?: string;
   api?: string;
+  /** Asked for as a theme's frame. */
+  framed?: boolean;
 };
 
 /**
@@ -25,7 +27,7 @@ type Where = {
  * markup that slipped into a page cannot run anything: not an inline script, not `onclick=`, not another site's file.
  * No 'strict-dynamic': it would also trust any script element the site's own code puts into a page.
  */
-export function contentPolicy(pathname: string, nonce: string, { dev = process.env.NODE_ENV !== "production", site = SITE_URL, api = BROWSER_API }: Where = {}): string {
+export function contentPolicy(pathname: string, nonce: string, { dev = process.env.NODE_ENV !== "production", site = SITE_URL, api = BROWSER_API, framed = false }: Where = {}): string {
   const sockets = [site, api].filter(Boolean).map((address) => new URL(address).origin.replace(/^http/, "ws"));
   return [
     "default-src 'self'",
@@ -40,7 +42,7 @@ export function contentPolicy(pathname: string, nonce: string, { dev = process.e
     "worker-src 'self'",
     // The editor frames the draft preview. A video's player, once the reader presses play (`videoBlocks.ts`).
     `frame-src 'self' ${VIDEO_PLAYER}`,
-    `frame-ancestors ${pathname === FRAMED_BY_THE_EDITOR ? "'self'" : "'none'"}`,
+    `frame-ancestors ${framed || pathname === FRAMED_BY_THE_EDITOR ? "'self'" : "'none'"}`,
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",

@@ -2,6 +2,7 @@ import { plainHour } from "../festival/hour";
 import { wear } from "../festival/wear";
 import { daysOf, isMoving, isWorld, loadCostume, outfitOn, previewedFestival, today, withEveryFestival, type FestivalSettings, type SentFestivals } from "../festivals";
 import { festivalMoves, motionIsReduced, readMotionPrefs } from "../motion";
+import { choicesOf, placesOff } from "../themeChoices";
 import { clockNow, readSceneryPick } from "../scenery";
 import { isLightTheme } from "../theme";
 
@@ -34,6 +35,8 @@ async function dress(settings: FestivalSettings) {
     // Only Home's scene goes by what a reader has read.
     finished: 0,
     series: { finished: 0, posts: 0 },
+    own: choicesOf(settings.themes, outfit).own,
+    off: placesOff(settings.themes, outfit),
     days: !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined,
     home: null,
     admin: false,

@@ -5,6 +5,7 @@
 import type { Along } from "./festival/alive";
 import type { MakeCostume } from "./festival/costume";
 import { DAY_MS } from "./dates";
+import { layoutOff, type Themes } from "./themeChoices";
 import { FESTIVALS, WORLDS, type Festival, type Outfit, type World } from "./outfits";
 
 export { FESTIVALS, WORLDS, type Festival, type Outfit, type World };
@@ -68,7 +69,7 @@ export type Seasons = Record<YearlyFestival, Season> & Record<MovingFestival, Mo
  * `between` is what shows while no holiday is on, and `turns` how often it changes where that is `turns`. With `readers_choose` readers
  * may have others (`SceneryPick`), from the Appearance menu; without it that menu says nothing about scenery.
  */
-export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; turns: Pace; readers_choose: boolean; seasons: Seasons };
+export type FestivalSettings = { on: boolean; animation: boolean; between: Scenery; turns: Pace; readers_choose: boolean; seasons: Seasons; themes: Themes };
 
 export const DEFAULT_FESTIVALS: FestivalSettings = {
   on: true,
@@ -88,10 +89,11 @@ export const DEFAULT_FESTIVALS: FestivalSettings = {
     halloween: { on: true, from: "10-24", to: "10-31" },
     lunar_new_year: { on: true, days: {} },
   },
+  themes: {},
 };
 
 /** What the server sends: one that is older than the site, as in the middle of a deploy, does not know the newest festivals. */
-export type SentFestivals = Pick<FestivalSettings, "on" | "animation"> & Partial<Pick<FestivalSettings, "between" | "turns" | "readers_choose">> & { seasons: Partial<Seasons> };
+export type SentFestivals = Pick<FestivalSettings, "on" | "animation"> & Partial<Pick<FestivalSettings, "between" | "turns" | "readers_choose" | "themes">> & { seasons: Partial<Seasons> };
 export const withEveryFestival = (sent: SentFestivals): FestivalSettings => ({ ...DEFAULT_FESTIVALS, ...sent, seasons: { ...DEFAULT_FESTIVALS.seasons, ...sent.seasons } });
 
 export const FESTIVAL_NAME: Record<Festival, string> = {
@@ -328,6 +330,8 @@ export function festivalBootScript(settings: FestivalSettings, serverDay: Day): 
   const pick = readers_choose
     ? `window.__siteFestivals=${JSON.stringify(settings)};var r=${kept(SCENERY_PICK_KEY)};if(${JSON.stringify(SCENERY)}.indexOf(r.scenery)>=0)s=r.scenery;if(${JSON.stringify(PACES)}.indexOf(r.turns)>=0)e=r.turns;h=r.holidays!==false;`
     : "";
+  const without = Object.fromEntries([...FESTIVALS, ...WORLDS].flatMap((outfit) => (layoutOff(settings.themes, outfit) ? [[outfit, layoutOff(settings.themes, outfit)]] : [])));
+  const bare = Object.keys(without).length ? `f=${JSON.stringify(without)}[f];if(f)document.documentElement.dataset.festivalOff=f;` : "";
   const world =
     readers_choose || between === "turns"
       ? `if(s==='turns'){var v=e==='visit'?${kept(VISIT_KEY)}:{};s=${JSON.stringify(WORLDS)}[(e==='day'?y:e==='hour'?y*${HOUR_TURNS_A_DAY}+n.getHours():(v.count||0)+(n-v.last>${VISIT_ENDS_AFTER}?1:0))%${WORLDS.length}];}`
@@ -336,7 +340,7 @@ export function festivalBootScript(settings: FestivalSettings, serverDay: Day): 
 var f=new URLSearchParams(location.search).get('festival')||sessionStorage.getItem('${PREVIEW_KEY}');
 if(${JSON.stringify(PREVIEWS)}.indexOf(f)<0){var y=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/${DAY_MS},d=${JSON.stringify(days)}[y];${world}
 f=s==='seasons'?d&&d[h?0:2]:h&&d&&d[1]||(s==='plain'?null:s);}
-if(f&&f!=='none')document.documentElement.dataset.festival=f;}catch(e){}})();`;
+if(f&&f!=='none'){document.documentElement.dataset.festival=f;${bare}}}catch(e){}})();`;
 }
 
 /** Where a reader's pick is kept (`lib/scenery.ts`). */

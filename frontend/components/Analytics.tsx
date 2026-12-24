@@ -6,19 +6,20 @@ import { hasSession } from "../lib/auth/session";
 import { closePageView, openPageView } from "../lib/analytics";
 import { followPage } from "../lib/pageFrame";
 import { READING_TARGET_ID } from "../lib/scrollProgress";
+import { inThemeFrame } from "../lib/themeFrame";
 import { mapArticle, RereadTracker } from "../lib/rereads";
 
 /**
  * First-party page-view beacon. Reports each view when it opens (so the owner can
  * see who is reading now) and once when it closes: on hide, unload or the next
  * route, with the read time and the deepest point reached. Admin pages are left
- * out, and so are public pages in a browser signed in as the owner when Settings says so.
+ * out, a theme's frame in the settings, and so are public pages in a browser signed in as the owner when Settings says so.
  */
 export default function Analytics({ skipOwnerVisits = false }: { skipOwnerVisits?: boolean }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
+    if (pathname.startsWith("/admin") || inThemeFrame()) return;
     // Settings → Analytics: the owner's own reading is not a reader.
     if (skipOwnerVisits && hasSession()) return;
 
