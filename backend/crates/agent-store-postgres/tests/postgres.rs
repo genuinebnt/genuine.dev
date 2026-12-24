@@ -13,8 +13,8 @@ use agent_core::{
 use agent_ports::{ModelResponse, RunStore, StepRecord, StoreError, Tool, ToolOutput};
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::{
-    GroupedRunStore, LEDGER_MIGRATION_SQL, MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgLedger,
-    PgProposals, PgRunStore,
+    CONVERSATIONS_MIGRATION_SQL, GroupedRunStore, LEDGER_MIGRATION_SQL, MIGRATION_SQL,
+    PROPOSALS_MIGRATION_SQL, PgConversations, PgLedger, PgProposals, PgRunStore,
 };
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
@@ -68,7 +68,7 @@ async fn start_server() -> (
     use testcontainers::core::{IntoContainerPort, WaitFor};
     use testcontainers::runners::AsyncRunner;
     use testcontainers::{GenericImage, ImageExt};
-    let container = GenericImage::new("postgres", "17")
+    let container = GenericImage::new("pgvector/pgvector", "pg17")
         .with_wait_for(WaitFor::Log(
             LogWaitStrategy::stdout_or_stderr("database system is ready to accept connections")
                 .with_times(2),
@@ -97,7 +97,12 @@ async fn migrate_template(server_url: &str, template: &str) {
     let pool = PgPool::connect(&format!("{server_url}/{template}"))
         .await
         .expect("connect to the template database");
-    for sql in [MIGRATION_SQL, LEDGER_MIGRATION_SQL, PROPOSALS_MIGRATION_SQL] {
+    for sql in [
+        MIGRATION_SQL,
+        LEDGER_MIGRATION_SQL,
+        PROPOSALS_MIGRATION_SQL,
+        CONVERSATIONS_MIGRATION_SQL,
+    ] {
         sqlx::raw_sql(sql)
             .execute(&pool)
             .await
@@ -134,6 +139,13 @@ async fn fresh_store() -> PgRunStore {
 async fn the_postgres_ledger_passes_the_ledger_conformance_suite() {
     let pool = fresh_pool().await;
     conformance::ledger_conformance(&PgLedger::new(pool)).await;
+}
+
+#[tokio::test]
+async fn conversations_in_postgres_pass_the_conformance_suite() {
+    let store = PgConversations::new(fresh_pool().await);
+    conformance::conversation_store_conformance(&store).await;
+    conformance::turn_search_conformance(&store, &store, 1024).await;
 }
 
 #[tokio::test]
