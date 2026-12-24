@@ -262,6 +262,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       area: { x: w / 2 - reach, y: h / 2 - reach, w: reach * 2, h: reach * 2 },
       arrives: { lasts: ANSWERS, plays: true, draw: (g, p) => sparks(g, w / 2, h / 2, p, options.light) },
     });
+    answer.moveTo(0, 0);
     answer.setNear(true);
   };
   let foot: { pieces: Piece[]; signature: string } | null = null;

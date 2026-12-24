@@ -44,7 +44,7 @@ export function CuttingsList({ session, cuttings }: { session: EditorSession; cu
         }
       />
     );
-  if (list.length === 0) return <EmptyState title="Nothing cut yet" text="Delete a paragraph and it waits here, in case you want it back." />;
+  if (list.length === 0) return <EmptyState title="Nothing cut yet" query="cuttings" text="Delete a paragraph and it waits here, in case you want it back." />;
 
   const selected = shown.find((cutting) => cutting.id === picked) ?? shown[0];
   return (

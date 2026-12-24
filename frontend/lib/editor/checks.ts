@@ -493,8 +493,20 @@ export function toFix(checks: Check[]): number {
   return checks.filter((check) => check.severity !== "note").length;
 }
 
-export function documentStats(doc: Node, rendered: Rendered | null): DocumentStats {
+const wordsOf = (text: string): number => text.split(/\s+/).filter(Boolean).length;
+
+/** The words of prose from `from` to `to`: code is not read word by word. */
+export function proseWords(doc: Node, from = 0, to = doc.content.size): number {
   let words = 0;
+  doc.nodesBetween(from, to, (node, at) => {
+    if (node.type.name === "codeBlock") return false;
+    if (node.isText) words += wordsOf((node.text ?? "").slice(Math.max(0, from - at), to - at));
+    return true;
+  });
+  return words;
+}
+
+export function documentStats(doc: Node, rendered: Rendered | null): DocumentStats {
   let links = 0;
   let images = 0;
   let headings = 0;
@@ -502,12 +514,10 @@ export function documentStats(doc: Node, rendered: Rendered | null): DocumentSta
     if (node.type.name === "image") images += 1;
     if (node.type.name === "heading") headings += 1;
     if (node.type.name === "codeBlock") return false;
-    if (node.isText) {
-      words += (node.text ?? "").split(/\s+/).filter(Boolean).length;
-      if (node.marks.some((mark) => mark.type.name === "link")) links += 1;
-    }
+    if (node.isText && node.marks.some((mark) => mark.type.name === "link")) links += 1;
     return true;
   });
+  const words = proseWords(doc);
   const wikilinks = rendered?.links ?? [];
   return {
     words,

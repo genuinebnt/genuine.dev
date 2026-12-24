@@ -346,7 +346,7 @@ function TopContent({ data, onOpenPost, readLabel }: { data: Readers; onOpenPost
         <span className="ax-note">views · {readLabel.toLowerCase()} · {data.range}</span>
       </h5>
       {data.top_content.length === 0 ? (
-        <EmptyState title="No views" text="Nothing was read in this range." />
+        <EmptyState title="No views" query="views GROUP BY path" text="Nothing was read in this range." />
       ) : (
         <div className="ax-tbl" role="table" aria-label="Top content">
           <div className="ax-tr th top" role="row">
@@ -397,7 +397,7 @@ function Referrers({ data }: { data: Readers }) {
         <span className="ax-note">{data.range}</span>
       </h5>
       {data.referrers.length === 0 ? (
-        <EmptyState title="No views" text="Nothing was read in this range." />
+        <EmptyState title="No views" query="views GROUP BY referrer" text="Nothing was read in this range." />
       ) : (
         <CountBars rows={data.referrers} top={top} />
       )}
@@ -419,7 +419,7 @@ function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
         <span className="ax-note">{depth.measured.toLocaleString()} measured</span>
       </h5>
       {depth.measured === 0 ? (
-        <EmptyState title="No read depth yet" text="Read depth is measured from the next visit on." />
+        <EmptyState title="No read depth yet" query="read_depth" text="Read depth is measured from the next visit on." />
       ) : (
         <div className="an-funnel">
           <div>
@@ -648,6 +648,7 @@ function BeforeTraffic({ data }: { data: Readers }) {
       </div>
       <EmptyState
         title="Charts appear after the first visits"
+        query="visits"
         text="Readers are counted without cookies. Share your first post to get going."
         action={
           <button className="k-btn xs" type="button" onClick={() => void copyLatestPost()}>

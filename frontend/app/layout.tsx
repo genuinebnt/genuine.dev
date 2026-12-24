@@ -145,7 +145,7 @@ export default async function RootLayout({
       <body>
         <TimeSettingsBoot settings={timeSettings} />
         <WordsBoot words={words} />
-        <SiteEnhancements />
+        <SiteEnhancements brand={profile.brand} />
         <ConfirmProvider>
           <AssistantProvider>
             <AppChrome

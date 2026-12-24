@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
+import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
+import type { MenuIconName } from "../ui/menuIcons";
 import { alignColumn, canStep, cellAt, columnsOf, selectLine, sideOf, stepTable, type Axis, type CellAt, type Side, type TableStep } from "../../lib/editor/tableShape";
 import Sheet from "../ui/Sheet";
-import { KeyHint } from "../KeyHint";
 import { Popover } from "./Popover";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -17,22 +18,22 @@ const SIDES: { side: Side; label: string }[] = [
   { side: "right", label: "Right" },
 ];
 
-const STEPS: Record<Axis, { step: TableStep; label: string; keys?: string }[]> = {
+const STEPS: Record<Axis, { step: TableStep; label: string; icon: MenuIconName; keys?: string }[]> = {
   column: [
-    { step: "before", label: "Add column before" },
-    { step: "after", label: "Add column after" },
-    { step: "duplicate", label: "Duplicate" },
-    { step: "back", label: "Move left", keys: "⌥←" },
-    { step: "forward", label: "Move right", keys: "⌥→" },
-    { step: "delete", label: "Delete column" },
+    { step: "before", label: "Add column before", icon: "plus" },
+    { step: "after", label: "Add column after", icon: "plus" },
+    { step: "duplicate", label: "Duplicate", icon: "duplicate" },
+    { step: "back", label: "Move left", icon: "left", keys: "⌥←" },
+    { step: "forward", label: "Move right", icon: "right", keys: "⌥→" },
+    { step: "delete", label: "Delete column", icon: "bin" },
   ],
   row: [
-    { step: "before", label: "Add row above" },
-    { step: "after", label: "Add row below" },
-    { step: "duplicate", label: "Duplicate" },
-    { step: "back", label: "Move up", keys: "⌥↑" },
-    { step: "forward", label: "Move down", keys: "⌥↓" },
-    { step: "delete", label: "Delete row" },
+    { step: "before", label: "Add row above", icon: "plus" },
+    { step: "after", label: "Add row below", icon: "plus" },
+    { step: "duplicate", label: "Duplicate", icon: "duplicate" },
+    { step: "back", label: "Move up", icon: "up", keys: "⌥↑" },
+    { step: "forward", label: "Move down", icon: "down", keys: "⌥↓" },
+    { step: "delete", label: "Delete row", icon: "bin" },
   ],
 };
 
@@ -195,7 +196,7 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
 function LineMenu({ axis, name, side, steps, onStep, onSide }: { axis: Axis; name: string | null; side: Side | null; steps: (typeof STEPS)[Axis]; onStep: (step: TableStep) => void; onSide: (side: Side) => void }) {
   return (
     <>
-      {name && <div className="mg">{name}</div>}
+      {name && <MenuGroup>{name}</MenuGroup>}
       {side && (
         <div className="k-seg mono wide" role="group" aria-label="Which side the column stands on">
           {SIDES.map((each) => (
@@ -205,11 +206,13 @@ function LineMenu({ axis, name, side, steps, onStep, onSide }: { axis: Axis; nam
           ))}
         </div>
       )}
-      {steps.map(({ step, label, keys }) => (
-        <button key={step} type="button" role="menuitem" className={step === "delete" ? "bad" : undefined} data-axis={axis} onClick={() => onStep(step)}>
-          {label}
-          {keys && <KeyHint>{keys}</KeyHint>}
-        </button>
+      {steps.map(({ step, label, icon, keys }) => (
+        <Fragment key={step}>
+          {step === "delete" && <MenuDivider />}
+          <MenuRow icon={icon} keys={keys} bad={step === "delete"} data-axis={axis} onClick={() => onStep(step)}>
+            {label}
+          </MenuRow>
+        </Fragment>
       ))}
     </>
   );

@@ -1,5 +1,19 @@
 @use "tokens" as *;
 
+// Where `G` goes, for a reader who pauses after it.
+.sk-jump {
+  position: fixed; inset-inline: 0; inset-block-end: 28px; z-index: 900; display: flex; align-items: center; gap: 16px; inline-size: max-content; max-inline-size: calc(100vw - 32px);
+  block-size: 46px; margin-inline: auto; padding-block: 0; padding-inline: 8px 20px; @include menu-shell; font: 500 13.5px var(--sans); color: var(--mut); pointer-events: none;
+  animation: k-up var(--dur) var(--ease) both;
+  > b { display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 8px; background: var(--acc); color: var(--on-acc); font: 700 13px var(--mono); }
+  > span { margin-inline-start: -6px; color: var(--dim); }
+  i { display: flex; align-items: center; gap: 7px; font-style: normal; color: var(--fg); }
+  kbd {
+    display: grid; place-items: center; min-inline-size: 22px; block-size: 22px; border: 1px solid var(--line); border-block-end-width: 2px; border-radius: 6px;
+    background: var(--raise); font: 600 11px var(--mono); color: var(--mut);
+  }
+}
+
 // The `?` sheet (docs/redesign Shortcuts board).
 .sk-overlay {
   position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 40px 16px;

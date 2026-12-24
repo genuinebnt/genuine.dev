@@ -86,7 +86,7 @@ export const THEME_OPTIONS = {
   },
   neon: {
     rain: pick("Rain", "Over the city.", { dry: "Dry", drizzle: "Drizzle", heavy: "Heavy" }, "drizzle"),
-    hologram: pick("Hologram", "What swims between the towers.", { long_fish: "Long fish", nothing: "Nothing" }, "long_fish"),
+    hologram: pick("Hologram", "What swims between the towers.", { long_fish: "Long fish", curled_eel: "Curled eel", nothing: "Nothing" }, "long_fish"),
     signs: pick("Signs", "The colours they are lit in.", { pink_and_blue: "Pink and blue", amber: "Amber", green: "Green" }, "pink_and_blue"),
   },
   sky: {

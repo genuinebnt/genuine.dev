@@ -232,7 +232,7 @@ function PreviewTree({ entries, error, configured }: { entries: PublishPreviewEn
   if (!configured) return <EmptyState title="No repository yet" text="Set a repository above to see what would be published." />;
   if (error) return <p className="k-help err">{error}</p>;
   if (!entries) return <p className="k-help">Loading…</p>;
-  if (entries.length === 0) return <EmptyState title="No published posts yet" text="Posts appear here once they are published." />;
+  if (entries.length === 0) return <EmptyState title="No published posts yet" query="posts WHERE status = 'published'" text="Posts appear here once they are published." />;
   return (
     <div className="pub-tree" role="list" aria-label="Files in the repository">
       {entries.map((entry) => (
@@ -278,7 +278,7 @@ function HistoryAside({ runs }: { runs: PublishRun[] }) {
             )}
           </div>
         ) : (
-          <EmptyState title="Nothing synced yet" text="The first sync shows its time and commit here." />
+          <EmptyState title="Nothing synced yet" query="syncs" text="The first sync shows its time and commit here." />
         )}
       </section>
       <section className="ly-pn">

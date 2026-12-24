@@ -347,7 +347,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Logo and tab:** Headphones on your picture, towers on the logo and the tab
 - **Admin:** The archive by the Library, a bar by the Calendar; nothing moves
 - **Assistant:** Two tubes of light that chase each other while it works
-- **Its own options:** Rain (Dry, **Drizzle**, Heavy); Hologram (**Long fish**, Nothing); Signs (**Pink and blue**, Amber, Green).
+- **Its own options:** Rain (Dry, **Drizzle**, Heavy); Hologram (**Long fish**, Curled eel, Nothing); Signs (**Pink and blue**, Amber, Green).
 
 ### Sky city
 

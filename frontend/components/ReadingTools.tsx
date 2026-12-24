@@ -18,6 +18,7 @@ import { useReadingPace } from "../lib/useReadingPace";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { AppearancePanel, SceneryGallery } from "./header/AppearancePanel";
 import { ReadingPresets } from "./post/ReadingPresets";
+import { ArticleMenu } from "./post/ArticleMenu";
 import { ContentsLeft, ContentsOutline, type SeriesPlace } from "./post/ContentsOutline";
 import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
@@ -34,6 +35,7 @@ import { usePlacement, type PillPosition } from "./companion/usePlacement";
 import { Slider } from "./ui/Slider";
 import Sheet from "./ui/Sheet";
 import { copyPostMarkdown } from "../lib/postMarkdown";
+import { MENU_ICONS } from "./ui/menuIcons";
 import { useCopied } from "./ui/useCopied";
 import { onOutsidePress } from "../lib/outsidePress";
 
@@ -277,13 +279,9 @@ function usePageTone(tone: ReadingPrefs["pageTone"]) {
   }, [tone]);
 }
 
-/** An open book. */
-const BOOK_ICON = "M8 4.5C6.8 3.4 5 3 2.5 3v9c2.5 0 4.3.4 5.5 1.5 1.2-1.1 3-1.5 5.5-1.5V3C11 3 9.2 3.4 8 4.5zM8 4.5v9";
-
 /**
- * The reading pill (Post board): a button that opens a column of reading tools —
- * contents, copy link, print, zen, the reader's highlights — and the Aa
- * reading settings, and the companion panel. It can be dragged anywhere in the window, moved with the
+ * The reading pill: a button with three lines that opens a list of what an article can do (contents, listen, highlights, the
+ * companion, the look of the text, copying and saving), each a panel in the list's place or done at once. It can be dragged anywhere in the window, moved with the
  * arrow keys and put back with Home (see `usePlacement`). `title` and `readingMin` feed zen's bar.
  */
 export function ReadingTools({
@@ -304,26 +302,25 @@ export function ReadingTools({
 }) {
   const prefs = useReadingPrefs();
   usePageTone(prefs.focusMode ? "site" : prefs.pageTone);
-  // Closed until the reader opens it, on every screen: it never covers the prose uninvited.
-  const [open, setOpen] = useState(false);
-  // At most one of the pill's panels is open.
+  // At most one of the pill's panels is open, the list itself among them. None until the reader asks: it never covers the prose uninvited.
   const [panel, setPanel] = useState<PanelName | null>(null);
   const phone = useReadingBar();
   const [outline, setOutline] = useState(false);
   // On a phone a panel opened from another one takes its place in the same sheet, with a way back to it.
   const [cameFrom, setCameFrom] = useState<PanelName | null>(null);
   // On a phone a panel is a sheet over the page; on a larger screen it is a popover beside the pill.
-  const sheetView = outline ? "contents" : phone && open ? panel : null;
-  const { outcomeOf, copy, tell, said } = useCopied();
+  const sheetView = outline ? "contents" : phone ? panel : null;
+  const { copy, tell, said } = useCopied();
   const wrapRef = useRef<HTMLDivElement>(null);
-  const placement = usePlacement(wrapRef, `${open}:${panel}`);
+  const fabRef = useRef<HTMLButtonElement>(null);
+  const placement = usePlacement(wrapRef, panel ?? "");
   const selection = useArticleSelection();
   const router = useRouter();
   const signedIn = useSignedIn();
   const assistantOn = useAssistantOn();
   // A reading page on a phone has no header button for the look, so its menu has it, unless the owner switched it off.
   const [appearance, setAppearance] = useState(false);
-  const menuOpen = panel === "menu";
+  const menuOpen = phone && panel === "menu";
   useEffect(() => {
     if (!menuOpen) return;
     getNavigation().then(
@@ -338,7 +335,6 @@ export function ReadingTools({
   useEffect(() => {
     const opens = (name: PanelName) => () => {
       setCameFrom(null);
-      setOpen(true);
       setPanel(name);
     };
     const events: [string, () => void][] = [
@@ -360,6 +356,8 @@ export function ReadingTools({
       // An open sheet has taken the key for itself.
       if (e.key !== "Escape" || e.defaultPrevented) return;
       if (panel) {
+        // The list or panel takes the focus with it, so its button has it back.
+        if (wrapRef.current?.contains(document.activeElement)) fabRef.current?.focus();
         setPanel(null);
       } else if (readReadingPrefs().focusMode) {
         leaveZen();
@@ -378,6 +376,7 @@ export function ReadingTools({
   const copyMarkdown = async () => tell(await copyPostMarkdown(slug), "markdown");
   const markdownLabel = said("Copy as Markdown", { which: "markdown", done: "Markdown copied" });
 
+  const linkLabel = said("Copy link", { which: "link", done: "Link copied" });
   const copyLink = () => void copy(window.location.href.split("#")[0], "link");
 
   const openFrom = (from: PanelName, name: PanelName) => {
@@ -393,19 +392,19 @@ export function ReadingTools({
   const epubFile = `/api/posts/${encodeURIComponent(slug)}/epub`;
   const share = () => void navigator.share({ title, url: window.location.href.split("#")[0] }).catch(() => undefined); // A dismissed share sheet rejects.
   const actions: SheetAction[] = [
-    ...(listen.supported ? [{ id: "listen", name: PANEL_TITLES.listen, note: readingMin ? `${readingMin} min` : undefined, icon: "M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z", run: () => openFrom("menu", "listen") }] : []),
-    { id: "highlights", name: PANEL_TITLES.highlights, note: String(highlights.length), icon: "m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10", run: () => openFrom("menu", "highlights") },
-    { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: "M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z", run: () => openFrom("menu", "companion") },
-    { id: "search", name: "Search", icon: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.3 10.3 13.5 13.5", run: () => leaveSheetFor(() => window.dispatchEvent(new Event("open-cmdk"))) },
-    ...(appearance ? [{ id: "appearance", name: PANEL_TITLES.appearance, icon: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5", run: () => openFrom("menu", "appearance") }] : []),
-    ...(typeof navigator !== "undefined" && "share" in navigator ? [{ id: "share", name: "Share", icon: "M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5v5h10v-5", run: share }] : []),
-    { id: "link", name: said("Copy link", { which: "link", done: "Link copied" }), icon: "M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1", run: copyLink },
-    { id: "markdown", name: markdownLabel, icon: "M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2", run: () => void copyMarkdown() },
-    { id: "epub", name: "Save as an EPUB book", icon: BOOK_ICON, file: epubFile },
+    ...(listen.supported ? [{ id: "listen", name: PANEL_TITLES.listen, note: readingMin ? `${readingMin} min` : undefined, icon: MENU_ICONS.listen, run: () => openFrom("menu", "listen") }] : []),
+    { id: "highlights", name: PANEL_TITLES.highlights, note: String(highlights.length), icon: MENU_ICONS.highlight, run: () => openFrom("menu", "highlights") },
+    { id: "companion", name: canAsk ? "Ask about this article" : PANEL_TITLES.companion, icon: MENU_ICONS.star, run: () => openFrom("menu", "companion") },
+    { id: "search", name: "Search", icon: MENU_ICONS.search, run: () => leaveSheetFor(() => window.dispatchEvent(new Event("open-cmdk"))) },
+    ...(appearance ? [{ id: "appearance", name: PANEL_TITLES.appearance, icon: MENU_ICONS.palette, run: () => openFrom("menu", "appearance") }] : []),
+    ...(typeof navigator !== "undefined" && "share" in navigator ? [{ id: "share", name: "Share", icon: MENU_ICONS.share, run: share }] : []),
+    { id: "link", name: linkLabel, icon: MENU_ICONS.link, run: copyLink },
+    { id: "markdown", name: markdownLabel, icon: MENU_ICONS.markdown, run: () => void copyMarkdown() },
+    { id: "epub", name: "Save as an EPUB book", icon: MENU_ICONS.book, file: epubFile },
     ...(signedIn
       ? [
-          ...(assistantOn ? [{ id: "assistant", name: "Assistant", note: "only you", icon: "M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z", run: () => leaveSheetFor(toggleDock) }] : []),
-          { id: "edit", name: "Edit", note: "only you", icon: "M10.5 2.5 13.5 5.5 6 13H3v-3zM9 4l3 3", run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) },
+          ...(assistantOn ? [{ id: "assistant", name: "Assistant", note: "only you", icon: MENU_ICONS.chat, run: () => leaveSheetFor(toggleDock) }] : []),
+          { id: "edit", name: "Edit", note: "only you", icon: MENU_ICONS.edit, run: () => leaveSheetFor(() => router.push(`/admin/edit/${slug}`)) },
         ]
       : []),
   ];
@@ -467,7 +466,7 @@ export function ReadingTools({
   return (
     <>
       <PhoneReader headings={headings} readingMin={readingMin} />
-      {phone && listen.count > 0 && sheetView !== "listen" && <ListenBar listen={listen} onOpen={() => (setCameFrom(null), setOpen(true), setPanel("listen"))} />}
+      {phone && listen.count > 0 && sheetView !== "listen" && <ListenBar listen={listen} onOpen={() => (setCameFrom(null), setPanel("listen"))} />}
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} hasBar={!phone} onExit={leaveZen} />
       <Sheet
         open={sheetView !== null}
@@ -491,118 +490,45 @@ export function ReadingTools({
         )}
       </Sheet>
       <div className={`rdl${placement.dragging ? " dragging" : ""}`} ref={wrapRef}>
-        {open && (
-          <div className="rdl-bar">
-            {headings.length > 0 && (
-              <button className="rdl-b" type="button" aria-label="Contents" onClick={() => setOutline(true)}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                  <path d="M3 4h10M3 8h7M3 12h9" />
-                </svg>
-                <span className="tl">Contents</span>
-              </button>
-            )}
-            <button className={`rdl-b${outcomeOf("link") === "copied" ? " on" : ""}`} type="button" aria-label="Copy link" onClick={copyLink}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
-              </svg>
-              <span className="tl">{said("Copy link", { which: "link" })}</span>
-            </button>
-            <button className={`rdl-b${outcomeOf("markdown") === "copied" ? " on" : ""}`} type="button" aria-label="Copy as Markdown" onClick={() => void copyMarkdown()}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M2.5 12V4l2.5 3 2.5-3v8M10.5 4v8M8.5 10l2 2 2-2" />
-              </svg>
-              <span className="tl">{markdownLabel}</span>
-            </button>
-            <button className="rdl-b" type="button" aria-label="Print" onClick={() => window.print()}>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
-                <path d="M4.5 6V2.5h7V6M4.5 11.5h-2v-5h11v5h-2M4.5 9.5h7v4h-7z" />
-              </svg>
-              <span className="tl">Print</span>
-            </button>
-            <a className="rdl-b" href={epubFile} download aria-label="Download as an EPUB book">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={BOOK_ICON} />
-              </svg>
-              <span className="tl">EPUB</span>
-            </a>
-            <button
-              className={`rdl-b${prefs.focusMode ? " on" : ""}`}
-              type="button"
-              aria-label="Focus reading"
-              aria-pressed={prefs.focusMode}
-              onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
-            >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                <circle cx="8" cy="8" r="5.5" />
-                <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
-              </svg>
-              <span className="tl">Focus · F</span>
-            </button>
-            <button
-              className={`rdl-b${panel === "highlights" ? " on" : ""}`}
-              type="button"
-              aria-label="My highlights"
-              aria-expanded={panel === "highlights"}
-              onClick={() => setPanel((p) => (p === "highlights" ? null : "highlights"))}
-            >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10" />
-              </svg>
-              <span className="tl">Highlights · H</span>
-            </button>
-            {listen.supported && (
-              <button
-                className={`rdl-b${panel === "listen" || listen.playing ? " on" : ""}`}
-                type="button"
-                aria-label="Listen"
-                aria-expanded={panel === "listen"}
-                onClick={() => setPanel((p) => (p === "listen" ? null : "listen"))}
-              >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z" />
-                </svg>
-                <span className="tl">Listen</span>
-              </button>
-            )}
-            <button
-              className={`rdl-b${panel === "companion" ? " on" : ""}`}
-              type="button"
-              aria-label="Reading companion"
-              aria-expanded={panel === "companion"}
-              onClick={() => setPanel((p) => (p === "companion" ? null : "companion"))}
-            >
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z" />
-              </svg>
-              <span className="tl">Companion</span>
-            </button>
-            <span className="rdl-sep" />
-            <button
-              className={`rdl-b${panel === "settings" ? " on" : ""}`}
-              type="button"
-              aria-label="Reading settings"
-              aria-expanded={panel === "settings"}
-              onClick={() => setPanel((p) => (p === "settings" ? null : "settings"))}
-            >
-              Aa<span className="tl">Reading settings</span>
-            </button>
-          </div>
+        {!phone && panel === "menu" && (
+          <ArticleMenu
+            headings={headings}
+            readingMin={readingMin}
+            highlights={highlights.length}
+            canListen={listen.supported}
+            listening={listen.playing}
+            canAsk={canAsk}
+            focused={prefs.focusMode}
+            epubFile={epubFile}
+            linkLabel={linkLabel}
+            markdownLabel={markdownLabel}
+            onContents={() => (setPanel(null), setOutline(true))}
+            onOpen={setPanel}
+            onFocus={() => (setPanel(null), writeReadingPrefs({ focusMode: !prefs.focusMode }))}
+            onCopyLink={copyLink}
+            onCopyMarkdown={() => void copyMarkdown()}
+            onPrint={() => (setPanel(null), window.print())}
+            onClose={() => (setPanel(null), fabRef.current?.focus())}
+          />
         )}
-        {!phone && open && panel && drawPanel(panel, "rdl-panel")}
+        {!phone && panel && panel !== "menu" && drawPanel(panel, "rdl-panel")}
         <button
-          className={`rdl-fab${open ? " open" : ""}`}
+          ref={fabRef}
+          className={`rdl-fab${panel ? " open" : ""}`}
           type="button"
           aria-label="Reading tools. Drag, or use the arrow keys, to move it anywhere; Home puts it back."
-          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-expanded={panel !== null}
           {...placement.handlers}
           onClick={() => {
             if (placement.consumeDragClick()) return;
-            setOpen((o) => !o);
-            setPanel(null);
+            setPanel(panel ? null : "menu");
           }}
         >
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-            <path d="M3 5h10M3 8h10M3 11h6" />
+            <path d="M3 5h10" />
+            <path d="M3 8h10" />
+            <path d="M3 11h10" />
           </svg>
         </button>
         <FestivalLayer />

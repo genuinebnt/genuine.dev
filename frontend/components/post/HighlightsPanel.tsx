@@ -59,7 +59,7 @@ export function HighlightsPanel({ slug, onPick, className = "rdl-panel" }: { slu
         <ExportHighlights className="c" />
       </div>
       {all.length === 0 ? (
-        <EmptyState title="No highlights yet" text={<>Select text in a post to highlight it<span className="k-hint">, or press H</span>. Highlights stay on this device.</>} />
+        <EmptyState title="No highlights yet" query="highlights" text={<>Select text in a post to highlight it<span className="k-hint">, or press H</span>. Highlights stay on this device.</>} />
       ) : (
         <div className="hlist">
           {[...here, ...elsewhere].map((h) => {
