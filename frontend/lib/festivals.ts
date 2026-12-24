@@ -13,7 +13,7 @@ export const isLongSeason = (festival: Festival): festival is LongSeason => fest
 
 const CALM = ["seasons", "plain"] as const;
 /** Scenery that lasts all year: the mood of a story or a place, with drawings of our own. */
-export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice"] as const;
+export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice", "tiny", "clockwork", "library", "overgrown"] as const;
 export type World = (typeof WORLDS)[number];
 /** What the site can wear while no holiday is on. With `turns` the worlds follow each other by themselves (`worldOnTurn`). */
 export const SCENERY = [...CALM, "turns", ...WORLDS] as const;
@@ -119,6 +119,10 @@ export const SCENERY_NAME: Record<Scenery, string> = {
   sky: "Sky city",
   ninja: "Ninja village",
   slice: "Slice of life",
+  tiny: "Tiny world",
+  clockwork: "Clockwork city",
+  library: "Endless library",
+  overgrown: "Overgrown city",
   seasons: "Seasons",
   plain: "Plain",
   turns: "Take turns",
@@ -144,6 +148,10 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   sky: () => import("./festival/sky").then((m) => m.sky),
   ninja: () => import("./festival/ninja").then((m) => m.ninja),
   slice: () => import("./festival/slice").then((m) => m.slice),
+  tiny: () => import("./festival/tiny").then((m) => m.tiny),
+  clockwork: () => import("./festival/clockwork").then((m) => m.clockwork),
+  library: () => import("./festival/library").then((m) => m.library),
+  overgrown: () => import("./festival/overgrown").then((m) => m.overgrown),
 };
 export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 
@@ -227,8 +235,9 @@ export const paceOf = (settings: FestivalSettings, pick: SceneryPick): Pace => p
 
 /** What a turn can go by besides the day: the reader's hour, and how many visits they have made (`lib/scenery.ts`). */
 export type Clock = { hour: number; visit: number };
-/** A day is as long as three rounds of eight, so each day slips by one: the same hour would otherwise always have the same world. */
-const HOUR_TURNS_A_DAY = 25;
+const sharedRound = (a: number, b: number): number => (b ? sharedRound(b, a % b) : a);
+/** How far a day moves the round on. Where it shared a round with the number of worlds, one hour would only ever see a few of them. */
+const HOUR_TURNS_A_DAY = [24, 25, 26, 27, 28, 29].find((turns) => sharedRound(turns, WORLDS.length) === 1)!;
 const turnOf = (pace: Pace, day: Day, { hour, visit }: Clock) => (pace === "day" ? day : pace === "visit" ? visit : day * HOUR_TURNS_A_DAY + hour);
 export const worldOnTurn = (pace: Pace, day: Day, clock: Clock): World => WORLDS[turnOf(pace, day, clock) % WORLDS.length];
 export function worldOnNextTurn(pace: Pace, day: Day, { hour, visit }: Clock): World {

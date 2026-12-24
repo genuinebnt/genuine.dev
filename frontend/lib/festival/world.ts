@@ -1,7 +1,7 @@
 import { SCENE } from "./backdrop";
 import { around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part } from "./costume";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
-import type { OnCards } from "./standing";
+import { isTooClose, type OnCards } from "./standing";
 import { worldTools, type WorldTools } from "./worldTools";
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
@@ -35,6 +35,9 @@ export type WorldParts = {
   beyond: WorldTools;
 };
 
+/** The room a bar's small thing needs to each side and over it. Cards that follow each other closely have it too, every other one. */
+const BAR = { half: 12, tall: 16 };
+
 /** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, and nothing else on the admin than what the festivals have there. */
 export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   const beyond = worldTools(parts.beyond);
@@ -51,13 +54,16 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
     const { things, half, tall, edge: along } = parts.cards;
-    const x = standingRoom(part, cardEnd(box, index + 3, 28), half, tall);
+    const low = isTooClose(part, tall);
+    if (low && index % 2) return null;
+    const x = standingRoom(part, cardEnd(box, index + 3, 28), low ? BAR.half : half, low ? BAR.tall : tall);
     if (x === null) return null;
     const draw = (g: Pen, on: number, since: number) => {
       along?.(g, box, x, index, on);
-      things[index % things.length](g, x, on, since);
+      if (low) parts.bar(g, x, false, index);
+      else things[index % things.length](g, x, on, since);
     };
-    const area = edge(box, tall + 14, 9);
+    const area = edge(box, (low ? BAR.tall : tall) + 14, 9);
     return { area, still: (g) => draw(g, 0, 0), touched: { area, lasts: 0, draw } };
   };
 
@@ -73,7 +79,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
         return index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) };
       case "bar": {
         const big = box.w > 200;
-        const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, 12, 16);
+        const x = standingRoom(part, index % 2 ? box.r + 12 : box.w - box.r - 16, BAR.half, BAR.tall);
         return x === null ? null : { area: edge(box, 17, 7), still: (g) => parts.bar(g, x, big, index) };
       }
       case "avatar":

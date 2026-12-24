@@ -11,6 +11,8 @@ export type OnCards = { things: Standing[]; half: number; tall: number; trifle: 
 const TRIFLE = { half: 10, tall: 11, size: 0.8 };
 /** How much of a thing may stand before the foot of the card above it. */
 const OVERLAP = 0.35;
+/** Cards that follow each other closely have no room for something as tall as that. */
+export const isTooClose = (part: Part, tall: number) => part.roomOver() < tall * (1 - OVERLAP);
 
 /** Never on all of them: the same on every one reads as a pattern. */
 export const trifleOn = {
@@ -60,7 +62,7 @@ export function steam(g: Pen, from: number[], y: number, ink: string, on: number
 export function withStanding(part: Part, lie: (at: number | null) => Drawing, { things, half, tall, trifle }: OnCards): Drawing {
   const { box, index } = part;
   const end = cardEnd(box, index + 5, 22);
-  if (part.roomOver() < tall * (1 - OVERLAP)) {
+  if (isTooClose(part, tall)) {
     const x = index % 2 ? null : standingRoom(part, end, TRIFLE.half, TRIFLE.tall);
     return standingIn(lie(x), box, x, TRIFLE.tall, (g, foot) => trifle(g, foot, index / 2, { size: TRIFLE.size }));
   }
