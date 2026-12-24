@@ -1,12 +1,14 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { kit } from "../kit";
-import type { Look, Rgb } from "../look";
+import { glow, type Look, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 import { spaceIcon } from "./icon";
 import { spaceInks } from "./inks";
 
 /** Beyond the window a station is built, one part a week. On the desk, beside the big plant, something else has been planted. */
 export const spaceAlive = (look: Look): Alive => {
-  const { light } = look;
+  const { light, tone, isLit } = look;
   const ink = spaceInks(look);
   const k = kit(look, ink.line);
   const hull = light ? "#fdfeff" : k.wash(ink.hull, 0.9);
@@ -16,7 +18,9 @@ export const spaceAlive = (look: Look): Alive => {
   const station: Alive["tale"]["draw"] = (g, chapter) =>
     k.at(g, 978, 34, 1, () => {
       const windows = (x: number, y: number, count: number) => {
-        for (let i = 0; i < count; i++) k.disc(g, x + i * 3, y, 0.75, light ? k.wash(ink.blue, 0.9) : `rgb(${LAMP})`, 0);
+        const isOn = isLit(x);
+        if (isOn && light) glow(g, x + 1.5, y, 7, EVENING_LAMP, 0.8);
+        for (let i = 0; i < count; i++) k.disc(g, x + i * 3, y, 0.75, light ? (isOn ? "#ff9d1e" : k.wash(ink.blue, 0.9)) : isOn ? `rgb(${LAMP})` : tone(0.24, ink.hull), 0);
       };
       const wing = (x: number, y: number, way: 1 | -1) => {
         k.draw(g, `M${x} ${y}h${way * 4}`, 0.8);
@@ -100,7 +104,7 @@ export const spaceAlive = (look: Look): Alive => {
       face: { up: 29, size: 1.1, ink: light ? "#ffd69a" : "#ffdca4" },
     },
     tale: { chapters: 12, draw: station },
-    lamps: [],
+    lamps: leftOut("There is no evening in space, only a change of watch: the instruments on the desk and the station's windows are lit where they are drawn."),
     secret: { spot: { x: 1358, y: 134, w: 32, h: 28 }, draw: pot },
   };
 };

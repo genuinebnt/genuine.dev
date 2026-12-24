@@ -1,7 +1,7 @@
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Look, type Pen } from "../look";
 import { airOf } from "../twilight";
-import { CELL, cell, dithered, sprite, type Art } from "./pixels";
+import { CELL, cell, dithered, mixed, sprite, type Art } from "./pixels";
 
 const W = SCENE.sheet / CELL;
 const LEFT = SCENE.left / CELL;
@@ -34,7 +34,7 @@ export const gemsTaken = (finished: number) => Math.min(GEMS.length, finished);
 
 /** One screen of a run-and-jump game of our own: a fox, gems to pick up on the way, and a flag at the end. */
 export function level(look: Look, drawn: Art) {
-  const { light, tone, hour } = look;
+  const { light, tone, hour, isLit } = look;
   const { ink, fox, gems, taken, crate, gemBlock, brick, snail, bush, tree, pine, flower, cloud, smallCloud, turf, earth, island, number, flash, goal } = drawn;
   const done = gemsTaken(look.finished);
 
@@ -82,6 +82,31 @@ export function level(look: Look, drawn: Art) {
         g.globalAlpha = 1;
       }
   };
+  /** What the low sun colours: the clouds from below, and the light on the water. */
+  const byHour = (ink: string, dusk: string, dawn: string) => (hour.warm ? mixed(ink, hour.rising ? dawn : dusk, hour.warm * 0.8) : ink);
+  const lowLit = light ? { w: byHour(ink.cloud, "#ffe9da", "#fff1ec"), d: byHour(ink.cloudDark, "#f7b7a0", "#f8d2c8") } : { w: byHour(ink.cloud, "#7a5672", "#5e6c92"), d: byHour(ink.cloudDark, "#a8646c", "#7f8aa8") };
+  const [bigCloud, littleCloud] = [cloud, smallCloud].map((one) => ({ ...one, inks: lowLit }));
+  const ripple = byHour(ink.waterLit, light ? "#ffd9b0" : "#e0a08c", light ? "#ffe6d4" : "#b4c6dc");
+  /** The sun of such a game: a round one with bars through it, wider apart towards its foot. It goes down behind the hills as the lamps come on. */
+  const sun = (g: Pen) => {
+    const [x, y, R] = [605, Math.round(42 + hour.lamps * 18), 10];
+    for (let dy = -R; dy <= R; dy++) {
+      if (dy > 0 && (dy === 1 || dy === 4 || dy === 5 || dy === 8 || dy === 9)) continue;
+      const half = Math.round(Math.sqrt(R * R - dy * dy + 4));
+      cell(g, x - half, y + dy, half * 2, 1, hour.rising ? (dy < -3 ? "#fff6d2" : dy < 3 ? "#ffe6a8" : "#ffd09a") : dy < -3 ? "#ffe79a" : dy < 3 ? "#ffc06a" : "#ff9468");
+    }
+  };
+  /** They come out over the grass while the sky is red, and are gone again by night. */
+  const fireflies = (g: Pen) => {
+    if (!hour.warm || hour.rising) return;
+    const q = seeded(77);
+    for (let i = 0; i < 18; i++) {
+      const [x, y] = [(i % 3 ? 498 : 594) + Math.floor(q() * (i % 3 ? 62 : 28)), 62 + Math.floor(q() * 14)];
+      if (!isLit(i * 3 + 1)) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) cell(g, x + dx, y + dy, 1, 1, light ? "#ffd45c" : "#8a7a52");
+      cell(g, x, y, 1, 1, light ? "#fffbe0" : "#fff0a8");
+    }
+  };
   const hills = (g: Pen, base: number, height: number, stretch: number, shift: number, body: string, lit: string, dark: string) => {
     for (let x = LEFT; x < W; x++) {
       const round = (v: number) => Math.abs(Math.sin(v)) ** 0.72;
@@ -101,10 +126,11 @@ export function level(look: Look, drawn: Art) {
           sky(g);
           const q = seeded(8);
           if (light) {
-            sprite(g, cloud, 486, 20);
-            sprite(g, smallCloud, 576, 13);
-            sprite(g, cloud, 604, 28);
-            sprite(g, smallCloud, 690, 40);
+            if (hour.warm) sun(g);
+            sprite(g, bigCloud, 486, 20);
+            sprite(g, littleCloud, 576, 13);
+            sprite(g, bigCloud, 604, 28);
+            sprite(g, littleCloud, 690, 40);
           } else {
             for (let i = 0; i < 70; i++) cell(g, 440 + Math.floor(q() * 280), Math.floor(q() * 52), 1, 1, tone(0.5 + q() * 0.4, [214, 222, 255]));
             // A round moon with a few seas.
@@ -114,9 +140,9 @@ export function level(look: Look, drawn: Art) {
                 const sea = (x + 3) ** 2 + (y + 2) ** 2 < 8 || (x - 4) ** 2 + (y - 3) ** 2 < 6 || (x - 2) ** 2 + (y + 6) ** 2 < 3;
                 cell(g, 604 + x, 17 + y, 1, 1, sea || (x + y > 7 && dithered(x, y, 0.5)) ? "#c9c2dc" : "#f1ebf4");
               }
-            sprite(g, cloud, 482, 26);
-            sprite(g, smallCloud, 612, 25);
-            sprite(g, smallCloud, 676, 14);
+            sprite(g, bigCloud, 482, 26);
+            sprite(g, littleCloud, 612, 25);
+            sprite(g, littleCloud, 676, 14);
           }
           hills(g, 78, 30, 26, 0.7, tone(light ? 0.4 : 0.46, light ? [122, 176, 206] : [76, 84, 150]), tone(light ? 0.3 : 0.58, light ? [122, 176, 206] : [96, 104, 176]), tone(light ? 0.5 : 0.4, light ? [122, 176, 206] : [70, 78, 142]));
           hills(g, 84, 22, 17, 2.1, tone(light ? 0.52 : 0.46, light ? [118, 190, 138] : [58, 104, 128]), tone(light ? 0.4 : 0.6, light ? [118, 190, 138] : [72, 128, 146]), tone(light ? 0.66 : 0.38, light ? [104, 178, 128] : [52, 94, 120]));
@@ -154,6 +180,7 @@ export function level(look: Look, drawn: Art) {
           sprite(g, crate, 626, GROUND);
           sprite(g, crate, 638, GROUND);
           GEMS.forEach(([x, y], i) => i < done && sprite(g, taken, x - 4, y + 4));
+          fireflies(g);
         },
       ),
     );
@@ -182,9 +209,9 @@ export function level(look: Look, drawn: Art) {
       // Light on the water.
       for (let i = 0; i < 4; i++) {
         const shift = moving ? Math.floor(t * 2 + i * 2) % 6 : i;
-        cell(g, GAP[0] + 2 + ((i * 7 + shift) % 20), GROUND + 5 + i * 3, 3, 1, ink.waterLit);
+        cell(g, GAP[0] + 2 + ((i * 7 + shift) % 20), GROUND + 5 + i * 3, 3, 1, ripple);
       }
-      for (let x = GAP[0]; x < GAP[1]; x++) if ((x + Math.floor(moving ? t * 3 : 0)) % 6 < 3) cell(g, x, GROUND + 3, 1, 1, ink.waterLit);
+      for (let x = GAP[0]; x < GAP[1]; x++) if ((x + Math.floor(moving ? t * 3 : 0)) % 6 < 3) cell(g, x, GROUND + 3, 1, 1, ripple);
       // What the reader has, in the corner every such game keeps it in.
       sprite(g, gems[0], 689, 13);
       cell(g, 701, 9, 1, 1, light ? ink.dark : ink.white);

@@ -1,7 +1,8 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { seeded, type Look, type Pen } from "../look";
 import { arcadeIcon } from "./icon";
-import { CELL, art, cell, sprite, type Sprite } from "./pixels";
+import { CELL, art, cell, dithered, sprite, type Sprite } from "./pixels";
 
 /** The island in the air, in cells: its left end, its top and how wide it is. */
 const ISLE = { x: 462, y: 45, w: 26 };
@@ -10,7 +11,7 @@ const BLOCK = { x: 529, y: 74 };
 
 /** On an island of its own a house is put together, block by block. Under another island a block is there that cannot be seen. */
 export const arcadeAlive = (look: Look): Alive => {
-  const { light } = look;
+  const { light, isLit } = look;
   const drawn = art(look);
   const { ink } = drawn;
   const inCells = (g: Pen, draw: () => void) => {
@@ -23,7 +24,13 @@ export const arcadeAlive = (look: Look): Alive => {
     cell(g, x + 1, y + 1, w - 2, 1, lit);
     cell(g, x + 1, y + h - 2, w - 2, 1, dark);
   };
-  const glass = light ? ink.waterLit : ink.goldLit;
+  /** A window of the house, and the light it throws on the wall round it. */
+  const pane = (g: Pen, x: number, y: number) => {
+    const isOn = isLit(x);
+    if (isOn && light) for (let dy = -4; dy <= 5; dy++) for (let dx = -4; dx <= 4; dx++) if (dithered(x + dx, y + dy, 0.62 - Math.hypot(dx, dy - 0.5) / 6.4)) cell(g, x + dx, y + dy, 1, 1, ink.goldLit);
+    cell(g, x - 1, y - 1, 3, 4, ink.edge);
+    cell(g, x, y, 1, 2, isOn ? (light ? "#ffe27a" : ink.goldLit) : light ? ink.waterLit : ink.stoneDark);
+  };
 
   const house: Alive["tale"]["draw"] = (g, chapter) =>
     inCells(g, () => {
@@ -47,10 +54,7 @@ export const arcadeAlive = (look: Look): Alive => {
         cell(g, x - 3, foot - 14, 22, 1, ink.edge);
       }
       if (chapter > 6)
-        for (const at of [x + 2, x + 11]) {
-          cell(g, at, foot - 12, 3, 4, ink.edge);
-          cell(g, at + 1, foot - 11, 1, 2, glass);
-        }
+        for (const at of [x + 3, x + 12]) pane(g, at, foot - 11);
       if (chapter > 7) {
         for (const at of [ISLE.x + 1, ISLE.x + 3, ISLE.x + 22, ISLE.x + 24]) cell(g, at, foot - 3, 1, 3, ink.white);
         cell(g, ISLE.x, foot - 2, 5, 1, ink.white);
@@ -99,7 +103,7 @@ export const arcadeAlive = (look: Look): Alive => {
       face: { x: 1, up: 31, size: 1, ink: "#4a2f2c" },
     },
     tale: { chapters: 12, draw: house },
-    lamps: [],
+    lamps: leftOut("A soft glow has no place among whole cells: the house's windows, the sun and the fireflies are drawn in cells."),
     secret: { spot: { x: BLOCK.x * CELL - 2, y: (BLOCK.y - 14) * CELL, w: 28, h: 30 }, draw: block },
   };
 };

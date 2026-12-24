@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
-import { TAU, glow, seeded, type Look, type Pen } from "../look";
-import { twilight, type Airs } from "../twilight";
+import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { EVENING_LAMP, twilight, type Airs } from "../twilight";
 import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
@@ -39,7 +39,7 @@ export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">
 
 /** The view from the bridge of a small ship: the worlds ahead, the way between them, and the desk the page's tiles stand on. */
 export function bridge(look: Look, ship: Craft) {
-  const { light, tone, ground } = look;
+  const { light, tone, ground, hour, isLit } = look;
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
   const { wash: evening } = twilight(look, 160, ORBIT);
   const { world, nebula, white, outline } = planets(look);
@@ -111,6 +111,21 @@ export function bridge(look: Look, ship: Craft) {
       g.beginPath();
       g.arc(cx, cy, r, 0, TAU);
     };
+    // The sun itself is on the edge: it sinks behind it as the lamps come on, and is up again when the last is out.
+    const SUN = 1222;
+    const sunlight: Rgb = hour.rising ? [214, 236, 255] : [255, 206, 140];
+    if (hour.warm) {
+      const y = cy - R - 5 + 11 * hour.lamps;
+      g.save();
+      g.globalAlpha = hour.warm;
+      glow(g, SUN, y, 92, light ? (hour.rising ? [255, 214, 160] : [255, 150, 84]) : sunlight, light ? 0.62 : 0.5);
+      glow(g, SUN, y, 30, light ? [255, 246, 214] : sunlight, 0.9);
+      g.beginPath();
+      g.arc(SUN, y, 6, 0, TAU);
+      g.fillStyle = "#fffaf0";
+      g.fill();
+      g.restore();
+    }
     for (const [up, k] of [[9, 0.1], [5, 0.16], [2, 0.3]]) {
       arc(R + up);
       g.fillStyle = light ? `rgba(255,255,255,${k * 2})` : wash(ink.blue, k);
@@ -136,6 +151,14 @@ export function bridge(look: Look, ship: Craft) {
     g.strokeStyle = light ? "rgba(255,255,255,.95)" : wash(ink.blue, 0.8);
     g.lineWidth = 0.9;
     g.stroke();
+    if (hour.warm) {
+      // Its light runs along the edge both ways.
+      const along = g.createLinearGradient(SUN - 230, 0, SUN + 230, 0);
+      for (const [share, alpha] of [[0, 0], [0.4, 0.6], [0.5, 1], [0.6, 0.6], [1, 0]]) along.addColorStop(share, `rgba(${light ? [255, 252, 236] : sunlight},${alpha * hour.warm})`);
+      g.strokeStyle = along;
+      g.lineWidth = 2;
+      g.stroke();
+    }
     g.restore();
   };
 
@@ -157,16 +180,26 @@ export function bridge(look: Look, ship: Craft) {
     }
   };
 
+  /** The glass of an instrument. When the watch changes for the night, each is lit from behind in its turn. */
+  const glass = (g: Pen, x: number, y: number, half: number) => {
+    if (!light) return tone(0.05, ink.hull);
+    if (!isLit(x)) return "#fff";
+    for (let dx = -half; dx <= half; dx += 7) glow(g, x + dx, y, 13, EVENING_LAMP, half ? 0.3 : 0.6);
+    return "#ffe7ae";
+  };
+  /** A light on the desk that by night is still off. */
+  const asleep = (x: number, colour: string) => (light || isLit(x) ? colour : tone(0.2, ink.hull));
   const gauge = (g: Pen, x: number, y: number, r: number, share: number) => {
+    const back = glass(g, x, y, 0);
     g.beginPath();
     g.arc(x, y, r, 0, TAU);
-    fill(g, light ? "#fff" : tone(0.05, ink.hull), 0.8);
+    fill(g, back, 0.8);
     g.strokeStyle = tone(light ? 0.26 : 0.3, ink.hull);
     g.lineWidth = 1.5;
     g.beginPath();
     g.arc(x, y, r - 2.4, Math.PI * 0.8, Math.PI * 2.2);
     g.stroke();
-    g.strokeStyle = wash(share > 0.6 ? ink.amber : ink.teal);
+    g.strokeStyle = asleep(x, wash(share > 0.6 ? ink.amber : ink.teal));
     g.beginPath();
     g.arc(x, y, r - 2.4, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * share));
     g.stroke();
@@ -202,16 +235,17 @@ export function bridge(look: Look, ship: Craft) {
       g.fill();
     }
     const screen = (x: number, w: number, draw: () => void) => {
+      const back = glass(g, x + w / 2, 174.5, w / 2 - 2);
       g.beginPath();
       g.roundRect(x, 168, w, 13, 3);
-      fill(g, light ? "#fff" : tone(0.04, ink.hull), 0.8);
+      fill(g, light ? back : tone(0.04, ink.hull), 0.8);
       g.save();
       g.clip();
       draw();
       g.restore();
     };
     screen(1066, 46, () => {
-      g.strokeStyle = wash(ink.teal);
+      g.strokeStyle = asleep(1089, wash(ink.teal));
       g.lineWidth = 0.8;
       g.beginPath();
       for (let x = 0; x <= 46; x++) g.lineTo(1066 + x, 174.6 + Math.sin(x * 0.42) * 3 * Math.exp(-(((x - 25) / 14) ** 2)));
@@ -220,16 +254,18 @@ export function bridge(look: Look, ship: Craft) {
     screen(1206, 58, () => {
       const q = seeded(4);
       for (let i = 0; i < 14; i++) {
-        g.fillStyle = i < 9 ? wash(ink.blue, 0.76) : tone(light ? 0.2 : 0.2, ink.hull);
+        g.fillStyle = i < 9 ? asleep(1235, wash(ink.blue, 0.76)) : tone(light ? 0.2 : 0.2, ink.hull);
         const h = 2 + q() * 7;
         g.fillRect(1209 + i * 3.9, 179.4 - h, 2.6, h);
       }
     });
     for (let i = 0; i < 6; i++) {
       const [x, y] = [1128 + (i % 3) * 9, 171 + Math.floor(i / 3) * 7];
+      const isButton = i % 2 === 0;
+      if (light && isButton && isLit(x + y)) glow(g, x + 3, y, 9, EVENING_LAMP, 0.8);
       g.beginPath();
       g.roundRect(x, y - 2.4, 6, 4.6, 1.4);
-      fill(g, [wash(ink.coral, 0.7), panel, wash(ink.mint, 0.7), panel, wash(ink.amber, 0.7), panel][i], 0.45);
+      fill(g, isButton ? asleep(x + y, wash([ink.coral, ink.mint, ink.amber][i / 2], 0.7)) : panel, 0.45);
     }
     for (const x of [1284, 1300]) gauge(g, x, 174, 6.4, x / 2000);
     stroke(g, [[1024, 175], [1050, 175]], 1.4, tone(light ? 0.34 : 0.32, ink.hull));
@@ -278,7 +314,8 @@ export function bridge(look: Look, ship: Craft) {
 
   const far = (c: Pen) => {
     if (light) stamp(c, sky([176, 196, 232], 0.72));
-    evening(c);
+    // To the left the desk fades out, and the sky has to be gone before it.
+    evening(c, [910, 1110]);
     stamp(
       c,
       aside((g) => {

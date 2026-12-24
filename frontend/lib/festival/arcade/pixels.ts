@@ -68,6 +68,11 @@ export function arcadeInks({ light, tone }: Look) {
     ghost: tone(light ? 0.42 : 0.5),
   };
 }
+/** `from` moved towards `to`, both written as #rrggbb. */
+export function mixed(from: string, to: string, share: number) {
+  const part = (colour: string, i: number) => parseInt(colour.slice(i, i + 2), 16);
+  return `rgb(${[1, 3, 5].map((i) => Math.round(part(from, i) + (part(to, i) - part(from, i)) * share)).join()})`;
+}
 export type ArcadeInks = ReturnType<typeof arcadeInks>;
 
 export function art(look: Look) {
