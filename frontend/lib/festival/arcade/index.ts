@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
@@ -276,5 +276,5 @@ export const arcade: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

@@ -1,3 +1,5 @@
+import { DAY_MS } from "../dates";
+
 const TAU = Math.PI * 2;
 
 /** What a scene shows of the reader's hour. Outside dawn and dusk it stands still: day in the light look, night in the dark one. */
@@ -34,7 +36,7 @@ export function sunOn(now: Date): { rise: number; set: number } {
   const year = now.getFullYear();
   const standard = Math.min(zoneOn(new Date(year, 0, 1)), zoneOn(new Date(year, 6, 1)));
   const noon = 12 * 60 + zoneOn(now) - standard;
-  const dayOfYear = (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / 86_400_000;
+  const dayOfYear = (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / DAY_MS;
   const radians = TAU / 360;
   const tilt = -23.44 * Math.cos((TAU * (dayOfYear + 11)) / 365.25) * radians;
   const halfDay = (Math.acos(-Math.tan(latitudeOf(year) * radians) * Math.tan(tilt)) / TAU) * 24 * 60;

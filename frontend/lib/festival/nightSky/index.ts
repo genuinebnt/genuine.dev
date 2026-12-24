@@ -1,4 +1,4 @@
-import { NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
@@ -435,5 +435,5 @@ export const nightSky: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 15px 0 9px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.stars, avatarMargin: "0 15px 0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

@@ -1,5 +1,5 @@
 import { SCENE } from "./backdrop";
-import { NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, cardEnd, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import { isTooClose, type OnCards } from "./standing";
@@ -129,7 +129,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   };
 
   const { period, avatarMargin, icon, sign, tale, secret, lamps } = parts;
-  return { period, avatarMargin, scene: [parts.scene], parts: dressed, footer, air, icon, sign, tale, secret, lamps };
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret, lamps };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

@@ -1,4 +1,4 @@
-import { NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Box } from "../look";
@@ -354,5 +354,5 @@ export const winter: MakeCostume = (look, moving) => {
   const flakes: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
 
-  return { period: PERIOD, avatarMargin: "0 14px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

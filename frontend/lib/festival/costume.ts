@@ -131,14 +131,19 @@ export type Footer = {
 /** Why a theme has nothing for a part of the page. */
 export type LeftOut = { leftOut: string };
 export const leftOut = (reason: string): LeftOut => ({ leftOut: reason });
+/** What a theme has there, if anything. */
+export const drawnFor = <T>(part: T | LeftOut): T | null => (typeof part === "object" && part !== null && "leftOut" in part ? null : (part as T));
 /** Snow is the only thing thin enough to lie on a digit and leave it easy to read. */
 export const PLAIN_NUMBERS = leftOut("A number has to stay easy to read, and only snow is thin enough to lie on one.");
 /** What a festival's own day has in the admin's calendar and the header's clock. */
 export const NO_DAY = {
   season: leftOut("A season is not about one day."),
   world: leftOut("A world lasts all year and has no day of its own."),
+  moon: leftOut("Its day goes by the moon, so it is kept in the settings (`MOVING`)."),
   stars: leftOut("Meteors come on several nights of the year, and the calendar has no one day for them."),
 };
+/** Home's words begin right under its other corner. */
+export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page or spins a web there has a place over the headline.");
 export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
 export type Parts = Record<PartKind, Dress | LeftOut>;
@@ -173,11 +178,9 @@ export type Costume = {
   /** Home's corner, back to front; every layer covers the whole of `SCENE`. */
   scene: Omit<Drawing, "area" | "touched">[];
   /** Home's other corner, at the left edge. */
-  corner?: Drawing;
-  /** What hangs from the header over Home, from the header's bottom edge. */
-  fromHeader?: Drawing;
-  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. One whose days are kept in the settings leaves it out. */
-  day?: string;
+  corner: Drawing | LeftOut;
+  /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. */
+  day: string | LeftOut;
   parts: Parts;
   /** What stands before the scene of an error page, with a picture of what is wrong on it. */
   sign: Sign;

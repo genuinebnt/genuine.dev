@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
@@ -316,5 +316,5 @@ export const neon: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 12px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "0 14px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

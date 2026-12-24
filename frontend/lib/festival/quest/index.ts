@@ -1,5 +1,5 @@
 import { SCENE } from "../backdrop";
-import { NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { driftDown, type Falling } from "../scatter";
@@ -356,5 +356,5 @@ export const quest: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, avatarMargin: "6px 12px 0 10px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "6px 12px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

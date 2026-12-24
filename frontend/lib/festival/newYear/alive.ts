@@ -1,19 +1,19 @@
+import { DAY_MS } from "../../dates";
 import type { Alive } from "../alive";
 import { kit } from "../kit";
 import { glow, type Look } from "../look";
 import { newYearIcon } from "./icon";
 import { partyInks } from "./inks";
 
-const DAY = 86_400_000;
 /** The year this festival brings: its days are the last ones of one year and the first of the next. */
-const yearToCome = () => String(new Date(Date.now() + 40 * DAY).getFullYear());
+const yearToCome = () => String(new Date(Date.now() + 40 * DAY_MS).getFullYear());
 /** Where the figures stand on the roofs: the middle of the first, and the foot of all of them. */
 const ROOF = { x: 1208, y: 92, step: 13.5 };
 /** The chapter that has the first figure, and the one that has them lit. */
 const FIRST = 1;
 const LIT = 5;
 
-/** The year is put up on the roofs, one figure a day, and switched on for New Year's Eve. In the harbour a bottle floats by. */
+/** The year is put up on the roofs, one figure a day, and switched on when it begins. In the harbour a bottle floats by. */
 export const newYearAlive = (look: Look): Alive => {
   const { light } = look;
   const { gold, rose, blue, lamp } = partyInks(look);
@@ -41,7 +41,20 @@ export const newYearAlive = (look: Look): Alive => {
       g.fillStyle = on ? "#fff8e2" : light ? "#f3f4f8" : look.tone(0.24);
       g.fillText(figure, at, y - 0.6);
     }
-    // The last day has a star over it.
+    // The day after has a star over it, and the last one flags from the star down to both ends.
+    if (chapter > LIT + 1) {
+      const [top, middle] = [y - 27, x + step * 1.5];
+      for (const side of [-1, 1]) {
+        const end = middle + side * (step * 1.5 + 13);
+        k.draw(g, `M${middle} ${top}Q${middle + side * 16} ${top + 9} ${end} ${y - 7}`, 0.6);
+        for (let i = 1; i < 5; i++) {
+          const u = i / 5;
+          const at = (a: number, b: number, c: number) => a * (1 - u) ** 2 + 2 * b * u * (1 - u) + c * u * u;
+          const [fx, fy] = [at(middle, middle + side * 16, end), at(top, top + 9, y - 7)];
+          k.form(g, `M${fx - 2.2} ${fy - 0.4}h4.4L${fx} ${fy + 4.6}Z`, `rgb(${[rose, gold, blue][i % 3]})`, 0.3);
+        }
+      }
+    }
     if (chapter > LIT) k.form(g, `M${x + step * 1.5} ${y - 32}l1.7 4 4.2.3-3.2 2.8 1 4.2-3.7-2.2-3.7 2.2 1-4.2-3.2-2.8 4.2-.3Z`, `rgb(${gold})`, 0.4);
   };
 

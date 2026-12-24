@@ -1,4 +1,4 @@
-import { NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
@@ -313,5 +313,5 @@ export const spring: MakeCostume = (look, moving) => {
   const petals: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
 
-  return { period: PERIOD, avatarMargin: "0 4px 0 10px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

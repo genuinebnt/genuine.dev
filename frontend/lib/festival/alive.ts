@@ -1,4 +1,4 @@
-import type { Costume, Found, Lamp } from "./costume";
+import { drawnFor, type Costume, type Found, type Lamp } from "./costume";
 import { glow, type Look, type Pen, type Rgb } from "./look";
 import { stroke } from "./pen";
 import { EVENING_LAMP, lendLight } from "./twilight";
@@ -43,7 +43,7 @@ export function sceneOf({ scene, tale, secret, lamps }: Costume, look: Look, { a
           apart(g, () => secret.draw(g, found));
         }
         lendLight(g, look);
-        if (i === last && !("leftOut" in lamps)) light(g, look, lamps);
+        if (i === last) light(g, look, drawnFor(lamps) ?? []);
       },
     };
   });

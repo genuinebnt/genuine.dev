@@ -5,7 +5,7 @@ import { clockworkIcon } from "./icon";
 import { BRASS, LAMP, ROSE, SLATE, STONE, WOOD, clockThings } from "./things";
 
 /** The bell tower's middle, the top of the viaduct it stands behind, and how high one course of stone is. */
-const TOWER = { x: 1025, y: 143, half: 8, course: 9, courses: 5 };
+const TOWER = { x: 1025, y: 145, half: 8, course: 9, courses: 5 };
 
 /** Behind the viaduct a bell tower goes up inside its scaffold. On the railing sits a bird that has run down. */
 export const clockworkAlive = (look: Look): Alive => {
@@ -48,7 +48,14 @@ export const clockworkAlive = (look: Look): Alive => {
       mid.disc(g, x, top + 6, 5, metal.enamel, 0.8);
       mid.draw(g, `M${x} ${top + 6}V${top + 2.4}M${x} ${top + 6}L${x + 2.4} ${top + 7.4}`, 0.8, metal.ink);
     }
+    // Somebody has moved in: swifts by day, an owl by night.
     if (chapter > 10 && light) for (const [dx, dy] of [[-13, -20], [-17, -15], [14, -24]]) near.draw(g, `M${x + dx - 3} ${top + dy - 1.4}q1.6-1.4 3 .8q1.4-2.2 3-.8`, 0.7);
+    if (chapter > 10 && !light) {
+      const [ox, oy] = [x + half + 6, top - 0.8];
+      mid.draw(g, `M${x + half} ${oy}H${ox + 3}`, 1.2, hue(WOOD, 0.3, 0.1));
+      near.form(g, `M${ox - 2} ${oy}Q${ox - 2.6} ${oy - 4} ${ox - 1.8} ${oy - 6.8}L${ox - 0.8} ${oy - 6}H${ox + 0.8}L${ox + 1.8} ${oy - 6.8}Q${ox + 2.6} ${oy - 4} ${ox + 2} ${oy}Z`, hue(WOOD, 0.3, 0.1), 0.4);
+      for (const side of [-0.8, 0.8]) near.disc(g, ox + side, oy - 4.6, 0.6, `rgb(${LAMP})`, 0);
+    }
   };
 
   const bird: Alive["secret"]["draw"] = (g, found) => {

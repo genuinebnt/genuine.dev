@@ -1,4 +1,4 @@
-import { NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import type { Pt } from "../branches";
@@ -330,5 +330,5 @@ export const autumn: MakeCostume = (look, moving) => {
   const falling: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => maple(g, x, y, p * 8 + i, 8 + q() * 3, tone(0.8, leaves[i % 5]), Math.cos(p * 19 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
 
-  return { period: PERIOD, avatarMargin: "0 14px 0 8px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

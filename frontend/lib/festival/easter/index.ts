@@ -1,4 +1,4 @@
-import { PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { easterSunday, today } from "../../festivals";
@@ -430,5 +430,5 @@ export const easter: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, parts, footer, air, ...alive };
+  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };

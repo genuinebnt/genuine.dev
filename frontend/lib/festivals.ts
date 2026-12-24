@@ -1,21 +1,19 @@
-import type { Along } from "./festival/alive";
-import type { MakeCostume } from "./festival/costume";
-import { DAY_MS } from "./dates";
-
 /**
  * Which festivals the site dresses up for, and when, and what it wears between them (Settings → Festivals). Mirrors `backend/src/domain/festivals.rs`.
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
-export const FESTIVALS = ["christmas", "new_year", "winter", "lunar_new_year", "valentine", "spring", "easter", "night_sky", "autumn", "halloween"] as const;
-export type Festival = (typeof FESTIVALS)[number];
+import type { Along } from "./festival/alive";
+import type { MakeCostume } from "./festival/costume";
+import { DAY_MS } from "./dates";
+import { FESTIVALS, WORLDS, type Festival, type Outfit, type World } from "./outfits";
+
+export { FESTIVALS, WORLDS, type Festival, type Outfit, type World };
+
 /** The festivals that last for months. Scenery for the whole year takes their place; every other festival is a holiday and shows over it. */
 export type LongSeason = "winter" | "spring" | "autumn";
 export const isLongSeason = (festival: Festival): festival is LongSeason => festival === "winter" || festival === "spring" || festival === "autumn";
 
 const CALM = ["seasons", "plain"] as const;
-/** Scenery that lasts all year: the mood of a story or a place, with drawings of our own. */
-export const WORLDS = ["quest", "space", "arcade", "neon", "sky", "deep", "ninja", "slice", "tiny", "clockwork", "library", "overgrown"] as const;
-export type World = (typeof WORLDS)[number];
 /** What the site can wear while no holiday is on. With `turns` the worlds follow each other by themselves (`worldOnTurn`). */
 export const SCENERY = [...CALM, "turns", ...WORLDS] as const;
 export type Scenery = (typeof SCENERY)[number];
@@ -28,8 +26,6 @@ export const isWorld = (value: Festival | Scenery): value is World => (WORLDS as
 /** When the next world has its turn. */
 export const PACES = ["day", "visit", "hour"] as const;
 export type Pace = (typeof PACES)[number];
-/** Everything the site has drawings for. */
-export type Outfit = Festival | World;
 /**
  * What goes by the moon. Its day is written down for each year (`before` and `after` are the days that belong to it): the rule needs a new
  * moon to the minute in one place. The owner can correct any year. ADR 2026-12-23-festival-dates-written-down says where the days came
