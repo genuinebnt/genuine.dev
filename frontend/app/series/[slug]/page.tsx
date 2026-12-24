@@ -5,6 +5,8 @@ import { withDefaultCovers } from "../../../lib/cover/defaults";
 import { fetchSeriesListOrThrow } from "../../../lib/series";
 import { fetchFeedSettings } from "../../../lib/siteTheme";
 import { fetchTopics } from "../../../lib/topic";
+import { worldForAll } from "../../../lib/shareTheme";
+import { fetchFestivals } from "../../../lib/siteTheme";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import { SeriesPage } from "../../../components/series/SeriesPage";
 import { seriesCovers } from "../../../components/series/seriesCovers";
@@ -17,11 +19,11 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const [list, feeds] = await Promise.all([fetchSeriesListOrThrow(), fetchFeedSettings()]);
+  const [list, feeds, festivals] = await Promise.all([fetchSeriesListOrThrow(), fetchFeedSettings(), fetchFestivals()]);
   const series = list.find((s) => s.slug === slug);
   if (!series) return { title: "Series not found" };
   const image = {
-    url: sectionImagePath(`series/${encodeURIComponent(slug)}`, [series.name, series.parts.length]),
+    url: sectionImagePath(`series/${encodeURIComponent(slug)}`, [series.name, series.parts.length], worldForAll(festivals)),
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
   };

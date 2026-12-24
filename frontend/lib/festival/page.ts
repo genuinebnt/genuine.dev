@@ -12,6 +12,8 @@ const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
 const CHARTS = ".sn-weeks";
 /** The card of an error page: what is wrong is written on it (`Fault`). */
 const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
+/** An error in place of a page keeps that page's address, Home's too. */
+export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],

@@ -23,7 +23,8 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
    - `sign`: the board of its error pages.
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still.
-4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`.
+4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
+   `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
 5. Run `npx vitest run lib/festival` (each part really draws, in both looks) and `just check-ui` (every page, on three widths).
 
 ## What every theme fills in

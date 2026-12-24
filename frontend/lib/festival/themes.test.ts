@@ -112,8 +112,8 @@ describe.each(THEMES)("the theme %s", (theme) => {
     expect(painted(notesFrom((g) => drawIcon(g, ICONS[theme], 64)))).toBe(true);
   });
 
-  it("has its pictures for the settings (scripts/festival-pictures.mjs)", () => {
-    const wanted = ["home", "article", "footer"].flatMap((view) => ["light", "dark"].map((look) => `${theme}-${view}-${look}.webp`));
+  it("has its pictures for the settings and for shared links (scripts/festival-pictures.mjs, scripts/share-pictures.mjs)", () => {
+    const wanted = ["home", "article", "footer"].flatMap((view) => ["light", "dark"].map((look) => `${theme}-${view}-${look}.webp`)).concat(`${theme}-share.png`);
     expect(wanted.filter((name) => !existsSync(path.join(FRONTEND, "public/festivals", name)))).toEqual([]);
   });
 });

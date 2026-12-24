@@ -4,7 +4,7 @@ import { onBoxes } from "./boxes";
 import { drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
 import type { Icon } from "./icon";
 import { lookOf, type ReaderLook } from "./look";
-import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, type Found, type PageAir } from "./page";
+import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, showsError, type Found, type PageAir } from "./page";
 import { placeOf, type PagePlace } from "./measure";
 import { withSign } from "./sign";
 import { Piece, canvasOver, clock, discard, sharpness } from "./stage";
@@ -183,11 +183,12 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const dressScene = (main: Element) => {
     const at = placeOf(main);
     const from = placeOf(back);
-    if (scene && scene.width !== at.width) {
+    const isLost = showsError(main);
+    if (scene && (scene.width !== at.width || isLost)) {
       piecesOfScene().forEach(drop);
       scene = null;
     }
-    if (!ofScene) return;
+    if (!ofScene || isLost) return hideSpot();
     const strip = sceneStrip(main);
     if (strip) return dressStrip(strip, at.width, from);
     if (at.width < SCENE_FITS) return hideSpot();
@@ -316,7 +317,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const dressAir = (main: Element) => {
     // With the motion off nothing may hang in the air, so there is nothing to draw.
     if (!moving) return;
-    airPlace = measureAir(main, Boolean(home));
+    airPlace = measureAir(main, home !== null && !showsError(main));
     drift();
   };
   const onScroll = () => {
