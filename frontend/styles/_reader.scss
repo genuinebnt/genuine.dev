@@ -182,7 +182,7 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
   .fig-strip > svg, .fig-strip .pl-step > svg { max-inline-size: max(var(--fig-w, 100%), var(--fig-read)); }
   // A finger needs more than the mark one sees: what is around it reaches over the drawing's own edge and into the space after it,
   // so the text goes on as close under a drawing as it stands over it.
-  :is(.diagram-wrap, .mermaid-wrap) > .fig-open { margin-block: -10px -12px; }
+  :is(.diagram-wrap, .mermaid-wrap) > .fig-open { margin-block: -6px -14px; }
   :is(.diagram-wrap, .mermaid-wrap) > .fig-open ~ figcaption { grid-area: 2 / 1 / auto / 3; margin-block-start: 6px; align-self: start; text-align: start; }
 }
 

@@ -114,7 +114,7 @@
   .ts-newest { padding-block-end: 12px; b { font-size: 18px; line-height: 1.25; } > span { display: none; } }
   .ts-next {
     // As many as there is room for: one that does not fit goes to a second column, past the edge.
-    display: flex; flex-flow: column wrap; overflow: clip;
+    display: flex; flex-flow: column wrap; column-gap: calc(var(--ts-pad) * 2); overflow: clip;
     li, li + li { box-sizing: border-box; inline-size: 100%; border-block-start: 1px solid var(--line2); }
     a, li:first-child a { padding-block: 11px; }
     b { font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
