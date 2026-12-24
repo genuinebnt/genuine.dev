@@ -15,15 +15,16 @@ const CHARTS = ".sn-weeks";
 const LOST: [PartKind, string] = ["lost", "main .st-frame[data-lost]"];
 /** An error in place of a page keeps that page's address, Home's too. */
 export const showsError = (main: Element) => main.querySelector(".st-frame[data-lost]") !== null;
-/** What an author wrote. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
-const ARTICLE = ".px-body";
+/** What is read from top to bottom: an article, and a series with its list beside it, on a phone all in one page. Its blocks are found by their frames (`framedBlocks`), and nothing in them is dressed by itself. */
+const READ = ".px-body, .sr-page :is(.ly-cp, .rail-list), .php-page:has(> .sq-parts)";
+const NOT_READ = `:not(:is(${READ}) *)`;
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
-  ["card", "main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)"],
+  ["card", `main :is(.k-lift, .k-kbar, .ly-pn, .rail-row, .cr-card)${NOT_READ}`],
   // The same cards as a phone's pages have them (`_phone-*.scss`).
-  ["card", "main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .sq-part, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)"],
-  ["button", `main .k-btn:not(.k-kbar *, ${ARTICLE} *)`],
+  ["card", `main :is(.hp-resume, .pa-pick, .pa-card, .pa-lead .pa-cv, .pa-ser, .pa-box, .pa-top, .wk-book, .rdr-next, .ts, .tp-follow, .xt-panel, .fo-email, .fo-form, .fo-past)${NOT_READ}`],
+  ["button", `main .k-btn:not(.k-kbar *)${NOT_READ}`],
   ["numeral", "main :is(.ft-num, .pa-no)"],
   ["rule", `main :is(${LINES})`],
   ["ring", "main :is(.ly-bigring, .pa-ring)"],
@@ -170,7 +171,7 @@ function find(kinds: [PartKind, string | HTMLElement[]][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: element.closest(ARTICLE) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isQuiet: false, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
@@ -186,9 +187,9 @@ export function partsHere(admin: boolean, days: readonly string[]): Found[] {
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  const blocks = Array.from(document.querySelectorAll(`main ${ARTICLE}`), framedBlocks).flat();
+  const blocks = Array.from(document.querySelectorAll(`main :is(${READ})`), framedBlocks).flat();
   const found = find([...page, ["card", blocks], ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
-  const worn = found.filter(({ isBlock }) => isBlock);
+  const worn = found.filter(({ isBlock }) => isBlock).sort((one, other) => one.place.top - other.place.top);
   const quiet = quietOnes(worn.map(({ place }) => place.top));
   return found.map((part) => (part.isBlock ? { ...part, isQuiet: quiet[worn.indexOf(part)] } : part));
 }
