@@ -70,6 +70,9 @@ impl OwnerAlerts {
             | "review_link_expiring"
             | "agent_waiting"
             | "agent_run_failed"
+            | "agent_readers_failed"
+            | "ai_budget_near"
+            | "ai_budget_reached"
             | "workflow_notice"
             | "workflow_disabled" => self.job,
             "deploy_failed" => self.deploy_failed,

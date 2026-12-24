@@ -3036,7 +3036,7 @@ and can stop.
 
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
 Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.
-- [ ] P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
+- [x] (2026-12-24, `infra/ai_usage/notices.rs`, `infra/agent/run_notices.rs`; tests/ai_usage_page.rs, tests/domain_events.rs) P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
 - [ ] P2 A week of real use with the model the owner keeps, written up: failures, cost, memory
 - [ ] P2 A long session with a real model inside the live server's 256 MB (a scripted one of 84 questions peaked at 227 MB)
 - [ ] P2 One run each with a paid OpenAI and a paid Anthropic key; so far only small free Gemini models were tried

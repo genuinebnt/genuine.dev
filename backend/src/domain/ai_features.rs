@@ -147,6 +147,18 @@ pub struct MonthSpend {
     pub guests_usd: f64,
 }
 
+/// How far the month's spending has come, where the owner should hear of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpendMark {
+    /// Four fifths of the cap are gone.
+    Near,
+    /// The cap is reached and AI is paused.
+    Reached,
+}
+
+/// The share of the cap at which the owner is told, while there is still time to raise it.
+const NEAR_CAP_SHARE: f64 = 0.8;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AiFeatures {
     /// Features switched off. Stored as the exceptions so a feature added later is on
@@ -326,6 +338,19 @@ impl AiFeatures {
         spent_usd * 100.0 < f64::from(self.monthly_cap_cents)
     }
 
+    /// The mark the month's spend has passed, if any. A cap of nothing is how AI is kept off, so it is never news.
+    pub fn spend_mark(&self, spent_usd: f64) -> Option<SpendMark> {
+        if self.monthly_cap_cents == 0 {
+            None
+        } else if !self.within_cap(spent_usd) {
+            Some(SpendMark::Reached)
+        } else if !self.within_cap(spent_usd / NEAR_CAP_SHARE) {
+            Some(SpendMark::Near)
+        } else {
+            None
+        }
+    }
+
     /// Whether readers' spend so far leaves room in their share of the cap.
     fn within_guest_share(&self, guests_usd: f64) -> bool {
         let share_cents =
@@ -337,6 +362,23 @@ impl AiFeatures {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spending_is_worth_a_word_from_four_fifths_of_the_cap_and_never_without_one() {
+        let ten_dollars = AiFeatures {
+            monthly_cap_cents: 1_000,
+            ..AiFeatures::default()
+        };
+        let off = AiFeatures {
+            monthly_cap_cents: 0,
+            ..AiFeatures::default()
+        };
+
+        assert_eq!(ten_dollars.spend_mark(7.99), None);
+        assert_eq!(ten_dollars.spend_mark(8.0), Some(SpendMark::Near));
+        assert_eq!(ten_dollars.spend_mark(10.0), Some(SpendMark::Reached));
+        assert_eq!(off.spend_mark(0.0), None);
+    }
 
     /// A month in which only the owner's features cost anything.
     fn spent(total_usd: f64) -> MonthSpend {
