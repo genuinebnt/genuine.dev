@@ -984,6 +984,13 @@ export const SCREENS = [
       await grid.locator(".cw-tools").waitFor();
     },
   }),
+  // A matrix with whole sentences in its first column, and a row in use whose buttons must cover no words.
+  admin("editor-matrix-words", "/admin/edit/what-a-tls-1-3-handshake-proves", {
+    open: async (p) => {
+      await p.locator(".comm-matrix-wrap td").filter({ hasText: "Certificate chain plus" }).first().click();
+      await p.locator(".cw-tools").waitFor();
+    },
+  }),
   // A drawing's ask box, opened by tapping one of its boxes, with the changes of a (mocked) answer waiting for their ticks.
   admin("editor-ask-drawing", "/admin/edit/what-skip-locked-actually-does", {
     mock: {

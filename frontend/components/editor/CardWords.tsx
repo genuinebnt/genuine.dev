@@ -49,7 +49,7 @@ function showMarkdown(element: HTMLElement, text: string) {
   putCaret(element, at);
 }
 
-/** Cards this small have no room for the buttons, which stand under them instead: above is the block's own bar. */
+/** Cards this small have no room for the buttons, which stand at their lower edge instead: above is the block's own bar. */
 const SMALL = new Set(["fact", "row"]);
 
 /**
@@ -93,7 +93,7 @@ export function CardWords({ cards, selected, editor, getPos, onChange, onAsk }: 
     putCaret(element, at);
   }, []);
 
-  /** The buttons stand at the end of their card's first line, clear of the words under it, or under a card too small to hold them. */
+  /** The buttons stand at the end of their card's first line, clear of the words under it, or at the lower edge of a card too small to hold them. */
   const placeTools = useCallback(() => {
     const [box, bar] = [frame.current, tools.current];
     const card = bar && shown.current?.cards[Number(bar.dataset.for)];
@@ -105,7 +105,9 @@ export function CardWords({ cards, selected, editor, getPos, onChange, onAsk }: 
     const end = (rtl ? inner.left - outer.left : outer.right - inner.right) + inset;
     // A table wider than the page has rows that end out of sight.
     bar.style.insetInlineEnd = `${small ? Math.max(0, Math.min(end, outer.width - bar.offsetWidth)) : end}px`;
-    bar.style.insetBlockStart = `${small ? inner.bottom - outer.top : inner.top - outer.top + inset}px`;
+    // On the line between two rows, so that they cover the words of neither; pills have none and are cleared.
+    const under = inner.bottom - outer.top - (card instanceof HTMLTableRowElement ? bar.offsetHeight / 2 : 0);
+    bar.style.insetBlockStart = `${small ? under : inner.top - outer.top + inset}px`;
   }, [small]);
 
   useLayoutEffect(() => {
