@@ -1,11 +1,12 @@
 import type { SelectOption } from "../select";
-import type { AiProviderKind, AiSettingsView, OfferedModels } from "./client";
+import type { AiProviderKind, AiSettingsView, OfferedModel, OfferedModels } from "./client";
 
 /** The companies a key can be from, as Settings names them. */
 export const AI_PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
   { value: "openai", label: "OpenAI" },
   { value: "gemini", label: "Gemini" },
+  { value: "openrouter", label: "OpenRouter" },
   { value: "openai-compatible", label: "Compatible" },
 ];
 
@@ -41,11 +42,18 @@ export function aiConnected(view: AiSettingsView): boolean {
   return working !== null && Boolean(view.api_keys_masked[working.provider]);
 }
 
-const row = ({ provider, model }: ModelPick): SelectOption => ({ value: pickValue({ provider, model }), label: model, detail: providerName(provider) });
+/** What a model cannot do, for the muted text of its row; empty when it can do both or its provider does not say. */
+export const lacks = ({ can }: OfferedModel): string[] => (can ? [...(can.see ? [] : ["no pictures"]), ...(can.use_tools ? [] : ["no tools"])] : []);
+
+const row = ({ provider, model }: ModelPick, missing: string[] = []): SelectOption => ({
+  value: pickValue({ provider, model }),
+  label: model,
+  detail: [providerName(provider), ...missing].join(" · "),
+});
 
 /** The rows of a model list: everything the providers offer, and what is picked even when they do not offer it. */
 export function modelRows(offered: OfferedModels | null, picked: ModelPick | null): SelectOption[] {
-  const rows = (offered?.providers ?? []).flatMap(({ provider, models }) => models.map((model) => row({ provider, model })));
+  const rows = (offered?.providers ?? []).flatMap(({ provider, models }) => models.map((model) => row({ provider, model: model.name }, lacks(model))));
   return picked && !rows.some(({ value }) => value === pickValue(picked)) ? [row(picked), ...rows] : rows;
 }
 
@@ -54,10 +62,12 @@ export const typedRows = (keys: AiSettingsView["api_keys_masked"], typed: string
   AI_PROVIDERS.filter(({ value }) => keys[value]).map(({ value, label }) => ({ value: pickValue({ provider: value, model: typed }), label: `Use “${typed}”`, detail: label }));
 
 /** Why `picked` cannot answer, or null. `gone` is what the provider says about the model that is saved. */
-export function pickProblem(picked: ModelPick | null, keys: AiSettingsView["api_keys_masked"], gone: boolean): string | null {
+export function pickProblem(picked: ModelPick | null, keys: AiSettingsView["api_keys_masked"], gone: boolean, offered: OfferedModels | null): string | null {
   if (!picked) return null;
   if (!keys[picked.provider]) return `There is no key for ${providerName(picked.provider)}. Add it above, or pick another model.`;
-  return gone ? `${providerName(picked.provider)} no longer offers “${picked.model}”. Pick another model.` : null;
+  if (gone) return `${providerName(picked.provider)} no longer offers “${picked.model}”. Pick another model.`;
+  const listed = offered?.providers.find(({ provider }) => provider === picked.provider)?.models.find(({ name }) => name === picked.model);
+  return listed?.can?.use_tools === false ? `“${picked.model}” has no tools, and the assistant needs them to answer you or readers. Pick another model.` : null;
 }
 
 /** Why the models of `provider` are missing from the lists, or null when they are there. */

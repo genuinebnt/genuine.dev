@@ -21,6 +21,9 @@ pub enum AiProviderKind {
     OpenAi,
     #[serde(rename = "gemini")]
     Gemini,
+    /// One key for the models of many makers, named `maker/model`.
+    #[serde(rename = "openrouter")]
+    OpenRouter,
     /// Anything speaking the OpenAI chat-completions wire format at a custom
     /// `base_url` — a self-hosted model server, Groq, Together.ai, Ollama, etc.
     #[serde(rename = "openai-compatible")]
@@ -28,10 +31,11 @@ pub enum AiProviderKind {
 }
 
 impl AiProviderKind {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Anthropic,
         Self::OpenAi,
         Self::Gemini,
+        Self::OpenRouter,
         Self::OpenAiCompatible,
     ];
 
@@ -41,6 +45,7 @@ impl AiProviderKind {
             AiProviderKind::Anthropic => "anthropic",
             AiProviderKind::OpenAi => "openai",
             AiProviderKind::Gemini => "gemini",
+            AiProviderKind::OpenRouter => "openrouter",
             AiProviderKind::OpenAiCompatible => "openai-compatible",
         }
     }
@@ -488,6 +493,10 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&AiProviderKind::Gemini).unwrap(),
             "\"gemini\""
+        );
+        assert_eq!(
+            serde_json::to_string(&AiProviderKind::OpenRouter).unwrap(),
+            "\"openrouter\""
         );
         assert_eq!(
             serde_json::to_string(&AiProviderKind::OpenAiCompatible).unwrap(),
