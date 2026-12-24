@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { adminEvalCases, adminRunTests, countByState, decideEvalCase, removeRunTest, verdictOf, type EvalCase, type RunTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
+import { openAssistant } from "../../../lib/agent/dock";
 import { showToast } from "../../../lib/toast";
 
 /**
- * The test cases drafted from runs that ended the same way (board A14, plan §63 H3), each a proposal until the owner keeps it, and
- * the runs saved as tests (§14). The server plays every saved run again when this list is read, so what it says is of today.
+ * The test cases drafted from runs that ended the same way (board A14, plan §63 H3) and from answers marked "This was wrong", each
+ * a proposal until the owner keeps it, and the runs saved as tests (§14). The server plays every saved run again when this list is read, so what it says is of today.
  */
 export function TestCasesPanel() {
   const [cases, setCases] = useState<EvalCase[] | null>(null);
@@ -46,11 +47,11 @@ export function TestCasesPanel() {
   return (
     <section className="ly-pn set-pn" id="quality">
       <h5 className="ly-pnh">
-        <span>Test cases from failed runs</span>
+        <span>Test cases</span>
         {counts && <span className="wri-cap">{counts.proposed} proposed · {counts.kept} kept</span>}
       </h5>
       {failed && <p className="k-help err">Couldn&rsquo;t load the test cases.</p>}
-      {cases && cases.length === 0 && <p className="k-cap">When three of your runs in a month end the same way, a test case is drafted here from your newest question that ended that way.</p>}
+      {cases && cases.length === 0 && <p className="k-cap">When three of your runs in a month end the same way, a test case is drafted here from your newest question that ended that way. An answer you mark with &ldquo;This was wrong&rdquo; becomes one too.</p>}
       {cases?.map((one) => (
         <div className={`ab-card${one.state === "dismissed" ? " dim" : ""}`} key={one.id}>
           <div className="ab-row">
@@ -62,6 +63,11 @@ export function TestCasesPanel() {
           <span className="ab-k">What the test checks</span>
           <div className="ab-q">{one.expectation}</div>
           <div className="ab-btns">
+            {one.said_wrong && (
+              <button type="button" className="k-btn xs" onClick={() => openAssistant({ draft: one.prompt })}>
+                Ask it again
+              </button>
+            )}
             {one.state !== "kept" && (
               <button type="button" className="k-btn xs go" onClick={() => void decide(one, "kept")}>
                 Keep
@@ -75,7 +81,7 @@ export function TestCasesPanel() {
           </div>
         </div>
       ))}
-      <span className="k-cap">Keeping a case saves its run as a test below. A dismissed case is not drafted again for the same cause.</span>
+      <span className="k-cap">Keeping a case from a run that failed saves the run as a test below. One about a wrong answer is yours to ask again, since only you can tell whether it is right now. A dismissed case is not drafted again.</span>
       {tests && tests.length > 0 && (
         <h5 className="ly-pnh">
           <span>Saved tests</span>
