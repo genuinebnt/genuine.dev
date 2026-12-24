@@ -1,8 +1,8 @@
 use agent_core::RunId;
 use agent_ports::stores::{
-    Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
-    ConversationStore, NewTurn, Shelf, StoreFailed, Subject, Summary, Turn, TurnEnd, TurnSearch,
-    TurnState, Wanted, versions, way_to,
+    About, Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
+    ConversationStore, NewTurn, Shelf, StoreFailed, Subject, Summary, Turn, TurnEnd, TurnFilter,
+    TurnMark, TurnSearch, TurnState, Wanted, versions, way_to,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -18,6 +18,8 @@ pub async fn conversation_store_conformance(store: &dyn ConversationStore) {
     a_stop_closes_what_was_running(store).await;
     a_copy_shares_the_turns_and_outlives_the_original(store).await;
     the_list_finds_words_and_keeps_shelves_apart(store).await;
+    the_list_finds_one_turn_that_is_all_that_was_asked(store).await;
+    the_list_finds_what_a_conversation_is_about(store).await;
     changes_and_marks_are_kept(store).await;
     one_of_two_summaries_wins(store).await;
     a_clearing_can_be_taken_back_until_it_is_due(store).await;
@@ -244,7 +246,7 @@ async fn the_list_finds_words_and_keeps_shelves_apart(store: &dyn ConversationSt
         shelf,
         text: text.map(str::to_owned),
         only: only.clone(),
-        limit: None,
+        ..ConversationFilter::default()
     };
 
     let current = titles(store, on(Shelf::Current, None)).await;
@@ -287,6 +289,156 @@ async fn the_list_finds_words_and_keeps_shelves_apart(store: &dyn ConversationSt
     let gone = titles(store, on(Shelf::Deleted, None)).await;
     assert_eq!(gone, ["Copper cover"]);
     assert!(ok(store.change(old, deleted(false)).await));
+}
+
+async fn the_list_finds_one_turn_that_is_all_that_was_asked(store: &dyn ConversationStore) {
+    let drawn = ok(store.open("Queue pictures").await);
+    let plan = said(store, drawn, None, "plan", "Two pictures of a queue.").await;
+    let picture = said(
+        store,
+        drawn,
+        Some(plan),
+        "draw it",
+        "```mermaid\na-->b\n```",
+    )
+    .await;
+    let apart = ok(store.open("Notes").await);
+    let words = said(store, apart, None, "which queue?", "The slow queue.").await;
+    said(
+        store,
+        apart,
+        Some(words),
+        "now draw",
+        "```mermaid\nc-->d\n```",
+    )
+    .await;
+    ok(store.flag(words, Some("no")).await);
+
+    let drawing = TurnMark {
+        runs: Vec::new(),
+        answer: Some("```mermaid".to_owned()),
+    };
+    let find = |text: Option<&str>, turn: TurnFilter| ConversationFilter {
+        text: text.map(str::to_owned),
+        only: Some(vec![drawn, apart]),
+        turn,
+        ..ConversationFilter::default()
+    };
+    let with = |marks: Vec<TurnMark>| TurnFilter {
+        marks,
+        ..TurnFilter::default()
+    };
+
+    let any = titles(store, find(None, with(vec![drawing.clone()]))).await;
+    assert_eq!(any, ["Notes", "Queue pictures"]);
+    let found = ok(store
+        .list(&find(Some("queue"), with(vec![drawing.clone()])))
+        .await);
+    assert_eq!(
+        found.len(),
+        1,
+        "words and picture are in two turns of Notes"
+    );
+    assert_eq!(found[0].hit_run, Some(picture), "the title has the word");
+    assert_eq!(found[0].hit.as_deref(), Some("```mermaid a-->b ```"));
+
+    let known = TurnMark {
+        runs: vec![plan, picture],
+        answer: None,
+    };
+    let both = ok(store
+        .list(&find(None, with(vec![known.clone(), drawing])))
+        .await);
+    assert_eq!(both.len(), 1);
+    assert_eq!(both[0].hit_run, Some(picture));
+    let either = TurnMark {
+        answer: Some("slow".to_owned()),
+        ..known
+    };
+    assert_eq!(titles(store, find(None, with(vec![either]))).await.len(), 2);
+    let nothing = with(vec![TurnMark::default()]);
+    assert!(titles(store, find(None, nothing)).await.is_empty());
+
+    let wrong = TurnFilter {
+        marked_wrong: true,
+        ..TurnFilter::default()
+    };
+    assert_eq!(
+        ok(store.list(&find(None, wrong)).await)[0].hit_run,
+        Some(words)
+    );
+
+    let at = turn(store, picture).await.asked_at_ms;
+    let day = |from, before| TurnFilter {
+        asked_from_ms: from,
+        asked_before_ms: before,
+        ..TurnFilter::default()
+    };
+    let since = titles(store, find(None, day(Some(at), Some(EVER)))).await;
+    assert!(since.contains(&"Queue pictures".to_owned()));
+    assert!(
+        titles(store, find(None, day(Some(EVER), None)))
+            .await
+            .is_empty()
+    );
+    assert!(
+        titles(store, find(None, day(None, Some(1))))
+            .await
+            .is_empty()
+    );
+
+    said(store, drawn, Some(plan), "tell it", "A queue in words.").await;
+    let shown = ok(store.list(&find(Some("queue"), day(None, None))).await);
+    let back = ConversationChange {
+        last: Some(picture),
+        ..ConversationChange::default()
+    };
+    let row = shown.iter().find(|row| row.conversation.id == drawn);
+    assert_eq!(
+        row.and_then(|row| row.hit.as_deref()),
+        Some("A queue in words.")
+    );
+    assert!(ok(store.change(drawn, back).await));
+    let back = ok(store.list(&find(Some("queue"), day(None, None))).await);
+    let row = back.iter().find(|row| row.conversation.id == drawn);
+    assert_eq!(
+        row.and_then(|row| row.hit_run),
+        Some(plan),
+        "the way shown first"
+    );
+}
+
+async fn the_list_finds_what_a_conversation_is_about(store: &dyn ConversationStore) {
+    let started = ok(store.open("Started over it").await);
+    let post = Subject {
+        kind: "document".to_owned(),
+        reference: "queues".to_owned(),
+    };
+    ok(store.set_subject(started, post.clone()).await);
+    said(store, started, None, "one", "1").await;
+    let changed = ok(store.open("Changed it").await);
+    let run = said(store, changed, None, "two", "2").await;
+    let other = ok(store.open("Neither").await);
+    said(store, other, None, "three", "3").await;
+
+    let about = |subjects: Vec<Subject>, runs: Vec<RunId>| ConversationFilter {
+        only: Some(vec![started, changed, other]),
+        about: Some(About { subjects, runs }),
+        ..ConversationFilter::default()
+    };
+    let both = ok(store.list(&about(vec![post.clone()], vec![run])).await);
+    let named: Vec<&str> = both.iter().map(|row| &*row.conversation.title).collect();
+    assert_eq!(named, ["Changed it", "Started over it"]);
+    assert_eq!(both[0].hit, None, "no turn was looked for");
+    let series = Subject {
+        kind: "series".to_owned(),
+        ..post
+    };
+    assert!(
+        titles(store, about(vec![series], Vec::new()))
+            .await
+            .is_empty()
+    );
 }
 
 async fn changes_and_marks_are_kept(store: &dyn ConversationStore) {

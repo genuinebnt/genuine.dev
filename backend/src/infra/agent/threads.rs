@@ -35,6 +35,10 @@ pub struct ThreadRow {
     pub preview: String,
     /// The words around the search match in the newest turn that has one; none when nothing was searched or only the title matched.
     pub hit: Option<String>,
+    /// The turn `hit` is from, so it can be opened there.
+    pub hit_run: Option<Uuid>,
+    /// Whether the owner marked that turn's answer wrong.
+    pub hit_wrong: bool,
     /// What it was started over: `series` or `document` with its slug; none for one about the site.
     pub about_scope: Option<String>,
     pub about_ref: Option<String>,
@@ -141,6 +145,8 @@ impl Beside {
             updated_at: moment(updated_at_ms),
             preview: listed.preview,
             hit: listed.hit,
+            hit_run: listed.hit_run.map(|run| run.0),
+            hit_wrong: false,
             about_scope,
             about_ref,
             last_status: listed.newest,
@@ -243,6 +249,16 @@ pub enum Listing {
     Chats,
     Archived,
     Deleted,
+}
+
+impl Listing {
+    pub(super) fn shelf(self) -> Shelf {
+        match self {
+            Self::Chats => Shelf::Current,
+            Self::Archived => Shelf::Archived,
+            Self::Deleted => Shelf::Deleted,
+        }
+    }
 }
 
 /// Deleted conversations stay this long before the daily trim removes them.
@@ -537,34 +553,18 @@ pub async fn list(
     listing: Listing,
 ) -> Result<Vec<ThreadRow>, AppError> {
     let filter = ConversationFilter {
-        shelf: match listing {
-            Listing::Chats => Shelf::Current,
-            Listing::Archived => Shelf::Archived,
-            Listing::Deleted => Shelf::Deleted,
-        },
+        shelf: listing.shelf(),
         text: query
             .map(str::trim)
             .filter(|query| !query.is_empty())
             .map(str::to_owned),
         ..ConversationFilter::default()
     };
-    rows(pool, stores, filter).await
+    find(pool, stores, filter).await
 }
 
-/// The conversations of `ids` among the current ones (not archived, not deleted), as the list shows them.
-pub async fn list_of(
-    pool: &PgPool,
-    stores: &Stores,
-    ids: &[Uuid],
-) -> Result<Vec<ThreadRow>, AppError> {
-    let filter = ConversationFilter {
-        only: Some(ids.iter().copied().map(ConversationId).collect()),
-        ..ConversationFilter::default()
-    };
-    rows(pool, stores, filter).await
-}
-
-async fn rows(
+/// The conversations `filter` lets through, as the list shows them.
+pub async fn find(
     pool: &PgPool,
     stores: &Stores,
     filter: ConversationFilter,
@@ -574,8 +574,22 @@ async fn rows(
         ..filter
     };
     let listed = stores.conversations.list(&filter).await?;
+    let hits: Vec<RunId> = listed.iter().filter_map(|one| one.hit_run).collect();
+    let mut wrong = HashSet::new();
+    if !hits.is_empty() {
+        let turns = stores.conversations.by_run(&hits).await?;
+        let flagged = turns.iter().filter(|turn| turn.flag.is_some());
+        wrong.extend(flagged.map(|turn| turn.asked.run.0));
+    }
     let beside = Beside::read(pool, stores).await?;
-    Ok(listed.into_iter().map(|one| beside.row(one)).collect())
+    Ok(listed
+        .into_iter()
+        .map(|one| {
+            let mut row = beside.row(one);
+            row.hit_wrong = row.hit_run.is_some_and(|run| wrong.contains(&run));
+            row
+        })
+        .collect())
 }
 
 /// Deletes for good the conversations that were deleted more than `keep_days` ago, with their turns; returns how many went.
@@ -657,6 +671,7 @@ pub async fn get(
         newest: its_own.map(|turn| turn.state),
         preview: String::new(),
         hit: None,
+        hit_run: None,
         conversation,
     };
     Ok(Some((Beside::read(pool, stores).await?.row(listed), turns)))
@@ -733,6 +748,8 @@ mod tests {
             updated_at: now - time::Duration::hours(hours_ago),
             preview: String::new(),
             hit: None,
+            hit_run: None,
+            hit_wrong: false,
             about_scope: None,
             about_ref: None,
             last_status: Some(last),

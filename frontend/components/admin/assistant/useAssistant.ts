@@ -90,6 +90,9 @@ export function useAssistant() {
   /** The open conversation got a question elsewhere (⌘K, another tab) that is not on screen yet. */
   const [outdated, setOutdated] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** The answer the chat on screen is to go to, by its run; the chat takes it back once it is there. */
+  const [target, setTarget] = useState<string | null>(null);
+  const reached = useCallback(() => setTarget(null), []);
   /** The conversation left open before a reload is still being loaded; a message typed meanwhile waits for it. */
   const [restoring, setRestoringState] = useState(false);
   const restoringNow = useRef(false);
@@ -511,12 +514,13 @@ export function useAssistant() {
     void join(shown.id, stored.run_id, stored, watching);
   }, [join, setView]);
 
-  /** Shows a stored conversation; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
+  /** Shows a stored conversation, at the answer of run `at` when it is given; the next message continues it. Rejects, with words for the owner, when it cannot be shown. */
   const openThread = useCallback(
-    async (id: string) => {
+    async (id: string, at?: string) => {
       // The one on screen, handed over by the window that asked: its answer goes on here, and what it asks of a browser is done here.
       if (active.current && threadId.current === id) active.current.watching = false;
       else await load(id, false);
+      if (at) setTarget(at);
     },
     [load],
   );
@@ -669,5 +673,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, target, reached, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

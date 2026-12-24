@@ -9,9 +9,9 @@ mod proposals;
 mod usage;
 
 pub use conversations::{
-    Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
+    About, Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
     ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, Shelf, Subject, Summary, Turn,
-    TurnEnd, TurnSearch, TurnState, Wanted, newest_after, versions, way_to,
+    TurnEnd, TurnFilter, TurnMark, TurnSearch, TurnState, Wanted, newest_after, versions, way_to,
 };
 pub use memories::{
     AboutFilter, Added, Changed, Likeness, Memory, MemoryChange, MemoryFilter, MemoryId,

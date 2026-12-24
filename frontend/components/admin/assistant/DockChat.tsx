@@ -20,6 +20,7 @@ import Composer, { type ComposerHandle } from "./Composer";
 import Restoring from "./Restoring";
 import Welcome from "./Welcome";
 import Closable from "./Closable";
+import { useGoToAnswer } from "./useGoToAnswer";
 import { useHandedRequest } from "./useHandedRequest";
 import { useStamped } from "./useStamped";
 
@@ -74,6 +75,8 @@ export default function DockChat({ phone }: { phone: boolean }) {
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, []);
   useEffect(toEnd, [toEnd, turns, jobs.needs_you.length]);
+  const letGo = useCallback(() => void (stick.current = false), []);
+  useGoToAnswer(feed, letGo);
 
   const choose = (action: AgentAction) => {
     if (action.ask) composer.current?.setDraft(action.prompt);

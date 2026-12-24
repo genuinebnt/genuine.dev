@@ -35,6 +35,7 @@ import Speaker from "./Speaker";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import CoverOffers from "./covers/CoverOffers";
+import { useGoToAnswer } from "./useGoToAnswer";
 import { useHandedRequest } from "./useHandedRequest";
 import { showToast } from "../../../lib/toast";
 import type { Turn } from "./useAssistant";
@@ -119,7 +120,11 @@ function Bot({
           onStop={stop}
         />
         {streaming && <PartialCard cards={view.partials} />}
-        {view.text && <RichAnswer text={view.text} streaming={streaming} />}
+        {view.text && (
+          <div data-run={view.runId}>
+            <RichAnswer text={view.text} streaming={streaming} />
+          </div>
+        )}
         {turn.planned && view.status === "done" && view.text && last && (
           <Closable name={`plan ${view.runId}`} folded="The plan is ready to run">
             <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />
@@ -217,6 +222,8 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
   }, [turns, scrollToEnd]);
 
   useHandedRequest(composer, openThread, sayProblem);
+  const letGo = useCallback(() => void (stick.current = false), []);
+  useGoToAnswer(feed, letGo);
 
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;
   const lastBot = turns.findLast((turn) => turn.role === "bot");

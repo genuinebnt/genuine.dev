@@ -92,6 +92,10 @@
 .k-menu.k-suggest {
   mark { background: none; color: var(--acc); font-weight: 600; }
   .k-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  // A long address gives way to the name it belongs to.
+  .k-opt-g ~ .k-opt small { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+  .k-opt-g { margin: 0; padding: 9px 10px 3px; font: 600 12px var(--sans); color: var(--dim); }
+  @media (pointer: coarse) { .k-opt { align-items: center; min-height: 44px; } }
 }
 .k-check {
   display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;

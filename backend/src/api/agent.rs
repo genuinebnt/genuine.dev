@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use agent_core::{CallId, Finding, Frame, Provenance, RunId, RunState, ToolErrorClass};
+use agent_ports::stores::ConversationFilter;
 use agent_ports::{Inbound, RunStore, ToolError, ToolOutput};
 use agent_runtime::capacity::{Class, Refusal};
 use agent_runtime::hub::{DeliverError, Hub, LaunchError, Watch};
@@ -44,11 +45,13 @@ use crate::infra::agent::interview_pack;
 use crate::infra::agent::jobs;
 use crate::infra::agent::journal;
 use crate::infra::agent::kill_switches::Kind;
+use crate::infra::agent::memory_scope::Scope;
 use crate::infra::agent::quota;
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::stores::Stores;
 use crate::infra::agent::thread_clear;
+use crate::infra::agent::thread_search::{self, Has, Search};
 use crate::infra::agent::threads::{self, Ending, Patch, Place};
 use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
@@ -890,6 +893,7 @@ pub async fn run_frames(
     ))
 }
 
+/// What the history list is asked for. Several of one kind are written with commas between them.
 #[derive(Deserialize)]
 pub struct ListQuery {
     q: Option<String>,
@@ -897,15 +901,61 @@ pub struct ListQuery {
     archived: bool,
     #[serde(default)]
     deleted: bool,
+    /// `document:<slug>` or `series:<slug>`; any of them.
+    #[serde(default, rename = "in")]
+    about: String,
+    /// `drawing`, `code`, `file`, `link`, `change`; all of them, in one turn.
+    #[serde(default)]
+    has: String,
+    /// `wrong`, `waiting`; both.
+    #[serde(default)]
+    is: String,
+    /// Asked from this time on, in milliseconds since 1970: only the browser knows when the owner's day begins.
+    after: Option<u64>,
+    before: Option<u64>,
+}
+
+/// The parts of a list written with commas, each read by `read`.
+fn listed_parts<T>(list: &str, read: impl Fn(&str) -> Option<T>) -> Result<Vec<T>, ApiError> {
+    list.split(',')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            read(part)
+                .ok_or_else(|| ApiError::BadRequest(format!("There is no filter called {part:?}.")))
+        })
+        .collect()
 }
 
 impl ListQuery {
-    fn listing(&self) -> threads::Listing {
-        match (self.deleted, self.archived) {
-            (true, _) => threads::Listing::Deleted,
-            (false, true) => threads::Listing::Archived,
-            (false, false) => threads::Listing::Chats,
+    fn search(self) -> Result<Search, ApiError> {
+        let mut search = Search {
+            listing: match (self.deleted, self.archived) {
+                (true, _) => threads::Listing::Deleted,
+                (false, true) => threads::Listing::Archived,
+                (false, false) => threads::Listing::Chats,
+            },
+            about: listed_parts(&self.about, |part| {
+                let (kind, slug) = part.split_once(':')?;
+                Scope::from_stored(kind, Some(slug))
+            })?,
+            has: listed_parts(&self.has, Has::parse)?,
+            asked_from_ms: self.after,
+            asked_before_ms: self.before,
+            words: self.q,
+            ..Search::default()
+        };
+        for is in self.is.split(',').filter(|part| !part.is_empty()) {
+            match is {
+                "wrong" => search.marked_wrong = true,
+                "waiting" => search.needs_you = true,
+                _ => {
+                    return Err(ApiError::BadRequest(format!(
+                        "There is no filter called {is:?}."
+                    )));
+                }
+            }
         }
+        Ok(search)
     }
 }
 
@@ -922,12 +972,13 @@ const ENOUGH_MATCHES: usize = 5;
 /// The most conversations a search by meaning adds.
 const ALIKE_THREADS: usize = 8;
 
-/// Conversations about the same thing as `question` that do not hold its exact words, each with the passage that matched.
-/// One word is a lookup, not a question, so callers ask only about more.
+/// Conversations about the same thing as `question` that do not hold its exact words, each with the passage that matched; the
+/// rest of `filter` holds for them too. One word is a lookup, not a question, so callers ask only about more.
 async fn alike_threads(
     pool: &PgPool,
     stores: &Stores,
     question: &str,
+    filter: ConversationFilter,
     known: &[threads::ThreadRow],
 ) -> Result<Vec<threads::ThreadRow>, ApiError> {
     let embedder = retrieval::configured_embedder(
@@ -937,23 +988,22 @@ async fn alike_threads(
     .await;
     let found =
         turn_search::search(&*stores.turns, question, ALIKE_THREADS, embedder.as_ref()).await?;
-    let ids: Vec<Uuid> = found
-        .turns
-        .iter()
-        .map(|turn| turn.thread)
-        .filter(|id| !known.iter().any(|row| row.id == *id))
-        .collect();
-    let mut rows = threads::list_of(pool, stores, &ids).await?;
+    let runs: Vec<Uuid> = found.turns.iter().map(|turn| turn.run).collect();
+    let mut rows = thread_search::holding(pool, stores, filter, &runs).await?;
+    rows.retain(|row| !known.iter().any(|other| other.id == row.id));
     for row in &mut rows {
-        let turn = found.turns.iter().find(|turn| turn.thread == row.id);
+        let turn = found
+            .turns
+            .iter()
+            .find(|turn| Some(turn.run) == row.hit_run);
         // The marks are for the model; the list marks the typed words itself.
         row.hit = turn.map(|turn| turn.answer.replace(['[', ']'], ""));
     }
     Ok(rows)
 }
 
-/// The owner's conversations, pinned first, then latest first. A search of more than one word that few conversations hold
-/// word for word also finds the ones about the same thing.
+/// The owner's conversations, pinned first, then latest first, narrowed by what is asked for. A search of more than one word
+/// that few conversations hold word for word also finds the ones about the same thing.
 pub async fn list_threads(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -961,17 +1011,25 @@ pub async fn list_threads(
     State(hub): State<Hub>,
     Query(query): Query<ListQuery>,
 ) -> Result<Json<Vec<ListedThread>>, ApiError> {
-    let mut rows = threads::list(&pool, &stores, query.q.as_deref(), query.listing()).await?;
-    if let Some(question) = query.q.as_deref()
-        && query.listing() == threads::Listing::Chats
-        && rows.len() < ENOUGH_MATCHES
-        && question.split_whitespace().nth(1).is_some()
-    {
-        rows.extend(alike_threads(&pool, &stores, question, &rows).await?);
-    }
+    let search = query.search()?;
     let live = hub.live();
     let runs: Vec<Uuid> = live.iter().map(|run| run.run.0).collect();
     let names = jobs::names(&stores, &runs).await?;
+    let asking: Vec<Uuid> = live
+        .iter()
+        .filter(|run| run.waiting)
+        .filter_map(|run| names.get(&run.run.0))
+        .map(|name| name.thread_id)
+        .collect();
+    let filter = search.filter(&pool, &stores, &asking).await?;
+    let mut rows = threads::find(&pool, &stores, filter.clone()).await?;
+    if let Some(question) = filter.text.clone()
+        && search.listing == threads::Listing::Chats
+        && rows.len() < ENOUGH_MATCHES
+        && question.split_whitespace().nth(1).is_some()
+    {
+        rows.extend(alike_threads(&pool, &stores, &question, filter, &rows).await?);
+    }
     let now = time::OffsetDateTime::now_utc();
     Ok(Json(
         rows.into_iter()

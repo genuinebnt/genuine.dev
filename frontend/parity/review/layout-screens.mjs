@@ -447,6 +447,21 @@ const THREE_WAYS = {
   "/api/admin/agent/threads/ways/ways/way-1": WAY_RUNS.map((turn) => ({ run_id: turn.run_id, turns: [turn] })),
 };
 
+/** Chats found by what is in them, and none for a search that asks too much. */
+const FOUND_CHATS = {
+  ...THREE_WAYS,
+  "/api/admin/agent/threads?*": [
+    { ...CUT_OFF_THREAD, id: "ways", title: "A picture of the queue that stopped answering on a Monday morning", turns: 2, hit: "Here is the queue as a line of jobs, with the slow one at the front holding up the rest.", hit_run: "way-1", hit_wrong: true, about_scope: "document" },
+    { ...CUT_OFF_THREAD, id: "caches", title: "How do the caches differ?", turns: 9, hit: "This drawing sets the two caches side by side, with the item each one would throw out next.", hit_run: "c-3" },
+  ],
+};
+const searchChats = (typed) => async (p) => {
+  if (!(await p.locator(".ag-hl").isVisible())) await p.getByRole("button", { name: "History" }).click();
+  await p.getByRole("button", { name: "Filter", exact: true }).click();
+  await p.locator(".k-menu .k-opt", { hasText: "A drawing" }).waitFor();
+  await p.keyboard.type(typed);
+};
+
 /** Two questions pinned to the home: a long answer, and one that could not be asked again. */
 const PINNED_ANSWERS = {
   "/api/admin/agent/pinned": [
@@ -982,6 +997,20 @@ export const SCREENS = [
       await p.getByRole("button", { name: "Compare", exact: true }).click();
       await p.getByRole("button", { name: "Stay with this one" }).waitFor();
       await p.getByText("before this is the same in both").click();
+    },
+  }),
+  admin("assistant-search", "/admin/assistant", {
+    mock: FOUND_CHATS,
+    open: async (p) => {
+      await searchChats("has:drawing is:wrong after:30d has:")(p);
+      await p.locator(".k-menu .k-opt", { hasText: "A change it made" }).waitFor();
+    },
+  }),
+  admin("assistant-search-nothing", "/admin/assistant", {
+    mock: { ...FOUND_CHATS, "/api/admin/agent/threads?*": [] },
+    open: async (p) => {
+      await searchChats("has:drawing is:waiting retries that never end ")(p);
+      await p.getByText("No chat has all of this").waitFor();
     },
   }),
   admin("pinned-answers", "/admin", { mock: PINNED_ANSWERS, open: (p) => p.getByRole("button", { name: /Which links are broken/ }).first().scrollIntoViewIfNeeded() }),

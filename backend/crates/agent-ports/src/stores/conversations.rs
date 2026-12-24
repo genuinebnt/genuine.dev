@@ -193,8 +193,50 @@ pub struct ConversationFilter {
     pub text: Option<String>,
     /// Only these.
     pub only: Option<Vec<ConversationId>>,
+    /// Only those about something.
+    pub about: Option<About>,
+    /// Only those with a turn like this. The words of `text` must then be in that same turn, or in the title.
+    pub turn: TurnFilter,
     /// At most this many.
     pub limit: Option<u32>,
+}
+
+/// What a conversation is about: started over one of the subjects, or holding a turn the host knows had to do with them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct About {
+    /// Started over any of these.
+    pub subjects: Vec<Subject>,
+    /// Or holding any of these turns.
+    pub runs: Vec<RunId>,
+}
+
+/// What one turn must be, all of it at once; what is left out does not narrow.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TurnFilter {
+    /// Its answer was marked wrong.
+    pub marked_wrong: bool,
+    /// Asked at this time or later, in milliseconds since 1970.
+    pub asked_from_ms: Option<u64>,
+    /// Asked before this time.
+    pub asked_before_ms: Option<u64>,
+    /// It has every one of these.
+    pub marks: Vec<TurnMark>,
+}
+
+impl TurnFilter {
+    /// Whether it narrows nothing.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// One thing a turn can have, known in either of two ways.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TurnMark {
+    /// It is one of these, as the host found out from what it keeps beside the turns.
+    pub runs: Vec<RunId>,
+    /// Or its answer matches this regular expression, written in what Rust and Postgres read alike: no look-around.
+    pub answer: Option<String>,
 }
 
 /// A conversation as a list shows it.
@@ -208,8 +250,11 @@ pub struct Listed {
     pub newest: Option<TurnState>,
     /// The start of its newest answer, or question when that has none, on one line.
     pub preview: String,
-    /// The words around the newest match in a turn, on one line; none when only the title matched, or nothing was looked for.
+    /// The words around the match in a turn, on one line; none when only the title matched, or nothing was looked for. A turn on
+    /// the way the conversation now goes comes before one on another way, then the newest.
     pub hit: Option<String>,
+    /// The turn `hit` is from.
+    pub hit_run: Option<RunId>,
 }
 
 /// What to set aside from a conversation, to be deleted for good later or put back.

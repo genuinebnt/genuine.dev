@@ -4,8 +4,11 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useOptimisticAction } from "../../../hooks/useOptimisticAction";
+import CloseIcon from "../../ui/CloseIcon";
 import RefusedNote from "../../ui/RefusedNote";
 import { Typeahead } from "../../ui/Typeahead";
+import { adminList, adminListSeries } from "../../../lib/admin/client";
+import { chatSubjects, filterOffers, filterWords, nothingFound, takeTyped, typedForm, typesAFilter, withFilter, withoutTyped, wordsToFind, type ChatFilter, type ChatSubject } from "../../../lib/agent/chatFilters";
 import { plainLine, splitHit } from "../../../lib/agent/chatText";
 import { aboutWord, afterPatch, beforePatch, groupThreads, listThreads, patchThread, stateWord, type ThreadPatch, type ThreadSummary, type ThreadView } from "../../../lib/agent/threads";
 import { useAssistantThread } from "./AssistantProvider";
@@ -53,7 +56,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   const stepAside = () => {
     if (!beside) setHistoryOpen(false);
   };
-  const openThread = (id: string) => openThreadNow(id).then(stepAside);
+  const openThread = (id: string, at?: string) => openThreadNow(id, at).then(stepAside);
   const newChat = () => {
     newChatNow();
     stepAside();
@@ -72,7 +75,47 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   const searchBox = useRef<HTMLInputElement>(null);
   // Titles seen when nothing was typed: what the search suggests.
   const [known, setKnown] = useState<string[]>([]);
-  const titles = useMemo(() => known.map((value) => ({ value })), [known]);
+  const titles = useMemo(() => known.map((value) => ({ value, group: "Chats" })), [known]);
+  const [filters, setFilters] = useState<ChatFilter[]>([]);
+  const [subjects, setSubjects] = useState<ChatSubject[] | null>(null);
+  const offers = useMemo(() => filterOffers(query, filters, subjects ?? [], new Date()), [query, filters, subjects]);
+  const words = wordsToFind(query, offers);
+  const search = useMemo(() => ({ words, filters }), [words, filters]);
+  const searching = words !== "" || filters.length > 0;
+
+  // Asked for once the field is used; without them the other filters still work.
+  const readSubjects = () => {
+    if (subjects) return;
+    setSubjects([]);
+    void Promise.all([adminList(), adminListSeries()]).then(([posts, series]) => setSubjects(chatSubjects(posts, series)), () => setSubjects(null));
+  };
+  const type = (text: string) => {
+    const typed = takeTyped(text, subjects ?? []);
+    setQuery(typed.rest);
+    if (typed.filters.length > 0) setFilters((chosen) => typed.filters.reduce(withFilter, chosen));
+  };
+  const suggested = useMemo(
+    () =>
+      offers.map(({ filter, group }) => {
+        const { name } = filterWords(filter);
+        return {
+          group,
+          value: typedForm(filter),
+          label: name[0].toUpperCase() + name.slice(1),
+          detail: typedForm(filter),
+          take: () => {
+            setQuery(withoutTyped);
+            setFilters((chosen) => withFilter(chosen, filter));
+          },
+        };
+      }),
+    [offers],
+  );
+  const drop = (filter: ChatFilter) => {
+    setFilters((chosen) => chosen.filter((one) => one !== filter));
+    // The button that was pressed is gone. On a phone the keyboard would then cover the list.
+    if (!asMenu) searchBox.current?.focus();
+  };
 
   // Beside the chat the composer keeps the focus; over it the list is what was asked for. In a sheet the keyboard would cover the list.
   useEffect(() => {
@@ -83,21 +126,21 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
     const controller = new AbortController();
     const timer = window.setTimeout(
       () => {
-        listThreads(query, view, controller.signal)
+        listThreads(search, view, controller.signal)
           .then((found) => {
             setRows(found);
             setFailed(false);
-            if (!query && view === "chats") setKnown(found.map((row) => row.title));
+            if (!searching && view === "chats") setKnown(found.map((row) => row.title));
           })
           .catch(() => !controller.signal.aborted && setFailed(true));
       },
-      query ? 200 : 0,
+      search.words ? 200 : 0,
     );
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, view, listVersion]);
+  }, [search, searching, view, listVersion]);
 
   // A row that says it is at work is read again until it is not: nothing else tells this page that another conversation ended.
   const working = rows?.some((row) => row.state === "running" || row.state === "queued") ?? false;
@@ -107,13 +150,13 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
       // One failed look leaves the rows as they are; the next one comes soon enough.
-      listThreads(query, view, controller.signal).then(setRows, () => {});
+      listThreads(search, view, controller.signal).then(setRows, () => {});
     }, RECHECK_MS);
     return () => {
       window.clearInterval(timer);
       controller.abort();
     };
-  }, [working, query, view]);
+  }, [working, search, view]);
 
   useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
@@ -186,17 +229,62 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
   return (
     <div ref={inSheet ? undefined : leaveMotion} className="ag-hl" role={inSheet ? undefined : beside ? "region" : "dialog"} aria-label={inSheet ? undefined : "Conversations"}>
       <div className="top">
-        <Typeahead ref={searchBox} aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={setQuery} items={titles} recentScope="assistant-threads" listsMatches />
+        <Typeahead
+          ref={searchBox}
+          aria-label="Search conversations"
+          placeholder="Search conversations"
+          value={query}
+          onChange={type}
+          items={titles}
+          offers={suggested}
+          offersLead={typesAFilter(query)}
+          recentScope="assistant-threads"
+          listsMatches
+          onFocus={readSubjects}
+          onKeyDown={(event) => {
+            const last = filters.at(-1);
+            if (event.key === "Backspace" && query === "" && last) drop(last);
+          }}
+        />
         <button type="button" className="new" onClick={newChat} disabled={busy}>
           New chat
         </button>
       </div>
-      <div className="tabs" role="tablist">
-        {VIEWS.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={view === item.id} className={view === item.id ? "on" : ""} onClick={() => setView(item.id)}>
-            {item.label}
-          </button>
-        ))}
+      {filters.length > 0 && (
+        <ul className="flt" aria-label="Filters">
+          {filters.map((filter) => {
+            const { ask, name } = filterWords(filter);
+            return (
+              <li key={typedForm(filter)}>
+                <small>{ask}</small>
+                <span>{name}</span>
+                <button type="button" aria-label={`Remove ${ask} ${name}`} onClick={() => drop(filter)}>
+                  <CloseIcon size={12} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="tabs">
+        <div role="tablist">
+          {VIEWS.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={view === item.id} className={view === item.id ? "on" : ""} onClick={() => setView(item.id)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="by"
+          aria-haspopup="listbox"
+          onClick={() => {
+            searchBox.current?.focus();
+            searchBox.current?.click();
+          }}
+        >
+          Filter
+        </button>
       </div>
       {undo && (
         <div className="undo" role="status" key={undo.row.id}>
@@ -220,7 +308,28 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
       <div className="rows" ref={list} onKeyDown={walk}>
         {failed && <p className="none">The conversations couldn’t be loaded. Try again in a moment.</p>}
         {!failed && rows === null && <Skeleton />}
-        {!failed && rows !== null && groups.length === 0 && <p className="none">{query ? `Nothing matches “${query}”.` : NOTHING[view]}</p>}
+        {!failed && rows !== null && groups.length === 0 && !searching && <p className="none">{NOTHING[view]}</p>}
+        {!failed && rows !== null && groups.length === 0 && searching && (
+          <div className="none">
+            <p>{nothingFound(search)}</p>
+            {filters.length > 0 && (
+              <button type="button" className="k-btn" onClick={() => drop(filters[filters.length - 1])}>
+                Remove “{Object.values(filterWords(filters[filters.length - 1])).join(" ")}”
+              </button>
+            )}
+            <button
+              type="button"
+              className="k-btn ghost"
+              onClick={() => {
+                setQuery("");
+                setFilters([]);
+                searchBox.current?.focus();
+              }}
+            >
+              Clear the search
+            </button>
+          </div>
+        )}
         {view === "deleted" && rows !== null && rows.length > 0 && <p className="none keep">Removed for good 30 days after they were deleted.</p>}
         {groups.map((group) => (
           <section key={group.label} aria-label={group.label}>
@@ -232,7 +341,9 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
               const running = busy && thread?.id === row.id;
               const standing = stateWord(row.state);
               const about = aboutWord(row.about_scope);
-              const preview = row.hit ?? plainLine(row.preview);
+              // The words around a match are shown as they stand; the start of an answer found by a filter alone reads as a line.
+              const marked = row.hit !== null && words !== "";
+              const preview = marked ? (row.hit ?? "") : plainLine(row.hit ?? row.preview);
               return (
                 <Fragment key={row.id}>
                   <div className={`row${thread?.id === row.id ? " cur" : ""}`} data-id={row.id} style={{ ["--i" as string]: Math.min(index, 9), ["--marks" as string]: actionsOf(row).length }}>
@@ -253,15 +364,15 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                         }}
                       />
                     ) : (
-                      <button type="button" className="open" aria-current={thread?.id === row.id || undefined} disabled={busy || view === "deleted"} onClick={() => void openThread(row.id).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
+                      <button type="button" className="open" aria-current={thread?.id === row.id || undefined} disabled={busy || view === "deleted"} onClick={() => void openThread(row.id, row.hit_run ?? undefined).catch(() => setFailed(true))} onDoubleClick={() => view === "chats" && setRenaming(row.id)}>
                         <b>
                           {running && <i className="live" aria-label="Answering now" />}
                           <span>{row.title}</span>
                         </b>
                         {preview && (
                           <span className="pv">
-                            {row.hit
-                              ? splitHit(preview, query).map((part, at) => (part.hit ? <mark key={at}>{part.text}</mark> : <Fragment key={at}>{part.text}</Fragment>))
+                            {marked
+                              ? splitHit(preview, words).map((part, at) => (part.hit ? <mark key={at}>{part.text}</mark> : <Fragment key={at}>{part.text}</Fragment>))
                               : preview}
                           </span>
                         )}
@@ -269,6 +380,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                           {row.turns > 0 && `${plural(row.turns, "turn")} · `}
                           {when(row.updated_at, now)}
                           {about && ` · ${about}`}
+                          {row.hit_wrong && " · marked wrong"}
                           {standing && (
                             <>
                               {" · "}
