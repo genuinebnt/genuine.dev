@@ -1,13 +1,18 @@
+import { onReadingRest } from "./readingRest";
+
 /**
  * What moves on a page with nobody touching it: live dots, lit words, cover drawings, the footer's coloured line. One of these that the
  * page itself has to draw makes the browser go through the whole page for every frame of the screen, 60 to 144 times a second, also when
  * it is scrolled away: the graphics card only takes over what is near the screen. On a phone that alone keeps a processor half busy.
  *
- * So a loop rests while it is off screen (M172), and the one kind that is always the page's own work goes in fewer steps.
+ * So a loop rests while it is off screen (M172), what only decorates an article rests while a phone is held still over it
+ * (`lib/readingRest.ts`), and the one kind that is always the page's own work goes in fewer steps.
  */
 
 /** Loops that tell one story together rest together, or they would come back out of step. */
-const TOGETHER = ".cva, .fmed, .k-mark, svg";
+const TOGETHER = ".cva, .fmed, .k-mark, .k-line, svg";
+/** The loops that are never what somebody reads. */
+const DECORATION = ".cva, .k-line";
 
 /** A gradient cut to the shape of letters (`.rgb`): the graphics card cannot run it, each step is worked out and painted with the page. */
 const WAVE = "rgb-wave";
@@ -42,12 +47,19 @@ export function runLoops(): Loops {
     if (!timer) step();
   };
 
+  let reading = false;
+  const settle = (root: Element, { seen }: Group) => root.toggleAttribute("data-loop-paused", !seen || (reading && root.closest(DECORATION) !== null));
+  const offRest = onReadingRest((resting) => {
+    reading = resting;
+    groups.forEach((group, root) => settle(root, group));
+  });
+
   const watcher = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       const group = groups.get(target);
       if (!group) continue;
       group.seen = isIntersecting;
-      target.toggleAttribute("data-loop-paused", !isIntersecting);
+      settle(target, group);
       if (isIntersecting && group.waves.size > 0) waving.add(group);
       else waving.delete(group);
       if (target.isConnected) continue;
@@ -94,6 +106,7 @@ export function runLoops(): Loops {
       window.clearTimeout(timer);
       cancelAnimationFrame(looking);
       watcher.disconnect();
+      offRest();
       for (const [root, { waves }] of groups) {
         root.removeAttribute("data-loop-paused");
         for (const wave of waves) wave.play();

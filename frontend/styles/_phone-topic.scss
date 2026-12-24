@@ -7,7 +7,7 @@
 }
 // The year of posts behind the topic, as in its row of the stack.
 .tp-year { display: grid; block-size: 46px; margin-block-start: 18px; border-block-end: 1px solid var(--line2); }
-.tp-newest { margin-block: -8px 14px; > * + * { border-block-start: 1px solid var(--line2); } }
+.tp-newest { margin-block: -8px 14px; > :not(:first-child) { border-block-start: 1px solid var(--line2); } }
 .tp-tags {
   display: flex; flex-wrap: wrap; gap: 8px;
   :is(a, button) {

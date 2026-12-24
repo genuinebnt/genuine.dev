@@ -5,6 +5,7 @@ import { withDefaultCovers } from "../../lib/cover/defaults";
 import { withoutBackticks } from "../../lib/inlineCode";
 import { linkedPosts } from "../../lib/linkPreview";
 import { fetchTopics } from "../../lib/topic";
+import { typeset } from "../../lib/typeset";
 import { locatePage } from "../../lib/wiki";
 import WikiPage from "./WikiPage";
 
@@ -22,7 +23,7 @@ export async function renderWikiPage(slug: string) {
   if (!doc || !place) notFound();
   return (
     <WikiPage
-      doc={doc}
+      doc={typeset(doc)}
       books={books}
       book={place.book}
       index={place.index}

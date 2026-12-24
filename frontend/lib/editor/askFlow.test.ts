@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { askFlow, describeEdit, flowParts, flowSuggestions, previewProposal, QUESTION_LIMIT, type FlowProposal } from "./askFlow";
+import { describeEdit } from "./flowEdits";
+import { askFlow, flowParts, flowSuggestions, previewProposal, QUESTION_LIMIT, type FlowProposal } from "./askFlow";
 import type { DiagramProblem, FlowEdit, FlowEdited, FlowSpec } from "./renderWasm";
 
 const jobs = (): FlowSpec => ({

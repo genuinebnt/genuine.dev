@@ -935,7 +935,7 @@
   display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line2); border-radius: 10px; overflow: auto; overscroll-behavior: contain;
   max-height: 52dvh; font: 400 12px/1.75 var(--mono-code);
   > div { padding: 10px 0; min-width: 0; }
-  > div + div { border-left: 1px solid var(--line2); }
+  > div:not(:first-child) { border-left: 1px solid var(--line2); }
   div div { padding: 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .d { background: var(--bad-bg); }
   .a { background: var(--grn-bg); }

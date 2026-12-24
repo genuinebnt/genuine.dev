@@ -1,7 +1,7 @@
 import { ownerFetch } from "../auth/session";
 import { DAY_MS } from "../dates";
 import { AgentRefused } from "./client";
-import { describeEdit } from "../editor/askFlow";
+import { describeEdit } from "../editor/flowEdits";
 import type { FlowEdit, FlowSpec } from "../editor/renderWasm";
 import { diffWords, type DiffOp } from "../editor/wordDiff";
 import { plural } from "../plural";

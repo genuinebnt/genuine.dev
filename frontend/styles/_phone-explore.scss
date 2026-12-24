@@ -24,7 +24,7 @@
 .xp-zoom {
   position: absolute; z-index: 3; inset: auto 16px calc(var(--card) + 20px) auto; display: grid; border-radius: 12px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); transition: inset-block-end var(--dur-slow) var(--ease);
   button { @include thumb-icon; }
-  button + button { border-block-start: 1px solid var(--line2); border-start-start-radius: 0; border-start-end-radius: 0; }
+  button:not(:first-child) { border-block-start: 1px solid var(--line2); border-start-start-radius: 0; border-start-end-radius: 0; }
   svg { inline-size: 22px; block-size: 22px; }
 }
 .xp-card {
@@ -44,7 +44,7 @@
   flex: 0 1 auto; min-block-size: 0; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--dur-slow) var(--ease), visibility 0s var(--dur-slow);
   &[data-open] { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--dur-slow) var(--ease); }
   > div { display: flex; flex-direction: column; min-block-size: 0; overflow: hidden; > p { margin: 0; font: 400 16px/1.45 var(--sans); } }
-  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 8px; border: 1px solid var(--line2); border-radius: 10px; > div { padding: 9px 12px; } > div + div { border-inline-start: 1px solid var(--line2); } }
+  dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 8px; border: 1px solid var(--line2); border-radius: 10px; > div { padding: 9px 12px; } > div:not(:first-child) { border-inline-start: 1px solid var(--line2); } }
   dt { font: 400 14px/1.4 var(--sans); }
   dd { margin: 0; font: 700 16px/1.3 var(--mono); color: var(--fg); }
   dl { flex: none; }

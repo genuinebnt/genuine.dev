@@ -6,6 +6,7 @@ import { getDoc } from "../../../lib/api";
 import { formatDay } from "../../../lib/dates";
 import { fetchSiteFeatures, fetchSiteWords } from "../../../lib/siteTheme";
 import { fetchTils } from "../../../lib/til";
+import { typesetFormulas } from "../../../lib/typeset";
 import { timed } from "../../../lib/speed/timed";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export default timed(async function TilNote({ params }: Params) {
         </Link>
         <h1>{note.title}</h1>
         {note.date && <p className="xt-meta">{formatDay(note.date)}</p>}
-        <PostBody lede={null} html={note.body_html} />
+        <PostBody lede={null} html={typesetFormulas(note.body_html)} />
         {(previous || next) && (
           <nav className="sn-around" aria-label="Other notes">
             {previous && (

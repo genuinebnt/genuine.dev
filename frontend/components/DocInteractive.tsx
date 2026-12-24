@@ -46,16 +46,16 @@ function activateCodeProjectsOnDemand(root: ParentNode): () => void {
   };
 }
 
-/** Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. */
+/**
+ * Typesets the renderer's formulas: a `:::math` block, and `$…$` or `$$…$$` in a sentence. A page arrives with them drawn
+ * (`lib/typeset.ts`), so KaTeX is fetched only for text the browser asked for itself: a preview, a note that slides in.
+ */
 export async function renderMath(root: ParentNode) {
-  const formulas = root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]");
-  if (formulas.length === 0) return;
-  await loadKatex();
-  formulas.forEach((formula) => {
-    const tex = formula.textContent?.trim();
-    if (!tex || formula.querySelector(".katex")) return;
-    drawFormula(formula, tex, formula.dataset.mathStyle !== "inline");
-  });
+  const formulas = [...root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]")].filter(
+    (formula) => formula.textContent?.trim() && !formula.querySelector(".katex, .katex-error"),
+  );
+  if (formulas.length > 0) await loadKatex();
+  for (const formula of formulas) drawFormula(formula, (formula.textContent ?? "").trim(), formula.dataset.mathStyle !== "inline");
   await fitFormulas(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
 }
 
