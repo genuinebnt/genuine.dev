@@ -324,7 +324,7 @@ function Split({ alone, children }: { alone: boolean; children: React.ReactNode 
   );
 }
 
-/** Whether every diagram under `root` has been drawn; until then a diagram shows its own source as text. */
+/** Whether every diagram under `root` has been drawn; until then a diagram is an empty place. */
 const isDrawn = (root: HTMLElement) => root.querySelector('pre.mermaid:not([data-processed="true"])') === null;
 
 /**

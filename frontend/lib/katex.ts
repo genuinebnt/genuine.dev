@@ -1,10 +1,12 @@
+import { patientLoad } from "./patientLoad";
+
 type Katex = typeof import("katex")["default"];
 
 let katex: Katex | null = null;
 
 /** KaTeX, loaded the first time something needs it: most posts have no maths. Its stylesheet is imported by `DocInteractive`. */
 export async function loadKatex(): Promise<Katex> {
-  katex ??= (await import("katex")).default;
+  katex ??= (await patientLoad(() => import("katex"))).default;
   return katex;
 }
 

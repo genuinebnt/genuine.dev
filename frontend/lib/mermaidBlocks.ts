@@ -2,6 +2,7 @@ import type { default as Mermaid } from "mermaid";
 import { BROWSER_COLOR_ATTRIBUTES } from "./browserColor";
 import { followTo } from "./figureFollow";
 import { loadMermaid } from "./loadMermaid";
+import { isMissingPart, patientLoad } from "./patientLoad";
 import { firstRead, fitsColumn, stackedFlowchart } from "./mermaidSource";
 import { revealSettled } from "./motion";
 import { PHONE_QUERY } from "./phone";
@@ -259,6 +260,25 @@ async function pageAtRest(held: () => boolean): Promise<void> {
   }
 }
 
+/** Says in place of the chart that it did not come, with a way to ask again. A chart that is there already, in other colours, stays. */
+function showMissed(block: HTMLElement, drawAgain: () => void) {
+  if (block.dataset.processed === "true") return;
+  const note = document.createElement("div");
+  note.className = "fig-missed";
+  note.setAttribute("role", "status");
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "k-btn xs";
+  again.textContent = "Try again";
+  again.addEventListener("click", drawAgain);
+  note.append("This diagram did not load.", again);
+  block.after(note);
+}
+
+function clearMissed(block: HTMLElement) {
+  if (block.nextElementSibling?.matches(".fig-missed")) block.nextElementSibling.remove();
+}
+
 /** Resolves once every chart asked for so far is drawn or has failed. */
 export function chartsDrawn(): Promise<void> {
   return queue;
@@ -270,28 +290,52 @@ export function drawMermaid(root: ParentNode): () => void {
   if (blocks.length === 0) return () => {};
   let stopped = false;
   window.addEventListener("scroll", noteScroll, { passive: true });
-  const drawAll = () => {
-    queue = queue.then(async () => {
-      if (stopped) return;
-      const [mermaid] = await Promise.all([loadMermaid(), labelFontReady()]);
-      configureMermaid(mermaid);
-      const waiting = new Set(blocks);
-      while (waiting.size > 0) {
-        await pause(nextToDraw(waiting).near);
-        await revealSettled();
-        if (stopped) return;
-        // Asked again: the reader may have scrolled in the meantime.
-        const { block } = nextToDraw(waiting);
-        waiting.delete(block);
-        await draw(mermaid, block).catch((error: unknown) => console.error("Mermaid render failed", error));
-      }
+  const drawThese = async (these: HTMLElement[]) => {
+    if (stopped) return;
+    these.forEach(clearMissed);
+    const missed = (block: HTMLElement) => showMissed(block, drawMissed);
+    const loaded = await Promise.all([patientLoad(loadMermaid), labelFontReady()]).catch((error: unknown) => {
+      console.error("Mermaid did not load", error);
     });
+    if (stopped) return;
+    if (!loaded) return these.forEach(missed);
+    const [mermaid] = loaded;
+    configureMermaid(mermaid);
+    const waiting = new Set(these);
+    while (waiting.size > 0) {
+      await pause(nextToDraw(waiting).near);
+      await revealSettled();
+      if (stopped) return;
+      // Asked again: the reader may have scrolled in the meantime.
+      const { block } = nextToDraw(waiting);
+      waiting.delete(block);
+      // Each kind of chart is a file of its own, which Mermaid asks for when it draws the first one.
+      await patientLoad(() => draw(mermaid, block)).catch((error: unknown) => {
+        console.error("Mermaid render failed", error);
+        if (stopped) return;
+        if (isMissingPart(error)) missed(block);
+        // What was written is all there is to show of a chart with a mistake in it.
+        else block.dataset.asWritten = "";
+      });
+    }
+  };
+  const ask = (these: HTMLElement[]) => {
+    // The next page's charts wait for this promise too: one that failed would leave them all undrawn.
+    queue = queue.then(() => drawThese(these)).catch((error: unknown) => console.error("Mermaid stopped", error));
+  };
+  const drawAll = () => ask(blocks);
+  const drawMissed = () => {
+    const missed = blocks.filter((block) => block.nextElementSibling?.matches(".fig-missed"));
+    if (missed.length > 0) ask(missed);
   };
   drawAll();
   const recoloured = new MutationObserver(drawAll);
   recoloured.observe(document.documentElement, { attributes: true, attributeFilter: BROWSER_COLOR_ATTRIBUTES });
+  window.addEventListener("online", drawMissed);
   return () => {
     stopped = true;
+    blocks.forEach(clearMissed);
+    window.removeEventListener("online", drawMissed);
     recoloured.disconnect();
     window.removeEventListener("scroll", noteScroll);
   };

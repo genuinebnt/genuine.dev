@@ -21,6 +21,7 @@ import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/di
 import { attachFollowers } from "../lib/followText";
 import { fitFormulas } from "../lib/formulaFit";
 import { drawFormula, loadKatex } from "../lib/katex";
+import { patientLoad } from "../lib/patientLoad";
 import { oncePageSettled } from "../lib/pageSettled";
 import { drawMermaid } from "../lib/mermaidBlocks";
 import { motionIsReduced } from "../lib/motion";
@@ -35,7 +36,7 @@ function activateCodeProjectsOnDemand(root: ParentNode): () => void {
   if (!root.querySelector("figure.cp[data-cp]")) return () => undefined;
   let cancelled = false;
   let deactivate: (() => void) | null = null;
-  void import("../lib/codeProject/activate").then(({ activateCodeProjects }) => {
+  void patientLoad(() => import("../lib/codeProject/activate")).then(({ activateCodeProjects }) => {
     if (!cancelled) deactivate = activateCodeProjects(root);
   });
   return () => {

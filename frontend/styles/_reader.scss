@@ -122,6 +122,21 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
 .mermaid-wrap, .diagram-wrap { margin: 26px 0; text-align: center; }
 // A block, not shrink-to-fit: Mermaid asks for 100% of its parent up to its own width, which a shrinking parent reads as 300px.
 .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: block; }
+// A chart is written as code and drawn in the browser. Until then its place is kept by what was written, unseen: code that turns into a
+// drawing under the reader's eyes looks like a fault. `data-as-written` is a chart that cannot be drawn. Without script, and on paper, it
+// stays readable.
+@media screen and (scripting: enabled) {
+  .mermaid-wrap pre.mermaid:not([data-processed], [data-as-written]) {
+    border-radius: 10px; color: transparent; user-select: none;
+    @include waiting(var(--inset), color-mix(in oklab, var(--acc) 10%, var(--inset)));
+    &:has(+ .fig-missed) { display: none; }
+  }
+  .mermaid-wrap:not(:has(pre.mermaid[data-processed])) > .fig-open { visibility: hidden; }
+}
+.fig-missed {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 28px 16px; border: 1px dashed var(--line); border-radius: 10px;
+  color: var(--mut); font-size: 14px;
+}
 // Where `lib/mermaidBlocks.ts` draws a chart before it goes on the page: laid out, never seen.
 .mermaid-bench { position: fixed; inset: 0 auto auto 0; margin: 0; visibility: hidden; pointer-events: none; }
 .fig-strip {
