@@ -33,9 +33,9 @@ function naturalSize(panel: HTMLElement): { width: number; height: number } {
 
 /**
  * A menu or panel pinned below an anchor (a button, or the caret's rectangle), drawn in a
- * portal with fixed coordinates so no scrolling strip or pane can clip it. It flips above the
- * anchor when there's no room below, keeps inside the visible viewport and follows its anchor
- * as the page scrolls. It closes on Escape, a click outside it and its anchor, or Tab past
+ * portal with fixed coordinates so no scrolling strip or pane can clip it. It opens above the
+ * anchor when there's no room below, inside the visible viewport, and a scroll carries it along
+ * with its anchor on the side it opened. It closes on Escape, a click outside it and its anchor, or Tab past
  * its last control.
  */
 export function Popover({
@@ -59,6 +59,8 @@ export function Popover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  /** Where the anchor was when the panel was last put somewhere. */
+  const placedAt = useRef<DOMRect | null>(null);
   // Read on the first render, before anything inside takes the focus, so Escape can put it back.
   const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
 
@@ -66,6 +68,7 @@ export function Popover({
     const rect = rectOf(anchor);
     const panel = ref.current;
     if (!rect || !panel) return;
+    placedAt.current = rect;
     const { width, height } = naturalSize(panel);
     // The part of the window a phone's keyboard leaves showing.
     const view = window.visualViewport;
@@ -101,9 +104,16 @@ export function Popover({
   useLayoutEffect(place, [place, children]);
 
   useEffect(() => {
-    // Drawn at once: a frame later the menu would trail behind its anchor.
+    // Carried, not placed anew: another side may have more room now, and the menu would jump over its anchor under the reader's finger.
     const onScroll = (event: Event) => {
-      if (!ref.current?.contains(event.target as Node)) flushSync(place);
+      const was = placedAt.current;
+      const now = rectOf(anchor);
+      if (!was || !now || ref.current?.contains(event.target as Node)) return;
+      const [across, down] = [now.left - was.left, now.top - was.top];
+      if (across === 0 && down === 0) return;
+      placedAt.current = now;
+      // Drawn at once: a frame later the menu would trail behind its anchor.
+      flushSync(() => setPosition((current) => current && { ...current, left: current.left + across, top: current.top + down }));
     };
     const view = window.visualViewport;
     window.addEventListener("scroll", onScroll, true);
@@ -114,7 +124,7 @@ export function Popover({
       window.removeEventListener("resize", place);
       view?.removeEventListener("resize", place);
     };
-  }, [place]);
+  }, [anchor, place]);
 
   useEffect(() => {
     if (!menu) return;
