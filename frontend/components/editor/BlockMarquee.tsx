@@ -96,7 +96,7 @@ export function BlockMarquee({ editor, page }: { editor: Editor | null; page: HT
       const box = boxBetween(at.start, end);
       drawRectangle(drawing, { ...box, top: box.top - scrolled, bottom: box.bottom - scrolled }, view.bottom - view.top);
       const reach = blocksReached(box, blocks, at.keep);
-      if (reach?.first === at.reach?.first && reach?.last === at.reach?.last) return;
+      if (at.reach !== undefined && reach?.first === at.reach?.first && reach?.last === at.reach?.last) return;
       at.reach = reach;
       select(reach ? selectBlocks(editor.state.doc, reach.first, reach.last) : at.before);
     };
