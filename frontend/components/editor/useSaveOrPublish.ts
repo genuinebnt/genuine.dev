@@ -19,20 +19,28 @@ export function useSaveOrPublish(session: EditorSession, onCompare: (live: Revis
   useEffect(() => {
     latest.current = session;
   });
+  const asking = useRef(false);
 
   return useCallback(async () => {
+    // A second press while the live text loads would put the question back up after it was answered.
+    if (asking.current) return;
     const { initial, markdown, fields, save, workingCopy } = latest.current;
     if (savingPublishes(fields.status, workingCopy.pending, save)) {
-      const live = await adminGet(initial.slug).catch(() => null);
-      const summary = live ? describeChange(live.body_markdown, markdown()) : null;
-      const go = await confirm({
-        title: `Publish changes to “${fields.title || "Untitled"}”`,
-        body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
-        confirmLabel: "Publish changes",
-        cancelLabel: "Keep editing",
-        look: live ? { label: "Compare with the live post", run: () => onCompare(liveAsRevision(live), "the live post") } : undefined,
-      });
-      if (!go) return;
+      asking.current = true;
+      try {
+        const live = await adminGet(initial.slug).catch(() => null);
+        const summary = live ? describeChange(live.body_markdown, markdown()) : null;
+        const go = await confirm({
+          title: `Publish changes to “${fields.title || "Untitled"}”`,
+          body: `${summary ? `${summary}. ` : ""}Readers see these changes as soon as you publish. Subscribers are not emailed again.`,
+          confirmLabel: "Publish changes",
+          cancelLabel: "Keep editing",
+          look: live ? { label: "Compare with the live post", run: () => onCompare(liveAsRevision(live), "the live post") } : undefined,
+        });
+        if (!go) return;
+      } finally {
+        asking.current = false;
+      }
     }
     await latest.current.persist();
   }, [confirm, onCompare]);

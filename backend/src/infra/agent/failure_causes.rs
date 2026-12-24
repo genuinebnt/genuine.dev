@@ -60,6 +60,8 @@ impl FailureCause {
                     Pattern::NoProgress { .. } => Circling::NoProgress,
                     Pattern::SameRange { .. } => Circling::SameRange,
                     Pattern::TokenGrowth { .. } => Circling::TokenGrowth,
+                    // Never a reason to stop: the run is asked once and then ends as done.
+                    Pattern::UnmadeChange => Circling::NoProgress,
                 })),
                 StopReason::GaveUp { .. } => Some(Self::GaveUp),
                 // The owner's own Stop is not a fault.

@@ -64,6 +64,9 @@ export const overBudget = (chars: number) => chars > CONTEXT_BUDGET_CHARS;
 /** A menu the text before the caret asks for: `@` for a post, `/` for a command (at the start of a line only). */
 export type Trigger = { kind: "mention" | "command"; query: string; start: number; end: number };
 
+/** Names a menu that was closed, so it stays closed while the same `@` or `/` is typed on. */
+export const triggerKey = ({ kind, start }: Trigger) => `${kind}:${start}`;
+
 export function triggerAt(text: string, caret: number): Trigger | null {
   const before = text.slice(0, caret);
   const mention = /(?:^|\s)@([\w-]*)$/.exec(before);

@@ -21,6 +21,7 @@ import { Popover } from "./Popover";
 import type { EditorSession, Toast } from "./useEditorSession";
 import { formatDay } from "../../lib/dates";
 import { plural } from "../../lib/plural";
+import { Scrim } from "../ui/Scrim";
 import { Working } from "../admin/assistant/Progress";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
@@ -45,7 +46,7 @@ export function Dialog({ title, aside, narrow, onClose, children, footer }: { ti
     return () => opener?.focus?.();
   }, []);
   return createPortal(
-    <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <Scrim onClose={onClose}>
       <div ref={dialogRef} className={`ed-dialog${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <div className="mh">
           <b id={titleId}>{title}</b>
@@ -54,7 +55,7 @@ export function Dialog({ title, aside, narrow, onClose, children, footer }: { ti
         <div className="mb">{children}</div>
         {footer && <div className="mf">{footer}</div>}
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

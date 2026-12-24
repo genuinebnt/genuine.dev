@@ -8,6 +8,7 @@ import { AgentRefused } from "../../../lib/agent/client";
 import { CLEAR_FIRST, clearRows, clearThread, holdsLine, patchThread, threadHolds, type ClearParts, type ThreadHolds } from "../../../lib/agent/threads";
 import { showToast } from "../../../lib/toast";
 import { Checkbox } from "../../ui/Checkbox";
+import { Scrim } from "../../ui/Scrim";
 import { useFocusTrap } from "../../ui/useFocusTrap";
 import { useAssistantThread } from "./AssistantProvider";
 
@@ -65,7 +66,7 @@ export default function ClearSessionDialog({ thread, onExport, onClose }: { thre
 
   const any = Object.values(parts).some(Boolean);
   return createPortal(
-    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && !clearing && onClose()}>
+    <Scrim ref={leaveMotion} onClose={() => !clearing && onClose()}>
       <div ref={dialogRef} className="ed-dialog narrow" role="dialog" aria-modal="true" aria-labelledby="clear-session-title">
         <div className="mh">
           <b id="clear-session-title">Clear a session</b>
@@ -106,7 +107,7 @@ export default function ClearSessionDialog({ thread, onExport, onClose }: { thre
           </button>
         </div>
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

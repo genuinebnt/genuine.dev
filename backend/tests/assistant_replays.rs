@@ -99,6 +99,7 @@ fn log_of(calls: Vec<Call>) -> Vec<StepRecord> {
                     args: made.args,
                 }],
                 attempts: 1,
+                unmade_change: false,
             },
             Vec::new(),
         ));
@@ -157,6 +158,7 @@ fn log_of(calls: Vec<Call>) -> Vec<StepRecord> {
             usage: Usage::default(),
             calls: Vec::new(),
             attempts: 1,
+            unmade_change: false,
         },
         vec![Message::text(Role::Assistant, "Done.")],
     ));

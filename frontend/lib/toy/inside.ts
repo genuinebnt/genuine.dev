@@ -16,6 +16,7 @@ html{background:var(--bg);color:var(--fg);-webkit-text-size-adjust:100%;scrollba
 body{margin:0;padding:20px;font:400 16px/1.5 var(--sans);overflow-wrap:break-word}
 @media (max-width:420px){body{padding:16px 14px}}
 :where(p,ol,ul,h2,h3,h4,figure){margin:0}:where(ol,ul){padding:0;list-style:none}
+:where(body>:not(style,script)~*){margin-top:14px}
 :where(h2,h3,h4){font-size:16px;line-height:1.35}
 :where(svg,canvas,img){display:block;max-width:100%;height:auto}
 :where(code){font-family:var(--mono)}

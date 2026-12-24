@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { useLayer } from "../../../hooks/useLayer";
 import { issueUrl, type Prepared } from "../../../lib/admin/extend";
 import { copyWithToast } from "../../../lib/copyCheck";
+import { Scrim } from "../../ui/Scrim";
 import { useFocusTrap } from "../../ui/useFocusTrap";
 
 /**
@@ -19,7 +20,7 @@ export function PrepareDialog({ prepared, repository, onClose }: { prepared: Pre
   const issue = issueUrl(repository, prepared);
 
   return createPortal(
-    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <Scrim ref={leaveMotion} onClose={onClose}>
       <div ref={dialogRef} className="ab-dlg" role="dialog" aria-modal="true" aria-label="Prepare a pull request" style={{ width: "min(520px, calc(100vw - 32px))" }}>
         <header>Prepare a pull request</header>
         <div className="ab-bd">
@@ -57,7 +58,7 @@ export function PrepareDialog({ prepared, repository, onClose }: { prepared: Pre
           </button>
         </footer>
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

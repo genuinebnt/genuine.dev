@@ -277,6 +277,7 @@ mod tests {
                 call("c", "memory.search_conversations"),
             ],
             attempts: 0,
+            unmade_change: false,
         };
         vec![
             StepRecord::with_messages(

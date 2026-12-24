@@ -7,7 +7,7 @@ import { KeyHint } from "../KeyHint";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import { AppearancePanel, SceneryGallery } from "./AppearancePanel";
-import { onOutsidePress } from "../../lib/outsidePress";
+import { useDismiss } from "../../hooks/useDismiss";
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
 function isAppearanceShortcut(e: KeyboardEvent) {
@@ -46,17 +46,7 @@ export function ThemePicker() {
   }, [view]);
 
   // The sheet closes itself; only the popover needs telling that it was left.
-  useEffect(() => {
-    if (!open || phone) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    // The colour field's popover is portalled out of the picker, so a press in it is still a press inside.
-    const stop = onOutsidePress((target) => Boolean(wrapRef.current?.contains(target) || target.closest(".k-colour")), () => setOpen(false));
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      stop();
-    };
-  }, [open, phone]);
+  useDismiss(open && !phone, wrapRef, () => setOpen(false));
 
   const panel = view === "scenery" ? <SceneryGallery /> : <AppearancePanel onScenery={() => setView("scenery")} />;
 
