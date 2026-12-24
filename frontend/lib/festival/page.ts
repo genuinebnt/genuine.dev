@@ -89,16 +89,28 @@ function isClearOver(element: Element, area: Area): boolean {
     else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
   return true;
 }
+/** Boxes further over a part than this take no room from what stands on it. */
+const NEAR = 40;
 /** How much is free over a part up to the box above it, or for a part of the header up to the edge of the window. */
 function roomOver(element: Element): number {
   const { top, left, width } = placeOf(element);
   const header = element.closest(".hdr");
   if (header) return top - placeOf(header).top;
+  const gapTo = (other: Element) => {
+    const at = placeOf(other);
+    const gap = top - at.top - at.height;
+    return at.width && at.left < left + width && at.left + at.width > left && gap >= -1 ? gap : Infinity;
+  };
+  const gapToBox = (other: Element) => {
+    const gap = gapTo(other);
+    return gap < NEAR && hasEdge(getComputedStyle(other)) ? gap : Infinity;
+  };
   for (const node of upFrom(element))
     for (let before = node.previousElementSibling; before; before = before.previousElementSibling) {
-      const at = placeOf(before);
-      const isAbove = at.left < left + width && at.left + at.width > left && at.top + at.height <= top + 1;
-      if (isAbove && hasEdge(getComputedStyle(before))) return top - at.top - at.height;
+      if (gapTo(before) >= NEAR) continue;
+      // What only holds boxes, as a row of notices does, has no edge itself.
+      const gap = Math.min(gapToBox(before), ...Array.from(before.querySelectorAll("*"), gapToBox));
+      if (gap < NEAR) return gap;
     }
   return Infinity;
 }
