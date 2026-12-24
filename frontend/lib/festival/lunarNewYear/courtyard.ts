@@ -29,7 +29,7 @@ export function courtyard(look: Look, moving: boolean) {
   const pine = gardenPine(look);
   const { dragonDance, gate } = dance(look);
   const { roof, brackets, GREY } = palace(look);
-  const wood = tone(light ? 0.84 : 0.5, [120, 58, 48]);
+  const wood = tone(light ? 0.84 : 0.66, [120, 58, 48]);
   const glaze = tone(light ? 0.7 : 0.6, [92, 128, 176]);
   const white = light ? "#ffffff" : tone(0.8, [226, 232, 244]);
 
@@ -79,10 +79,16 @@ export function courtyard(look: Look, moving: boolean) {
   const teaTable = (g: Pen) => {
     line(g, wood, 1.6, "M-17 0 V-14 M17 0 V-14");
     line(g, wood, 0.7, "M-17 -4 H17 M-15 -13 V-9.6 H-9 V-12.4 M15 -13 V-9.6 H9 V-12.4");
-    fill(g, tone(light ? 0.92 : 0.6, [150, 62, 50]), "M-20.6 -17 H20.6 L19.6 -14 H-19.6 Z");
+    fill(g, tone(light ? 0.92 : 0.76, [150, 62, 50]), "M-20.6 -17 H20.6 L19.6 -14 H-19.6 Z");
     fill(g, white, "M-14 -23.4 C-14.6 -18.6 -13 -17 -9.4 -17 C-5.6 -17 -4.2 -18.6 -4.8 -23.4 Z");
-    line(g, glaze, 0.6, "M-14 -23.4 C-14.6 -18.6 -13 -17 -9.4 -17 C-5.6 -17 -4.2 -18.6 -4.8 -23.4 Z M-4.9 -22 C-1.6 -23.6 -1.4 -19 -4.6 -19 M-13.9 -22 L-17.6 -24.4 M-9.4 -23.6 v-1.4 M-12 -20.6 q2.6 1.4 5.2 0");
-    for (const x of [0.6, -20 + 38]) line(g, glaze, 0.5, `M${x - 2.2} -19.8 h4.4 l-.8 2.8 h-2.8 z`);
+    line(g, glaze, 0.6, "M-14 -23.4 C-14.6 -18.6 -13 -17 -9.4 -17 C-5.6 -17 -4.2 -18.6 -4.8 -23.4 Z M-4.9 -22 C-1.6 -23.6 -1.4 -19 -4.6 -19 M-13.9 -22 L-17.6 -24.4 M-9.4 -23.6 v-1.4");
+    // A flower painted on the pot.
+    for (let i = 0; i < 5; i++) at(g, -9.4, -20.2, (i / 5) * TAU, 1, () => fill(g, glaze, "M0 -.5 C-1 -1.2 -.7 -2 0 -2.1 C.7 -2 1 -1.2 0 -.5 Z"));
+    for (const x of [0.6, 18]) {
+      const cup = `M${x - 2.2} -19.8 h4.4 l-.8 2.8 h-2.8 z`;
+      fill(g, white, cup);
+      line(g, glaze, 0.5, cup);
+    }
     for (const [x, y] of [[7, -18.6], [10.6, -18.6], [8.8, -21.4]]) {
       g.fillStyle = tone(light ? 0.94 : 0.88, [238, 142, 52]);
       g.beginPath();

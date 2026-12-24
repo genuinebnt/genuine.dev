@@ -23,7 +23,7 @@ export function tools(look: Look) {
   const { shape } = lanterns(look);
   const { dragon, pearl } = dragons(look);
   const { flower, bud, petal, twig } = plum(look);
-  const { knot, tassel, cord, gilt, silk, fold } = pieces(look);
+  const { knot, tassel, cord, trifle, gilt, silk, fold } = pieces(look);
   const { kumquat, standing, teaTable } = courtyard(look, false);
   const { town } = landscape(look);
 
@@ -150,21 +150,22 @@ export function tools(look: Look) {
     },
   });
 
-  /** A small dragon flies along a red cord with knots in it; the lantern at the end lights when the page is read. */
+  /** A small dragon flies along a red cord with knots in it and good things laid by it; the lantern at the end lights when the page is read. */
   const along: AlongStrip = (g, w, p) => {
     const tip = w * p;
     cord(g, (u) => [u * tip, -0.4], tip, 1.5);
     places(9, w, 74, (x, q, i) => {
       const grown = passed(x, tip - 20, 40);
       if (!grown) return;
-      if (i % 3 === 1) return knot(g, x, -3.4, 0.5 * grown);
+      if (i % 4 === 1) return knot(g, x, -3.4, 0.5 * grown);
+      if (i % 4 === 3) return trifle(g, x, (i - 3) / 4, { size: 0.72 * grown });
       flower(g, x, -2.8, (2.9 + q() * 0.7) * grown, q() * 6, 0.86);
       bud(g, x + 4.6, -1.6, 1 * grown);
     });
     // It wriggles as the page is scrolled, and is drawn out from the cord's start.
     const wriggle = tip * 0.05;
     const long = Math.min(DRAGON, tip * 0.7);
-    if (long > 14) at(g, traveller(w, p, 24) + 5, -5.2, 0, 1, () => dragon(g, (along) => [-along, Math.sin(along * 0.2 - wriggle) * 2 * Math.min(1, along / 12)], long, 1.9, wriggle));
+    if (long > 14) at(g, traveller(w, p, 38) + 5, -5.2, 0, 1, () => dragon(g, (along) => [-along, Math.sin(along * 0.2 - wriggle) * 2 * Math.min(1, along / 12)], long, 1.9, wriggle));
     const lit = smooth((p - 0.985) / 0.015);
     const [x, y] = [w - 11, 0];
     line(g, fold, 0.9, `M${x - 5} ${y} V-13 h5`);
