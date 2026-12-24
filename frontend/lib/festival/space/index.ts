@@ -1,9 +1,10 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
+import { placeFor } from "../standing";
 import { worldTools } from "../worldTools";
 import { spaceAlive } from "./alive";
 import { bridge } from "./bridge";
@@ -61,7 +62,7 @@ export const space: MakeCostume = (look, moving) => {
   };
   const card = (part: Part): Drawing | null => {
     const { box, index } = part;
-    const x = standingRoom(part, cardEnd(box, index + 3), 25, 31);
+    const x = placeFor(part, cardEnd(box, index + 3), 25, 31);
     if (x === null) return null;
     const kind = index % 4;
     const under = (g: Pen) => {

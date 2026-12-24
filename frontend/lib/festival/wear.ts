@@ -2,7 +2,7 @@ import type { Place } from "../themeChoices";
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
-import { PRESSABLE, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
+import { PRESSABLE, dressed, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
 import type { Icon } from "./icon";
 import { lookOf, type ReaderLook } from "./look";
 import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, showsError, type Found, type PageAir } from "./page";
@@ -80,8 +80,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
   const lookFor = (reader: ReaderLook) => lookOf(ground, sharpness(), reader);
   const costume = make(lookFor(options), moving);
   const drawingOn = (part: Part) => {
-    const dress = costume.parts[part.kind];
-    const drawing = drawnFor(dress)?.(part) ?? null;
+    const drawing = dressed(costume.parts, part);
     return part.kind === "lost" ? withSign(drawing, part, costume.sign) : drawing;
   };
   /** Home's scene for a reader. The hour may have changed since the rest of the page was dressed, so it is a costume of its own. */

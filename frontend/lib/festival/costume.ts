@@ -51,6 +51,8 @@ export type Part = {
   index: number;
   /** Where its left edge falls on the scene's sheet (see `SCENE`), for light that comes from the scene. */
   sheetX: number;
+  /** For a card: whether it is a block of an article. All of those wear something, or a reader sees some dressed and some not. */
+  isBlock: boolean;
   /** 0 to 1, for a progress ring. */
   share: number;
   /** For the medal of a finished post: whether it was finished just now, so what comes with it may play once. */
@@ -147,6 +149,12 @@ export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page 
 export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
 export type Parts = Record<PartKind, Dress | LeftOut>;
+
+/** What a theme draws on a part. A block of an article where a card's own things have no room wears the small one of a bar. */
+export function dressed(parts: Parts, part: Part): Drawing | null {
+  const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
+  return drawing || !part.isBlock ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
+}
 
 /** What a finger can press, in pixels: a smaller `Secret.spot` is made this large round its middle. */
 export const PRESSABLE = 44;

@@ -8,6 +8,7 @@ export const PLACES = {
   hidden: "Hidden on Home",
   dusk: "Dawn and dusk",
   cards: "Cards and buttons",
+  blocks: "Blocks in articles",
   ring: "Progress ring",
   articles: "Articles",
   line: "Progress line",

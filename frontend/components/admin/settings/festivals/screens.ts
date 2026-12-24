@@ -18,7 +18,7 @@ export const SCREENS = {
   home: { label: "Home", shows: ["home", "story", "hidden", "dusk", "cards", "air", "logo"], path: () => "/" },
   articles: { label: "Articles", shows: ["articles", "cards", "ring"], path: () => "/writing" },
   series: { label: "Series", shows: ["beside", "series", "ring", "cards"], path: ({ series }) => (series ? `/series/${series}` : "/series") },
-  post: { label: "Article", shows: ["line", "air", "series"], path: ({ post }) => (post ? `/writing/${post}` : "/writing"), arrange: (page) => page.scrollTo({ top: page.innerHeight, behavior: "instant" }) },
+  post: { label: "Article", shows: ["blocks", "line", "air", "series"], path: ({ post }) => (post ? `/writing/${post}` : "/writing"), arrange: (page) => page.scrollTo({ top: page.innerHeight, behavior: "instant" }) },
   finished: { label: "Finished", shows: ["finished", "line"], path: ({ post }) => (post ? `/writing/${post}` : "/writing"), arrange: scrollTo("main section.done", "center") },
   search: { label: "Search", shows: ["search"], path: () => "/", arrange: (page) => page.dispatchEvent(new CustomEvent("open-cmdk")) },
   assistant: { label: "Assistant", shows: ["assistant"], path: () => "/admin/assistant" },
