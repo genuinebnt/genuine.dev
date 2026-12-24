@@ -42,11 +42,11 @@ function put(name: string, standing: Standing | undefined) {
   listeners.tell();
 }
 
-/** Closes a card and offers Undo, which puts it back as it stood. */
-export function closeCard(name: string) {
+/** Closes a card. One that leaves no line to open it again offers Undo, which puts it back as it stood. */
+export function closeCard(name: string, { leavesLine }: { leavesLine: boolean }) {
   const before = read().get(name);
   put(name, "closed");
-  showUndoToast("Closed", () => put(name, before));
+  if (!leavesLine) showUndoToast("Closed", () => put(name, before));
 }
 
 export const reopenCard = (name: string) => put(name, "open");
