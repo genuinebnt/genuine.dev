@@ -222,7 +222,7 @@ export default function AnalyticsServer() {
                 </span>
               </h5>
               {data.log.length === 0 ? (
-                <EmptyState title="No requests yet" text="Requests the API serves are listed here as they arrive." />
+                <EmptyState title="No requests yet" query="requests" text="Requests the API serves are listed here as they arrive." />
               ) : (
                 <div className="ax-log">
                   {data.log.map((row, i) => (

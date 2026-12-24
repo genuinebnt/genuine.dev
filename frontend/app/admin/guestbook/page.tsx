@@ -115,7 +115,7 @@ export default function AdminGuestbookPage() {
       ) : notes === null ? (
         <p className="k-help">Loading…</p>
       ) : notes.length === 0 ? (
-        <EmptyState title="No notes yet" text="Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive." />
+        <EmptyState title="No notes yet" query="guestbook" text="Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive." />
       ) : (
         <>
           <div className="k-sech">

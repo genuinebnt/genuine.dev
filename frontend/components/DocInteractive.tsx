@@ -7,8 +7,9 @@ import { fadeEdges } from "../lib/edgeFade";
 import { shownDrawing, stepDrawing } from "../lib/figures";
 import { openDrawings, openImageLightbox } from "../lib/imageLightbox";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
-import { CHECK_SVG, COPIED_MS, copyText, flashCopied } from "../lib/copyCheck";
+import { CHECK_SVG, COPIED_MS, copyText, flashCopied, lightCopied } from "../lib/copyCheck";
 import { attachCodeEnds } from "../lib/codeEnd";
+import { attachCodeNumbers } from "../lib/codeNumberTips";
 import { attachCodeToggles } from "../lib/codeToggles";
 import { openTab } from "../lib/docTabs";
 import { attachChartCompare } from "../lib/chartCompare";
@@ -21,6 +22,7 @@ import { attachPlayers, playerStep, showPlayerStep, stopPlayer } from "../lib/di
 import { attachFollowers } from "../lib/followText";
 import { drawFormula, loadKatex } from "../lib/katex";
 import { patientLoad } from "../lib/patientLoad";
+import { plural } from "../lib/plural";
 import { oncePageSettled } from "../lib/pageSettled";
 import { startCharts } from "../lib/figureStart";
 import { drawMermaid } from "../lib/mermaidBlocks";
@@ -205,7 +207,9 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     if (!code) return;
     if (!(await copyText(code))) return flashCopied(btn, "Couldn't copy");
     btn.classList.add("ok");
-    flashCopied(btn, `${CHECK_SVG}Copied`);
+    flashCopied(btn, `${CHECK_SVG}${plural(code.trimEnd().split("\n").length, "line")}`);
+    const block = btn.closest(".cb, .cp");
+    if (block) lightCopied(block);
     setTimeout(() => btn.classList.remove("ok"), COPIED_MS);
   };
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
@@ -233,6 +237,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
 
   const detachCodeEnds = attachCodeEnds(root);
   const detachCodeToggles = attachCodeToggles(root);
+  const detachCodeNumbers = attachCodeNumbers(root);
   const detachDataBlocks = [attachExplores, attachChartCompare, attachMemoryFollow, attachVideos, attachSteps, attachToys].map((attach) => attach(root));
   attachNoteBodies(root);
   const detachNoteControls = attachNoteHovercardControls(root);
@@ -254,6 +259,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
     deactivateTraces();
     detachCodeEnds();
     detachCodeToggles();
+    detachCodeNumbers();
     detachDataBlocks.forEach((detach) => detach());
     detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);

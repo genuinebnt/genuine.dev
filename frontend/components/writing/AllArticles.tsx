@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { PostItem } from "../../lib/api";
+import { emptyPosts } from "../../lib/emptyPosts";
 import { leaveSheetFor } from "../../lib/jumpTo";
 import { motionIsReduced } from "../../lib/motion";
 import { followPage } from "../../lib/pageFrame";
@@ -18,6 +19,7 @@ import EmptyState from "../ui/EmptyState";
 import IconButton from "../ui/IconButton";
 import Sheet from "../ui/Sheet";
 import { FILTER_GROUPS } from "./filters";
+import { useNewSinceVisit, VisitLine } from "./VisitLine";
 import CloseIcon from "../ui/CloseIcon";
 
 const DRAWN_AS: Record<View, { name: string; icon: string }> = {
@@ -61,6 +63,8 @@ export function AllArticles({
   const byDate = query.sort === "newest" || query.sort === "oldest";
   const years = byDate ? yearsOfPosts(shown) : [];
   const lead = plain && query.view === "list" ? shown[0] : null;
+  const fresh = useNewSinceVisit(shown, query.sort);
+  const visitAfter = (post: PostItem) => query.view === "list" && fresh?.last === post.slug && <VisitLine words={fresh.words} />;
   const clear = () => onFilter({ ...DEFAULT_QUERY, view: query.view });
 
   const jump = (key: string) => {
@@ -121,8 +125,7 @@ export function AllArticles({
         {byDate && <MonthBar list={list} groups={groups} onOpen={() => setSheet("months")} open={sheet === "months"} />}
         {shown.length === 0 && (
           <EmptyState
-            title={posts.length === 0 ? "Nothing published yet" : query.state === "saved" ? "Nothing saved yet" : "No posts match these filters"}
-            text={posts.length === 0 ? "Posts show up here as soon as the first one is published." : query.state === "saved" ? "The bookmark in an article keeps it here." : "Try a different topic or clear the filters."}
+            {...emptyPosts(posts.length, query)}
             action={
               posts.length > 0 ? (
                 <button type="button" className="k-btn" onClick={clear}>
@@ -134,6 +137,7 @@ export function AllArticles({
         )}
         {query.view === "time" && years.map((year) => <Year key={year.year} year={year} onJump={jump} />)}
         {lead && <LeadPost item={describe(lead)} />}
+        {lead && visitAfter(lead)}
         {groups.map((group) => {
           const own = group.posts.filter((post) => post !== lead);
           return (
@@ -143,9 +147,12 @@ export function AllArticles({
                 <span>{countOf(group.posts.length)}</span>
               </div>
               {own.map((post) => (
-                <Reflow key={post.slug} still={sheet !== null}>
+                <Fragment key={post.slug}>
+                <Reflow still={sheet !== null}>
                   {query.view === "grid" ? <PostCard item={describe(post)} /> : query.view === "time" ? <PostTick item={describe(post)} /> : <PostRow item={describe(post)} topicSaid={Boolean(topic)} />}
                 </Reflow>
+                {visitAfter(post)}
+                </Fragment>
               ))}
             </section>
           );

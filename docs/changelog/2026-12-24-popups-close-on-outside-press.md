@@ -1,5 +1,5 @@
 ## What opens over the page closes on a press beside it
-- These stayed open until their own button was pressed again: the reading tools' bar on a post, the companion's list of sections, the graph's legend, the actions list in search, the assistant's `/` and `@` lists, Schedule, Topic, Tags, Series and Email on the Library's selection bar, and the references list of a code project. A press beside them closes them now, and so does Escape.
+- These stayed open until their own button was pressed again: the companion's list of sections, the graph's legend, the actions list in search, the assistant's `/` and `@` lists, Schedule, Topic, Tags, Series and Email on the Library's selection bar, and the references list of a code project. A press beside them closes them now, and so does Escape.
 - On an iPhone a tap beside a dialog did nothing: dialogs listened for a mouse, and Safari sends no mouse events for a tap on plain page. Every dialog, search, the shortcut sheet and the calendar now lie on one shared part, `components/ui/Scrim.tsx`. Selecting text in a dialog and letting go beside it does not close it.
 - Capture stays open on a press beside it while there are words in it, so they are not lost.
 - A press in an embedded page (a video, a sandboxed drawing) counts as a press beside the menu too.

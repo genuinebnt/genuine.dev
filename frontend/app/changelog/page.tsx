@@ -37,7 +37,7 @@ export default timed(async function Changelog({ searchParams }: { searchParams: 
         </a>
       </ScrollStrip>
       {first.items.length === 0 ? (
-        <EmptyState title="Nothing has changed yet" text="When a published post is revised, the note about it shows up here." />
+        <EmptyState title="Nothing has changed yet" query="changes" text="When a published post is revised, the note about it shows up here." />
       ) : (
         <ChangelogList key={topic ?? "all"} first={first} topic={topic} topics={topicLabels(topics)} today={dayKey(new Date())} record={!topic} />
       )}

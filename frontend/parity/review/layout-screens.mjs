@@ -462,6 +462,20 @@ export const SCREENS = [
   }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("writing", "/writing"),
+  page("writing-since-visit", "/writing", { storage: { "folio-last-visit": JSON.stringify({ seen: Date.now() - 3 * 86_400_000, since: null }) } }),
+  page("writing-none-saved", "/writing?state=saved"),
+  page("jump-hint", "/", {
+    widths: WIDE,
+    open: async (p) => {
+      // The key does nothing until the page listens for it.
+      const strip = p.locator(".sk-jump");
+      for (let tries = 0; tries < 10 && !(await strip.isVisible()); tries++) {
+        await p.keyboard.press("g");
+        await p.waitForTimeout(700);
+      }
+      await strip.waitFor();
+    },
+  }),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
   page("post-drawing-steps", "/writing/what-skip-locked-actually-does", {
@@ -694,12 +708,19 @@ export const SCREENS = [
   page("reader-look", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Theme and accent", "Theme and accent") }),
   page("reader-highlights", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "My highlights", "My highlights") }),
   page("reader-companion", MVCC, { widths: [PHONE], open: readingThen("open-reading-menu", "This article", "Reading companion", "Reading companion") }),
+  page("article-menu", MVCC, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".rdl-fab").click();
+      await p.getByRole("menu", { name: "This article" }).waitFor();
+    },
+  }),
   page("reading-settings", MVCC, {
     widths: WIDE,
     open: async (p) => {
       await p.locator(".rdl-fab").click();
-      await p.locator(".rdl-bar [aria-label='Reading settings']").click();
-      await p.locator(".rdl-panel").waitFor();
+      await p.getByRole("menuitem", { name: "Text and page" }).click();
+      await p.locator(".rdl-panel:not(.rdl-menu)").waitFor();
     },
   }),
   page("appearance", "/", {
@@ -838,7 +859,8 @@ export const SCREENS = [
     mock: { "/api/admin/ai/availability": ASSISTANT_READY, "/api/admin/ai/features": { features: [{ feature: "agent", on: true }] } },
     open: async (p) => {
       await p.keyboard.press("Control+k");
-      await p.getByRole("dialog", { name: "Search" }).waitFor();
+      // ⇥ asks the assistant only once the page knows its owner; before that it turns the results tabs, as it does for a reader.
+      await p.getByRole("dialog", { name: "Search" }).locator(".sp-ask").first().waitFor();
       await p.keyboard.press("Tab");
       await p.getByRole("listbox", { name: "What the assistant can do" }).waitFor();
     },

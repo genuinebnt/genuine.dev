@@ -66,7 +66,7 @@ export default function ErrorsPanel() {
         {total > 0 && <span className="ax-leg">most recent first</span>}
       </h5>
       {total === 0 ? (
-        <EmptyState title="No errors recorded" text="Server errors, crashes and errors the browser reports show up here, once each, with a count." />
+        <EmptyState title="No errors recorded" query="errors" text="Server errors, crashes and errors the browser reports show up here, once each, with a count." />
       ) : (
         <>
           <div className="ox-list">

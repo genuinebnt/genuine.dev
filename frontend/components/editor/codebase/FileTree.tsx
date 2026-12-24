@@ -2,6 +2,7 @@
 
 import { fieldProps } from "@/lib/fieldKinds";
 import { Typeahead } from "@/components/ui/Typeahead";
+import { MenuDivider, MenuRow } from "@/components/ui/MenuRow";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { visibleForFilter } from "../../../lib/codeProject/filter";
@@ -309,6 +310,8 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
   );
 }
 
+const MENU_WIDTH = 214;
+
 /** The right-click menu of a row: rename, new file or folder beside it, entry file, delete. */
 function TreeMenu({ at, entry, onClose, onRename, onNew, onSetEntry, onDelete }: { at: MenuAt; entry: string | null; onClose: () => void; onRename: () => void; onNew: (kind: "file" | "folder") => void; onSetEntry: (path: string | null) => void; onDelete: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -339,19 +342,27 @@ function TreeMenu({ at, entry, onClose, onRename, onNew, onSetEntry, onDelete }:
     onClose();
     run();
   };
-  const item = (label: string, run: () => void, hint?: string, danger?: boolean) => (
-    <button type="button" role="menuitem" className={`k-opt${danger ? " danger" : ""}`} onClick={act(run)}>
-      {label}
-      {hint && <small>{hint}</small>}
-    </button>
-  );
   return createPortal(
-    <div ref={ref} className="k-menu cpe-ctx" role="menu" aria-label={row.path} style={{ left: Math.min(at.x, window.innerWidth - 220), top: Math.min(at.y, window.innerHeight - 220), minInlineSize: 200 }}>
-      {item("Rename", onRename, "F2")}
-      {item("New file here", () => onNew("file"))}
-      {item("New folder here", () => onNew("folder"))}
-      {row.kind === "file" && item(entry === row.path ? "Clear the entry file" : "Make the entry file", () => onSetEntry(entry === row.path ? null : row.path))}
-      {item("Delete", onDelete, "⌫", true)}
+    <div ref={ref} className="k-menu" role="menu" aria-label={row.path} style={{ left: Math.min(at.x, window.innerWidth - MENU_WIDTH - 8), top: Math.min(at.y, window.innerHeight - 230), inlineSize: MENU_WIDTH }}>
+      <MenuRow icon="edit" keys="F2" onClick={act(onRename)}>
+        Rename
+      </MenuRow>
+      <MenuDivider />
+      <MenuRow icon="file" onClick={act(() => onNew("file"))}>
+        New file here
+      </MenuRow>
+      <MenuRow icon="folder" onClick={act(() => onNew("folder"))}>
+        New folder here
+      </MenuRow>
+      {row.kind === "file" && (
+        <MenuRow icon="play" onClick={act(() => onSetEntry(entry === row.path ? null : row.path))}>
+          {entry === row.path ? "Clear the entry file" : "Make the entry file"}
+        </MenuRow>
+      )}
+      <MenuDivider />
+      <MenuRow icon="bin" bad keys="⌫" onClick={act(onDelete)}>
+        Delete
+      </MenuRow>
     </div>,
     document.body,
   );

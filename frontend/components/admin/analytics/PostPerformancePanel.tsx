@@ -82,7 +82,7 @@ export default function PostPerformancePanel({
             </button>
           </div>
           {data.views === 0 ? (
-            <EmptyState title="No views yet" text={`No one read this post in ${data.range}.`} />
+            <EmptyState title="No views yet" query="views WHERE slug = :post" text={`No one read this post in ${data.range}.`} />
           ) : (
             <PostFigures data={data} />
           )}

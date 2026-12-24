@@ -11,6 +11,7 @@ import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
 import { useDismiss } from "../../hooks/useDismiss";
+import { MenuGroup, MenuRow } from "../ui/MenuRow";
 import { AskList, type AskTarget } from "./AskList";
 import { TrashIcon } from "./BlockIcons";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
@@ -22,6 +23,7 @@ import { moveInMenu } from "./menuKeys";
 import { TONE_COLOURS } from "./nodeViews";
 import { AskSheet } from "./TouchAsk";
 import { turnBlock } from "./turnBlock";
+import { TURN_MARKS } from "./turnMarks";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 
@@ -67,42 +69,36 @@ function TurnMenu({ session, pos, node, close }: { session: EditorSession; pos: 
   const convertible = convertibleFrom(session, node) !== null;
   const written = !convertible && (node.type.name === "directive" || node.type.name === "table");
   return (
-    <div className="ag-menu mk" role="menu" aria-label="Turn this block into" onKeyDown={moveInMenu}>
+    <div className="ag-menu" role="menu" aria-label="Turn this block into" onKeyDown={moveInMenu}>
       {targets.map((shape) => (
-        <button
+        <MenuRow
           key={shape}
-          type="button"
-          role="menuitem"
-          className="mi"
+          {...TURN_MARKS[shape]}
           onClick={() => {
             close();
             if (session.editor) turnBlock(session.editor, session.renderer, pos, shape);
           }}
         >
-          <i>¶</i>
-          <span>{TURN_LABELS[shape]}</span>
-          <small />
-        </button>
+          {TURN_LABELS[shape]}
+        </MenuRow>
       ))}
       {convertible && <ConvertField session={session} pos={pos} node={node} label={targets.length > 0 ? "Or another block" : "Turn into"} />}
       {written &&
         MAKE_BLOCK_OPTIONS.map((option, index) => (
           <div key={option.item.id}>
-            {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <div className="mg">{option.item.group}</div>}
-            <button
-              type="button"
-              role="menuitem"
-              className="mi"
+            {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
+            <MenuRow
+              glyph={option.item.icon}
+              tone={option.item.tone ?? "var(--vio)"}
+              note={option.item.hint.split(",")[0]}
               disabled={!session.aiModel}
               onClick={() => {
                 close();
                 void session.composer.run(makeBlockInstruction(option), range, { keepsWords: true, block: option.directive });
               }}
             >
-              <i style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}>{option.item.icon}</i>
-              <span>{option.item.label}</span>
-              <small>{option.item.hint.split(",")[0]}</small>
-            </button>
+              {option.item.label}
+            </MenuRow>
           </div>
         ))}
     </div>

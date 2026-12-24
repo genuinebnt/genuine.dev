@@ -21,6 +21,7 @@ import { runTool } from "./runTool";
 import { openFormula } from "./extensions/formulas";
 import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
+import { MenuGroup, MenuRow } from "../ui/MenuRow";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -46,11 +47,11 @@ function FormatMenu({ editor }: { editor: Editor }) {
         { id: "link", label: "Link", glyph: "#", on: editor.isActive("link"), onSelect: () => void runAction("editor.openLink") },
       ]}
       extras={afterTableAt(editor.state.selection.$from) !== null ? [] : [
-        { id: "paragraph", label: "Text", glyph: "¶", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
+        { id: "paragraph", label: "Text", icon: "paragraph", onSelect: () => void runAction("editor.setBlockStyle", { style: "paragraph" }) },
         { id: "h2", label: "Heading 2", glyph: "H2", onSelect: () => void runAction("editor.setBlockStyle", { style: "h2" }) },
         { id: "h3", label: "Heading 3", glyph: "H3", onSelect: () => void runAction("editor.setBlockStyle", { style: "h3" }) },
-        { id: "quote", label: "Quote", glyph: "“", onSelect: () => void runAction("editor.setBlockStyle", { style: "quote" }) },
-        { id: "bullets", label: "List", glyph: "•", onSelect: () => void runAction("editor.toggleList", { list: "bullet" }) },
+        { id: "quote", label: "Quote", icon: "quote", onSelect: () => void runAction("editor.setBlockStyle", { style: "quote" }) },
+        { id: "bullets", label: "List", icon: "bullets", onSelect: () => void runAction("editor.toggleList", { list: "bullet" }) },
         { id: "numbers", label: "Numbered list", glyph: "1.", onSelect: () => void runAction("editor.toggleList", { list: "ordered" }) },
       ]}
     />
@@ -247,18 +248,18 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     }
   };
   const toggle = (next: Mode) => setMode(mode === next ? "bar" : next);
-  const submenuExtra = (id: Mode, label: string): SelectionMenuExtra => ({ id, label: `${label} ▸`, expanded: mode === id, onSelect: () => toggle(id) });
+  const submenuExtra = (id: Mode, label: string): SelectionMenuExtra => ({ id, label, icon: id === "make" ? "blocks" : id === "convert" ? "code" : "wrench", expanded: mode === id, onSelect: () => toggle(id) });
   const codeEditExtra = (id: string): SelectionMenuExtra[] => {
     const codeEdit = CODE_EDITS.find((entry) => entry.id === id);
-    return codeEdit ? [{ id, label: codeEdit.label, onSelect: () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction }) }] : [];
+    return codeEdit ? [{ id, label: codeEdit.label, glyph: "✦", onSelect: () => edit({ kind: codeEdit.label, instruction: codeEdit.instruction }) }] : [];
   };
   const registryExtra = (id: string, label: string): SelectionMenuExtra[] => {
     const tool = toolById(id);
-    return tool ? [{ id, label, onSelect: () => runTool(session, tool, range) }] : [];
+    return tool ? [{ id, label, glyph: "✦", onSelect: () => runTool(session, tool, range) }] : [];
   };
   const commonExtras: SelectionMenuExtra[] = [
-    { id: "suggest", label: "Suggest", onSelect: () => void suggest.run(range) },
-    { id: "about", label: "Ask about this", onSelect: () => setMode("about") },
+    { id: "suggest", label: "Suggest", glyph: "✦", onSelect: () => void suggest.run(range) },
+    { id: "about", label: "Ask about this", icon: "chat", onSelect: () => setMode("about") },
   ];
   // The shared menu's order (M346): Ask ✦ and Link in the bar; what only the editor does is behind "⋯".
   const actions: SelectionMenuAction[] = [
@@ -276,12 +277,12 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           ...registryExtra("state-matrix", "Missing cases"),
           ...codeEditExtra("tighten-code"),
           submenuExtra("convert", "Convert"),
-          { id: "fix-error", label: "Fix this error", onSelect: () => setMode("error") },
+          { id: "fix-error", label: "Fix this error", icon: "bug", onSelect: () => setMode("error") },
           ...commonExtras,
         ]
       : [
-          ...(zenText ? [{ id: "code", label: "Inline code", onSelect: () => void runAction("editor.toggleMark", { mark: "code" }) }] : []),
-          ...AI_ACTIONS.map((action) => ({ id: action, label: action, onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
+          ...(zenText ? [{ id: "code", label: "Inline code", icon: "code" as const, onSelect: () => void runAction("editor.toggleMark", { mark: "code" }) }] : []),
+          ...AI_ACTIONS.map((action) => ({ id: action, label: action, glyph: "✦", onSelect: () => void requestRewrite(session, action, range.from, range.to).catch(session.aiFailed) })),
           ...commonExtras,
           submenuExtra("make", "Make block"),
           submenuExtra("tools", "Tools"),
@@ -290,57 +291,50 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const subMenus = (
     <>
       {mode === "tools" && (
-        <div className="ag-menu mk" role="menu" aria-label="Tools for this selection">
+        <div className="ag-menu" role="menu" aria-label="Tools for this selection">
           {toolsFor(selection.place, true).map((tool, index, list) => (
             <div key={tool.id}>
-              {(index === 0 || list[index - 1].group !== tool.group) && <div className="mg">{tool.group}</div>}
-              <button
-                type="button"
-                role="menuitem"
-                className="mi"
+              {(index === 0 || list[index - 1].group !== tool.group) && <MenuGroup>{tool.group}</MenuGroup>}
+              <MenuRow
+                glyph="✦"
+                tone="var(--vio)"
+                note={tool.hint}
                 onClick={() => {
                   setMode("bar");
                   runTool(session, tool, range);
                 }}
               >
-                <i>✦</i>
-                <span>{tool.label}</span>
-                <small>{tool.hint}</small>
-              </button>
+                {tool.label}
+              </MenuRow>
             </div>
           ))}
         </div>
       )}
       {mode === "convert" && (
-        <div className="ag-menu mk" role="menu" aria-label="Convert the code to another language">
+        <div className="ag-menu" role="menu" aria-label="Convert the code to another language">
           {CONVERT_LANGUAGES.map((language) => (
-            <button
+            <MenuRow
               key={language}
-              type="button"
-              role="menuitem"
-              className="mi"
+              glyph="✦"
+              tone="var(--vio)"
               onClick={() => {
                 setMode("bar");
                 edit({ kind: `Convert to ${language}`, instruction: convertInstruction(language) });
               }}
             >
-              <i>✦</i>
-              <span>{language}</span>
-              <small />
-            </button>
+              {language}
+            </MenuRow>
           ))}
         </div>
       )}
       {mode === "make" && (
-        <div className="ag-menu mk" role="menu" aria-label="Make the selection a block">
+        <div className="ag-menu" role="menu" aria-label="Make the selection a block">
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
-              {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <div className="mg">{option.item.group}</div>}
-              <button type="button" role="menuitem" className="mi" onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
-                <i style={{ "--c": option.item.tone ?? "var(--vio)" } as CSSProperties}>{option.item.icon}</i>
-                <span>{option.item.label}</span>
-                <small>{option.item.hint.split(",")[0]}</small>
-              </button>
+              {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
+              <MenuRow glyph={option.item.icon} tone={option.item.tone ?? "var(--vio)"} note={option.item.hint.split(",")[0]} onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
+                {option.item.label}
+              </MenuRow>
             </div>
           ))}
         </div>

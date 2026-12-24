@@ -62,9 +62,10 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
   };
 
   const choices: AnswerChoice[] = [
-    ...(run && !last ? [{ label: "Go on from here", about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
+    ...(run && !last ? [{ label: "Go on from here", icon: "right" as const, about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
     {
       label: "Start a draft from it",
+      icon: "draft",
       about: "opens unsaved",
       run: async () => {
         handDraft({ body: turn.view.text, outside: await outside() });
@@ -73,6 +74,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
     },
     {
       label: "Add to ideas",
+      icon: "idea",
       about: "on the calendar",
       run: async () => {
         // An idea counts as the owner's own words everywhere, so what may be someone else's stays out of it.
@@ -87,11 +89,13 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
       ? [
           {
             label: "Export for a post",
+            icon: "file" as const,
             about: "a copy of this run to show",
             run: exportForPost,
           },
           {
             label: "Save as a test",
+            icon: "play" as const,
             about: "to play again later",
             run: () =>
               void saveRunAsTest(run).then(

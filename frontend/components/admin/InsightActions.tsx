@@ -12,6 +12,7 @@ import { askAbout } from "../../lib/agent/askAbout";
 import { DAY_MS } from "../../lib/dates";
 import { Tip } from "../ui/Tip";
 import { dropdownKey } from "../ui/menuKeyboard";
+import { MenuRow } from "../ui/MenuRow";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
 
 /** What Snooze offers: how long to leave the card alone. */
@@ -145,25 +146,24 @@ export function InsightActions({
         createPortal(
           <div
             ref={menuLeave}
-            className={`k-menu ins-menu${placement?.flipped ? " up" : ""}`}
+            className={`k-menu${placement?.flipped ? " up" : ""}`}
             role="menu"
             aria-label="Snooze this card"
             style={{ top: placement?.top ?? 0, left: placement?.left ?? 0, minWidth: placement?.width, width: "max-content", visibility: placement ? "visible" : "hidden" }}
             onKeyDown={onMenuKey}
           >
             {SNOOZE_CHOICES.map((choice) => (
-              <button
+              <MenuRow
                 key={choice.days}
-                type="button"
-                role="menuitem"
+                icon="clock"
+                note={snoozeEnds(choice.days)}
                 onClick={() => {
                   close(false);
                   onSnooze(choice.days);
                 }}
               >
                 {choice.label}
-                <span>{snoozeEnds(choice.days)}</span>
-              </button>
+              </MenuRow>
             ))}
           </div>,
           document.body,
