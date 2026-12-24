@@ -11,6 +11,7 @@ const TIP_ID = "k-tip";
  * The site's one tooltip, replacing the browser's `title` bubble. Any element with `data-tip="…"` gets it
  * on hover or keyboard focus. Delegated from the document, so nothing has to mount per element. Touch
  * has no hover, so it is skipped there, except for a `data-tip-value`: a value to read (its first line), which a tap shows.
+ * A `data-tip-state` says what its control is set to, so a press, by touch too, shows it again once its words have changed.
  */
 export function TooltipLayer() {
   const [shown, setShown] = useState<{ target: HTMLElement; text: string; isValue: boolean } | null>(null);
@@ -22,8 +23,15 @@ export function TooltipLayer() {
     let current: HTMLElement | null = null;
     // Opened by a tap, it stays until the next one: some browsers move an imaginary mouse after a touch.
     let tapped = false;
+    let byTouch = false;
+    const changed = new MutationObserver(([change]) => {
+      hide();
+      show(change.target as HTMLElement, 0);
+      tapped = byTouch;
+    });
     const hide = () => {
       window.clearTimeout(timer);
+      changed.disconnect();
       current?.removeAttribute("aria-describedby");
       current = null;
       tapped = false;
@@ -51,9 +59,14 @@ export function TooltipLayer() {
       pressed = current;
       hide();
     };
-    const onTap = (event: MouseEvent) => {
-      if (!(event instanceof PointerEvent) || event.pointerType !== "touch") return;
+    const onClick = (event: MouseEvent) => {
       const target = tipTarget(event);
+      const touch = event instanceof PointerEvent && event.pointerType === "touch";
+      if (target?.dataset.tipState !== undefined) {
+        byTouch = touch;
+        changed.observe(target, { attributes: true, attributeFilter: ["data-tip"] });
+      }
+      if (!touch) return;
       // A second tap on it puts the value away.
       if (target?.dataset.tipValue === undefined || target === pressed) return;
       show(target, 0);
@@ -65,7 +78,7 @@ export function TooltipLayer() {
     };
     document.addEventListener("pointerover", onOver);
     document.addEventListener("pointerdown", onPress);
-    document.addEventListener("click", onTap);
+    document.addEventListener("click", onClick);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("focusout", hide);
     document.addEventListener("keydown", hide);
@@ -74,7 +87,7 @@ export function TooltipLayer() {
       hide();
       document.removeEventListener("pointerover", onOver);
       document.removeEventListener("pointerdown", onPress);
-      document.removeEventListener("click", onTap);
+      document.removeEventListener("click", onClick);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("focusout", hide);
       document.removeEventListener("keydown", hide);

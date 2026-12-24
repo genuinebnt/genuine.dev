@@ -76,12 +76,11 @@ const ENTRIES: Partial<Record<SettingsSection, Record<string, string>>> = {
     "drill-run": "Restore drill",
   },
   ai: {
-    "ai-provider": "AI provider",
     "ai-model": "AI model for your work",
     "ai-fast-model": "AI model for readers",
     "ai-readers-fallback": "When the readers' AI model is down",
     "ai-small-jobs": "AI model for small jobs",
-    "ai-key": "AI API key",
+    "ai-key": "AI API keys",
     "embed-provider": "Embedding provider",
     "embed-reindex": "Reindex embeddings",
     "ref-search-provider": "Web search provider",

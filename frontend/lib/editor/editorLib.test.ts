@@ -166,9 +166,9 @@ describe("runChecks", () => {
   });
 
   it("offers a one-press fix for colour literals, a bare figure and motion, and only the line for the rest", () => {
-    const issue = (rule: "colour" | "figure-text" | "motion" | "flashing", nested = false) => ({ line: 5, rule, severity: "warn" as const, title: rule, detail: "", nested });
+    const issue = (rule: "colour" | "figure-text" | "motion" | "flashing" | "autoplay" | "reflow", nested = false) => ({ line: 5, rule, severity: "warn" as const, title: rule, detail: "", nested });
     const actions = (access: ReturnType<typeof issue>[]) => runChecks({ ...base, rendered: { ...base.rendered!, access } }).filter((check) => check.id.startsWith("access-")).map((check) => check.action?.run.kind);
-    expect(actions([issue("colour"), issue("figure-text", true), issue("motion"), issue("flashing")])).toEqual(["themeColours", "captionFigure", "reduceMotion", "showLine"]);
+    expect(actions([issue("colour"), issue("figure-text", true), issue("motion"), issue("flashing"), issue("autoplay"), issue("reflow")])).toEqual(["themeColours", "captionFigure", "reduceMotion", "calmMotion", "calmMotion", "showLine"]);
   });
 
   it("notes a claim that cites nothing, with the claim's own wording, and stays quiet when it links a source", () => {

@@ -224,13 +224,14 @@
 
   // ---- prototype keyboard (browser build only) ---------------------------------------
   // Boards may not register page-wide key handlers (the canvas forbids it), so the shortcuts the
-  // design promises live here: ⌘K or / search, ? shortcuts, Z zen, T light/dark, G then a letter to jump, Esc back.
+  // design promises live here: ⌘K or / search, ? shortcuts, Z zen, T light/dark/system, G then a letter to jump, Esc back.
   var JUMP = { h: "Main", w: "Writing", s: "Series", k: "Wiki", g: "Graph", d: "Discover", l: "Library", a: "Analytics", e: "Editor", i: "Index" };
   var pendingG = 0;
   function typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); }
   function go(name) { location.href = name + ".dc.html"; }
+  function deviceLook() { return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; }
   function applyStoredTheme() {
-    try { var m = localStorage.getItem("folio-mode"); if (m) document.documentElement.dataset.theme = m; } catch (e) { /* no storage: dark */ }
+    try { var m = localStorage.getItem("folio-mode"); if (m) document.documentElement.dataset.theme = m === "system" ? deviceLook() : m; } catch (e) { /* no storage: dark */ }
   }
   applyStoredTheme();
   document.addEventListener("keydown", function (e) {
@@ -249,8 +250,11 @@
     else if (e.key === "?") { go("Shortcuts"); }
     else if (e.key === "z" || e.key === "Z") { go("Zen"); }
     else if (e.key === "t" || e.key === "T") {
-      var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
+      var mode = "dark";
+      try { mode = localStorage.getItem("folio-mode") || mode; } catch (err) { /* this page only */ }
+      var device = deviceLook(), other = device === "light" ? "dark" : "light";
+      var next = mode === "system" ? other : mode === other ? device : "system";
+      document.documentElement.dataset.theme = next === "system" ? device : next;
       try { localStorage.setItem("folio-mode", next); } catch (err) { /* this page only */ }
       document.dispatchEvent(new CustomEvent("folio-mode", { detail: next }));
     }

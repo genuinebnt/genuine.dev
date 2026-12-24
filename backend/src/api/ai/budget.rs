@@ -44,6 +44,7 @@ fn default_web_searches_per_day() -> u32 {
     DEFAULT_WEB_SEARCHES_PER_DAY
 }
 use crate::infra::agent::assistant::Audience;
+use crate::infra::agent::readers_can_be_answered;
 use crate::infra::agent::route_choice;
 use crate::infra::ai;
 use crate::infra::ai::reindex::{ReindexScope, Reindexer};
@@ -178,8 +179,8 @@ pub struct ConnectionTest {
     latency_ms: u128,
 }
 
-/// Sends the configured model the smallest possible request, so the Model panel
-/// can say "connected" with a real round-trip time, or show the provider's error.
+/// Sends the owner's model and the readers' the smallest possible request, so the Model panel
+/// can say "connected" with a real round-trip time (the slower of the two), or show the provider's error.
 pub async fn test_connection(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -189,7 +190,17 @@ pub async fn test_connection(
     check_ai_rate_limit(&limiter, &headers, "test", 10, Duration::from_secs(60))?;
     ai_usage::admit_upkeep(&pool).await?;
     let settings = load(&pool).await?;
-    Ok(Json(ask_for_one_word(&pool, &settings).await?))
+    let readers = settings.clone().fast_route();
+    if readers.same_model(&settings) {
+        return Ok(Json(ask_for_one_word(&pool, &settings).await?));
+    }
+    let (main, readers) = tokio::try_join!(
+        ask_for_one_word(&pool, &settings),
+        ask_for_one_word(&pool, &readers)
+    )?;
+    Ok(Json(ConnectionTest {
+        latency_ms: main.latency_ms.max(readers.latency_ms),
+    }))
 }
 
 /// The same test for one of the extra models, named by its route.
@@ -283,7 +294,9 @@ pub async fn availability(
     let settings = load(&pool).await?;
     let features = ai_usage::load_features(&pool).await;
     let spent = ai_usage::month_by_audience(&pool).await?;
-    let key_present = ai::resolve_api_key(&settings).is_some();
+    let main_has_key = ai::resolve_api_key(&settings).is_some();
+    let small_has_key = ai::resolve_api_key(&settings.clone().for_small_jobs()).is_some();
+    let readers_have_key = readers_can_be_answered(&settings);
     let extras = ai::load_extra_models(&pool).await?;
     let choices = route_choice::load(&pool).await;
     let chat = route_choice::model_of(Audience::Admin.agent_name(), &choices, &settings, &extras);
@@ -301,7 +314,15 @@ pub async fn availability(
             .into_iter()
             .map(|feature| FeatureAvailability {
                 feature,
-                state: features.availability(feature, key_present, spent),
+                state: features.availability(
+                    feature,
+                    match feature {
+                        AiFeature::Companion => readers_have_key,
+                        AiFeature::Glossary => small_has_key,
+                        _ => main_has_key,
+                    },
+                    spent,
+                ),
             })
             .collect(),
     }))

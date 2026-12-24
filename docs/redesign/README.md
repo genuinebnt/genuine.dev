@@ -10,7 +10,7 @@
 - **On the canvas:** <https://claude.ai/artifact/FXiNLTT2rp9FDwZFuPBgSB> (private; share it from its
   Share menu). Same files, laid out side by side.
 
-**Keys in the browser build:** ⌘K or `/` search · `?` shortcuts · `T` light/dark · `Z` zen · `G` then a letter to jump · Esc back. The header's sun/moon switches every board between dark and light; the half-circle opens a picker for the theme family and accent. Both apply site-wide and are remembered.
+**Keys in the browser build:** ⌘K or `/` search · `?` shortcuts · `T` light/dark/system · `Z` zen · `G` then a letter to jump · Esc back. The header's sun, moon or screen button takes every board through light, dark and system; the half-circle opens a picker for the theme family and accent. Both apply site-wide and are remembered.
 
 How the browser build works: each board is a `.dc.html` file (a template plus a small
 `class Component`). [`support.js`](support.js) is a standalone runtime for the subset the boards use

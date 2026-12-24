@@ -763,6 +763,7 @@ a.cp-x { text-decoration: none; }
   flex: none; height: 38px; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--line2); background: var(--panel);
   &::-webkit-scrollbar { display: none; }
 }
+.cp-tl { flex: none; display: flex; }
 .cp-tab {
   position: relative; flex: none; display: flex; align-items: center; border-right: 1px solid var(--line2); font: 500 12px var(--mono); color: var(--dim);
   transition: color 0.15s, background 0.15s;

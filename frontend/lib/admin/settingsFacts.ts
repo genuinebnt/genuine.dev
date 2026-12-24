@@ -3,6 +3,7 @@
  * to check. The rail shows them; the ⌘K palette lists them under the section and searches them ("comments off").
  */
 
+import { aiConnected } from "./aiModels";
 import { adminGetAiSettings, adminGetEmbeddingSettings, adminNewsletterStats } from "./client";
 import { getBackup, getSampleContent, type BackupSettings } from "./contentSafety";
 import { fetchFestivals, fetchSiteTheme } from "../siteTheme";
@@ -55,7 +56,7 @@ export async function loadRailFacts(): Promise<RailFacts> {
       navigation: "header",
       featured: String(featured.length),
       topics: String(topics.length),
-      ai: ai?.api_key_masked ? "on" : "off",
+      ai: ai && aiConnected(ai) ? "on" : "off",
       newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",
       publish: "GitHub",
       comments: profile.comments_enabled ? "on" : "off",

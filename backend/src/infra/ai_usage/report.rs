@@ -708,14 +708,13 @@ async fn key_now(pool: &PgPool, settings: &crate::domain::AiSettings) -> Result<
 
     let mut others = Vec::new();
     let fast = settings.clone().fast_route();
-    if fast.model != settings.model
-        && let Some(most) = stored
-            .for_chat(settings.provider, &fast.model)
-            .requests_per_day
+    if !fast.same_model(settings)
+        && let Some(most) = stored.for_chat(fast.provider, &fast.model).requests_per_day
     {
+        let its_day = limits::key_day(fast.provider, now);
         others.push(OtherModel {
             name: "Readers' model",
-            used: model_day(pool, &fast.model, day.started).await?.today,
+            used: model_day(pool, &fast.model, its_day.started).await?.today,
             model: fast.model,
             limit: most,
         });

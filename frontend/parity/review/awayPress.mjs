@@ -1,7 +1,7 @@
 /**
- * Finds what stays open when someone presses beside it. `watchPopups` runs in the page: `begin` notes what floats before
+ * Finds what stays open when someone presses beside it, and what stays behind when the page scrolls. `watchPopups` runs in the page: `begin` notes what floats before
  * a press, `opened` names what the press brought up over the page, `beside` finds a point of the page next to it, and
- * `stillOpen` says whether it is there after a press on that point.
+ * `stillOpen` says whether it is there after a press on that point. `leftBehind` scrolls the page under what hangs from the pressed control.
  */
 
 /** What is meant to stay while the page beside it is used, each with its reason. A new one says so itself with `data-stays-open`. */
@@ -80,6 +80,36 @@ function watchPopups(stays) {
         for (const limit = performance.now() + 1500; open().length > 0 && performance.now() < limit; ) await new Promise((done) => setTimeout(done, 50));
         return open().map(place);
       },
+      /** What hangs from the pressed control and no longer does once the page has scrolled a little. The page is put back after. */
+      async leftBehind() {
+        const HANGS_WITHIN = 24;
+        const SCROLLED = 60;
+        const box = (element) => element.getBoundingClientRect();
+        const hangs = (element) => {
+          const [a, b] = [box(element), box(pressed)];
+          return Math.max(a.top - b.bottom, b.top - a.bottom, a.left - b.right, b.left - a.right) <= HANGS_WITHIN;
+        };
+        // Over a page that is dimmed or covered nothing hangs from a control: a dialog, a sheet, a phone's calendar.
+        const covered = floating().some((element) => !before.has(element) && coversPage(element));
+        if (!pressed?.isConnected || covered) return [];
+        const hanging = popups.filter((element) => element.isConnected && !coversPage(element) && !element.parentElement?.closest("[role=dialog], [role=alertdialog]") && hangs(element));
+        if (hanging.length === 0) return [];
+        const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const scrolls = (element) => element.scrollHeight - element.clientHeight > SCROLLED && /auto|scroll/.test(getComputedStyle(element).overflowY);
+        let scroller = pressed.parentElement;
+        while (scroller && !scrolls(scroller)) scroller = scroller.parentElement;
+        scroller ??= document.scrollingElement;
+        const from = scroller.scrollTop;
+        const gap = (element) => box(element).top - box(pressed).top;
+        const gaps = hanging.map(gap);
+        const down = scroller.scrollHeight - scroller.clientHeight - from >= SCROLLED;
+        scroller.scrollTo({ top: from + (down ? SCROLLED : -SCROLLED), behavior: "instant" });
+        await frames();
+        const left = hanging.filter((element, at) => element.isConnected && shown(element) && pressed.isConnected && Math.abs(gap(element) - gaps[at]) > 2);
+        scroller.scrollTo({ top: from, behavior: "instant" });
+        await frames();
+        return left.map(place);
+      },
     },
   });
 }
@@ -100,4 +130,5 @@ export async function pressBeside(page, touch) {
   const options = { position: { x: at.x - box.x, y: at.y - box.y }, timeout: 5000 };
   return (touch ? under.tap(options) : under.click(options)).then(() => true, () => false);
 }
+export const leftBehind = (page) => page.evaluate(() => window.popupWatch.leftBehind());
 export const stillOpen = (page) => page.evaluate(() => window.popupWatch.stillOpen());
