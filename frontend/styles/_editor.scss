@@ -182,7 +182,7 @@
 }
 
 // ── left panels ─────────────────────────────────────────────────────────────
-.ed-ws .tree { font: 400 12.5px/1 var(--sans); }
+.ed-ws .tree { font: 400 12.5px/1.4 var(--sans); }
 .ed-ws .tree .it {
   position: relative; display: flex; align-items: center; gap: 8px; height: var(--row-h, 34px); padding: 0 8px; border-radius: 6px; color: var(--mut); white-space: nowrap;
   inline-size: 100%; text-align: start; text-decoration: none; transition: background var(--dur-fast), color var(--dur-fast); overflow: hidden;

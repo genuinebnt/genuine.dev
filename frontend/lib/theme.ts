@@ -455,15 +455,17 @@ function __follow(){try{if(!document.documentElement.dataset.zenPage)__applyRout
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',__follow);window.addEventListener('storage',function(e){if(e.key==='${THEME_PREFS_KEY}'||e.key===null)__follow();});}catch(e){}
 // Motion: the reader's own switches, else the owner's accent-words default (mirrors applyMotion).
 try{var __sm=${scriptSafeJson(motionAttributes(reading))};for(var __a in __sm){if(Object.prototype.hasOwnProperty.call(__sm,__a))document.documentElement.dataset[__a]=__sm[__a];}var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:window.__siteTheme.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
-// Comfort: page size, high contrast, readable font, slow motion and list density (mirrors applyComfort).
-try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';if(__cp.readableFont===true)document.documentElement.dataset.readable='on';if(__cp.slowMotion===true)document.documentElement.dataset.slowMotion='x5';if(__cp.density==='compact')document.documentElement.dataset.density='compact';if(__cp.adminDensity==='compact')document.documentElement.dataset.adminDensity='compact';}catch(e){}
-// Reading width/focus before first paint, so articles don't flash a wider column.
+// Comfort: page size, high contrast, slow motion and list density (mirrors applyComfort).
+try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';if(__cp.slowMotion===true)document.documentElement.dataset.slowMotion='x5';if(__cp.density==='compact')document.documentElement.dataset.density='compact';if(__cp.adminDensity==='compact')document.documentElement.dataset.adminDensity='compact';}catch(e){}
+// Comfort's "Readable font" switch became the font choice Clear: a browser that had it on moves over once.
+try{var __of=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__of.readableFont===true){var __nf=JSON.parse(localStorage.getItem('readingPrefs')||'{}');__nf.fontFamily='clear';localStorage.setItem('readingPrefs',JSON.stringify(__nf));delete __of.readableFont;localStorage.setItem('${COMFORT_PREFS_KEY}',JSON.stringify(__of));}}catch(e){}
+// The reader's font, reading width and focus before first paint, so no page flashes another font and articles no wider column.
 try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||__sr.fontScale;__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.letterSpacing=__rp.letterSpacing||'normal';__rd.dataset.wordSpacing=__rp.wordSpacing||'normal';__rd.dataset.lineSpacing=__rp.lineSpacing||__sr.lineSpacing;__rd.dataset.paragraphSpacing=__rp.paragraphSpacing||'normal';__rd.dataset.notes=__rp.notes||__sr.notes;__rd.dataset.codeLines=__rp.codeLines||__sr.codeLines;__rd.dataset.codeTheme=__rp.codeTheme||'site';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');if(__rp.focusParagraph!==false)__rd.classList.add('focus-para');if(__rp.hideImages)__rd.classList.add('hide-images');if(__rp.ambient)__rd.classList.add('ambient');}catch(e){}
 // Owner-chosen fonts and page widths, before first paint. Inline styles on html win
 // over the stylesheet's defaults for the same custom properties.
 try{
   var __fd=document.documentElement.style;
-  __fd.setProperty('--sans',${scriptSafeJson(sansStack)});
+  __fd.setProperty('--site-sans',${scriptSafeJson(sansStack)});
   __fd.setProperty('--mono-code',${scriptSafeJson(codeStack)});
   ${fonts.ligatures_enabled ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');document.documentElement.dataset.ligatures='off';"}
   var __w=${scriptSafeJson(widths)};

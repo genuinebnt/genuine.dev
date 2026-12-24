@@ -99,7 +99,9 @@
   // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face below) so pasted
   // terminal/tool output with Nerd Font icons renders instead of showing tofu boxes.
   --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  // The owner's Settings → Appearance choice; `--sans` is what text uses, and follows the reader's own choice (_site-font.scss).
+  --site-sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
+  --sans: var(--site-sans);
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
   --shell-w: 1280px;

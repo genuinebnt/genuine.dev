@@ -1,7 +1,7 @@
 import { storedRecord } from "./storedRecord";
 
 /**
- * The reader's comfort settings in the Appearance popover: page size, high contrast, the readable font, slow motion and how
+ * The reader's comfort settings in the Appearance popover: page size, high contrast, slow motion and how
  * tight lists are (one choice for readers, one for the admin pages; board 29 M291). Kept in
  * this browser and applied as attributes on <html> (the stylesheet in `_comfort.scss` reads
  * them). Ported from anneal's `uiprefs`; the boot script mirrors `applyComfort` before first paint.
@@ -17,7 +17,6 @@ export type Density = (typeof DENSITIES)[number];
 export type ComfortPrefs = {
   zoom: Zoom;
   highContrast: boolean;
-  readableFont: boolean;
   slowMotion: boolean;
   /** Row height of the lists readers see. */
   density: Density;
@@ -28,7 +27,6 @@ export type ComfortPrefs = {
 export const DEFAULT_COMFORT: ComfortPrefs = {
   zoom: "100",
   highContrast: false,
-  readableFont: false,
   slowMotion: false,
   density: "comfortable",
   adminDensity: "comfortable",
@@ -39,7 +37,6 @@ export function parseComfortPrefs(raw: string | null): ComfortPrefs {
   return {
     zoom: ZOOM_STEPS.find((step) => step === stored.zoom) ?? DEFAULT_COMFORT.zoom,
     highContrast: stored.highContrast === true,
-    readableFont: stored.readableFont === true,
     slowMotion: stored.slowMotion === true,
     density: DENSITIES.find((value) => value === stored.density) ?? DEFAULT_COMFORT.density,
     adminDensity: DENSITIES.find((value) => value === stored.adminDensity) ?? DEFAULT_COMFORT.adminDensity,
@@ -61,8 +58,6 @@ export function applyComfort(prefs: ComfortPrefs) {
   else root.dataset.zoom = prefs.zoom;
   if (prefs.highContrast) root.dataset.contrast = "high";
   else delete root.dataset.contrast;
-  if (prefs.readableFont) root.dataset.readable = "on";
-  else delete root.dataset.readable;
   if (prefs.slowMotion) root.dataset.slowMotion = "x5";
   else delete root.dataset.slowMotion;
   if (prefs.density === "compact") root.dataset.density = "compact";

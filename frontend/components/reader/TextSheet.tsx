@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { FONT_SCALES, writeReadingPrefs, type ReadingPrefs } from "../../lib/siteExtras";
 import { currentTheme, familyOfVariant, pickableFamilies, readerMode, setReaderMode, type ThemeMode } from "../../lib/theme";
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
-import { FONTS, LINES } from "../post/readingOptions";
+import { FontChoice } from "../appearance/FontChoice";
+import { LINES } from "../post/readingOptions";
 
 const PAGES: { id: ThemeMode | "sepia"; label: string }[] = [
   { id: "light", label: "Light" },
@@ -72,16 +73,7 @@ export function TextSheet({ prefs, onMore }: { prefs: ReadingPrefs; onMore: () =
         </div>
       </Group>
       <Group label="Font">
-        <div className="rdr-opts">
-          {FONTS.map((font) => (
-            <button key={font.id} type="button" aria-pressed={prefs.fontFamily === font.id} onClick={() => writeReadingPrefs({ fontFamily: font.id })}>
-              <b aria-hidden="true" style={{ fontFamily: font.face, letterSpacing: font.tracking }}>
-                Aa
-              </b>
-              <span>{font.label}</span>
-            </button>
-          ))}
-        </div>
+        <FontChoice font={prefs.fontFamily} />
       </Group>
       <Group label="Lines">
         <div className="rdr-opts" style={{ "--n": LINES.length } as CSSProperties}>

@@ -192,8 +192,8 @@ function AppearancePanel() {
             })}
           </div>
         </SettingField>
-        <SettingField id="reading-font" label="Reading font" labelFor="font-reading" {...fontField("ui_font")}>
-          <Select id="font-reading" value={look.fonts.ui_font} onChange={(ui_font) => setFonts({ ui_font })} options={UI_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
+        <SettingField id="site-font" label="Site font" help="Titles and text on every page, for visitors who have not picked a font of their own." labelFor="font-site" {...fontField("ui_font")}>
+          <Select id="font-site" value={look.fonts.ui_font} onChange={(ui_font) => setFonts({ ui_font })} options={UI_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
         </SettingField>
         <SettingField id="code-font" label="Code font" labelFor="font-code" {...fontField("code_font")}>
           <Select id="font-code" value={look.fonts.code_font} onChange={(code_font) => setFonts({ code_font })} options={CODE_FONTS.map((font) => ({ value: font.key, label: font.label }))} />

@@ -110,10 +110,13 @@ const checks = [
     await page.goto(base + href);
     await assertNoSeriousViolations(page);
   }],
-  ["high contrast and the readable font keep Home free of serious violations", async (page) => {
-    await page.addInitScript(() => localStorage.setItem("comfortPrefs", JSON.stringify({ highContrast: true, readableFont: true })));
+  ["high contrast and the Clear font keep Home free of serious violations", async (page) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("comfortPrefs", JSON.stringify({ highContrast: true }));
+      localStorage.setItem("readingPrefs", JSON.stringify({ fontFamily: "clear" }));
+    });
     await page.goto(base + "/");
-    assert((await page.evaluate(() => document.documentElement.dataset.readable)) === "on", "readable font not applied");
+    assert((await page.evaluate(() => getComputedStyle(document.body).fontFamily)).includes("Atkinson"), "the Clear font is not applied");
     await assertNoSeriousViolations(page);
   }],
   ["the first Tab stop is the skip link and it jumps to the main content", async (page) => {

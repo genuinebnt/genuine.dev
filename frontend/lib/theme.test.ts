@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customAccent } from "./accentCustom";
 import { MOTION_PREFS_KEY } from "./motion";
-import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs } from "./theme";
+import { THEME_MODES, THEME_PREFS_KEY, parseThemePrefs, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme, type ThemePrefs, SITE_THEME_FALLBACK } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = {
@@ -248,5 +248,25 @@ describe("themeBootScript / resolveTheme parity", () => {
     expect(style["--page-w-index"]).toBe("1280px");
     expect(style["--rail-lw"]).toBe("360px");
     expect(dataset.postRails).toBe("both");
+  });
+});
+
+describe("the Readable font switch that became the Clear font", () => {
+  const boot = (stored: Record<string, string>) => {
+    const dataset: Record<string, string> = {};
+    const documentElement = { setAttribute() {}, removeAttribute() {}, dataset, classList: { add() {}, remove() {} }, style: { setProperty() {}, removeProperty() {} } };
+    const storage = { getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => void (stored[key] = value) };
+    new Function("document", "window", "localStorage", "matchMedia", themeBootScript(SITE_THEME_FALLBACK))({ documentElement }, {}, storage, () => ({ matches: false }));
+    return dataset.fontFamily;
+  };
+
+  it("moves over once, keeps the other choices, and leaves a later pick alone", () => {
+    const stored: Record<string, string> = { comfortPrefs: '{"readableFont":true,"zoom":"110"}', readingPrefs: '{"fontFamily":"sans","proseWidth":"wide"}' };
+    expect(boot(stored)).toBe("clear");
+    expect(JSON.parse(stored.comfortPrefs)).toEqual({ zoom: "110" });
+    expect(JSON.parse(stored.readingPrefs)).toEqual({ fontFamily: "clear", proseWidth: "wide" });
+
+    stored.readingPrefs = '{"fontFamily":"serif"}';
+    expect(boot(stored)).toBe("serif");
   });
 });

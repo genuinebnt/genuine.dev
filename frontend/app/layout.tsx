@@ -29,7 +29,7 @@ import { setWords } from "../lib/words";
 import WordsBoot from "../components/WordsBoot";
 import { fetchTopics, topicsCss } from "../lib/topic";
 import { fetchSiteProfile } from "../lib/siteProfile";
-import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
+import { googleFontsHref } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
@@ -124,9 +124,6 @@ export default async function RootLayout({
   // The server copy too: server components format dates with the same module.
   setTimeSettings(timeSettings);
   setWords(words);
-  // Only the two fonts actually in play ever load on the public site — the
-  // admin settings page loads the full catalog separately, for live preview.
-  const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
   return (
     <html lang={SITE_LANGUAGE} dir={textDirection(SITE_LANGUAGE)} data-scroll-behavior="smooth" data-features-off={featuresOffAttribute(features)} data-festival-still={festivals.animation ? undefined : ""} suppressHydrationWarning>
       <head>
@@ -140,7 +137,7 @@ export default async function RootLayout({
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {fontsQuery && <FontStylesheet href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} nonce={nonce} />}
+        <FontStylesheet href={googleFontsHref(fonts)} nonce={nonce} />
         {/* Topic colours as `--t-<key>`, so server-rendered markup is coloured on first paint. */}
         <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
       </head>

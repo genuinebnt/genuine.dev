@@ -4,8 +4,8 @@ import { DEFAULT_COMFORT, parseComfortPrefs } from "./comfort";
 describe("parseComfortPrefs", () => {
   it("keeps valid choices", () => {
     expect(
-      parseComfortPrefs('{"zoom":"125","highContrast":true,"readableFont":true,"slowMotion":true,"density":"compact","adminDensity":"compact"}'),
-    ).toEqual({ zoom: "125", highContrast: true, readableFont: true, slowMotion: true, density: "compact", adminDensity: "compact" });
+      parseComfortPrefs('{"zoom":"125","highContrast":true,"slowMotion":true,"density":"compact","adminDensity":"compact"}'),
+    ).toEqual({ zoom: "125", highContrast: true, slowMotion: true, density: "compact", adminDensity: "compact" });
   });
 
   it("falls back to the defaults for anything unreadable or unknown", () => {
