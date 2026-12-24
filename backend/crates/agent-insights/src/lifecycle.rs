@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 use time::{Duration, OffsetDateTime};
 
-use crate::finding::{Finding, Severity, facts_hash, key};
+use crate::finding::{Finding, Severity, facts_hash, fnv1a, key};
 
 /// Where a stored insight is in its life.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -161,8 +161,15 @@ pub fn rank(
         Severity::Act => 1.0,
         Severity::Warn => 0.85,
         Severity::Note => 0.7,
+        Severity::Calm => 0.5,
     };
     value * confidence * freshness(first_seen, now) * weight
+}
+
+/// Where a calm finding stands among its equals on `day`: a number that stays the same all day and is another tomorrow, so
+/// what fills a free place changes from day to day and not under the reader's eyes.
+pub fn turn(id: &str, day: &str) -> u64 {
+    fnv1a(format!("{day}\u{1f}{id}").as_bytes())
 }
 
 /// The best `limit` of `items` by score, best first. Ties keep their order.

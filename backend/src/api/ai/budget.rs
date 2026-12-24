@@ -258,8 +258,8 @@ pub struct ReadsView {
 }
 
 impl ReadsView {
-    fn of(settings: &AiSettings) -> Self {
-        let reads = ai::senses::of(settings).reads;
+    async fn of(settings: &AiSettings) -> Self {
+        let reads = ai::senses::of(settings).await.reads;
         Self {
             pictures: reads.images,
             pdf: reads.pdf,
@@ -301,9 +301,10 @@ pub async fn availability(
     let choices = route_choice::load(&pool).await;
     let chat = route_choice::model_of(Audience::Admin.agent_name(), &choices, &settings, &extras);
     Ok(Json(AiAvailabilityView {
-        reads: ReadsView::of(&settings),
-        assistant_reads: ReadsView::of(&chat),
+        reads: ReadsView::of(&settings).await,
+        assistant_reads: ReadsView::of(&chat).await,
         listener: ai::hearing::listener(&settings, &extras)
+            .await
             .map(|listener| ai::hearing::model_name(&listener).to_owned()),
         model: settings.model,
         monthly_cap_cents: features.monthly_cap_cents,

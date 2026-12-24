@@ -286,11 +286,11 @@ async fn rig_model(
     call: &Call,
 ) -> Result<Metered<RigModel>, AppError> {
     let model = completion_model(settings, api_key).await?;
-    let longest_answer = output_cap(settings.provider, MAX_STEP_TOKENS);
+    let longest_answer = output_cap(settings, MAX_STEP_TOKENS).await;
     Ok(Metered {
         inner: RigModel::new(model)
             .with_max_tokens(longest_answer)
-            .with_files(files.clone(), senses::of(settings).reads),
+            .with_files(files.clone(), senses::of(settings).await.reads),
         call: call.clone(),
         provider: settings.provider.key(),
         model: settings.model.clone(),

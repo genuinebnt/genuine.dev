@@ -8,7 +8,7 @@ import { plural } from "../../../lib/plural";
 import Reflow from "../../motion/Reflow";
 import { InsightActions, InsightFolded } from "../InsightActions";
 
-const SEVERITY_COLOR: Record<AgentInsight["severity"], string> = { note: "var(--fnc)", warn: "var(--warn)", act: "var(--bad)" };
+const SEVERITY_COLOR: Record<AgentInsight["severity"], string> = { calm: "var(--vio)", note: "var(--fnc)", warn: "var(--warn)", act: "var(--bad)" };
 
 const AREA_ICONS: Record<HealthArea, ReactNode> = {
   Backup: <path d="M2 3h12v3H2zM3 6v7h10V6M6.5 8.8h3" />,

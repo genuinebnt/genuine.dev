@@ -1319,6 +1319,8 @@ a small engine that every screen can read.
 4. **Quiet by design.** At most three per surface, ranked by value times confidence times freshness; never during typing; dismissing
    one remembers it; snooze; per-detector off switch; a detector that is acted on under 10% of the time over 30 days is shown for
    demotion. No vanity metrics, no streaks, no congratulations.
+   *Since 2026-12-24 the Articles panel and the Library card always say something: calm facts take the places no finding needs, and
+   the last three cards cannot be dismissed (ADR 2026-12-24-insights-always-filled).*
 5. **Honest about small numbers.** A personal blog has small counts. Statistical detectors need a minimum sample and a robust baseline
    (median and spread, not mean), and say "not enough data yet" instead of inventing a trend. Causes are claimed only from evidence
    (a referrer, a link, a date), never guessed.
@@ -2957,6 +2959,7 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 - [x] P1 Settings > AI: "More models" list (add, remove, tier, provider, key, optional name) and the swarm size (2026-12-21, built from the existing Settings parts with no board of its own; not looked at in a browser yet)
 - [x] P2 Routing table in Settings: which kind of task uses which route; escalate one tier when a check fails twice (§18) (2026-12-21: a kind of task is an agent, so the table is one row per agent with its model, its fallback and a "move up a size" switch. The check is the verifier (2026-12-22): two proposals in a row turned back make the next step ask the next size up, back down once one is not (`Escalating`, ADR `verifier-gates-proposals`, which replaced `escalate-on-failed-tools`). Entry points that are not agents (alt text, tags, summaries) are not in the table; board 22f)
 - [x] P2 Pick a model from the provider's own list instead of typing (2026-12-21: Load models in the add form asks Anthropic, OpenAI, Gemini or a compatible server's `/models` with the key just typed (`POST /admin/agent/models/available`, not kept) and the name box suggests from the answer; list parsing tested, not run against the live providers; board 22f)
+- [x] P2 OpenRouter as a provider of its own (2026-12-24, asked by the owner: "Add it"): address built in, models listed with what each cannot do, pictures, PDFs and speech sent by what OpenRouter says of the model (ADR 2026-12-24-openrouter-says-what-a-model-can-do; list and model facts read from the live service, no answer yet with a real key)
 - *Dropped by the owner 2026-12-22:* P2 Verifier uses a different model from the writer by default (§16)
 - *Dropped by the owner 2026-12-22:* P3 Panel evaluation set: disagreement detection against labelled cases; cost per verdict
 

@@ -1,12 +1,12 @@
 import type { PostItem } from "./api";
 import { postPath } from "./cmsPages";
-import { DAY_MS } from "./dates";
+import { DAY_MS, formatDay } from "./dates";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
 import type { SeriesRecord } from "./series";
 import { deriveTopic } from "./topic";
 import { plural } from "./plural";
 
-export type InsightKind = "resume" | "series" | "fresh" | "topic" | "short" | "start";
+export type InsightKind = "resume" | "series" | "fresh" | "topic" | "short" | "start" | "again" | "newest" | "first" | "long" | "graph" | "topics";
 
 /** One thing worth the reader's next click: what it is, the numbers behind it, and where it leads. */
 export type ArticleInsight = {
@@ -18,6 +18,8 @@ export type ArticleInsight = {
   action: { label: string; href: string };
   /** The topic the insight is about, for its colour. */
   topic: string | null;
+  /** Only good to know: it takes a place that nothing about this reader's own reading needs. */
+  calm?: boolean;
 };
 
 /** The word above each kind of insight. */
@@ -28,9 +30,15 @@ export const INSIGHT_KINDS: Record<InsightKind, string> = {
   topic: "Topic",
   short: "A quick one",
   start: "Where to start",
+  again: "Read again",
+  newest: "Newest",
+  first: "First post",
+  long: "A long read",
+  graph: "Graph",
+  topics: "Topics",
 };
 
-/** What shows at most; a fourth card would push the list under the fold. */
+/** What always shows; a fourth card would push the list under the fold. */
 const SHOWN = 3;
 /** A post this short is worth suggesting for "a minute to spare". */
 const SHORT_MIN = 4;
@@ -41,9 +49,15 @@ const isRead = (history: ReadHistory, slug: string) => percentOf(history, slug) 
 /**
  * Insights over this reader's own history: unfinished posts, the next part of a series they started, posts newer
  * than their last visit, a topic they are part way through and a short unread post. Worked out from what is in
- * the browser; nothing is sent anywhere and no model is involved. Best first, at most three.
+ * the browser; nothing is sent anywhere and no model is involved. Best first, always three: `goodToKnow` takes the places
+ * that are left. `today` is null until the page runs in the browser, whose day it is.
  */
-export function articleInsights(posts: PostItem[], series: SeriesRecord[], history: ReadHistory, labelOf: (topic: string) => string = (topic) => topic): ArticleInsight[] {
+export function articleInsights(
+  posts: PostItem[],
+  series: SeriesRecord[],
+  history: ReadHistory,
+  { labelOf = (topic) => topic, today = null }: { labelOf?: (topic: string) => string; today?: Date | null } = {},
+): ArticleInsight[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   const newestFirst = [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "", "en"));
   const found: ArticleInsight[] = [];
@@ -96,11 +110,7 @@ export function articleInsights(posts: PostItem[], series: SeriesRecord[], histo
     }
   }
 
-  const byTopic = new Map<string, PostItem[]>();
-  for (const post of posts) {
-    const key = deriveTopic(post.metadata);
-    if (key) byTopic.set(key, [...(byTopic.get(key) ?? []), post]);
-  }
+  const byTopic = postsByTopic(posts);
   const partWay = [...byTopic.entries()]
     .map(([key, list]) => ({ key, left: list.filter((p) => !isRead(history, p.slug)).length, read: list.filter((p) => isRead(history, p.slug)).length, total: list.length }))
     .filter((topic) => topic.read > 0 && topic.left > 0)
@@ -143,5 +153,100 @@ export function articleInsights(posts: PostItem[], series: SeriesRecord[], histo
     });
   }
 
-  return found.slice(0, SHOWN);
+  return withoutRepeats([...found, ...goodToKnow(posts, series, history, labelOf, today)]).slice(0, SHOWN);
+}
+
+function postsByTopic(posts: PostItem[]): Map<string, PostItem[]> {
+  const byTopic = new Map<string, PostItem[]>();
+  for (const post of posts) {
+    const key = deriveTopic(post.metadata);
+    if (key) byTopic.set(key, [...(byTopic.get(key) ?? []), post]);
+  }
+  return byTopic;
+}
+
+/** Two cards never lead to the same page: the better one stays. */
+function withoutRepeats(insights: ArticleInsight[]): ArticleInsight[] {
+  const led = new Set<string>();
+  return insights.filter(({ action }) => !led.has(action.href) && led.add(action.href));
+}
+
+/** A finished post is worth offering again once it has been a while. */
+const AGAIN_AFTER_DAYS = 14;
+
+const minutesOf = (posts: PostItem[]) => posts.reduce((sum, post) => sum + post.reading_min, 0);
+
+/** The same list, begun at another place every day. */
+function turned<T>(list: T[], today: Date | null): T[] {
+  if (today === null || list.length === 0) return list;
+  const start = Math.floor(today.getTime() / DAY_MS) % list.length;
+  return [...list.slice(start), ...list.slice(0, start)];
+}
+
+/**
+ * True things about the posts that hold for any reader, for the places the insights leave: what is unread first, then what
+ * they have read, then the two pages that are always there. Which of them comes first changes with the day. None repeats
+ * the page's own lists (recently revised, most read, follow).
+ */
+function goodToKnow(posts: PostItem[], series: SeriesRecord[], history: ReadHistory, labelOf: (topic: string) => string, today: Date | null): ArticleInsight[] {
+  const dated = posts.filter((post) => post.date).sort((a, b) => a.date!.localeCompare(b.date!, "en"));
+  const about = (kind: InsightKind, post: PostItem, headline: string, evidence: string, label = "Read it"): ArticleInsight => ({
+    key: `${kind}:${post.slug}`,
+    kind,
+    headline,
+    evidence,
+    action: { label, href: postPath(post.slug) },
+    topic: deriveTopic(post.metadata) || null,
+    calm: true,
+  });
+  const out = (post: PostItem) => `${formatDay(post.date!)} · ${post.reading_min} min`;
+
+  const newest = dated.at(-1);
+  const first = dated.length > 1 ? dated[0] : undefined;
+  const long = posts.length > 1 ? [...posts].sort((a, b) => b.reading_min - a.reading_min)[0] : undefined;
+  const single = [
+    { post: newest, card: newest && about("newest", newest, `“${newest.title}” is the newest post`, out(newest)) },
+    { post: long, card: long && about("long", long, `“${long.title}” is the longest post here`, `${long.reading_min} min of reading`) },
+    { post: first, card: first && about("first", first, `It began with “${first.title}”`, out(first)) },
+  ];
+  const cards = (read: boolean) => single.flatMap(({ post, card }) => (post && card && isRead(history, post.slug) === read ? [card] : []));
+
+  const untouched = (list: { slug: string }[]) => list.every(({ slug }) => percentOf(history, slug) === 0);
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  const newSeries = series
+    .map((record) => ({ record, parts: record.parts.flatMap((part) => bySlug.get(part.slug) ?? []) }))
+    .filter(({ parts }) => parts.length > 1 && untouched(parts))
+    .map(
+      ({ record, parts }): ArticleInsight => ({
+        ...about("series", parts[0], `${record.name}, from the start`, `${plural(parts.length, "part")} · ${minutesOf(parts)} min in all`, "Start the series"),
+        key: `series:${record.slug}`,
+      }),
+    );
+  const newTopics = [...postsByTopic(posts)]
+    .filter(([, list]) => list.length > 1 && untouched(list))
+    .map(
+      ([key, list]): ArticleInsight => ({
+        key: `topic:${key}`,
+        kind: "topic",
+        headline: `${plural(list.length, "post")} on ${labelOf(key)}`,
+        evidence: `None opened yet · ${minutesOf(list)} min in all`,
+        action: { label: "Show them", href: `/writing?topic=${encodeURIComponent(key)}` },
+        topic: key,
+        calm: true,
+      }),
+    );
+
+  const longAgo = today
+    ? Object.entries(history)
+        .filter(([slug, entry]) => bySlug.has(slug) && isRead(history, slug) && today.getTime() - entry.updatedAt >= AGAIN_AFTER_DAYS * DAY_MS)
+        .sort((a, b) => a[1].updatedAt - b[1].updatedAt)
+        .map(([slug, entry]) => about("again", bySlug.get(slug)!, `Read “${bySlug.get(slug)!.title}” again`, `You last read it ${formatDay(entry.updatedAt)}`, "Read again"))
+    : [];
+
+  const always: ArticleInsight[] = [
+    { key: "graph", kind: "graph", headline: "See how the posts connect", evidence: "Every post and the links between them", action: { label: "Open the graph", href: "/graph" }, topic: null, calm: true },
+    { key: "topics", kind: "topics", headline: "Find a post by its topic", evidence: "Every topic with its posts", action: { label: "See the topics", href: "/topics" }, topic: null, calm: true },
+  ];
+  const unread = [...cards(false), ...turned(newSeries, today).slice(0, 1), ...turned(newTopics, today).slice(0, 1)];
+  return [...turned(unread, today), ...turned(longAgo, today).slice(0, 1), ...turned(cards(true), today), ...always];
 }

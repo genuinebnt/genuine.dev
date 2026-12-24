@@ -62,8 +62,9 @@ export function InsightActions({
   onAct: () => void;
   /** Does what the card offers without leaving the page, for a card that can (`insightDoes`). Without it the button is a link. */
   onDo?: (does: InsightDoes) => Promise<void>;
-  onSnooze: (days: number) => void;
-  onDismiss: () => void;
+  /** Without these two the card stays where it is: no other waits to take its place. */
+  onSnooze?: (days: number) => void;
+  onDismiss?: () => void;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -131,18 +132,22 @@ export function InsightActions({
             </button>
           </Tip>
         )}
-        <Tip label="Snooze…">
-          <button ref={triggerRef} type="button" className={open ? "ins-ib on" : "ins-ib"} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
-            <Icon name="snooze" />
-          </button>
-        </Tip>
-        <Tip label="Dismiss">
-          <button type="button" className="ins-ib bad" onClick={onDismiss}>
-            <Icon name="dismiss" />
-          </button>
-        </Tip>
+        {onSnooze && (
+          <Tip label="Snooze…">
+            <button ref={triggerRef} type="button" className={open ? "ins-ib on" : "ins-ib"} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
+              <Icon name="snooze" />
+            </button>
+          </Tip>
+        )}
+        {onDismiss && (
+          <Tip label="Dismiss">
+            <button type="button" className="ins-ib bad" onClick={onDismiss}>
+              <Icon name="dismiss" />
+            </button>
+          </Tip>
+        )}
       </span>
-      {open &&
+      {open && onSnooze &&
         createPortal(
           <div
             ref={menuLeave}

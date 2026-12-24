@@ -27,9 +27,9 @@ import {
   type ModelTier,
   type Swarm,
 } from "../../../lib/admin/models";
-import { AI_PROVIDERS } from "../../../lib/admin/aiModels";
+import { AI_PROVIDERS, lacks } from "../../../lib/admin/aiModels";
 import { testFailureReason } from "../../../lib/admin/aiSettings";
-import { failureReason, type AiProviderKind } from "../../../lib/admin/client";
+import { failureReason, type AiProviderKind, type OfferedModel } from "../../../lib/admin/client";
 import { plural } from "../../../lib/plural";
 
 const TIERS: { value: ModelTier; label: string }[] = [
@@ -221,7 +221,7 @@ function AddModel({
   const [baseUrl, setBaseUrl] = useState("");
   const [key, setKey] = useState("");
   const [open, setOpen] = useState(false);
-  const [offered, setOffered] = useState<string[] | null>(null);
+  const [offered, setOffered] = useState<OfferedModel[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [offeredError, setOfferedError] = useState<string | null>(null);
 
@@ -299,7 +299,7 @@ function AddModel({
           ariaLabel="Model name"
           value={model}
           placeholder={fallback ?? "Required"}
-          options={[...(fallback ? [{ value: "", label: `The provider's own choice (${fallback})` }] : []), ...(offered ?? []).map((name) => ({ value: name, label: name }))]}
+          options={[...(fallback ? [{ value: "", label: `The provider's own choice (${fallback})` }] : []), ...(offered ?? []).map((offer) => ({ value: offer.name, label: offer.name, detail: lacks(offer).join(" · ") || undefined }))]}
           onChange={setModel}
         />
         <button type="button" className="set-btn" disabled={loading || key.trim() === "" || (provider === "openai-compatible" && baseUrl.trim() === "")} onClick={() => void loadOffered()}>
