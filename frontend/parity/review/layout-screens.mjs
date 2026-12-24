@@ -462,6 +462,20 @@ export const SCREENS = [
   }),
   page("post-christmas", `${MVCC}?festival=christmas`),
   page("writing", "/writing"),
+  page("writing-since-visit", "/writing", { storage: { "folio-last-visit": JSON.stringify({ seen: Date.now() - 3 * 86_400_000, since: null }) } }),
+  page("writing-none-saved", "/writing?state=saved"),
+  page("jump-hint", "/", {
+    widths: WIDE,
+    open: async (p) => {
+      // The key does nothing until the page listens for it.
+      const strip = p.locator(".sk-jump");
+      for (let tries = 0; tries < 10 && !(await strip.isVisible()); tries++) {
+        await p.keyboard.press("g");
+        await p.waitForTimeout(700);
+      }
+      await strip.waitFor();
+    },
+  }),
   page("post-diagrams", MVCC),
   // A drawing told in steps, at its second: the lit parts, the step's words and the foot.
   page("post-drawing-steps", "/writing/what-skip-locked-actually-does", {

@@ -15,6 +15,7 @@ import { isMovable, leftViews, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
+import { useSelectedPart } from "./useSelectedPart";
 import { SaveNote, saveTrouble } from "./SaveNote";
 import type { EditorSession } from "./useEditorSession";
 import { useTabCounts } from "./RightPanel";
@@ -368,6 +369,7 @@ export function StatusBar({ session, where, revisions }: { session: EditorSessio
   const problems = toFix(checks);
   const goal = parseWordGoal(session.fields.wordGoal);
   const synced = !unsaved && save.kind !== "saving";
+  const selected = useSelectedPart(session.layout.view === "visual" ? session.editor : null, stats.readingMinutes);
   return (
     <div className="statusb">
       <span className={synced ? "ok" : trouble ? "bad" : "warn"}>
@@ -376,13 +378,23 @@ export function StatusBar({ session, where, revisions }: { session: EditorSessio
       </span>
       {goal ? (
         <span className="goal" data-tip={`${Math.round((stats.words / goal) * 100)}% of the ${goal.toLocaleString()}-word goal`}>
-          <b>{stats.words.toLocaleString()}</b> / {goal.toLocaleString()} words
+          <b>
+            {selected && <span className="part">{selected.words.toLocaleString()} of </span>}
+            {stats.words.toLocaleString()}
+          </b>{" "}
+          / {goal.toLocaleString()} words
           <FillBar fraction={stats.words / goal} label="Word goal" color={stats.words >= goal ? "var(--grn)" : undefined} />
         </span>
       ) : (
-        <b>{stats.words.toLocaleString()} words</b>
+        <b>
+          {selected && <span className="part">{selected.words.toLocaleString()} of </span>}
+          {stats.words.toLocaleString()} words
+        </b>
       )}
-      <span>{stats.readingMinutes} min read</span>
+      <span>
+        {selected && <span className="part">{selected.time} of </span>}
+        {stats.readingMinutes} min read
+      </span>
       {session.editor && session.layout.view === "visual" && <ListenButton editor={session.editor} />}
       {problems > 0 && (
         <button type="button" className="warn" onClick={() => void runAction("editor.openPanel", { panel: "checks" })}>

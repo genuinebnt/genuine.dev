@@ -177,6 +177,10 @@ html[data-motion="reduce"] .k-menu.k-cal.sheet { animation: none; }
   position: fixed; z-index: 1100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow); pointer-events: none; white-space: pre-line;
   font: 500 12px/1.45 var(--sans); animation: k-tip-in 0.16s var(--ease) both;
+  // A value to read, with what it is known as under it.
+  b { font: 600 13px var(--mono); }
+  b + span { color: var(--mut); }
+  @media (max-width: $phone-max) { font-size: 14px; b { font-size: 16px; } }
 }
 @keyframes k-tip-in { from { opacity: 0; transform: translateY(3px); } }
 @media (prefers-reduced-motion: reduce) { .k-tip { animation: none; } }
@@ -385,6 +389,7 @@ textarea.k-inp {
   display: grid; justify-items: center; gap: 6px; padding: 22px 12px; text-align: center;
   h4 { margin: 0; font: 600 13px var(--sans); color: var(--fg); }
   p { margin: 0; max-width: 240px; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
+  .k-sql { margin-top: 8px; max-width: 52ch; font: 500 12px/1.4 var(--mono); color: var(--dim); overflow-wrap: anywhere; i { font-style: normal; color: var(--mut); } }
   .k-btn { margin-top: 4px; }
   @media (max-width: $phone-max) { h4 { font-size: 17px; } p { max-width: 300px; font-size: 15px; line-height: 1.5; } }
 }

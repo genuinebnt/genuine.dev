@@ -430,7 +430,7 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
 
 // ── clock and focus timer (anneal's frame.css `hd-clock` / `hd-timer`, focus-timer.css `ft-*`) ──
 .hd-clock {
-  display: grid; line-height: 1.15; text-align: right; padding: 0 4px; flex: none;
+  display: grid; line-height: 1.15; text-align: end; padding: 4px 6px; border: 0; border-radius: 8px; background: none; flex: none; white-space: nowrap;
   b { font: 600 12.5px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
   span { font: 500 10.5px var(--mono); color: var(--dim); }
 }
@@ -466,7 +466,8 @@ html[data-motion="reduce"] .pd-ghost { box-shadow: inset 0 0 0 1px color-mix(in 
   .hd-timer:hover &, &:focus-visible, .hd-tlive & { opacity: 1; }
   &:hover { background: color-mix(in oklab, var(--acc) 9%, transparent); color: var(--fg); }
 }
-@media (max-width: 1500px) { .hd-clock span { display: none; } }
+// UTC and Unix time are not told apart from one's own without their words.
+@media (max-width: 1500px) { .hd-clock:not([data-face="utc"], [data-face="unix"]) span { display: none; } }
 @media (max-width: 1300px) { .hd-clock { display: none; } }
 @media (max-width: 1100px) { .hd-ttime, .hd-treset { display: none; } .hd-timer { padding: 0 3px; } }
 

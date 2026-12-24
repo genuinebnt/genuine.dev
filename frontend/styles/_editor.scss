@@ -881,6 +881,8 @@
 .ed-ai-comp { position: sticky; bottom: -10px; z-index: 2; display: grid; gap: 6px; padding-block: 8px 2px; background: var(--panel); }
 
 // ── status bar ──────────────────────────────────────────────────────────────
+// The part of the count that is selected.
+.ed-ws .statusb .part { color: var(--acc); }
 .ed-ws .statusb .goal {
   display: inline-flex; align-items: center; gap: 8px;
   .k-fill { inline-size: 64px; }

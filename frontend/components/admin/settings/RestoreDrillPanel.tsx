@@ -187,7 +187,7 @@ export function DrillList({ drills }: { drills: DrillRun[] }) {
       <h5 className="ly-pnh">
         <span>Drills</span>
       </h5>
-      {drills.length === 0 && <EmptyState title="No drill has run yet" text="Each drill and what it restored are listed here." />}
+      {drills.length === 0 && <EmptyState title="No drill has run yet" query="restore_drills" text="Each drill and what it restored are listed here." />}
       {drills.map((drill) => {
         const outcome = drillOutcome(drill);
         return (

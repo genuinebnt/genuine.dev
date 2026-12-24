@@ -68,8 +68,10 @@ import type { AgentInsights } from "../../lib/admin/insights";
 import { useAgentInsights } from "../../lib/admin/useAgentInsights";
 import { isNewPost } from "../../lib/home";
 import { FOLLOW_EMAIL_HREF } from "../../lib/navigation";
+import { emptyPosts } from "../../lib/emptyPosts";
 import { postStatus } from "../../lib/statusLabel";
 import { Select } from "@/components/ui/Select";
+import { useNewSinceVisit, VisitLine, type NewSinceVisit } from "./VisitLine";
 import { formatDay, formatMonth } from "../../lib/dates";
 import { plural } from "../../lib/plural";
 
@@ -200,6 +202,7 @@ export default function WritingPage({
   // Pins lead the first page of the list and grid; the timeline stays strictly chronological.
   const { pinned, rest } = query.view === "time" ? { pinned: [], rest: selected } : splitPinned(selected, featured);
   const page = paginate(rest, query.page);
+  const fresh = useNewSinceVisit(rest, query.sort, pinned);
   const leading = query.page <= 1 ? pinned : [];
   const current = query.topic ? lookup(query.topic) : null;
   const go = (patch: Partial<WritingQuery>) => showAt(writingHref(query, patch));
@@ -247,8 +250,7 @@ export default function WritingPage({
 
           {selected.length === 0 ? (
             <EmptyState
-              title={posts.length === 0 ? "Nothing published yet" : "No posts match these filters"}
-              text={posts.length === 0 ? "Posts show up here as soon as the first one is published." : "Try a different topic or clear the filters."}
+              {...emptyPosts(posts.length, query)}
               action={
                 posts.length > 0 ? (
                   <Link className="k-btn xs" href="/writing">
@@ -258,7 +260,7 @@ export default function WritingPage({
               }
             />
           ) : query.view === "list" ? (
-            <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} />
+            <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} fresh={fresh} />
           ) : query.view === "grid" ? (
             <PostGrid posts={[...leading, ...page.items]} pinned={leading} lookup={lookup} history={history} now={now} />
           ) : (
@@ -578,6 +580,7 @@ function PostTable({
   lookup,
   reader,
   current,
+  fresh,
 }: {
   posts: PostItem[];
   /** Posts that lead the first page under their own "Pinned" heading. */
@@ -585,6 +588,7 @@ function PostTable({
   lookup: TopicLookup;
   reader: ReaderState;
   current: ReturnType<TopicLookup> | null;
+  fresh: NewSinceVisit | null;
 }) {
   const changedSinceRead = useChangedSinceRead();
   const renderRow = (post: PostItem, i: number, pin: boolean) => {
@@ -592,7 +596,8 @@ function PostTable({
     const topicKey = deriveTopic(post.metadata);
     const topic = topicKey ? lookup(topicKey) : null;
     return (
-      <Reflow key={post.slug}>
+      <Fragment key={post.slug}>
+      <Reflow>
       <div className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
         <SeenGlyph state={changedSinceRead(post.slug, post.changed) ? "updated" : percent >= READ_PERCENT ? "read" : percent > 0 ? "started" : "none"} />
         <span className="k-num">{day(post.date)}</span>
@@ -606,6 +611,8 @@ function PostTable({
         <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
       </div>
       </Reflow>
+      {fresh?.last === post.slug && <VisitLine words={fresh.words} />}
+      </Fragment>
     );
   };
   return (

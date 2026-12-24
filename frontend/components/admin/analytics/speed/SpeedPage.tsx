@@ -68,7 +68,7 @@ export default function SpeedPage() {
         {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !opened && (
           <section className="ly-pn aiu-none">
-            <EmptyState title="No page was opened yet" text="Every page you or a reader opens is timed from the first one. Open one and come back." />
+            <EmptyState title="No page was opened yet" query="page_opens" text="Every page you or a reader opens is timed from the first one. Open one and come back." />
           </section>
         )}
         {data && opened && (

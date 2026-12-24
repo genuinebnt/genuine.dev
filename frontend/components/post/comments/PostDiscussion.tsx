@@ -160,6 +160,7 @@ export function PostDiscussion({ slug }: { slug: string }) {
             {!thread || thread.comments.length === 0 ? (
               <EmptyState
                 title="No comments yet"
+                query="comments"
                 text="Be the first to write one."
                 action={
                   viewer && !locked ? (
