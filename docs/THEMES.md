@@ -348,7 +348,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Dawn and dusk:** The lanterns on the steps and the paper windows come on
 - **Cards:** A log, a target, a scroll; they move when you point
 - **Progress ring:** One stroke of a brush, as long as you have read
-- **Articles:** A yard under an old pine beside the title, and somebody very quiet in it
+- **Articles:** A yard under an old pine beside the title, and somebody so quiet that they leave the ground
 - **Progress line:** Somebody runs along it, and at the end there is only a log
 - **Focus timer:** A fuse that burns down
 - **Search:** Eyes between the leaves, the mountains in the cards
@@ -424,7 +424,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Dawn and dusk:** Low sun falls through the great window and the lamps come on along the shelves
 - **Cards:** A lamp, a globe, a trolley; they wake when you point
 - **Progress ring:** Books in a circle, a new one with every part
-- **Articles:** The floor of the great hall beside the title
+- **Articles:** The great hall beside the title, and a trolley of books going back to their shelves
 - **Progress line:** What has been read is put on the shelf
 - **Focus timer:** The rail the ladders run on, and a ladder that goes round it
 - **Search:** A lamp on its edge, the stacks in the cards
