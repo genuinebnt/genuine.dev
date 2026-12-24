@@ -58,6 +58,7 @@ import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
+import PinnedOnPhone from "../assistant/PinnedQuestions";
 import NeedsALook from "./NeedsALook";
 import LibrarySuggestion from "./LibrarySuggestion";
 import { LibraryChips, LibrarySearch, PhoneRows, WeekCard } from "./LibraryPhone";
@@ -342,6 +343,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         <LibrarySearch query={query} onQuery={setQuery} since={since} onSince={setSince} suggestions={suggestions} />
         {/* What was asked for comes first: nothing stands between the search field and what it found. */}
         {shows("week") && collection === "everything" && !narrowed && <WeekCard rows={rows} now={now} />}
+        {collection === "everything" && !narrowed && <PinnedOnPhone />}
         {error && <p className="lb-err" role="alert">{error}</p>}
         {collection === "wiki" ? (
           <WikiChapters rows={visible} onError={setError} onSaved={load} />

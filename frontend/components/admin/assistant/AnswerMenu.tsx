@@ -9,7 +9,7 @@ import { MenuRow } from "../../ui/MenuRow";
 import { useFloatingMenu } from "../../ui/useFloatingMenu";
 
 /** Holds the longest choice beside its note, so the menu is placed by the width it really takes and stays on a phone's screen. */
-const WIDTH = 290;
+const WIDTH = 330;
 
 export type AnswerChoice = { label: string; icon: MenuIconName; about: string; run: () => void | Promise<void> };
 

@@ -55,9 +55,16 @@ describe("filterCommands", () => {
     expect(names).toContain("recap");
   });
 
-  it("offers no command that publishes, deletes or sends", () => {
-    const names = filterCommands("").map((command) => command.name);
-    expect(names.some((name) => /publish|delete|send|deploy/.test(name))).toBe(false);
+  it("keeps the rest of the app back until something is typed, then finds it by any of its words", () => {
+    const run = () => {};
+    const app = [
+      { name: "calendar", hint: "Go to Calendar", keywords: "schedule publishing", does: "call" as const, run },
+      { name: "plan", hint: "Another plan", does: "call" as const, run },
+    ];
+    expect(filterCommands("", [], [], app).map(({ name }) => name)).not.toContain("calendar");
+    expect(filterCommands("publishing-schedule", [], [], app).map(({ name }) => name)).toEqual(["calendar"]);
+    // The chat's own `/plan` is the one that name means.
+    expect(filterCommands("plan", [], [], app).filter(({ name }) => name === "plan")).toHaveLength(1);
   });
 });
 

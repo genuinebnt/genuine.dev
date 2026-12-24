@@ -60,7 +60,7 @@ export default function Assistant() {
         header={
           <div className="hd">
             <button type="button" className="hbtn" aria-expanded={historyOpen} onClick={toggleHistory}>
-              ☰ History
+              <span aria-hidden="true">☰</span> History
             </button>
             {renaming ? (
               <input

@@ -634,7 +634,7 @@ export function usePresence(session: EditorSession, cursor: RefObject<CursorHand
       step(0, inEffect.length);
       const { done, skipped } = await undoMany(inEffect, async (head) => {
         step((at += 1), inEffect.length);
-        await undoChange(head);
+        return undoChange(head);
       });
       mode.current = "undo";
       await lookAgain();

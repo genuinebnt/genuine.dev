@@ -25,6 +25,8 @@ import { ideaSource } from "../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../lib/admin/useSuggestions";
 import { formatDay } from "../../../lib/dates";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
+import { usePageContext } from "../../../hooks/usePageContext";
+import { ideasContext } from "../../../lib/agent/pageWords";
 
 /** "20 Nov" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
 function dateLabel(isoDate: string): string {
@@ -60,6 +62,7 @@ export default function IdeasLane({
   const [editing, setEditing] = useState<string | null>(null);
   const { suggestions, refresh: refreshSuggestions } = useSuggestions();
   const ghost = suggestions.ideas[0];
+  usePageContext(ideasContext(lane.ideas, picked, editing));
 
   async function saveAccepted(saves: { id: string; changes: Record<string, string> }[]) {
     for (const { id, changes } of saves) {

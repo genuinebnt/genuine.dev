@@ -115,6 +115,37 @@ for (const [kind, behind] of [["fixed", 1], ["absolute", 0], ["flipping", 0]]) {
   await context.close();
 }
 
+{
+  // The room above goes while the page scrolls down, so a menu above its button gets shorter and stays at the button's edge.
+  const context = await browser.newContext({ viewport: { width: 800, height: 420 } });
+  await armPopups(context);
+  const page = await context.newPage();
+  await page.goto(`data:text/html,${encodeURIComponent(`<body style="margin:0"><div style="height:310px"></div><button style="display:block;height:24px" aria-expanded="false">Menu</button><div style="height:1500px"></div>`)}`);
+  await page.evaluate(() => {
+    const button = document.querySelector("button");
+    button.onclick = () => {
+      button.setAttribute("aria-expanded", "true");
+      const menu = document.createElement("div");
+      menu.className = "k-menu";
+      menu.textContent = "Move up, Move down, Duplicate";
+      menu.style.cssText = "position:fixed;left:8px;width:240px;overflow:auto";
+      document.body.append(menu);
+      const place = () => {
+        const { top } = button.getBoundingClientRect();
+        const height = Math.min(290, top - 14);
+        Object.assign(menu.style, { height: `${height}px`, top: `${top - 6 - height}px` });
+      };
+      place();
+      addEventListener("scroll", place, true);
+    };
+  });
+  await beginPopups(page);
+  await page.click("button");
+  const opened = await openedPopups(page);
+  check("a menu that gets shorter with the room above it is not left behind", opened.length === 1 && (await leftBehind(page)).length === 0);
+  await context.close();
+}
+
 await browser.close();
 
 // Source detectors on a small stylesheet pair that holds the textarea-size kind of clash.

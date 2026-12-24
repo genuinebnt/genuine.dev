@@ -28,8 +28,10 @@ export function PoppedAi({ host, onBringBack }: { host: HTMLElement; onBringBack
       }
       onClose={onBringBack}
     >
-      <div className="ed-ai-body">
-        <AiSlot host={host} />
+      <div className="ed-ai-room" data-chat="">
+        <div className="ed-ai-body">
+          <AiSlot host={host} />
+        </div>
       </div>
     </FloatingFrame>
   );

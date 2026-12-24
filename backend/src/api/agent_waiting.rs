@@ -106,7 +106,7 @@ async fn add(
 }
 
 /// Checks what can be checked now, so that the owner hears of it while they are here, and returns the message's conversation.
-async fn put_in_line(
+pub(super) async fn put_in_line(
     pool: &PgPool,
     owner: Uuid,
     run: Uuid,

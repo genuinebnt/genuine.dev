@@ -126,6 +126,42 @@ async fn asking_again_in_the_place_of_a_turn_keeps_the_way_it_leaves() {
 }
 
 #[tokio::test]
+async fn the_ways_from_a_turn_come_side_by_side_each_with_what_followed_it() {
+    let pool = fresh_database().await;
+    let thread = threads::create(&pool, "Queues").await.expect("create");
+    turn_at(&pool, thread, Place::End, "one").await;
+    let second = turn_at(&pool, thread, Place::End, "two").await;
+    turn_at(&pool, thread, Place::End, "three").await;
+    let reworded = turn_at(&pool, thread, Place::InsteadOf(second), "two, reworded").await;
+
+    let asked = |ways: Vec<threads::Way>| -> Vec<(Uuid, Vec<String>)> {
+        ways.into_iter()
+            .map(|way| {
+                let prompts = way.turns.into_iter().map(|turn| turn.prompt).collect();
+                (way.run_id, prompts)
+            })
+            .collect()
+    };
+    let ways = threads::ways(&pool, thread, reworded).await.expect("ways");
+    assert_eq!(
+        asked(ways),
+        [
+            (second, vec!["two".to_owned(), "three".to_owned()]),
+            (reworded, vec!["two, reworded".to_owned()]),
+        ]
+    );
+    assert_eq!(
+        questions(&pool, thread).await,
+        ["one", "two, reworded"],
+        "looking at them moves nothing"
+    );
+
+    let other = threads::create(&pool, "Other").await.expect("create");
+    let none = threads::ways(&pool, other, second).await.expect("ways");
+    assert!(none.is_empty(), "not a turn of that conversation");
+}
+
+#[tokio::test]
 async fn a_first_question_can_be_asked_again_and_another_conversations_turn_cannot_be_a_place() {
     let pool = fresh_database().await;
     let thread = threads::create(&pool, "Queues").await.expect("create");

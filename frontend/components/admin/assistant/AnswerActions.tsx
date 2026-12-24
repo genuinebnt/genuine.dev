@@ -4,6 +4,7 @@ import { useCopied } from "../../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { saveRunAsTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
@@ -13,10 +14,12 @@ import { handDraft, HANDED_DRAFT_HREF } from "../../../lib/editor/draftHandoff";
 import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";
 import { repeatsOutsideWords } from "../../../lib/agent/threads";
+import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
 import { addMemory } from "../../../lib/agent/memory";
 import { Checkbox } from "../../ui/Checkbox";
 import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
 import { useAssistantThread } from "./AssistantProvider";
+import Compare from "./Compare";
 import type { Aim } from "./Composer";
 import type { Turn } from "./useAssistant";
 
@@ -30,6 +33,8 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
   const router = useRouter();
   const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
+  /** The chat the ways are laid side by side over, while they are. */
+  const [compared, setCompared] = useState<Element | null>(null);
   const { copy, said } = useCopied();
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
@@ -87,10 +92,11 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
     },
     ...(run
       ? [
+          { label: "Pin to your home", icon: "pin" as const, about: "to ask it again", run: () => pinAnswer(run) },
           {
             label: "Export for a post",
             icon: "file" as const,
-            about: "a copy of this run to show",
+            about: "a copy of this run",
             run: exportForPost,
           },
           {
@@ -125,19 +131,25 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
 
   return (
     <>
-      <div className="acts">
+      <div className="acts" role="group" aria-label="What to do with this answer">
         {versions.length > 1 && at >= 0 && (
           <span className="ver" role="group" aria-label="Versions of this question">
             <button type="button" aria-label="Earlier version" disabled={busy || at === 0} onClick={() => goTo(versions[at - 1])}>
               ‹
             </button>
-            <span>
+            <span className="k-spoken" role="status">{`Version ${at + 1} of ${versions.length}`}</span>
+            <span aria-hidden="true">
               {at + 1} / {versions.length}
             </span>
             <button type="button" aria-label="Later version" disabled={busy || at === versions.length - 1} onClick={() => goTo(versions[at + 1])}>
               ›
             </button>
           </span>
+        )}
+        {versions.length > 1 && run && thread && (
+          <button className="k-btn xs ghost vs" type="button" onClick={(event) => setCompared(event.currentTarget.closest("[data-chat]"))}>
+            Compare
+          </button>
         )}
         <button className="k-btn xs ghost" type="button" onClick={() => void copy(turn.view.text, "answer")}>
           {said("Copy", { which: "answer" })}
@@ -166,6 +178,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
             This was wrong
           </button>
         )}
+        {compared && run && thread && createPortal(<Compare thread={thread.id} run={run} onClose={() => setCompared(null)} />, compared)}
         <AnswerMenu choices={choices} disabled={busy} />
         {failed && <span className="ag-cnt">The note could not be kept.</span>}
         {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}
