@@ -1,7 +1,7 @@
 import type { Icon } from "../icon";
 
 export const overgrownIcon: Icon = {
-  colours: { light: ["#4b8a34", "#a23a22", "#4a7296", "#b08200"], dark: ["#8cc868", "#ee8a70", "#8fb6dc", "#ecc85c"] },
+  colours: { light: ["#4b8a34", "#a23a22", "#4a7296", "#b08200"], dark: ["#8cc868", "#ea8062", "#8fb6dc", "#ecc85c"] },
   foot: 32.8,
   shapes: [
     // A seedling coming up through the street.

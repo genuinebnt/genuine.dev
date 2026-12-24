@@ -100,7 +100,7 @@
     // Under a theme's drawing the mark makes room, so that the two are no taller than the tile round them.
     html[data-festival]:not([data-festival-off~="logo"]) & .k-mk { grid-template-columns: repeat(2, 7px); block-size: 16px; margin-block-start: 6px; span { inline-size: 7px; block-size: 7px; border-radius: 1.5px; } }
     // On a tile in the theme's own colour the edge of the empty square is drawn in that colour, or it would be lost.
-    html[data-festival] & a.on .k-mk { --line: color-mix(in oklab, var(--c) 45%, var(--bg)); }
+    html[data-festival]:not([data-festival-off~="logo"]) & a.on .k-mk { --line: color-mix(in oklab, var(--c) 45%, var(--bg)); }
     // While a finger carries it, the highlight is the lifted pill alone.
     .pd-ghost { border-radius: 13px; }
     &:has(> .pd-ghost) .dock-pill { opacity: 0; }
