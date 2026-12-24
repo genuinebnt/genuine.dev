@@ -230,7 +230,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A map; each post read inks in one more place
 - **Over the days:** Off the coast an island is put on the map, a bit more every week
 - **Hidden on Home:** A cross where nobody has dug yet
-- **Dawn and dusk:** The windows of the towns on the map come on
+- **Dawn and dusk:** The towns, the camp and the castle on the map light up
 - **Cards:** Signposts, a chest, books; a trail when you point
 - **Progress ring:** A brass compass
 - **Articles:** Two travellers at rest beside the title, a castle far behind them
@@ -249,7 +249,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A cockpit; each series read is a planet reached
 - **Over the days:** Beyond the window a station is built, one part a week
 - **Hidden on Home:** Something planted in a ration tin
-- **Dawn and dusk:** The lamps on the desk come on
+- **Dawn and dusk:** The sun sinks behind the planet and the instruments come on
 - **Cards:** A shuttle, a rover; they wake when you point
 - **Progress ring:** A docking ring; its lamps light as you read
 - **Articles:** A small base on a quiet moon beside the title
@@ -268,7 +268,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A game level; each post read is a gem for the fox
 - **Over the days:** On an island in the air a house is put together, block by block
 - **Hidden on Home:** A block that cannot be seen
-- **Dawn and dusk:** The windows and the lamps of the level come on, a cell at a time
+- **Dawn and dusk:** A sun made of cells sets in the valley and the houses light up
 - **Cards:** Grass, gems and a snail; they hop when you point
 - **Progress ring:** Pixel blocks that fill as you read
 - **Articles:** The same level further along, beside the title
@@ -287,7 +287,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A city in the rain; each post read lights a sign
 - **Over the days:** Behind the rail a tower goes up, one floor a week
 - **Hidden on Home:** A robot cat that has run down
-- **Dawn and dusk:** The signs come on, one street after the other
+- **Dawn and dusk:** The signs come on one by one and the wet street shines
 - **Cards:** A food stall, a drone; they wake when you point
 - **Progress ring:** A neon tube, lit as far as you have read
 - **Articles:** A tea house between tall houses beside the title
@@ -306,7 +306,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** Towers in the clouds; each post read adds a floor
 - **Over the days:** A small island grows from bare rock to somebody’s home
 - **Hidden on Home:** A kite left on a cloud
-- **Dawn and dusk:** The towers light up floor by floor
+- **Dawn and dusk:** The sun sinks into the clouds and the towers light up floor by floor
 - **Cards:** A robot gardener, a pod; they wake when you point
 - **Progress ring:** A ring of panels that light as you read
 - **Articles:** A quay with gardens beside the title
@@ -325,7 +325,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A city of domes; each post read grows a coral
 - **Over the days:** Round the great dome a reef grows, one coral a week
 - **Hidden on Home:** A shell that is shut tight
-- **Dawn and dusk:** The domes light up from inside
+- **Dawn and dusk:** The light from above turns gold and the domes light up from inside
 - **Cards:** Shells, an octopus; they wake when you point
 - **Progress ring:** A porthole whose rim shines as you read
 - **Articles:** The town’s port, with a diver, beside the title
@@ -344,7 +344,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A mountain village; each post read lights a lantern
 - **Over the days:** A lantern a week along the steps, and nobody has seen who hangs them
 - **Hidden on Home:** A rice ball that has been put out
-- **Dawn and dusk:** The village’s windows and lanterns come on
+- **Dawn and dusk:** The lanterns on the steps and the paper windows come on
 - **Cards:** A log, a target, a scroll; they move when you point
 - **Progress ring:** One stroke of a brush, as long as you have read
 - **Articles:** A yard under an old pine beside the title, and somebody very quiet in it
@@ -382,7 +382,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A town in a computer; each post read lights a window
 - **Over the days:** On an empty lot chips are stacked to a tower, one a week
 - **Hidden on Home:** A small light on the board that has gone out
-- **Dawn and dusk:** The windows in the chips come on
+- **Dawn and dusk:** Low sun falls in through the vents and the windows in the chips come on
 - **Cards:** A street sweeper, a fan; they wake when you point
 - **Progress ring:** A coil, its copper wound as far as you have read
 - **Articles:** The town further along the board, beside the title
@@ -401,7 +401,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A great clock with the reader’s own time; each post read adds one to the shop
 - **Over the days:** Behind the viaduct a bell tower goes up inside its scaffold
 - **Hidden on Home:** A tin bird that has run down
-- **Dawn and dusk:** The street lamps come on, then the great dial
+- **Dawn and dusk:** The street lamps come on and the great dial slowly brightens
 - **Cards:** A tin mouse, an alarm clock; they wake when you point
 - **Progress ring:** A dial whose hand is where you are
 - **Articles:** The town beside the title
@@ -420,7 +420,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** Shelves up to the window; each post read fills one
 - **Over the days:** The books people bring back pile up on the bridge
 - **Hidden on Home:** The book somebody was reading, left on the rail
-- **Dawn and dusk:** The reading lamps come on along the shelves
+- **Dawn and dusk:** Low sun falls through the great window and the lamps come on along the shelves
 - **Cards:** A lamp, a globe, a trolley; they wake when you point
 - **Progress ring:** Books in a circle, a new one with every part
 - **Articles:** The floor of the great hall beside the title
@@ -439,7 +439,7 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - **Home:** A robot waters a street gone green; each post read lets something grow
 - **Over the days:** A tree grows out through the roof of an old car
 - **Hidden on Home:** Something that has come up in a crack in the street
-- **Dawn and dusk:** The small lamps the robot has mended come on
+- **Dawn and dusk:** The greenhouse, the robot and a few empty houses light up
 - **Cards:** A bird on a parking meter, flowers; they wake when you point
 - **Progress ring:** A wreath whose leaves come out as you read
 - **Articles:** Meadows and a broken motorway bridge beside the title
@@ -463,4 +463,15 @@ and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/do
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `lamps`: The windows and the fires belong to the stops on the map, and only those the reader has reached are lit. (Fantasy quest)
 - `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `lamps`: There is no evening in space, only a change of watch: the instruments on the desk and the station's windows are lit where they are drawn. (Space opera)
+- `lamps`: A soft glow has no place among whole cells: the house's windows, the sun and the fireflies are drawn in cells. (Retro arcade)
+- `lamps`: Each is lit where it is drawn: the signs in their own colours, and the windows, which the wet street has to give back. (Neon city)
+- `lamps`: Every tower, garden and tram lights its own rooms where they are drawn, floor by floor. (Sky city)
+- `lamps`: The windows, the domes, the coral and the jellyfish each begin to shine where they are drawn. (Underwater city)
+- `lamps`: The lanterns on the way up, on the steps and behind the paper walls are lit where they hang, one after the other. (Ninja village)
+- `lamps`: The LED street lamps, the bus stop and the windows of the chips light up where they are drawn, each at its own moment. (Tiny world)
+- `lamps`: The lamplighter starts with the lamp on the terrace; windows, tram and the great dial are lit where they are drawn. (Clockwork city)
+- `lamps`: The lamps on the bridge, under the galleries and on the reading tables are lit where they stand and hang, one by one. (Endless library)
+- `lamps`: The greenhouse, the robot, the car and the few windows with a lamp in them light up where they are drawn. (Overgrown city)
