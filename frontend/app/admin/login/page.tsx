@@ -97,8 +97,9 @@ export default function Login() {
     }
   }
 
+  // Still open while the passphrase is locked: a passkey cannot be guessed.
   async function onPasskey() {
-    if (locked || checking) return;
+    if (checking) return;
     setState({ kind: "checking" });
     const result: PasskeyResult = await signInWithPasskey();
     switch (result.kind) {
@@ -255,7 +256,7 @@ export default function Login() {
             {locked ? "Locked" : checking ? "Checking…" : "Enter →"}
           </button>
           {passkeys && (
-            <button className="lg-alt" type="button" onClick={() => void onPasskey()} disabled={locked || checking}>
+            <button className="lg-alt" type="button" onClick={() => void onPasskey()} disabled={checking}>
               Use a passkey
             </button>
           )}

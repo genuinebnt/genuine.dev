@@ -147,8 +147,8 @@ Worth knowing:
 - `deploy/deploy.sh` backs up the database before every deploy (`~/genuine.dev/backups`, newest 14 kept) and
   rolls back by itself only when the release added no migrations. A release that adds migrations and is
   unhealthy is left for a person; the backup is the way back (DEPLOY.md).
-- To watch a deploy: `gh run watch <id>`, or `ssh deploy@46.224.108.227 'docker ps'`.
-- To deploy by hand: `ssh deploy@46.224.108.227 'cd ~/genuine.dev && deploy/deploy.sh latest'`.
+- To watch a deploy: `gh run watch <id>`, or `ssh deploy@$SERVER 'docker ps'`.
+- To deploy by hand: `ssh deploy@$SERVER 'cd ~/genuine.dev && deploy/deploy.sh latest'`.
 
 ## Phase 1 status
 
