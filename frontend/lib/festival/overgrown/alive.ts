@@ -1,11 +1,12 @@
 import type { Alive } from "../alive";
+import { leftOut } from "../costume";
 import { seeded, type Look } from "../look";
 import { overgrownIcon } from "./icon";
 import { overgrownPlants } from "./plants";
 
 /** By the pavement stands a car nobody came back for, and a tree grows out through its roof. In a crack in the street something has come up. */
 export const overgrownAlive = (look: Look): Alive => {
-  const { light } = look;
+  const { light, isLit } = look;
   const { ink, pens: k, c, close, white, dark, lit, tuft, flower, ivy, tree, seedling, bird } = overgrownPlants(look);
 
   const car: Alive["tale"]["draw"] = (g, chapter) =>
@@ -42,8 +43,8 @@ export const overgrownAlive = (look: Look): Alive => {
       }
       // By night somebody small has put a light in it.
       if (chapter > 9) {
-        k.disc(g, 6, -16, 1.8, light ? close(ink.sun, 0.9) : `rgb(${ink.lamp})`, 0.4);
-        lit(g, 6, -15, 22, 0.8);
+        k.disc(g, 6, -16, 1.8, light || !isLit(958) ? close(ink.sun, 0.9) : `rgb(${ink.lamp})`, 0.4);
+        lit(g, 6, -15, 22, 0.8, 1, 958);
       }
     });
 
@@ -86,7 +87,7 @@ export const overgrownAlive = (look: Look): Alive => {
       face: { up: 33, size: 0.98, ink: "#3f3a24" },
     },
     tale: { chapters: 12, draw: car },
-    lamps: [],
+    lamps: leftOut("The greenhouse, the robot, the car and the few windows with a lamp in them light up where they are drawn."),
     secret: { spot: { x: 1112, y: 158, w: 36, h: 30 }, draw: sprout },
   };
 };

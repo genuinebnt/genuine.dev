@@ -1,5 +1,6 @@
 import { kit } from "../kit";
 import { TAU, glow, seeded, type Look, type Pen, type Rand, type Rgb } from "../look";
+import { EVENING_LAMP } from "../twilight";
 
 export function overgrownInks({ light }: Look) {
   return {
@@ -17,7 +18,7 @@ type Tints = readonly [string, string, string, string];
 
 /** The pens of a city that plants have taken back, and the plants themselves: each has its own stems and leaves. */
 export function overgrownPlants(look: Look) {
-  const { light, tone } = look;
+  const { light, tone, isLit } = look;
   const ink = overgrownInks(look);
   const pens = kit(look, ink.line);
   const { line, form, draw, disc, plate, at } = pens;
@@ -29,9 +30,16 @@ export function overgrownPlants(look: Look) {
   const white = light ? "#fffdf6" : tone(0.62, [214, 222, 226]);
   const dark = light ? tone(0.82, ink.line) : tone(0.16, ink.sky);
   /** Lamplight falls on what is there: it lifts the colours and leaves the dark ones dark. */
-  const lit = (g: Pen, x: number, y: number, r: number, k: number, flat = 1) => {
-    if (light) return;
+  const lit = (g: Pen, x: number, y: number, r: number, k: number, flat = 1, place = 0) => {
+    if (!isLit(place)) return;
     g.save();
+    if (light) {
+      // On a pale ground there is nothing dark to lift: the lamp only lays its colour over it.
+      g.translate(x, y);
+      g.scale(1, flat);
+      glow(g, 0, 0, r, EVENING_LAMP, k * 0.8);
+      return g.restore();
+    }
     g.globalCompositeOperation = "color-dodge";
     g.translate(x, y);
     g.scale(1, flat);
@@ -237,8 +245,9 @@ export function overgrownPlants(look: Look) {
   };
   /** Fireflies, each with its own way and its own light. There are none by day. */
   const fireflies = (g: Pen, places: readonly (readonly [x: number, y: number, size: number])[], turn: number) => {
-    if (light) return;
     for (const [i, [x, y, s]] of places.entries()) {
+      // They come out one after the other as it gets dark. In a pale picture they would only be specks.
+      if (light || !isLit(i * 3 + 1)) continue;
       const a = turn * TAU;
       const on = 0.55 + 0.45 * Math.sin(a * (5 + (i % 3)) + i * 2.4);
       const [fx, fy] = [x + Math.sin(a * (1 + (i % 2)) + i) * 7, y + Math.sin(a * (2 + (i % 2)) + i * 1.7) * 4];

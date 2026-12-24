@@ -1,6 +1,6 @@
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Pen, type Rgb } from "../look";
-import { twilight } from "../twilight";
+import { EVENING_LAMP, twilight } from "../twilight";
 import { fadeScene } from "../world";
 import type { OvergrownCity } from "./city";
 import { POUR, type OvergrownGarden } from "./garden";
@@ -15,10 +15,11 @@ const WATERING = 20;
 export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden, city: OvergrownCity) {
   const { look, ink, pens, c, dark, lit, stem, tuft, flower, umbel, ivy, trail, tree, seedling, farBird, fireflies } = plants;
   const { robot, cabbage, carrot, beans, sunflower, pumpkin, bed, slat, pot, greenhouse } = garden;
-  const { light, tone, finished } = look;
+  const { light, tone, finished, hour, isLit } = look;
   const { form, draw, inside, disc, plate, at, fall } = pens;
   const { aside, stamp, fadeLeft, sky, stars } = backdrop(look);
-  const { wash: evening } = twilight(look, 122);
+  const { wash: evening, gleam } = twilight(look, 122);
+  const sun: Rgb = hour.rising ? [255, 216, 168] : [255, 146, 86];
 
   /** The street runs away from us to here. */
   const [VX, VY] = [1168, 104];
@@ -59,6 +60,15 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
     }, 0.052);
   const mist = (g: Pen, x: number, y: number, w: number, h: number, alpha: number) => haze(g, x, y, w, h, 0, light ? tone(0.32, ink.haze) : tone(0.28, ink.water), alpha);
   const farAway = (g: Pen) => {
+    if (light && hour.warm) {
+      // The sun goes down at the end of the street, half behind the tower.
+      const y = 60 + hour.lamps * 32;
+      g.save();
+      g.globalAlpha = hour.warm;
+      glow(g, 1134, y, 100, sun, 0.7);
+      disc(g, 1134, y, 15, hour.rising ? "#fff2d8" : "#ff9f70", 0);
+      g.restore();
+    }
     if (!light) {
       glow(g, 1140, 34, 130, [150, 190, 240], 0.28);
       disc(g, 1141, 34, 14, tone(0.88, ink.moon), 0);
@@ -96,8 +106,12 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
           const [w, h] = f ? [wide * 0.42, storey * 0.52] : [wide * 0.7, storey * 0.72];
           const [wx, wy] = [from + (i + 0.5) * wide - w / 2, f ? y - storey * 0.8 : y - h];
           plate(g, wx, wy, w, h, 0, hole, 0.4);
-          // At night the robot leaves a lamp on here and there, so that no house looks empty.
-          if (!light && lamps.includes(`${f}:${i}`)) (plate(g, wx, wy, w, h, 0, tone(0.34, ink.lamp), 0.4), haze(g, wx + w / 2, wy + h * 0.6, w * 0.7, h * 0.7, 0, tone(0.7, ink.lamp), 0.6));
+          // In the evening the robot goes round and leaves a lamp on here and there, so that no house looks empty.
+          if (lamps.includes(`${f}:${i}`) && isLit(from + f * 7 + i * 3)) {
+            plate(g, wx, wy, w, h, 0, light ? "#ffd283" : tone(0.34, ink.lamp), 0.4);
+            if (light) glow(g, wx + w / 2, wy + h * 0.6, h * 0.95, EVENING_LAMP, 0.6);
+            else haze(g, wx + w / 2, wy + h * 0.6, w * 0.7, h * 0.7, 0, tone(0.7, ink.lamp), 0.6);
+          }
           plate(g, wx, wy, w * 0.1, h, 0, c(ink.plaster, k * 1.45, night * 1.4), 0);
           if (f) {
             plate(g, wx - 1, wy + h, w + 2, 1.3, 0, c(ink.plaster, k * 0.7, night * 1.5), 0.3);
@@ -165,6 +179,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
       g.restore();
       g.fillStyle = light ? "rgba(226,238,238,.3)" : "rgba(12,24,36,.25)";
       g.fillRect(1040, 100, 200, 70);
+      gleam(g, 1040, 105, 200, 54);
       // The road goes on under it.
       g.globalAlpha = 0.3;
       for (const side of [-7, -7.5]) stem(g, c(ink.stone, 0.9, 0.4), 0.7, beside(side, 120), 120, beside(side, 160), 160);
@@ -274,7 +289,7 @@ export function overgrownStreet(plants: OvergrownPlants, garden: OvergrownGarden
       plot(s);
       haze(s, ROBOT_X, ROBOT_Y, 20, 2.6, 0, light ? tone(0.6, ink.stone) : dark, 0.5);
       lit(s, 1222, 166, 64, 0.42);
-      lit(s, 1390, 170, 60, 0.42, 0.4);
+      lit(s, 1390, 170, 60, 0.42, 0.4, 1358);
       fadeScene(s, fadeLeft);
     }));
   };
