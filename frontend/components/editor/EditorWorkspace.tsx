@@ -74,7 +74,7 @@ type Overlay =
   | { kind: "insert"; anchor: HTMLElement }
   | { kind: "new"; anchor: HTMLElement }
   | { kind: "fromNotes" }
-  | { kind: "link"; anchor: DOMRect | HTMLElement }
+  | { kind: "link"; anchor: HTMLElement | (() => DOMRect) }
   | null;
 
 /** Typewriter mode is a habit, so it is remembered; the extension reads it from its storage. */

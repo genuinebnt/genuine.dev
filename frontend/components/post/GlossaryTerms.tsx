@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { IndexDocument } from "../../lib/api";
 import { loadGlossary, splitByTerms, termMatcher, type GlossaryTerm } from "../../lib/glossary";
 import { publishedPages, wikiPageFor } from "../../lib/linkPreview";
 import { oncePageSettled } from "../../lib/pageSettled";
 import { placeCard } from "../../lib/placement";
+import { useBeside } from "../../hooks/useBeside";
 
 const OPEN_DELAY_MS = 280;
 const CLOSE_DELAY_MS = 160;
@@ -63,7 +64,6 @@ type Shown = { entry: GlossaryTerm; mark: HTMLElement; wiki: IndexDocument | nul
 export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElement | null>; html: string }) {
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [shown, setShown] = useState<Shown | null>(null);
-  const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const openTimer = useRef(0);
   const closeTimer = useRef(0);
@@ -92,7 +92,6 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
       const entry = byKey.get(mark.dataset.term ?? "");
       if (!entry) return;
       const wiki = wikiPageFor(entry.term, await publishedPages());
-      setPlace(null);
       setShown((current) => (toggle && current?.mark === mark ? null : { entry, mark, wiki }));
     };
     const open = (mark: HTMLElement) => {
@@ -153,17 +152,12 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
     };
   }, [rootRef, terms, html]);
 
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!shown || !card) return;
-    setPlace(
-      placeCard(
-        shown.mark.getBoundingClientRect(),
-        { width: card.offsetWidth, height: card.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-      ),
-    );
-  }, [shown]);
+  const { floating } = useBeside({
+    cardRef,
+    shown,
+    anchor: () => shown?.mark ?? null,
+    put: (mark, card, room) => placeCard(mark.getBoundingClientRect(), card, room),
+  });
 
   if (!shown) return null;
   const { entry, wiki } = shown;
@@ -173,7 +167,7 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
       className="hc hc-gl"
       data-tile="glossary-card"
       role="tooltip"
-      style={{ top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" }}
+      {...floating}
       onPointerEnter={() => window.clearTimeout(closeTimer.current)}
       onPointerLeave={() => setShown(null)}
     >

@@ -3,7 +3,7 @@
 import { useCopied } from "../ui/useCopied";
 import { useLeaveRef } from "@/lib/leaveMotion";
 import { areaProps } from "@/lib/fieldKinds";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
@@ -17,13 +17,14 @@ import {
   type HighlightColour,
 } from "../../lib/highlights";
 import { loadGlossary, termForSelection, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
-import { placeCard, type Box } from "../../lib/placement";
+import { placeCard } from "../../lib/placement";
+import { useBeside } from "../../hooks/useBeside";
 import { isTyping } from "../../lib/shortcuts";
 import { OPEN_COMPANION_EVENT } from "../../lib/navigation";
 import { useReaderAiGate } from "../../lib/ai/useAiGate";
 import { useMediaQuery } from "../../lib/phone";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
-import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
+import { drawHighlights, markedText, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
 import { onOutsidePress } from "../../lib/outsidePress";
 
 /** Matches the quote route's limit; the card truncates the quote itself. */
@@ -48,24 +49,21 @@ export function lastMissingHighlights(): Set<string> {
   return missingOnPage;
 }
 
-function useFloating(anchor: Box | null, prefer: "above" | "below") {
-  const ref = useRef<HTMLDivElement>(null);
-  const leaving = useLeaveRef(ref);
-  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!anchor || !el) return setAt(null);
-    setAt(
-      placeCard(anchor, { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, {
-        prefer,
-        centre: true,
-      }),
-    );
-  }, [anchor, prefer]);
-  const style: CSSProperties = { top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? "visible" : "hidden" };
-  // Where it landed, which can differ from `prefer` when there was no room.
-  const side = anchor && at && at.top >= anchor.bottom ? "below" : "above";
-  return { ref: leaving, style, side } as const;
+/** The menu or the note, centred over or under the words it belongs to. `shown` changes when the card becomes another one. */
+function useBesideWords(words: () => Range | null, { prefer, shown = true, below = 0 }: { prefer: "above" | "below"; shown?: unknown; below?: number }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const ref = useLeaveRef(cardRef);
+  const { place, floating } = useBeside({
+    cardRef,
+    shown,
+    anchor: words,
+    put: (range, card, room) => {
+      const { top, bottom, left, width } = range.getBoundingClientRect();
+      const at = placeCard({ top, bottom: bottom + below, left, width }, card, room, { prefer, centre: true });
+      return { ...at, side: at.top < top ? ("above" as const) : ("below" as const) };
+    },
+  });
+  return { ref, floating, side: place?.side ?? prefer, placed: place !== null };
 }
 
 type BubbleDone = { made?: Highlight; openNote?: boolean };
@@ -90,12 +88,6 @@ function SelectionBubble({
 }) {
   const { copy, said } = useCopied();
   const [sharing, setSharing] = useState(false);
-  // Where the selection was when the menu opened; it stays put while the reader picks. On a touch
-  // screen the system's callout sits above the text, so the menu goes under it (and under its handles).
-  const [anchor] = useState(() => {
-    const box = selected.range.getBoundingClientRect();
-    return touch ? { top: box.top, bottom: box.bottom + TOUCH_HANDLE_CLEARANCE, left: box.left, width: box.width } : box;
-  });
   // "Define" appears only when the selection is a glossary term.
   const [term, setTerm] = useState<GlossaryTerm | null>(null);
   const [defining, setDefining] = useState(false);
@@ -106,7 +98,12 @@ function SelectionBubble({
       live = false;
     };
   }, [selected.quote]);
-  const { ref, style, side } = useFloating(anchor, touch ? "below" : "above");
+  // On a touch screen the system's callout sits above the text, so the menu goes under it (and under its handles).
+  const { ref, floating, side } = useBesideWords(() => selected.range, {
+    prefer: touch ? "below" : "above",
+    below: touch ? TOUCH_HANDLE_CLEARANCE : 0,
+    shown: sharing ? "quote card" : "menu",
+  });
 
   const highlight = (colour: HighlightColour) =>
     addHighlight({ ...page, block: selected.block, offset: selected.offset, quote: selected.quote, colour });
@@ -119,7 +116,7 @@ function SelectionBubble({
   if (sharing) {
     const cardUrl = `/social/${encodeURIComponent(page.slug)}/quote?q=${encodeURIComponent(selected.quote.trim().slice(0, QUOTE_QUERY_MAX))}`;
     return (
-      <div ref={ref} className="ed-pop note-pop hl-share" style={style} role="dialog" aria-label="Quote card" onMouseDown={(e) => e.preventDefault()}>
+      <div ref={ref} className="ed-pop note-pop hl-share" {...floating} role="dialog" aria-label="Quote card" onMouseDown={(e) => e.preventDefault()}>
         <div className="k-lab">Quote card</div>
         {/* The card is drawn by the server; next/image has nothing to optimise in a generated PNG. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -166,7 +163,7 @@ function SelectionBubble({
 
   return (
     // Pressing a button must not clear the selection it acts on.
-    <div ref={ref} className="sel-float" style={style} onMouseDown={(e) => e.preventDefault()}>
+    <div ref={ref} className="sel-float" {...floating} onMouseDown={(e) => e.preventDefault()}>
       <SelectionMenu actions={actions} extras={extras} ariaLabel="Selection" side={side}>
         {term && defining && (
           <div className="sel-def" role="note">
@@ -180,13 +177,18 @@ function SelectionBubble({
   );
 }
 
-function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anchor: Box; onClose: () => void }) {
+function NotePopover({ highlight, words, onClose }: { highlight: Highlight; words: () => Range | null; onClose: () => void }) {
   const [note, setNote] = useState(highlight.note);
-  const { ref, style } = useFloating(anchor, "below");
+  const { ref, floating, placed } = useBesideWords(words, { prefer: "below" });
+  // Once it is in its place: a field that is still hidden refuses the focus, and typing would then press the page's shortcuts.
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (placed) field.current?.focus({ preventScroll: true });
+  }, [placed]);
   return (
-    <div ref={ref} className="ed-pop note-pop" style={style} role="dialog" aria-label="Note on your highlight">
+    <div ref={ref} className="ed-pop note-pop" {...floating} role="dialog" aria-label="Note on your highlight">
       <div className="k-lab">Note on your highlight</div>
-      <textarea {...areaProps("text")} className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
+      <textarea {...areaProps("text")} ref={field} className="k-inp" aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="hl-note-acts">
         <button
           className="k-btn ghost xs"
@@ -221,7 +223,7 @@ function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anc
 export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement | null>; page: HighlightPage }) {
   const all = useHighlights();
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [noting, setNoting] = useState<{ id: string; anchor: Box } | null>(null);
+  const [noting, setNoting] = useState<{ id: string; made?: Range } | null>(null);
   const gate = useReaderAiGate();
   const ask: AskState = gate.state === "ready" ? "ready" : gate.state === "cap-reached" ? "paused" : "hidden";
   const touch = useMediaQuery("(pointer: coarse)");
@@ -258,11 +260,7 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
     const onMarkClick = (e: MouseEvent) => {
       const mark = (e.target as Element | null)?.closest<HTMLElement>("mark[data-hl]");
       if (!mark || !window.getSelection()?.isCollapsed) return;
-      setNoting({ id: mark.dataset.hl ?? "", anchor: mark.getBoundingClientRect() });
-    };
-    const onScroll = () => {
-      setNoting(null);
-      setSelected((s) => (s ? selectionInArticle(root) : s));
+      setNoting({ id: mark.dataset.hl ?? "" });
     };
     // Dragging the phone's own selection handles sends the page no touch or mouse event at all, only this one. A
     // selection that went away is left to the press that closes the menu: some phones drop it when a button is tapped.
@@ -278,7 +276,6 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
     root.addEventListener("touchend", onSelect);
     root.addEventListener("click", onMarkClick);
     window.addEventListener("keydown", onKeySelect);
-    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.clearTimeout(resting);
       document.removeEventListener("selectionchange", onHandlesMoved);
@@ -286,7 +283,6 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
       root.removeEventListener("touchend", onSelect);
       root.removeEventListener("click", onMarkClick);
       window.removeEventListener("keydown", onKeySelect);
-      window.removeEventListener("scroll", onScroll);
     };
   }, [page, rootRef, touch]);
 
@@ -317,15 +313,15 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
           ask={ask}
           touch={touch}
           onDone={(done) => {
-            const anchor = selected.range.getBoundingClientRect();
             window.getSelection()?.removeAllRanges();
             setSelected(null);
             // "Note" makes the highlight and opens its note straight away.
-            if (done?.made && done.openNote) setNoting({ id: done.made.id, anchor });
+            if (done?.made && done.openNote) setNoting({ id: done.made.id, made: selected.range });
           }}
         />
       )}
-      {noting && noted && <NotePopover key={noted.id} highlight={noted} anchor={noting.anchor} onClose={() => setNoting(null)} />}
+      {/* A highlight just made is drawn a frame later, so its note opens at the words that were selected. */}
+      {noting && noted && <NotePopover key={noted.id} highlight={noted} words={() => (rootRef.current && markedText(rootRef.current, noted.id)) ?? noting.made ?? null} onClose={() => setNoting(null)} />}
     </>,
     document.body,
   );

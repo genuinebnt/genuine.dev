@@ -4,6 +4,7 @@ import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import type { PublishingSlot } from "../../../../lib/admin/types";
 import { agendaHours, clock, minutesOf, slotBands, type GhostSlot } from "../../../../lib/calendarWeek";
 import type { CalendarDay } from "../../../../lib/publishingCalendar";
+import type { Anchor } from "../../../../hooks/useBeside";
 import { topicColor } from "../../../../lib/topic";
 import type { CSSProperties } from "react";
 
@@ -30,7 +31,7 @@ export default function WeekAgenda({
   digest: Map<string, string>;
   routines: Map<string, RoutineRun[]>;
   checks: (slug: string) => unknown[];
-  onPick: (key: string, at: DOMRect) => void;
+  onPick: (key: string, at: Anchor) => void;
 }) {
   const day = days.find((candidate) => candidate.key === selected) ?? days[0];
   const column = days.indexOf(day);
@@ -53,7 +54,7 @@ export default function WeekAgenda({
     <div className="c-wkagenda" role="group" aria-label="Week as a day strip">
       <div className="c-strip">
         {days.map((candidate, i) => (
-          <button key={candidate.key} type="button" className={candidate.key === day.key ? "on" : ""} aria-pressed={candidate.key === day.key} onClick={(e) => onPick(candidate.key, e.currentTarget.getBoundingClientRect())}>
+          <button key={candidate.key} type="button" className={candidate.key === day.key ? "on" : ""} aria-pressed={candidate.key === day.key} onClick={(e) => onPick(candidate.key, e.currentTarget)}>
             {LETTERS[i]} {candidate.date.getDate()}
           </button>
         ))}
@@ -87,7 +88,7 @@ export default function WeekAgenda({
                   type="button"
                   className={`c-ag-post ${event.kind}`}
                   style={{ "--th": event.topic ? topicColor(event.topic) : "var(--dim)" } as CSSProperties}
-                  onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}
+                  onClick={(e) => onPick(day.key, e.currentTarget)}
                 >
                   <b>{event.title}</b>
                   <em>
@@ -103,7 +104,7 @@ export default function WeekAgenda({
               ))}
               {mail && <span className="c-ag-mail">✉ Digest goes out {clock(minutesOf(sendAt))}</span>}
               {ghost && (
-                <button type="button" className="c-ag-ghost" onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}>
+                <button type="button" className="c-ag-ghost" onClick={(e) => onPick(day.key, e.currentTarget)}>
                   ✦ {clock(ghost.minutes)} · {ghost.headline}
                 </button>
               )}

@@ -3,6 +3,7 @@
 import { type RoutineRun } from "../../../../lib/calendarRoutines";
 import { useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { PublishingSlot } from "../../../../lib/admin/types";
+import { pointIn, type Anchor } from "../../../../hooks/useBeside";
 import { usePhone } from "../../../../lib/phone";
 import WeekAgenda from "./WeekAgenda";
 import {
@@ -71,7 +72,7 @@ export default function WeekView({
   ghosts: GhostSlot[];
   onHover: (slug: string, element: HTMLElement) => void;
   onLeave: () => void;
-  onPick: (key: string, at: DOMRect) => void;
+  onPick: (key: string, at: Anchor) => void;
   /** A scheduled block was moved to this time. */
   onReschedule: (slug: string, title: string, at: string) => void;
   /** A draft or idea was dropped on a day; `minutes` is the time under the pointer. */
@@ -119,7 +120,7 @@ export default function WeekView({
     const drop = moving;
     setMoving(null);
     if (!start?.started) {
-      onPick(fromKey, event.currentTarget.getBoundingClientRect());
+      onPick(fromKey, event.currentTarget);
       return;
     }
     if (drop?.valid) onReschedule(drop.slug, drop.title, timeOnDayAt(drop.key, drop.minutes));
@@ -129,7 +130,7 @@ export default function WeekView({
     if (!block.slug || !block.at || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onPick(key, event.currentTarget.getBoundingClientRect());
+      onPick(key, event.currentTarget);
       return;
     }
     const step = event.shiftKey ? 60 : 15;
@@ -174,7 +175,7 @@ export default function WeekView({
       <div className="c-wkhead">
         <span />
         {days.map((day, i) => (
-          <button key={day.key} type="button" className={day.key === selected ? "on" : ""} aria-pressed={day.key === selected} onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}>
+          <button key={day.key} type="button" className={day.key === selected ? "on" : ""} aria-pressed={day.key === selected} onClick={(e) => onPick(day.key, e.currentTarget)}>
             <b>{weekdayHeads()[i]}</b>
             {day.date.getDate()}
           </button>
@@ -191,7 +192,7 @@ export default function WeekView({
                   key={event.ideaId ?? event.slug}
                   type="button"
                   className={`c-allday-chip ${event.kind}${topic && event.topic !== topic ? " c-fade" : ""}`}
-                  onClick={(e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}
+                  onClick={(e) => onPick(day.key, e.currentTarget)}
                 >
                   {event.kind === "due" ? "Due · " : ""}
                   {event.title}
@@ -219,7 +220,7 @@ export default function WeekView({
           onClick={(e) => {
             if (e.target !== e.currentTarget && !(e.target as HTMLElement).classList.contains("c-col") && !(e.target as HTMLElement).classList.contains("c-hl")) return;
             const target = targetAt(e.clientX, e.clientY);
-            if (target) onPick(target.key, new DOMRect(e.clientX, e.clientY, 0, 0));
+            if (target) onPick(target.key, pointIn(e.currentTarget, e.clientX, e.clientY));
           }}
           onDragOver={onColumnOver} onDragLeave={() => setHover(null)} onDrop={onColumnDrop}>
           {days.map((day) => (
@@ -281,7 +282,7 @@ export default function WeekView({
                     press.current = null;
                     setMoving(null);
                   }}
-                  onClick={movable ? undefined : (e) => onPick(day.key, e.currentTarget.getBoundingClientRect())}
+                  onClick={movable ? undefined : (e) => onPick(day.key, e.currentTarget)}
                   onPointerEnter={(e) => event.slug && e.pointerType === "mouse" && !moving && onHover(event.slug, e.currentTarget)}
                   onPointerLeave={onLeave}
                   onKeyDown={(e) => (movable ? onBlockKey(e, event, day.key) : undefined)}
@@ -321,7 +322,7 @@ export default function WeekView({
                 style={{ left: `calc(${column} * (100% / 7) + 3px)`, width: "calc(100% / 7 - 6px)", top: offsetOf(drawnMinutes(ghost.minutes)), height: HOUR_PX }}
                 aria-label={`Suggested time ${clock(ghost.minutes)}: ${ghost.headline}`}
                 data-tip={ghost.headline}
-                onClick={(e) => onPick(ghost.key, e.currentTarget.getBoundingClientRect())}
+                onClick={(e) => onPick(ghost.key, e.currentTarget)}
               >
                 <span>✦ {clock(ghost.minutes)}</span>
               </button>
