@@ -163,9 +163,10 @@ impl Language {
             (Language::Rust, Task::Format) => {
                 Some("exec rustfmt --edition 2024 --check --color never /tmp/main.rs".to_owned())
             }
-            // A program is run, and a snippet that has tests instead has them run.
+            // A program is run, and a snippet that has tests instead has them run. Miri makes a folder of its own where it is
+            // started, and everything but /tmp is read-only: started in / a sound program would print its output and then fail.
             (Language::Rust, Task::Miri) => Some(format!(
-                "miri=\"miri --edition 2024 --sysroot $MIRI_SYSROOT --error-format=json\"; \
+                "cd /tmp; miri=\"miri --edition 2024 --sysroot $MIRI_SYSROOT --error-format=json\"; \
                  if grep -q 'fn main' /tmp/main.rs; then exec $miri /tmp/main.rs; \
                  elif grep -q '#\\[test\\]' /tmp/main.rs; then exec $miri --test /tmp/main.rs -- --test-threads=1; \
                  else exit {NOTHING_TO_RUN}; fi"
