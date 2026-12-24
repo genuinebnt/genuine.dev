@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { onOutsidePress } from "../../lib/outsidePress";
 import { moveInMenu } from "./menuKeys";
 
-/** An element, a fixed rectangle, or a function that reads one afresh (the caret, which moves when the page scrolls). */
-type Anchor = DOMRect | HTMLElement | (() => DOMRect | null) | null;
+/** An element, or a function that reads a rectangle afresh (the caret, which moves when the page scrolls). */
+type Anchor = HTMLElement | (() => DOMRect | null) | null;
 
 type Position = { left: number; top: number; maxHeight: number };
 
@@ -16,9 +16,7 @@ const EDGE = 12;
 const MIN_HEIGHT = 120;
 
 function rectOf(anchor: Anchor): DOMRect | null {
-  if (!anchor) return null;
-  if (typeof anchor === "function") return anchor();
-  return anchor instanceof HTMLElement ? anchor.getBoundingClientRect() : anchor;
+  return typeof anchor === "function" ? anchor() : (anchor?.getBoundingClientRect() ?? null);
 }
 
 /** The panel's own size, whatever height it was last squeezed to, without losing where its lists are scrolled. */
@@ -103,8 +101,9 @@ export function Popover({
   useLayoutEffect(place, [place, children]);
 
   useEffect(() => {
+    // Drawn at once: a frame later the menu would trail behind its anchor.
     const onScroll = (event: Event) => {
-      if (!ref.current?.contains(event.target as Node)) place();
+      if (!ref.current?.contains(event.target as Node)) flushSync(place);
     };
     const view = window.visualViewport;
     window.addEventListener("scroll", onScroll, true);

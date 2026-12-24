@@ -2,7 +2,8 @@
  * Clicks its way through every page and checks whatever opens. layout-screens.mjs only holds the panels somebody
  * thought to list, so a fold, tab, menu or dialog nobody listed was never looked at. This one finds them itself: it
  * presses every control of a page once, runs the layout detectors on each new state, and goes on with the controls
- * that appeared. A popup that a press brought up must also go away again on a press beside it and on Escape (awayPress.mjs).
+ * that appeared. A popup that a press brought up must stay beside its control while the page scrolls, and go away again on a
+ * press beside it and on Escape (awayPress.mjs).
  *
  *   node parity/review/explore.mjs [--only editor,library] [--widths 1440,390] [--update] [--jobs 4] [--shots DIR] [--live] [--counts] [--shard 1/3] [--font serif]
  *
@@ -16,7 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { answerFor } from "./answers.mjs";
-import { armPopups, beginPopups, openedPopups, pressBeside, stillOpen } from "./awayPress.mjs";
+import { armPopups, beginPopups, leftBehind, openedPopups, pressBeside, stillOpen } from "./awayPress.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { causeSelector } from "./findings.mjs";
@@ -192,9 +193,25 @@ async function explore(cell) {
     }
     return true;
   };
-  /** Presses beside what the last press opened, then opens it again and presses Escape. */
+  /** Scrolls the page under what the last press opened, and reports what does not go along with the control it hangs from. */
+  const lookScrolled = async () => {
+    const popups = await openedPopups(page);
+    if (popups.every(({ place }) => left.has(`${width}|scrolled|${place}`))) return;
+    for (const { place } of popups) left.add(`${width}|scrolled|${place}`);
+    const behind = await leftBehind(page);
+    for (const { place, text, box } of popups) {
+      const key = `${width}|left behind by a scroll|${place}`;
+      if (process.argv.includes("--live")) console.log(`${behind.includes(place) ? "BEHIND" : "along"} ${key} on ${screen.name}`);
+      if (!behind.includes(place) || found.has(key)) continue;
+      const crop = join(outDir, `${screen.name}-${width}-${found.size}.png`);
+      found.set(key, { screens: new Set([screen.name]), finding: { message: `${text}: place it with useBeside, or useFloatingMenu when it hangs from a button` }, crop, trail: [...latest.way, latest].map((control) => control.name).join(" › ") });
+      await cropWithBox(page, box, crop).catch(() => {});
+    }
+  };
+  /** Scrolls under what the last press opened, presses beside it, then opens it again and presses Escape. */
   const lookAway = async () => {
     const opener = latest;
+    await lookScrolled();
     if (!(await leavePopups("a press beside it", () => pressBeside(page, width <= TOUCH_MAX_WIDTH))) || opener.field) return;
     if ((await stillOpen(page)).length === 0 && (await onScreen(opener))) await press(opener);
     await leavePopups("Escape", () => page.keyboard.press("Escape").then(() => true));

@@ -774,13 +774,13 @@ order with visibility and labels, plus optional header widgets; `domain::Navigat
 (UI/coding font choice, ligatures — read before first
 paint by the boot script, same as `site_theme`), `home_featured` (the ordered slugs Home features, ADR-088), `site_profile` (brand text, the footer tagline,
 logo/favicon URLs, toggleable social links, the comments feature flag), and
-`ai_settings` (provider/model/API-key/base-url for `AiProvider` — admin-only
+`ai_settings` (the two models with their providers, a key per provider and a base URL for `AiProvider` — admin-only
 both directions, unlike the others, since nothing here is needed to render a
 public page) (migration `0010`), and `ai_features` (which AI features are on, the
 monthly spend cap, whether the editor sends only the selection; ADR-056). `ai_calls`
 logs every request to a model, also the refused ones, which is what the cap is checked against and what
 Analytics → AI reads (migrations `0024`, `20261223112449`); `ai_key_limits` holds the limits of the key and
-`ai_background_hold` until when the jobs that run by themselves wait. Every key above is read through
+`ai_background_hold` until when the jobs that run by themselves wait; `ai_models_gone` the chosen models their providers retired. Every key above is read through
 `CachedSiteSettingsRepository` (in-process moka cache in front of the Postgres
 repo, invalidated on write) rather than hitting Postgres per request.
 `ai_conversations`/`ai_messages` held

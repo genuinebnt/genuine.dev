@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { isNewPost } from "../../lib/home";
 import { withoutBackticks } from "../../lib/inlineCode";
 import { otherSite, previewTarget, publishedPages, type LinkedPage } from "../../lib/linkPreview";
-import { placeLinkCard, type LinkCardPlace } from "../../lib/placement";
+import { placeLinkCard } from "../../lib/placement";
+import { useBeside } from "../../hooks/useBeside";
 import { minutesLeft } from "../../lib/postOutline";
 import { READ_PERCENT, readProgress } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
@@ -48,6 +49,9 @@ function timeWords(page: LinkedPage, percent: number): string {
   return isNewPost(page.date, new Date()) ? `New · ${page.reading_min} min` : `${page.reading_min} min`;
 }
 
+/** The link's box on each line it runs over. */
+const linesOf = (link: HTMLElement) => [...link.getClientRects()].filter((line) => line.width > 1);
+
 /**
  * Link previews (Refresh board 55): resting on a link unfolds a card from it. A page of this site shows its
  * drawing, title, summary and how much is left to read; another site shows its name and the page's address, and asks it
@@ -56,7 +60,6 @@ function timeWords(page: LinkedPage, percent: number): string {
  */
 export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTMLElement | null>; linked?: LinkedPage[] }) {
   const [shown, setShown] = useState<Shown | null>(null);
-  const [place, setPlace] = useState<LinkCardPlace | null>(null);
   const cardRef = useRef<HTMLAnchorElement>(null);
   const known = useMemo(() => new Map(linked.map((page) => [page.href, page])), [linked]);
   const openTimer = useRef(0);
@@ -89,7 +92,6 @@ export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTM
       if (!target || !link.isConnected || wanted !== link) return false;
       // The card says it all; the browser's own tooltip would sit on top of it.
       link.removeAttribute("title");
-      setPlace(null);
       setShown({ ...target, link });
       return true;
     };
@@ -199,14 +201,12 @@ export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTM
   }, [rootRef, known]);
 
   // Placed once the card has its size, so a long summary can still flip above the link.
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    const lines = shown ? [...shown.link.getClientRects()].filter((line) => line.width > 1) : [];
-    if (!card || lines.length === 0) return;
-    setPlace(
-      placeLinkCard(lines, { width: card.offsetWidth, height: card.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }),
-    );
-  }, [shown]);
+  const { place, floating } = useBeside({
+    cardRef,
+    shown,
+    anchor: () => (shown && linesOf(shown.link).length > 0 ? shown.link : null),
+    put: (link, card, room) => placeLinkCard(linesOf(link), card, room),
+  });
 
   // The button stays up while its card is open.
   useEffect(() => {
@@ -219,15 +219,14 @@ export function LinkPreview({ rootRef, linked = NONE }: { rootRef: RefObject<HTM
 
   if (!shown) return null;
   const position = {
-    top: place?.top ?? 0,
-    left: place?.left ?? 0,
-    visibility: place ? "visible" : "hidden",
+    ...floating.style,
     "--from-start": `${place?.fromStart ?? 0}px`,
     "--from-end": `${place?.fromEnd ?? 0}px`,
   } as CSSProperties;
   const card = {
     ref: cardRef,
     "data-tile": "link-card",
+    "data-in-page": floating["data-in-page"],
     onPointerEnter: () => window.clearTimeout(closeTimer.current),
     onPointerLeave: () => setShown(null),
     // A link in the assistant's words opens beside the conversation, and so does its card.

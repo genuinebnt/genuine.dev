@@ -62,11 +62,7 @@ mod tests {
     use super::*;
 
     fn senses(provider: AiProviderKind, model: &str) -> Senses {
-        of(&AiSettings {
-            provider,
-            model: model.to_owned(),
-            ..AiSettings::default_unconfigured()
-        })
+        of(&AiSettings::of(provider, model))
     }
 
     #[test]

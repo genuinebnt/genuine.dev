@@ -11,6 +11,9 @@
   kbd { @include keycap-small; }
   .gh { display: block; padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 }
+// What floats beside something in the page (`useBeside`) is a part of the page: it scrolls with it, and under the site's bars.
+[data-in-page]:is(.sel-float, .ed-pop, .hc, .c-qa, .c-pv) { position: absolute; z-index: 29; }
+
 .ed-pop [role="listbox"] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
 

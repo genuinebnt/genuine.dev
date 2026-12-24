@@ -1,10 +1,11 @@
 //! AI provider configuration (Cmd+K hub, editor assist — `docs/ROADMAP.md`).
 //!
-//! Stored via `site_settings` under the `ai_settings` key. The API key is the one
-//! field that must never round-trip in full over `GET` — [`AiSettingsView`] carries
-//! a masked display copy instead, so a client can't casually read the real key back
+//! Stored via `site_settings` under the `ai_settings` key. The API keys are the one
+//! part that must never round-trip in full over `GET` — [`AiSettingsView`] carries
+//! masked display copies instead, so a client can't casually read a real key back
 //! out of the settings response.
 
+use std::collections::BTreeMap;
 use std::net::IpAddr;
 
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,7 @@ use url::Url;
 
 use super::{DomainError, is_public_address};
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 pub enum AiProviderKind {
     #[serde(rename = "anthropic")]
     Anthropic,
@@ -27,6 +28,13 @@ pub enum AiProviderKind {
 }
 
 impl AiProviderKind {
+    pub const ALL: [Self; 4] = [
+        Self::Anthropic,
+        Self::OpenAi,
+        Self::Gemini,
+        Self::OpenAiCompatible,
+    ];
+
     /// The stable name, as stored in the settings and in `ai_calls.provider`.
     pub fn key(self) -> &'static str {
         match self {
@@ -58,36 +66,105 @@ pub struct ModelSharing {
     pub small_jobs: SmallJobs,
 }
 
-/// Stored shape — the real key lives here, plaintext, same trust boundary as the
+/// The owner's API keys, at most one for each provider. A blank key counts as none.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(transparent)]
+pub struct ProviderKeys(BTreeMap<AiProviderKind, String>);
+
+impl ProviderKeys {
+    /// Only the key of `provider`, when there is one.
+    pub fn one(provider: AiProviderKind, key: Option<String>) -> Self {
+        let mut keys = Self::default();
+        keys.set(provider, key);
+        keys
+    }
+
+    pub fn get(&self, provider: AiProviderKind) -> Option<&str> {
+        self.0.get(&provider).map(String::as_str)
+    }
+
+    /// Keeps `key` for `provider`; `None` or a blank one removes what was kept.
+    pub fn set(&mut self, provider: AiProviderKind, key: Option<String>) {
+        match key.map(|key| key.trim().to_owned()) {
+            Some(key) if !key.is_empty() => self.0.insert(provider, key),
+            _ => self.0.remove(&provider),
+        };
+    }
+}
+
+/// Stored shape — the real keys live here, plaintext, same trust boundary as the
 /// rest of `site_settings`. Never serialized straight back out to a client.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(from = "StoredAiSettings")]
 pub struct AiSettings {
+    /// Whose model does the owner's own work.
     pub provider: AiProviderKind,
     /// The model of the owner's own work. Saved empty when only the readers' model is named, which then does both.
     pub model: String,
-    /// A smaller, cheaper model of the same provider for readers' questions and the owner's small jobs. Empty or
-    /// missing means the main model does it all.
-    #[serde(default)]
+    /// Whose model answers readers; `None` when it is the provider of the owner's model.
+    pub fast_provider: Option<AiProviderKind>,
+    /// A smaller, cheaper model for readers' questions and the owner's small jobs. Empty or missing means the main model
+    /// does it all.
     pub fast_model: Option<String>,
-    #[serde(default)]
     pub sharing: ModelSharing,
-    #[serde(default)]
-    pub api_key: Option<String>,
+    pub api_keys: ProviderKeys,
     /// Only meaningful (and shown) for `OpenAiCompatible`.
-    #[serde(default)]
     pub base_url: Option<String>,
+}
+
+/// What may be found in the database: also the settings saved while there was a single key, which was the provider's.
+#[derive(Deserialize)]
+struct StoredAiSettings {
+    provider: AiProviderKind,
+    model: String,
+    #[serde(default)]
+    fast_provider: Option<AiProviderKind>,
+    #[serde(default)]
+    fast_model: Option<String>,
+    #[serde(default)]
+    sharing: ModelSharing,
+    #[serde(default)]
+    api_keys: ProviderKeys,
+    #[serde(default)]
+    api_key: Option<String>,
+    #[serde(default)]
+    base_url: Option<String>,
+}
+
+impl From<StoredAiSettings> for AiSettings {
+    fn from(stored: StoredAiSettings) -> Self {
+        let mut api_keys = stored.api_keys;
+        if api_keys.get(stored.provider).is_none() {
+            api_keys.set(stored.provider, stored.api_key);
+        }
+        Self {
+            provider: stored.provider,
+            model: stored.model,
+            fast_provider: stored.fast_provider,
+            fast_model: stored.fast_model,
+            sharing: stored.sharing,
+            api_keys,
+            base_url: stored.base_url,
+        }
+    }
 }
 
 impl AiSettings {
     /// Sane zero-config starting point for a fresh install — no key, so every
     /// AI-calling endpoint still fails closed until the owner sets one.
     pub fn default_unconfigured() -> Self {
+        Self::of(AiProviderKind::Anthropic, "claude-sonnet-5")
+    }
+
+    /// One model of one provider, with no key yet.
+    pub fn of(provider: AiProviderKind, model: &str) -> Self {
         Self {
-            provider: AiProviderKind::Anthropic,
-            model: "claude-sonnet-5".to_owned(),
+            provider,
+            model: model.to_owned(),
+            fast_provider: None,
             fast_model: None,
             sharing: ModelSharing::default(),
-            api_key: None,
+            api_keys: ProviderKeys::default(),
             base_url: None,
         }
     }
@@ -102,13 +179,12 @@ impl AiSettings {
 
     /// These settings with the readers' model doing the owner's work too when it is the only one named. The other way
     /// round needs nothing: every use of the readers' model already means the main one when there is none.
-    pub fn with_one_model_for_both(mut self) -> Self {
-        if self.model.trim().is_empty()
-            && let Some(only) = self.fast_model_name().map(str::to_owned)
-        {
-            self.model = only;
+    pub fn with_one_model_for_both(self) -> Self {
+        if self.model.trim().is_empty() {
+            self.fast_route()
+        } else {
+            self
         }
-        self
     }
 
     /// These settings with the model that does the owner's small jobs.
@@ -119,26 +195,33 @@ impl AiSettings {
         }
     }
 
-    /// These settings with the model swapped for the fast one, when there is one (same provider and key).
+    /// These settings with the model swapped for the fast one, when there is one.
     pub fn fast_route(mut self) -> Self {
         if let Some(fast) = self.fast_model_name().map(str::to_owned) {
             self.model = fast;
+            self.provider = self.fast_provider.unwrap_or(self.provider);
         }
         self
+    }
+
+    /// Whether `other` asks the same model of the same provider.
+    pub fn same_model(&self, other: &Self) -> bool {
+        self.provider == other.provider && self.model.trim() == other.model.trim()
     }
 
     pub fn validate(&self) -> Result<(), DomainError> {
         if self.model.trim().is_empty() && self.fast_model_name().is_none() {
             return Err(DomainError::Validation("name at least one model".into()));
         }
-        if self.provider == AiProviderKind::OpenAiCompatible {
-            let base_url = self.base_url.as_deref().unwrap_or("").trim();
-            if base_url.is_empty() {
-                return Err(DomainError::Validation(
-                    "base_url is required for an openai-compatible provider".into(),
-                ));
-            }
-            validate_base_url(base_url)?;
+        let base_url = self.base_url.as_deref().unwrap_or("").trim();
+        if !base_url.is_empty() {
+            return validate_base_url(base_url);
+        }
+        let asked = [self.provider, self.clone().fast_route().provider];
+        if asked.contains(&AiProviderKind::OpenAiCompatible) {
+            return Err(DomainError::Validation(
+                "base_url is required for an openai-compatible provider".into(),
+            ));
         }
         Ok(())
     }
@@ -182,15 +265,16 @@ pub(crate) fn validate_base_url(raw: &str) -> Result<(), DomainError> {
     Ok(())
 }
 
-/// What a client sees on `GET` — the key is masked, never the real value.
+/// What a client sees on `GET` — the keys are masked, never the real values.
 #[derive(Debug, Clone, Serialize)]
 pub struct AiSettingsView {
     pub provider: AiProviderKind,
     pub model: String,
+    pub fast_provider: Option<AiProviderKind>,
     pub fast_model: Option<String>,
     pub sharing: ModelSharing,
-    /// `None` when no key is stored; otherwise a masked display copy (`"sk-...ab12"`).
-    pub api_key_masked: Option<String>,
+    /// A masked display copy (`"sk-...ab12"`) for each provider that has a key.
+    pub api_keys_masked: BTreeMap<AiProviderKind, String>,
     pub base_url: Option<String>,
 }
 
@@ -199,9 +283,13 @@ impl From<&AiSettings> for AiSettingsView {
         Self {
             provider: settings.provider,
             model: settings.model.clone(),
+            fast_provider: settings.fast_provider,
             fast_model: settings.fast_model.clone(),
             sharing: settings.sharing,
-            api_key_masked: settings.api_key.as_deref().map(mask_key),
+            api_keys_masked: AiProviderKind::ALL
+                .into_iter()
+                .filter_map(|provider| Some((provider, mask_key(settings.api_keys.get(provider)?))))
+                .collect(),
             base_url: settings.base_url.clone(),
         }
     }
@@ -227,16 +315,15 @@ mod tests {
 
     #[test]
     fn view_masks_the_api_key_to_its_last_four_characters() {
-        let settings = AiSettings {
-            provider: AiProviderKind::Anthropic,
-            model: "claude-sonnet-5".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: Some("sk-ant-abcdefgh1234".to_owned()),
-            base_url: None,
-        };
+        let mut settings = AiSettings::default_unconfigured();
+        settings
+            .api_keys
+            .set(AiProviderKind::Gemini, Some("sk-abcdefgh1234".to_owned()));
         let view = AiSettingsView::from(&settings);
-        assert_eq!(view.api_key_masked.as_deref(), Some("sk-...1234"));
+        assert_eq!(
+            view.api_keys_masked,
+            BTreeMap::from([(AiProviderKind::Gemini, "sk-...1234".to_owned())])
+        );
     }
 
     #[test]
@@ -270,9 +357,41 @@ mod tests {
     }
 
     #[test]
-    fn view_has_no_masked_key_when_none_is_stored() {
-        let view = AiSettingsView::from(&AiSettings::default_unconfigured());
-        assert_eq!(view.api_key_masked, None);
+    fn the_single_key_saved_before_is_the_key_of_its_provider() {
+        let stored = serde_json::json!({ "provider": "gemini", "model": "m", "api_key": "k" });
+        let settings: AiSettings = serde_json::from_value(stored).expect("old settings load");
+        assert_eq!(settings.api_keys.get(AiProviderKind::Gemini), Some("k"));
+
+        let saved_again = serde_json::to_value(&settings).expect("settings are stored");
+        assert_eq!(
+            saved_again["api_keys"],
+            serde_json::json!({ "gemini": "k" })
+        );
+        let settings: AiSettings = serde_json::from_value(saved_again).expect("settings load");
+        assert_eq!(settings.api_keys.get(AiProviderKind::Gemini), Some("k"));
+        assert_eq!(settings.api_keys.get(AiProviderKind::Anthropic), None);
+    }
+
+    #[test]
+    fn the_readers_model_may_come_from_another_provider() {
+        let mut settings = AiSettings::of(AiProviderKind::Anthropic, "strong");
+        settings.fast_model = Some("light".to_owned());
+        assert_eq!(
+            settings.clone().fast_route().provider,
+            AiProviderKind::Anthropic
+        );
+        settings.fast_provider = Some(AiProviderKind::Gemini);
+        let readers = settings.clone().fast_route();
+        assert_eq!(
+            (readers.provider, readers.model.as_str()),
+            (AiProviderKind::Gemini, "light")
+        );
+
+        // The only one named does both jobs, at its own provider.
+        settings.model = String::new();
+        let main = settings.with_one_model_for_both();
+        assert_eq!(main.provider, AiProviderKind::Gemini);
+        assert!(main.same_model(&main.clone().fast_route()));
     }
 
     #[test]
@@ -301,26 +420,20 @@ mod tests {
 
     #[test]
     fn openai_compatible_requires_a_base_url() {
-        let settings = AiSettings {
-            provider: AiProviderKind::OpenAiCompatible,
-            model: "local-model".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: None,
-            base_url: None,
-        };
+        let settings = AiSettings::of(AiProviderKind::OpenAiCompatible, "local-model");
+        assert!(settings.validate().is_err());
+
+        let mut settings = AiSettings::default_unconfigured();
+        settings.fast_model = Some("local-model".to_owned());
+        settings.fast_provider = Some(AiProviderKind::OpenAiCompatible);
         assert!(settings.validate().is_err());
     }
 
     #[test]
     fn rejects_a_base_url_targeting_a_cloud_metadata_address() {
         let settings = AiSettings {
-            provider: AiProviderKind::OpenAiCompatible,
-            model: "local-model".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: None,
             base_url: Some("http://169.254.169.254/latest/meta-data/".to_owned()),
+            ..AiSettings::of(AiProviderKind::OpenAiCompatible, "local-model")
         };
         assert!(settings.validate().is_err());
     }
@@ -334,12 +447,8 @@ mod tests {
             "http://[::ffff:169.254.169.254]/latest/meta-data/",
         ] {
             let settings = AiSettings {
-                provider: AiProviderKind::OpenAiCompatible,
-                model: "local-model".to_owned(),
-                fast_model: None,
-                sharing: ModelSharing::default(),
-                api_key: None,
                 base_url: Some(raw.to_owned()),
+                ..AiSettings::of(AiProviderKind::OpenAiCompatible, "local-model")
             };
             assert!(
                 settings.validate().is_err(),
@@ -351,12 +460,8 @@ mod tests {
     #[test]
     fn rejects_a_non_http_scheme() {
         let settings = AiSettings {
-            provider: AiProviderKind::OpenAiCompatible,
-            model: "local-model".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: None,
             base_url: Some("file:///etc/passwd".to_owned()),
+            ..AiSettings::of(AiProviderKind::OpenAiCompatible, "local-model")
         };
         assert!(settings.validate().is_err());
     }
@@ -364,12 +469,8 @@ mod tests {
     #[test]
     fn accepts_a_normal_public_base_url() {
         let settings = AiSettings {
-            provider: AiProviderKind::OpenAiCompatible,
-            model: "local-model".to_owned(),
-            fast_model: None,
-            sharing: ModelSharing::default(),
-            api_key: None,
             base_url: Some("https://api.together.xyz/v1".to_owned()),
+            ..AiSettings::of(AiProviderKind::OpenAiCompatible, "local-model")
         };
         assert!(settings.validate().is_ok());
     }

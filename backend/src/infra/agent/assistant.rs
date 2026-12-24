@@ -26,7 +26,7 @@ use super::governor::Governor;
 use super::quota;
 use crate::domain::{AiFeature, AiSettings, ModelSharing, SmallJobs};
 use crate::error::AppError;
-use crate::infra::ai::resolve_api_key;
+use crate::infra::ai::every_key;
 use crate::infra::ai_usage::{self, Call};
 
 /// Verbs no tool name may start with: the app never gives the assistant these (docs/AGENT-COMPANION.md §8).
@@ -411,18 +411,12 @@ pub async fn assemble(
         .map_err(|error| config_error("tools", error))?
         .with_at_hand(roster.at_hand)
         .with_ledger(Arc::new(super::ledger(pool.clone())))
-        // The provider key is the secret this host holds; no tool result may carry it to the model or the log (plan §24).
+        // The provider keys are the secrets this host holds; no tool result may carry it to the model or the log (plan §24).
         .with_hooks(
             Hooks::new()
                 // First, so a secret cut up with characters no one can see is whole again when it is looked for.
                 .with(Arc::new(HiddenText))
-                .with(Arc::new(Scrubber::new(
-                    resolve_api_key(settings).into_iter().chain(
-                        extras
-                            .iter()
-                            .filter_map(crate::infra::ai::resolve_extra_key),
-                    ),
-                )))
+                .with(Arc::new(Scrubber::new(every_key(settings, &extras))))
                 // A key this host does not know, in an attached file or a page.
                 .with(Arc::new(KeyShapes))
                 // A card number in a note, a comment or the owner's own message has no business reaching a provider.
