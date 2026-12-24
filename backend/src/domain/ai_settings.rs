@@ -62,6 +62,19 @@ pub enum SmallJobs {
     Main,
 }
 
+/// How hard the owner's model thinks in the assistant's work. Thinking is paid for like writing, and takes time.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Thinking {
+    Low,
+    /// As the provider has it.
+    #[default]
+    Normal,
+    High,
+    /// High while a post is written or changed, normal for everything else.
+    Auto,
+}
+
 /// How the readers' model and the owner's share the work when both are set.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -112,6 +125,8 @@ pub struct AiSettings {
     /// does it all.
     pub fast_model: Option<String>,
     pub sharing: ModelSharing,
+    /// Of the owner's model only: readers are answered with the provider's usual thinking.
+    pub thinking: Thinking,
     pub api_keys: ProviderKeys,
     /// Only meaningful (and shown) for `OpenAiCompatible`.
     pub base_url: Option<String>,
@@ -128,6 +143,8 @@ struct StoredAiSettings {
     fast_model: Option<String>,
     #[serde(default)]
     sharing: ModelSharing,
+    #[serde(default)]
+    thinking: Thinking,
     #[serde(default)]
     api_keys: ProviderKeys,
     #[serde(default)]
@@ -148,6 +165,7 @@ impl From<StoredAiSettings> for AiSettings {
             fast_provider: stored.fast_provider,
             fast_model: stored.fast_model,
             sharing: stored.sharing,
+            thinking: stored.thinking,
             api_keys,
             base_url: stored.base_url,
         }
@@ -169,6 +187,7 @@ impl AiSettings {
             fast_provider: None,
             fast_model: None,
             sharing: ModelSharing::default(),
+            thinking: Thinking::default(),
             api_keys: ProviderKeys::default(),
             base_url: None,
         }
@@ -186,7 +205,11 @@ impl AiSettings {
     /// round needs nothing: every use of the readers' model already means the main one when there is none.
     pub fn with_one_model_for_both(self) -> Self {
         if self.model.trim().is_empty() {
-            self.fast_route()
+            let thinking = self.thinking;
+            Self {
+                thinking,
+                ..self.fast_route()
+            }
         } else {
             self
         }
@@ -200,8 +223,9 @@ impl AiSettings {
         }
     }
 
-    /// These settings with the model swapped for the fast one, when there is one.
+    /// These settings with the model swapped for the fast one, when there is one, and with its usual thinking.
     pub fn fast_route(mut self) -> Self {
+        self.thinking = Thinking::Normal;
         if let Some(fast) = self.fast_model_name().map(str::to_owned) {
             self.model = fast;
             self.provider = self.fast_provider.unwrap_or(self.provider);
@@ -278,6 +302,7 @@ pub struct AiSettingsView {
     pub fast_provider: Option<AiProviderKind>,
     pub fast_model: Option<String>,
     pub sharing: ModelSharing,
+    pub thinking: Thinking,
     /// A masked display copy (`"sk-...ab12"`) for each provider that has a key.
     pub api_keys_masked: BTreeMap<AiProviderKind, String>,
     pub base_url: Option<String>,
@@ -291,6 +316,7 @@ impl From<&AiSettings> for AiSettingsView {
             fast_provider: settings.fast_provider,
             fast_model: settings.fast_model.clone(),
             sharing: settings.sharing,
+            thinking: settings.thinking,
             api_keys_masked: AiProviderKind::ALL
                 .into_iter()
                 .filter_map(|provider| Some((provider, mask_key(settings.api_keys.get(provider)?))))
@@ -501,6 +527,25 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&AiProviderKind::OpenAiCompatible).unwrap(),
             "\"openai-compatible\""
+        );
+    }
+
+    #[test]
+    fn readers_never_get_the_thinking_set_for_the_owner() {
+        let mut settings = AiSettings::of(AiProviderKind::Anthropic, "strong");
+        settings.thinking = Thinking::High;
+        assert_eq!(settings.fast_route().thinking, Thinking::Normal);
+    }
+
+    #[test]
+    fn a_readers_model_that_does_both_jobs_thinks_hard_for_the_owner() {
+        let mut settings = AiSettings::of(AiProviderKind::Anthropic, "");
+        settings.fast_model = Some("light".to_owned());
+        settings.thinking = Thinking::High;
+        let settings = settings.with_one_model_for_both();
+        assert_eq!(
+            (settings.model.as_str(), settings.thinking),
+            ("light", Thinking::High)
         );
     }
 }

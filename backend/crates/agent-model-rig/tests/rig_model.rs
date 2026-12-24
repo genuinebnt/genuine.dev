@@ -7,10 +7,10 @@ use agent_core::{
     CallId, EffectClass, ErrorClass, FileRef, Idempotency, Message, Part, Provenance, Role, Site,
     ToolCall, ToolDescriptor, ToolName,
 };
-use agent_model_rig::{Pricing, Reads, RigModel};
+use agent_model_rig::{Effort, Pricing, Reads, RigModel};
 use agent_ports::{BoxFuture, FileSource, ModelPort, ModelRequest};
 use agent_testkit::RecordingSink;
-use rig_core::completion::{CachePoint, Usage};
+use rig_core::completion::{CachePoint, Reasoning, Usage};
 use rig_core::message::{Message as RigMessage, UserContent};
 use rig_core::test_utils::{MockCompletionModel, MockError, MockStreamEvent};
 use serde_json::json;
@@ -463,4 +463,33 @@ async fn arguments_with_a_field_twice_or_cut_off_are_not_turned_into_a_guess() {
         let schema = descriptor("notes.list").input_schema;
         assert!(agent_core::args::check(&schema, &args).is_err());
     }
+}
+
+#[tokio::test]
+async fn the_host_says_for_each_step_how_hard_the_model_thinks() {
+    let turn = || {
+        vec![
+            MockStreamEvent::text("ok"),
+            MockStreamEvent::final_response(usage(1, 1)),
+        ]
+    };
+    let mock = MockCompletionModel::from_stream_turns([turn(), turn()]);
+    let model = RigModel::new(mock.clone().into())
+        .with_effort(|request| (request.step > 0).then_some(Effort::High));
+
+    for step in [0, 1] {
+        let mut asked = request(vec![Message::text(Role::User, "hi")], vec![]);
+        asked.step = step;
+        model
+            .complete(asked, &mut agent_ports::NullSink)
+            .await
+            .expect("the step succeeds");
+    }
+
+    let sent: Vec<_> = mock
+        .requests()
+        .iter()
+        .map(|request| request.options.reasoning)
+        .collect();
+    assert_eq!(sent, [None, Some(Reasoning::Effort(Effort::High))]);
 }
