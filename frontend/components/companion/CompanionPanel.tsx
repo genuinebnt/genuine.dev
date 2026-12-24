@@ -3,7 +3,8 @@
 import { PageLine } from "../ui/ProgressLine";
 import { fieldProps } from "@/lib/fieldKinds";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { isWithin, onOutsidePress } from "../../lib/outsidePress";
 import { displayTitle } from "../../lib/displayTitle";
 import type { Heading, PostNavItem } from "../../lib/api";
 import { fetchCompanionState, type CompanionState } from "../../lib/companion/client";
@@ -86,6 +87,17 @@ export function CompanionPanel({
   const [ai, setAi] = useState<CompanionState>("off");
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [listing, setListing] = useState(false);
+  const jump = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!listing) return;
+    return onOutsidePress((target) => isWithin(jump.current, target), () => setListing(false));
+  }, [listing]);
+  /** Escape puts the list away before it closes the panel, which leaves a key alone that was used here. */
+  const onJumpKey = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !listing) return;
+    event.preventDefault();
+    setListing(false);
+  };
   const [listening, setListening] = useState(false);
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState("");
@@ -153,7 +165,8 @@ export function CompanionPanel({
   const askDisabled = !aiReady || answer.phase === "waiting" || answer.phase === "streaming";
 
   return (
-    <div className={`${className} cmp`} role="group" aria-label="Reading companion">
+    // Open while the reader selects text in the article, which is how they hand it a passage.
+    <div className={`${className} cmp`} data-stays-open="" role="group" aria-label="Reading companion">
       <header className="cmp-head">
         <div className="cmp-prog">
           <b>{progress}%</b>
@@ -172,7 +185,7 @@ export function CompanionPanel({
       <PageLine />
 
       {headings.length > 0 && (
-        <div className="cmp-jump">
+        <div ref={jump} className="cmp-jump" onKeyDown={onJumpKey}>
           <button type="button" className="cmp-sel" aria-expanded={listing} onClick={() => setListing((o) => !o)}>
             <span className="k-lab">Section</span>
             <span className="cmp-sel-v">{through ?? "Top of the post"}</span>

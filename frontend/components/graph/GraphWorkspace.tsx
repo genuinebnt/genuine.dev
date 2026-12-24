@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FestivalLayer } from "../FestivalLayer";
+import { useDismiss } from "../../hooks/useDismiss";
 import { useLayer } from "../../hooks/useLayer";
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import Sheet from "../ui/Sheet";
@@ -150,6 +151,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listSort, setListSort] = useState<ListSort>("links");
   const [legendOpen, setLegendOpen] = useState(false);
+  const legendRef = useRef<HTMLDivElement>(null);
+  useDismiss(legendOpen, legendRef, () => setLegendOpen(false));
   const [rankingShown, setRankingShown] = useState(false);
   const read = useReadSlugs();
   const [route, setRoute] = useState<ConnectRoute | null>(null);
@@ -704,7 +707,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <>
               <div className="gr-wrap" ref={wrapRef}>
                 <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} onZoom={setZoom} minimapRef={minimapRef} />
-                <div className="gr-legend-wrap">
+                <div ref={legendRef} className="gr-legend-wrap">
                   <button type="button" className="gr-lchip" aria-expanded={legendOpen} aria-controls="gr-legend" onClick={() => setLegendOpen((v) => !v)}>
                     {chipItems.map(([label, colour]) => (
                       <span key={label}><i style={{ background: colour }} />{label}</span>

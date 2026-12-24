@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { onOutsidePress } from "./outsidePress";
+import { isWithin, onOutsidePress } from "./outsidePress";
 
 const stops: (() => void)[] = [];
 afterEach(() => {
@@ -61,10 +61,40 @@ describe("a press outside an open menu", () => {
     expect(pressed).toHaveBeenCalledOnce();
   });
 
+  it("counts the focus going into an embedded page, whose presses are not sent here", () => {
+    const { pressed } = listen();
+    window.dispatchEvent(new Event("blur"));
+    expect(pressed).not.toHaveBeenCalled();
+    document.body.appendChild(document.createElement("iframe")).focus();
+    window.dispatchEvent(new Event("blur"));
+    expect(pressed).toHaveBeenCalledOnce();
+  });
+
   it("stops listening when undone", () => {
     const { page, pressed } = listen();
     stops.splice(0).forEach((stop) => stop());
     pointer(page, "pointerdown", "mouse");
     expect(pressed).not.toHaveBeenCalled();
+  });
+});
+
+describe("what counts as inside a popup", () => {
+  const popupWith = (expanded: boolean) => {
+    const popup = document.body.appendChild(document.createElement("div"));
+    popup.innerHTML = `<button aria-haspopup="dialog" aria-expanded="${expanded}"></button>`;
+    const calendar = document.body.appendChild(document.createElement("div"));
+    calendar.className = "k-menu";
+    return { popup, day: calendar.appendChild(document.createElement("button")), page: document.body.appendChild(document.createElement("p")) };
+  };
+
+  it("counts a calendar that is open from inside it, though it hangs at the end of the page", () => {
+    const { popup, day, page } = popupWith(true);
+    expect(isWithin(popup, day)).toBe(true);
+    expect(isWithin(popup, page)).toBe(false);
+  });
+
+  it("does not count a menu that belongs to something else", () => {
+    const { popup, day } = popupWith(false);
+    expect(isWithin(popup, day)).toBe(false);
   });
 });

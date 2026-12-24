@@ -10,6 +10,7 @@ import { leaveMotion } from "../../../../lib/leaveMotion";
 import { plural } from "../../../../lib/plural";
 import RefusedNote from "../../../ui/RefusedNote";
 import { Bar } from "../../../ui/Skeleton";
+import { Scrim } from "../../../ui/Scrim";
 import { useFocusTrap } from "../../../ui/useFocusTrap";
 import OpenFindings from "../OpenFindings";
 import { useBrowserChecks } from "../useBrowserChecks";
@@ -49,7 +50,7 @@ export default function ReadFinished({ slug, asked }: { slug: string; asked: Ask
   const selected = session.items.find((item) => item.id === session.selected) ?? null;
   const drawn = post && shown && total > 0;
   return createPortal(
-    <div ref={leaveMotion} className="ed-scrim rfn-scrim" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+    <Scrim ref={leaveMotion} className="ed-scrim rfn-scrim" onClose={close}>
       <div ref={dialog} className="ed-dialog rfn" role="dialog" aria-modal="true" aria-labelledby="rfn-title" tabIndex={-1}>
         <header className="rfn-top">
           <h1 id="rfn-title">
@@ -92,7 +93,7 @@ export default function ReadFinished({ slug, asked }: { slug: string; asked: Ask
         {drawn && selected && <Card key={selected.id} item={selected} reading={reading} unmarked={unmarked.includes(selected.id)} />}
         {drawn && <Foot reading={reading} leave={leave} />}
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

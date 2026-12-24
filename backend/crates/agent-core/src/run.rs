@@ -430,7 +430,8 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             ref usage,
             ref calls,
             attempts,
-            ..
+            unmade_change,
+            now_ms,
         } => {
             if run.state != RunState::Running {
                 return Err(run.illegal(&event));
@@ -449,6 +450,19 @@ fn apply(mut run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
             run.usage = run.usage.plus(*usage);
             run.steps += 1;
             if calls.is_empty() {
+                // Asked once: a second answer without the change stands, as the model may have meant an earlier turn. With
+                // nothing left to spend on another call the answer stands too.
+                let can_ask_again = !run.nudged
+                    && check_limits(&config.limits, run.steps, &run.usage, run.elapsed(now_ms))
+                        .is_none();
+                if unmade_change && can_ask_again {
+                    run.nudged = true;
+                    run.nudge = Some(Nudge {
+                        pattern: Pattern::UnmadeChange,
+                    });
+                    let effects = run.next_model_call(config, now_ms);
+                    return finish(run, effects);
+                }
                 run.state = RunState::Done;
                 return finish(run, vec![Effect::Finish]);
             }

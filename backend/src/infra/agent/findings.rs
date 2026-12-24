@@ -180,6 +180,7 @@ mod tests {
             usage: Default::default(),
             calls: vec![],
             attempts: 0,
+            unmade_change: false,
         };
         StepRecord::with_messages(seq, &event, &[message]).expect("record")
     }

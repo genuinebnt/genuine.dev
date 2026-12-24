@@ -19,6 +19,7 @@ Each rule comes from a bug a person reported from a screenshot.
 | What is being edited has one thin line, and no glow. | A field in use colours its own 1px border. A selected block has one 1px line 4px away from it. A word typed on a card is tinted and has no line. Buttons and links keep their 2px keyboard ring. | **By eye.** |
 | One component owns a class. | Before naming a class, search `frontend/styles` for it. Prefix it with the component's own name, and scope its rules under the component. A part meant for reuse belongs in a kit file (`kits` in `stylelint.config.mjs`); a class that others restyle on purpose is in its `adjusted` list. | Stylelint `genuine/one-file-per-selector`, `genuine/page-wide-class` |
 | One look is written once. | Before writing a card, a head, a field or an animation, look for it in the kit files, the mixins of `_tokens.scss` and the keyframes of `_motion.scss`. A part used in markup is a class; lines two components share are a mixin. A copy button uses `useCopied`, a settings page `useSettingsForm`, a store `createListeners`, a count with its word `plural`. | Stylelint `genuine/no-copied-block`; ESLint `genuine/no-copied-function`, `genuine/use-plural`, `no-restricted-syntax` |
+| What lies over the page goes away on a press beside it, and on Escape. | A dialog lies on a `Scrim`, a phone panel is a `Sheet`, a menu hung off a button uses `useFloatingMenu` (`Popover` in the editor), anything else `useDismiss`. Never listen for `mousedown`: an iPhone sends none for a tap on plain page. What is meant to stay (the assistant, a side panel, words half typed) says so with `data-stays-open`. | `layout:hidden` presses beside every popup; ESLint `no-restricted-syntax` |
 | What is drawn for light and for dark is right from the first paint. | The server does not know a reader's mode, so a drawing chosen in JavaScript shows dark first. Draw both and let the classes `when-light` and `when-dark` choose; a picture is a `ModePicture`. `useLightMode` is for words only. | layout (a light page that asks for a `…-dark` picture fails) |
 | A small menu looks like every other one. | Draw its rows with `MenuRow` (`MenuFace` inside a link), split groups with `MenuDivider`, put what deletes last with `bad`. Its box is `.k-menu` or the editor's `Popover`; its keys are `dropdownKey`. | **By eye.** |
 | Labels, cards and columns line up. | Use the kit's parts and the same gap for siblings. | **By eye.** `npm run review` lists near-misses (`misaligned`, `loose-gap`, `empty-band`) but does not block. |
@@ -51,6 +52,9 @@ Most layout bugs hide in what is closed when a page loads, so there are two chec
   one that asks the model gets a made-up answer from `parity/review/answers.mjs`, so the result cards show. While
   working on one page: `npm run layout:hidden -- --only editor --live`; `--shots DIR` keeps a picture of every state,
   worth a look by eye. It prints the presses that lead to a finding.
+- **`npm run layout:safari`** (`parity/review/safari.mjs`) opens the public pages and every article at 390px in Chromium and in
+  WebKit, Safari's engine, and fails when a page does not open there or a drawing lacks a part (an arrowhead is enough). CI runs it
+  and keeps both pictures of each drawing that differs. It is the engine and not an iPhone: the address bar, gestures and iOS are not in it.
 
 It exists because the editor's "More like this" list was broken for a day in plain sight of the first check: the fold
 starts closed and nobody had listed it.

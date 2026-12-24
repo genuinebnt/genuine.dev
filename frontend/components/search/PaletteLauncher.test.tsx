@@ -62,6 +62,14 @@ it("opens the palette for a ⌘K pressed while its script is on the way", () => 
   expect(host.textContent).toBe("open");
 });
 
+it("ends the ⌘K that opens the palette, which may already be there to take it as a second one", () => {
+  const palette = vi.fn();
+  window.addEventListener("keydown", palette);
+  pressCommandK();
+  window.removeEventListener("keydown", palette);
+  expect(palette).not.toHaveBeenCalled();
+});
+
 it("leaves ⌘K to the palette once that listens", () => {
   script.arrived = true;
   waitUntilIdle();

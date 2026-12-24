@@ -14,6 +14,7 @@ pub mod capacity;
 pub mod card_scrub;
 pub mod catalogue;
 pub mod child;
+mod claims;
 pub mod hidden_text;
 pub mod hooks;
 pub mod hub;
@@ -818,6 +819,9 @@ where
                 }
                 give_each_call_its_own_id(&mut response.calls, &state.messages);
                 correct_the_spelling(&mut response.calls, &config.registry);
+                let unmade_change = response.calls.is_empty()
+                    && offer.can_change_things()
+                    && claims::unmade_change(&response.text, &state.messages, &config.registry);
                 let mut parts = Vec::new();
                 if !response.text.is_empty() {
                     parts.push(Part::Text {
@@ -836,6 +840,7 @@ where
                     usage: response.usage,
                     calls: response.calls,
                     attempts: calls,
+                    unmade_change,
                 };
                 let message = Message {
                     role: Role::Assistant,
@@ -1334,6 +1339,11 @@ fn tool_message(
 }
 
 fn nudge_text(nudge: &Nudge) -> String {
+    if nudge.pattern == agent_core::Pattern::UnmadeChange {
+        return "Your answer says something was changed, but no tool was called for it, so nothing was. Call the tool that makes \
+                the change now. If you meant a change of an earlier turn, or there is nothing to change, say so plainly."
+            .to_owned();
+    }
     format!(
         "You seem to be going in circles ({:?}). Try a different approach, or finish with what you have.",
         nudge.pattern

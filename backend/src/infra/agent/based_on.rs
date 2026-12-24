@@ -275,6 +275,7 @@ mod tests {
             usage: Usage::default(),
             calls: vec![call.clone()],
             attempts: 1,
+            unmade_change: false,
         };
         let answered = Event::ToolResult {
             now_ms: 2,

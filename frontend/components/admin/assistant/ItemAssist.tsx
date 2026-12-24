@@ -15,6 +15,7 @@ import AnswerSlot from "../../ai/AnswerSlot";
 import { failureWords } from "../../../lib/failureWords";
 import { useAssistantAsk } from "../../ai/useAssistantAsk";
 import FillBar from "../../ui/FillBar";
+import { useDismiss } from "../../../hooks/useDismiss";
 
 /**
  * What the assistant is doing to an item, and what it did (board 28, M277 and M281), under that item's own card or row: a strip
@@ -73,17 +74,7 @@ function Edited({ item }: { item: ItemRef }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
-    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
+  useDismiss(open, box, () => setOpen(false));
   if (!edited) return null;
   const undo = async (entry: JournalEntry) => {
     setBusy(entry.id);

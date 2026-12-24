@@ -10,6 +10,7 @@ import { failureReason } from "../../lib/admin/client";
 import { noteWithTags, parseCapture, suggestTags, suggestTopic } from "../../lib/capture";
 import { showToast } from "../../lib/toast";
 import { fetchTopics, type Topic } from "../../lib/topic";
+import { Scrim } from "../ui/Scrim";
 import { useFocusTrap } from "../ui/useFocusTrap";
 
 /**
@@ -75,7 +76,7 @@ function Capture({ onClose }: { onClose: () => void }) {
   }
 
   return createPortal(
-    <div ref={leaveMotion} className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <Scrim ref={leaveMotion} onClose={() => text.trim() === "" && onClose()}>
       <div ref={dialogRef} className="ed-dialog narrow" role="dialog" aria-modal="true" aria-label="Capture" data-tile="capture">
         <div className="mh">
           <b>Capture</b>
@@ -121,7 +122,7 @@ function Capture({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </div>
-    </div>,
+    </Scrim>,
     document.body,
   );
 }

@@ -39,6 +39,12 @@ const SHARED_HELPERS = [
     selector: "CallExpression[callee.property.name='padStart'][callee.object.callee.name='String'][arguments.0.value=2]",
     message: "Use twoDigits from lib/dates.",
   },
+  {
+    // An iPhone sends no mouse events for a tap on plain page, so what listens for them stays open there.
+    selector:
+      "CallExpression[callee.object.name=/^(document|window)$/][callee.property.name='addEventListener'][arguments.0.value='mousedown'], JSXAttribute[name.name='onMouseDown'] CallExpression[callee.name=/^((on)?(close|cancel|dismiss)|set[A-Z]\\w*Open)$/i]",
+    message: "Close on a press outside with useDismiss, useFloatingMenu or onOutsidePress, and a dialog with Scrim (docs/UI-GUIDELINES.md).",
+  },
 ];
 
 /**

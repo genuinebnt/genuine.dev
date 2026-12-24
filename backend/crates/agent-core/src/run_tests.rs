@@ -103,6 +103,7 @@ fn model(calls: Vec<ToolCall>) -> Event {
         },
         calls,
         attempts: 0,
+        unmade_change: false,
     }
 }
 
@@ -389,6 +390,7 @@ fn a_long_draft_read_again_at_each_step_is_not_a_stuck_run() {
         calls: vec![c],
         attempts: 1,
         now_ms: 0,
+        unmade_change: false,
     };
 
     let stepped = apply(started(&cfg), reading, &cfg);
@@ -567,6 +569,41 @@ fn a_success_resets_the_consecutive_error_count() {
         );
         current = after.run;
     }
+}
+
+#[test]
+fn an_answer_that_claims_a_change_nobody_made_is_sent_back_once_and_then_stands() {
+    let claim = || {
+        let mut event = model(vec![]);
+        if let Event::ModelFinished { unmade_change, .. } = &mut event {
+            *unmade_change = true;
+        }
+        event
+    };
+    let cfg = config();
+    let sent_back = apply(started(&cfg), claim(), &cfg);
+    assert!(matches!(
+        sent_back.effects[..],
+        [Effect::CallModel {
+            nudge: Some(Nudge {
+                pattern: Pattern::UnmadeChange
+            }),
+            ..
+        }]
+    ));
+    assert_eq!(
+        apply(sent_back.run, claim(), &cfg).run.state,
+        RunState::Done
+    );
+
+    let mut spent = config();
+    spent.limits.max_steps = 1;
+    let last_step = apply(started(&spent), claim(), &spent);
+    assert_eq!(
+        last_step.run.state,
+        RunState::Done,
+        "no step is left to ask"
+    );
 }
 
 #[test]
@@ -952,6 +989,7 @@ fn arbitrary_event() -> impl Strategy<Value = Event> {
                     .map(|(id, name, arg)| call(id, name, json!({"a": arg})))
                     .collect(),
                 attempts: 0,
+                unmade_change: false,
             }),
         now.clone().prop_map(|now_ms| Event::ModelFailed {
             now_ms,
@@ -1391,6 +1429,7 @@ fn a_run_counts_the_model_calls_each_step_took_including_the_one_that_failed() {
         usage: Usage::default(),
         calls: vec![call("c1", "read_post", json!({}))],
         attempts: 3,
+        unmade_change: false,
     };
     let asked = apply(started(&cfg), finished, &cfg);
     let answered = apply(asked.run, result("c1", ok(1)), &cfg);
