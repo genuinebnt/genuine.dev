@@ -83,5 +83,17 @@ function watchPopups(stays) {
 export const armPopups = (context) => context.addInitScript(watchPopups, STAYS.join(", "));
 export const beginPopups = (page) => page.evaluate(() => window.popupWatch.begin());
 export const openedPopups = (page) => page.evaluate(() => window.popupWatch.opened());
-export const pointBeside = (page) => page.evaluate(() => window.popupWatch.beside());
+/**
+ * Presses beside what is open, and says whether there was a place for it and the press went through. On an element, not
+ * with `page.mouse`: a click of Playwright's that timed out leaves a guard on the page that swallows a raw press.
+ */
+export async function pressBeside(page, touch) {
+  const at = await page.evaluate(() => window.popupWatch.beside());
+  if (!at) return false;
+  const under = (await page.evaluateHandle(({ x, y }) => document.elementFromPoint(x, y), at)).asElement();
+  const box = await under?.boundingBox();
+  if (!box) return false;
+  const options = { position: { x: at.x - box.x, y: at.y - box.y }, timeout: 5000 };
+  return (touch ? under.tap(options) : under.click(options)).then(() => true, () => false);
+}
 export const stillOpen = (page) => page.evaluate(() => window.popupWatch.stillOpen());

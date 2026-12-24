@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 import { answerFor } from "./answers.mjs";
-import { armPopups, beginPopups, openedPopups, pointBeside, stillOpen } from "./awayPress.mjs";
+import { armPopups, beginPopups, openedPopups, pressBeside, stillOpen } from "./awayPress.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { TOUCH_MAX_WIDTH } from "./detectors.mjs";
 import { causeSelector } from "./findings.mjs";
@@ -195,12 +195,7 @@ async function explore(cell) {
   /** Presses beside what the last press opened, then opens it again and presses Escape. */
   const lookAway = async () => {
     const opener = latest;
-    const pressBeside = async () => {
-      const point = await pointBeside(page);
-      if (point) await (width <= TOUCH_MAX_WIDTH ? page.touchscreen.tap(point.x, point.y) : page.mouse.click(point.x, point.y));
-      return point !== null;
-    };
-    if (!(await leavePopups("a press beside it", pressBeside)) || opener.field) return;
+    if (!(await leavePopups("a press beside it", () => pressBeside(page, width <= TOUCH_MAX_WIDTH))) || opener.field) return;
     if ((await stillOpen(page)).length === 0 && (await onScreen(opener))) await press(opener);
     await leavePopups("Escape", () => page.keyboard.press("Escape").then(() => true));
   };
