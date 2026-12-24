@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../look";
@@ -11,10 +12,14 @@ const PERIOD = 60;
 /** The tower in the middle has one floor for each finished post. */
 export const FLOORS = 16;
 
+/** Summer clouds round the towers: where each stands, how large and how plain. */
+const CLOUDS = [[1120, 28, 46, 0.7], [930, 40, 60, 0.8], [1330, 84, 40, 0.8], [1036, 62, 38, 0.75], [1394, 30, 52, 0.8], [1236, 48, 34, 0.65], [968, 78, 30, 0.7], [1180, 16, 30, 0.6]] as const;
+
 /** A white city that floats over the clouds: terraces, gardens and wind. Each finished post builds one more floor of its tower. */
 export const sky: MakeCostume = (look, moving) => {
   const alive = skyAlive(look);
   const { light, tone, finished, hour } = look;
+  const own = ownOf("sky", look);
   const things = skyThings(look);
   const { ink, pens, white, glass, room, shed, beacon, bush, tree, vines, gardener, turbine, pod, terrarium, balloon, terrace, needle, greenhouse, waterfall, airship, strip } = things;
   const { line, wash, form, draw, disc, plate, at, lamp, label } = pens;
@@ -79,7 +84,7 @@ export const sky: MakeCostume = (look, moving) => {
           for (const [dx, h, w] of [[-6, 20, 3], [2, 32, 3.4], [9, 16, 2.6]]) needle(c, x + dx * (r / 16), y - 1, h * (r / 16), w * (r / 16), 5);
           c.globalAlpha = 1;
         }
-        if (light) for (const [x, y, w, a] of [[930, 40, 60, 0.8], [1120, 28, 46, 0.7], [1330, 84, 40, 0.8]]) cloud(c, x, y, w, a);
+        for (const [x, y, w, a] of CLOUDS.slice(0, { few: 1, normal: 3, many: 8 }[own.clouds])) if (light || own.clouds === "many") cloud(c, x, y, w, light ? a : 0.14);
         // Rails between the terraces.
         draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 2.6, line);
         draw(c, "M1086 118C1116 104 1130 112 1158 128M1244 128C1270 116 1290 98 1322 97", 1.7, white);
@@ -110,7 +115,7 @@ export const sky: MakeCostume = (look, moving) => {
         // By day's look it is white, at dawn and dusk it takes the colour of the light; by night's it is the dark below the red.
         const low: Rgb = light ? (hour.rising ? [255, 226, 214] : [255, 214, 186]) : hour.rising ? [132, 150, 190] : [214, 118, 112];
         const lent = (from: Rgb) => from.map((v, i) => Math.round(v + (low[i] - v) * hour.warm * (light ? 0.75 : 0.5)));
-        for (const [y, k, seed] of [[166, 0.72, 5], [178, 1, 9]] as const) {
+        for (const [y, k, seed] of { few: [[182, 0.8, 9]], normal: [[166, 0.72, 5], [178, 1, 9]], many: [[150, 0.5, 13], [166, 0.72, 5], [178, 1, 9]] }[own.clouds]) {
           const billow = light ? `rgba(${lent([255, 255, 255])},${0.86 * k})` : tone(0.2 + 0.1 * k, lent(ink.dusk));
           const q = seeded(seed);
           haze(c, 1180, y + 14, 330, 24, 0, light ? "rgb(255,255,255)" : tone(0.34, ink.dusk), 0.8 * k);
@@ -150,10 +155,11 @@ export const sky: MakeCostume = (look, moving) => {
       plate(g, x - 6, top - 22 + drop, 12, 2.4, 1, white, 0.5);
     }
     // Small wheels of wind over the gardens.
-    for (const [x, y, h, k] of [[1029, 118, 16, 1], [1400, 96, 20, 1.3], [1161, 131, 15, 0.8]]) {
+    if (own.turbines) for (const [x, y, h, k] of [[1029, 118, 16, 1], [1400, 96, 20, 1.3], [1161, 131, 15, 0.8]]) {
       draw(g, `M${x} ${y}L${x} ${y - h}`, 0.8, white);
       for (let i = 0; i < 3; i++) at(g, x, y - h, 1, () => form(g, "M-.5 0C-1-3-.6-5 .2-7C.8-5 .8-3 .5 0Z", white, 0.35), (i * TAU) / 3 + q * 12 * k);
     }
+    if (!own.traffic) return;
     const lights = seeded(4);
     for (let i = 0; i < 5; i++) {
       // Traffic on two levels, in its lanes.
@@ -181,7 +187,7 @@ export const sky: MakeCostume = (look, moving) => {
     beyond: skyTools(look, things),
     avatarMargin: "0 16px 0 14px",
     scene: { still, movesIn: { x: 900, y: 0, w: 540, h: 176 }, move },
-    cards: { half: 24, tall: 44, things: [gardener, turbine, pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
+    cards: { half: 24, tall: 44, things: [gardener, ...(own.turbines ? [turbine] : []), pod, terrarium, balloon].map((draw) => (g, x, on, since) => draw(g, x, -1, 1, on, since)), edge: (g, _, x) => strip(g, x, 56) },
     tile: (g, box, i) => {
       vines(g, box.r + 16, 0.5, 8, 26, i + 3);
       for (const [dx, r] of [[box.r + 4, 2], [box.r + 13, 2.8], [box.r + 24, 2.1]]) bush(g, dx, 0.6, r, i === 1 && r > 2.5 ? ink.coral : ink.leaf);

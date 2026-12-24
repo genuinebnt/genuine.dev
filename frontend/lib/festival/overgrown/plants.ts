@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { kit } from "../kit";
 import { TAU, glow, seeded, type Look, type Pen, type Rand, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -13,13 +14,15 @@ export function overgrownInks({ light }: Look) {
   } satisfies Record<string, Rgb>;
 }
 
-type Kind = "daisy" | "poppy" | "bell" | "buttercup";
+const KINDS = ["daisy", "poppy", "bell", "buttercup"] as const;
+type Kind = (typeof KINDS)[number];
 type Tints = readonly [string, string, string, string];
 
 /** The pens of a city that plants have taken back, and the plants themselves: each has its own stems and leaves. */
 export function overgrownPlants(look: Look) {
   const { light, tone, isLit } = look;
   const ink = overgrownInks(look);
+  const own = ownOf("overgrown", look);
   const pens = kit(look, ink.line);
   const { line, form, draw, disc, plate, at } = pens;
 
@@ -89,8 +92,7 @@ export function overgrownPlants(look: Look) {
     }
   };
   const tintOf = { daisy: white, poppy: c(ink.coral, 0.85), bell: c(ink.plum, 0.85), buttercup: c(ink.sun, 0.85) } satisfies Record<Kind, string>;
-  /** A flower with a stem and two leaves of its own. */
-  const flower = (g: Pen, x: number, y: number, h: number, kind: Kind, q: Rand, k = 0.85) => {
+  const blossom = (g: Pen, x: number, y: number, h: number, kind: Kind, q: Rand, k: number) => {
     const lean = (q() - 0.5) * h * 0.3;
     stem(g, c(ink.deep, k), 0.6, x, y, x + lean * 0.3, y - h * 0.5, x + lean, y - h);
     leaf(g, x, y - h * 0.2, h * 0.3, h * 0.07, -0.5, c(ink.leaf, k));
@@ -103,6 +105,15 @@ export function overgrownPlants(look: Look) {
     const r = h * 0.11 + 0.7;
     for (let i = 0; i < 6; i++) leaf(g, fx, fy, r, r * 0.42, (i / 6) * TAU + q(), tintOf[kind], kind === "daisy" && light ? 0.15 : 0);
     disc(g, fx, fy, r * 0.34, kind === "poppy" ? dark : c(ink.sun, 0.9), 0);
+  };
+  /** A flower with a stem and two leaves of its own. In a good year it brings two smaller ones, in a poor one it often stays away. */
+  const flower = (g: Pen, x: number, y: number, h: number, kind: Kind, q: Rand, k = 0.85) => {
+    if (own.flowers === "few" && q() < 0.6) return;
+    if (own.flowers === "many") {
+      const more = seeded(Math.round(Math.abs(x * 3 + h * 11)) + 1);
+      for (const way of [-1, 1]) blossom(g, x + way * (2.6 + more() * 2.4), y, h * (0.55 + more() * 0.3), KINDS[Math.floor(more() * KINDS.length)], more, k);
+    }
+    blossom(g, x, y, h, kind, q, k);
   };
   /** One frond of a fern: a bent rib with its small leaves in pairs. */
   const frond = (g: Pen, x: number, y: number, l: number, turn: number, k: number, bend = 1) => {
@@ -222,6 +233,7 @@ export function overgrownPlants(look: Look) {
   };
   /** A small round bird on its feet, looking right. */
   const bird = (g: Pen, x: number, y: number, s: number, turn = 0) =>
+    own.animals &&
     at(g, x, y, s, () => {
       draw(g, "M-.8-1.6L-1 0M.9-1.6L1 0", 0.5);
       at(g, 0, -1.4, 1, () => {
@@ -235,6 +247,7 @@ export function overgrownPlants(look: Look) {
     });
   /** A bird a long way off, its wings `up` from -1 to 1. */
   const farBird = (g: Pen, x: number, y: number, s: number, up: number, k = 0.5) => {
+    if (!own.animals) return;
     g.strokeStyle = c(ink.line, k, 0.5);
     g.lineWidth = 0.9 * Math.sqrt(s);
     g.beginPath();

@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DOES, PLACES, type Place } from "../../components/admin/settings/festivals/does";
+import { DOES } from "../../components/admin/settings/festivals/does";
+import { PLACES, PLACE_NAMES } from "../themeChoices";
+import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
 import { SCENE } from "./backdrop";
-import { PRESSABLE, drawnFor, type Costume, type LeftOut } from "./costume";
+import { PRESSABLE, drawnFor, type Air, type Costume, type Drawing, type LeftOut, type Part, type PartKind } from "./costume";
 import { fakeBrowser, notesFrom, painted, type Notes } from "./fakePen";
 import { hourAt, type Hour } from "./hour";
 import { drawIcon } from "./icon";
@@ -28,8 +30,8 @@ const MIDNIGHT = new Date(2027, 2, 20, 23);
 const [DUSK, DAWN] = [new Date(2027, 2, 20, 18), new Date(2027, 2, 20, 6)];
 
 /** How a reader who has finished a few posts sees a scene. */
-const wornAt = (light: boolean, hour: Hour) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour, finished: 5, series: { finished: 1, posts: 3 } });
-const costumes = new Map<Outfit, (light: boolean, hour?: Hour) => Costume>();
+const wornAt = (light: boolean, hour: Hour, own: OwnChoices = {}) => lookOf(light ? [250, 251, 252] : [22, 26, 34], 1, { light, hour, finished: 5, series: { finished: 1, posts: 3 }, own });
+const costumes = new Map<Outfit, (light: boolean, hour?: Hour, own?: OwnChoices, moving?: boolean) => Costume>();
 const isLeftOut = (part: unknown): part is LeftOut => drawnFor(part) === null;
 
 beforeAll(async () => {
@@ -37,7 +39,7 @@ beforeAll(async () => {
   vi.stubGlobal("document", fakeBrowser.document);
   for (const theme of THEMES) {
     const make = await loadCostume(theme);
-    costumes.set(theme, (light, hour = hourAt(NOON, light)) => make(wornAt(light, hour), false));
+    costumes.set(theme, (light, hour = hourAt(NOON, light), own = {}, moving = false) => make(wornAt(light, hour, own), moving));
   }
 });
 afterAll(() => void vi.unstubAllGlobals());
@@ -51,6 +53,42 @@ const sceneAt = (theme: Outfit, light: boolean, hour: Hour): Notes => {
     }
   });
 };
+/** One part of every kind, with room round it for anything. */
+const partOf = (kind: PartKind, index: number): Part => ({
+  kind,
+  element: { matches: () => false, querySelector: () => null } as unknown as HTMLElement,
+  box: { x: 0, y: 0, w: kind === "avatar" ? 34 : 620, h: kind === "avatar" ? 34 : kind === "parts" ? 700 : 150, r: 12 },
+  index, sheetX: 400, share: 0.6, fresh: false,
+  rows: [60, 180, 300].map((y, i) => ({ y, read: i < 2 })),
+  room: { x: 200, w: 400, floor: 150, tall: 140, free: 400 },
+  row: { x: 0, w: 620, after: index },
+  roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
+});
+const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, sides: [{ x: 60, sway: 20 }, { x: 1380, sway: 20 }], reading: false, home: true, overScene: true, clear: () => "margin" };
+const FOOTER = { w: 1440, field: { x: 900, y: 80, w: 400, h: 60, r: 10 }, bars: [{ x: 200, y: 260, w: 12, h: 40, r: 2 }], ground: 300, isLow: false };
+/** The parts that an option of some theme is about. */
+const WITH_OPTIONS = ["card", "rule", "avatar", "lost", "parts"] as const satisfies PartKind[];
+/** What a theme draws, over its whole loop: what comes by once and what answers a pointer too. */
+function everythingOf(theme: Outfit, own: OwnChoices, light: boolean, now: Date): string {
+  const costume = costumes.get(theme)!(light, hourAt(now, light), own, true);
+  const times = Array.from({ length: 24 }, (_, i) => (i / 24) * costume.period);
+  return notesFrom((g) => {
+    const draw = ({ still, move, touched, follows, arrives }: Omit<Drawing, "area">, moments = times) => {
+      still?.(g);
+      for (const t of moments) move?.(g, t);
+      for (const since of [0.3, 1.1]) touched?.draw(g, 0.7, since);
+      follows?.draw(g, 0.6);
+      arrives?.draw(g, 1);
+    };
+    for (const layer of costume.scene) draw(layer);
+    for (const footer of costume.footer(FOOTER)) draw(footer);
+    for (const kind of WITH_OPTIONS) for (const index of [0, 1, 2, 3, 4]) {
+      const drawing = drawnFor(costume.parts[kind])?.(partOf(kind, index));
+      if (drawing) draw(drawing, [0, 2]);
+    }
+    for (const t of times) costume.air(g, t, AIR);
+  }).join("\n");
+}
 const allDiffer = (pictures: Notes[]) => new Set(pictures.map((notes) => notes.join("\n"))).size === pictures.length;
 
 describe.each(THEMES)("the theme %s", (theme) => {
@@ -104,13 +142,25 @@ describe.each(THEMES)("the theme %s", (theme) => {
     for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });
 
+  it("draws something else for every choice of its own options", () => {
+    const looks = [[false, DUSK], [true, DUSK], [true, NOON]] as const;
+    const kept = new Map<number, string>();
+    const usual = (i: number) => kept.get(i) ?? kept.set(i, everythingOf(theme, {}, looks[i][0], looks[i][1])).get(i);
+    const idle = Object.entries<ThemeOption>(THEME_OPTIONS[theme]).flatMap(([name, option]) =>
+      (option.kind === "switch" ? [!option.usual] : Object.keys(option.from).filter((value) => value !== option.usual))
+        .filter((value) => looks.every(([light, now], i) => everythingOf(theme, { [name]: value }, light, now) === usual(i)))
+        .map((value) => `${name}: ${value}`),
+    );
+    expect(idle).toEqual([]);
+  }, 20_000);
+
   it("wears the same icon on the tab as in the settings", () => {
     expect(costumes.get(theme)!(true).icon).toBe(ICONS[theme]);
     expect(painted(notesFrom((g) => drawIcon(g, ICONS[theme], 64)))).toBe(true);
   });
 
   it("has its pictures for the settings and for shared links (scripts/festival-pictures.mjs, scripts/share-pictures.mjs)", () => {
-    const wanted = ["home", "article", "footer"].flatMap((view) => ["light", "dark"].map((look) => `${theme}-${view}-${look}.webp`)).concat(`${theme}-share.png`);
+    const wanted = ["light", "dark"].map((look) => `${theme}-home-${look}.webp`).concat(`${theme}-share.png`);
     expect(wanted.filter((name) => !existsSync(path.join(FRONTEND, "public/festivals", name)))).toEqual([]);
   });
 });
@@ -123,9 +173,10 @@ it("every world can be saved in the settings", () => {
 /** docs/THEMES.md, written from what the themes are. */
 function guide(): string {
   const intro = readFileSync(path.join(FRONTEND, "lib/festival/themes.intro.md"), "utf8").trimEnd();
+  const optionWords = (option: ThemeOption) => `${option.label} (${option.kind === "switch" ? (option.usual ? "on" : "off") : Object.entries(option.from).map(([value, label]) => (value === option.usual ? `**${label}**` : label)).join(", ")})`;
   const code = (names: string[]) => names.map((name) => `\`${name}\``).join(", ");
   const { parts: pageParts, ...whole } = costumes.get("christmas")!(true);
-  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...(Object.keys(PLACES) as Place[]).map((place) => `- **${PLACES[place]}:** ${DOES[theme][place]}`), ""];
+  const section = (theme: Outfit) => [`### ${outfitName(theme)}`, "", ...PLACE_NAMES.map((place) => `- **${PLACES[place]}:** ${DOES[theme][place]}`), `- **Its own options:** ${Object.values<ThemeOption>(THEME_OPTIONS[theme]).map(optionWords).join("; ")}.`, ""];
   const reasons = new Map<string, string[]>();
   for (const theme of THEMES) {
     const { parts, ...rest } = costumes.get(theme)!(true);

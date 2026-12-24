@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
@@ -129,6 +130,7 @@ export function ninjaTools(look: Look, things: NinjaThings): WorldTools {
   };
   /** Nothing but eyes, between the leaves. */
   const eyes = (g: Pen, x: number, y: number) => {
+    if (!ownOf("ninja", look).eyes) return;
     disc(g, x, y, 6, dark, 0, 4);
     for (const dx of [-2, 2]) disc(g, x + dx, y, 1.1, "#fff", 0, 1.3);
   };

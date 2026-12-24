@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, seeded, type Look, type Pen, type Rgb } from "../look";
 import type { Pt } from "../branches";
@@ -236,7 +237,7 @@ export function lake(look: Look) {
     pen.fillRect(0, 0, image.width, image.height);
     return image;
   };
-  const ribbons = light
+  const ribbons = light || !ownOf("winter", look).aurora
     ? []
     : [
         { ray: ribbon([110, 226, 176], [96, 150, 226]), dy: 0, f: 0.011, speed: 1 },

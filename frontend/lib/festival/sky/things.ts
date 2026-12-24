@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { kit } from "../kit";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -20,6 +21,7 @@ function skyInks({ light }: Look) {
 /** What the city in the sky is built from, and who lives there. Feet at x, y; `on` from 0 to 1 is how awake one is, `since` the seconds it has been. */
 export function skyThings(look: Look) {
   const { light, tone, isLit } = look;
+  const { turbines: hasTurbines } = ownOf("sky", look);
   const ink = skyInks(look);
   const pens = kit(look, ink.line);
   const { wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
@@ -85,6 +87,7 @@ export function skyThings(look: Look) {
       draw(g, "M-6-13C-9-12-9.4-9-8-7", 1.6);
     });
   const turbine: Awake = (g, x, y, s, on, since) =>
+    hasTurbines &&
     at(g, x, y, s, () => {
       form(g, "M-7 0C-5-2.6 5-2.6 7 0Z", shade, 0.5);
       form(g, "M-1.3-1.4L-.7-22L.7-22L1.3-1.4Z", white, 0.55);

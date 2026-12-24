@@ -82,7 +82,7 @@ export default function FestivalSettingsPage() {
       </section>
       <div className="fst-two">
         <FestivalList settings={settings} today={today} picked={picked} onPick={setPicked} onSwitch={(festival, on) => setSeason(festival, { on })} />
-        <FestivalDetail outfit={picked}>
+        <FestivalDetail key={picked} outfit={picked} themes={settings.themes} saved={saved.themes} onChange={(themes) => set("themes", themes)}>
           {!isWorld(picked) && (
             <FestivalDates
               festival={picked}
@@ -100,8 +100,9 @@ export default function FestivalSettingsPage() {
   );
 }
 
-/** The seasons sit one level down; the change count reads them side by side with the switches. */
-const flat = ({ seasons, ...rest }: FestivalSettings) => ({
+/** The seasons and the themes sit one level down; the change count reads them side by side with the switches. */
+const flat = ({ seasons, themes, ...rest }: FestivalSettings) => ({
   ...rest,
+  ...Object.fromEntries(Object.entries(themes).flatMap(([outfit, { parts, own }]) => [parts, own].flatMap((set, i) => Object.entries(set).map(([name, value]) => [`${outfit}_${i ? "own" : "part"}_${name}`, value])))),
   ...Object.fromEntries(FESTIVALS.flatMap((festival) => Object.entries(seasons[festival]).map(([name, value]) => [`${festival}_${name}`, value]))),
 });

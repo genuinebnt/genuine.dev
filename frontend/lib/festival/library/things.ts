@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { kit } from "../kit";
 import { TAU, haze, smooth, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
@@ -8,9 +9,20 @@ export const libraryInks = {
   skin: [226, 178, 148], hair: [84, 60, 50], mustard: [206, 158, 72], denim: [78, 96, 128], red: [160, 78, 66], slip: [196, 92, 84],
   oxblood: [150, 78, 68], moss: [96, 122, 98], navy: [78, 100, 134], ochre: [192, 152, 88], plum: [124, 96, 118], buckram: [206, 190, 160], slate: [112, 136, 142], leather: [142, 106, 80],
 } satisfies Record<string, Rgb>;
-const ink = libraryInks;
 /** What books are bound in, in an order that puts no two alike side by side. */
-const BINDINGS: readonly Rgb[] = [ink.oxblood, ink.buckram, ink.navy, ink.ochre, ink.moss, ink.slate, ink.plum, ink.leather];
+const BINDINGS: readonly Rgb[] = (["oxblood", "buckram", "navy", "ochre", "moss", "slate", "plum", "leather"] as const).map((name) => libraryInks[name]);
+/** Old green glass: the shade shines, and what falls through it is green too. */
+const GREEN_GLASS = { lamp: [178, 240, 176], shade: [76, 172, 116] } satisfies Record<string, Rgb>;
+
+/** The colours of the library, with the lamps that were chosen for it. */
+export function libraryPaint(look: Look) {
+  const isGreen = ownOf("library", look).lamps === "green_glass";
+  const ink = isGreen ? { ...libraryInks, ...GREEN_GLASS } : libraryInks;
+  const evening: Rgb = isGreen ? [196, 232, 150] : EVENING_LAMP;
+  /** The light a lamp gives. */
+  const lampLight = look.light ? evening : ink.lamp;
+  return { ink, lampLight };
+}
 
 /** A lamp by night: what is near it has its colour back. */
 export type Light = readonly [x: number, y: number, reach: number, power: number];
@@ -25,6 +37,9 @@ export type Volume = readonly [wide: number, high: number, binding: number];
 /** The pens of a library as large as a canyon, its light, its furniture and its people, who are 26 tall at size 1. */
 export function libraryThings(look: Look) {
   const { light, tone, isLit } = look;
+  const own = ownOf("library", look);
+  const { ladders: hasLadders } = own;
+  const { ink, lampLight } = libraryPaint(look);
   const pens = kit(look, ink.line);
   const { line, wash, form, draw, disc, plate, at, label } = pens;
   const dark = tone(light ? 0.72 : 0.5, ink.line);
@@ -56,7 +71,7 @@ export function libraryThings(look: Look) {
   };
   /** A soft pool of light under the lamp at `place`, once that is on. */
   const pool = (g: Pen, x: number, y: number, a: number, b: number, alpha: number, place = 0) => {
-    if (isLit(place)) haze(g, x, y, a, b, 0, `rgb(${light ? EVENING_LAMP : ink.lamp})`, light ? Math.min(0.5, alpha * 1.8) : alpha);
+    if (isLit(place)) haze(g, x, y, a, b, 0, `rgb(${lampLight})`, light ? Math.min(0.5, alpha * 1.8) : alpha);
   };
 
   // ── Signs and lamps ──
@@ -82,9 +97,8 @@ export function libraryThings(look: Look) {
     const isOn = isLit(place);
     if (isOn) {
       const G = g.createLinearGradient(0, 4 - high, 0, 0);
-      const beam = light ? EVENING_LAMP : ink.lamp;
-      G.addColorStop(0, `rgba(${beam},${light ? 0.45 : 0.3})`);
-      G.addColorStop(1, `rgba(${beam},0)`);
+      G.addColorStop(0, `rgba(${lampLight},${light ? 0.45 : 0.3})`);
+      G.addColorStop(1, `rgba(${lampLight},0)`);
       form(g, `M1.4 ${4.4 - high}L6.6 ${4.4 - high}L${4 + high / 2} 0L${4 - high / 2} 0Z`, G, 0);
       pool(g, 4, 6 - high, 24, 24, 0.24, place);
     }
@@ -149,6 +163,7 @@ export function libraryThings(look: Look) {
   // ── Furniture ──
   /** Two wheels at the foot, two hooks over a rail at the top, and narrower there because it leans away from us. */
   const ladder = (g: Pen, depth: Depth, x: number, y: number, high: number, s: number) => {
+    if (!hasLadders) return;
     const half = (u: number) => (4.2 - 0.9 * u) * s;
     const own = { ...depth, k: Math.min(1, depth.k * 1.2) };
     const tint = (u: number) => shade(own, [178, 132, 84], 1, x, y - high * u);
@@ -264,6 +279,7 @@ export function libraryThings(look: Look) {
   };
   /** The archivist, pushing. `phase` moves the feet. */
   const archivist = (g: Pen, phase = 0.95) => {
+    if (!own.people) return;
     leg(g, phase + Math.PI, wash([64, 78, 104], 0.86));
     leg(g, phase, wash(ink.denim, 0.86));
     form(g, "M-2.2-11.4C-2.7-15.8-1.9-19.6.2-20.8C1.6-21.4 3.2-20.8 3.6-19.4C4-16.6 3.3-14 3.2-11.4Z", wash(ink.mustard, 0.9), 0.5);
@@ -277,6 +293,7 @@ export function libraryThings(look: Look) {
   };
   /** Somebody who stands. `d` and `hand` are where the arm goes. */
   const stander = (g: Pen, top: Rgb, hair: Rgb, d: string, hand: readonly [number, number], bun = false) => {
+    if (!own.people) return;
     form(g, "M-2.2-12.6L1.8-12.6L1.7-1L-1.6-1Z", wash([84, 78, 90], 0.84), 0.45);
     form(g, "M-1.6-1.2L1.7-1.2C3.2-1 4-.5 4 0L-1.7 0Z", dark, 0.3);
     form(g, "M-2.8-10.8C-3.3-15.6-2.4-19.6-.4-20.6C1.2-21.2 2.6-20.4 2.9-19C3.3-16.2 2.7-13.4 2.6-10.8Z", wash(top, 0.84), 0.5);
@@ -288,16 +305,20 @@ export function libraryThings(look: Look) {
     draw(g, "M-4.6-7L-5.4 0M4-7L4.4 0", 1, timber);
     plate(g, -5.2, -7.8, 10, 1.3, 0.5, timber, 0.4);
     form(g, "M-5.2-7.6L-6.4-16L-5.2-16.2L-3.9-7.6Z", timber, 0.4);
-    form(g, "M-2.6-10.4L6-9.8L6.8-8.4L5.4-1L3.2-1L4-6.8L-2-7.6Z", wash([84, 78, 90], 0.86), 0.45);
-    form(g, "M2.8-1.1L5.5-1.1C7-.9 7.9-.5 7.9 0L2.8 0Z", dark, 0.3);
-    form(g, "M-3.2-7.6C-3.7-11.4-3-15-1.2-16.4C.6-17 2-16.2 2.4-14.6C2.8-12.2 2.2-9.6 2.2-7.8Z", wash(ink.red, 0.8), 0.5);
-    head(g, 1.7, -19.3, wash([58, 52, 62], light ? 0.9 : 0.7));
-    draw(g, "M3-19.2l.8.2", 0.4);
+    if (own.people) {
+      form(g, "M-2.6-10.4L6-9.8L6.8-8.4L5.4-1L3.2-1L4-6.8L-2-7.6Z", wash([84, 78, 90], 0.86), 0.45);
+      form(g, "M2.8-1.1L5.5-1.1C7-.9 7.9-.5 7.9 0L2.8 0Z", dark, 0.3);
+      form(g, "M-3.2-7.6C-3.7-11.4-3-15-1.2-16.4C.6-17 2-16.2 2.4-14.6C2.8-12.2 2.2-9.6 2.2-7.8Z", wash(ink.red, 0.8), 0.5);
+      head(g, 1.7, -19.3, wash([58, 52, 62], light ? 0.9 : 0.7));
+      draw(g, "M3-19.2l.8.2", 0.4);
+    }
     table(g, 7, 32);
     form(g, "M9.4-11.3L12.6-12.4L16-11.3L16.6-15.2L13-16.4L9.8-15.4Z", cream, 0.4);
     draw(g, "M12.6-12.4L13-16.4", 0.35);
-    form(g, "M-1.8-14.8C-.8-16 .8-15.6 1-14.2L4.2-11.8L8.4-12.6L8.7-11L4-9.9C1.6-10.8-.9-12.6-1.8-14.8Z", wash(ink.red, 0.9), 0.45);
-    disc(g, 9.2, -12.2, 0.95, skin, 0.3);
+    if (own.people) {
+      form(g, "M-1.8-14.8C-.8-16 .8-15.6 1-14.2L4.2-11.8L8.4-12.6L8.7-11L4-9.9C1.6-10.8-.9-12.6-1.8-14.8Z", wash(ink.red, 0.9), 0.45);
+      disc(g, 9.2, -12.2, 0.95, skin, 0.3);
+    }
     form(g, "M18.6-13.2L21-13.2L20.7-11L18.9-11Z", light ? "#fff" : cream, 0.35);
     draw(g, "M21-12.8q1.3.3 0 1.2", 0.35);
     pile(g, 33.6, -11, [[1.5, 8, 2], [1.5, 7, 3], [1.5, 7.4, 4]], 0.35);
@@ -305,6 +326,7 @@ export function libraryThings(look: Look) {
   };
   /** Somebody on a ladder, seen from behind, one arm out to a shelf. */
   const climber = (g: Pen) => {
+    if (!own.people || !hasLadders) return;
     form(g, "M-3-12L-.2-12L-.6-1L-3-1Z", wash(ink.denim, 0.86), 0.4);
     form(g, "M.2-12L3.2-12L3.4-5L1-4.6Z", wash(ink.denim, 0.86), 0.4);
     form(g, "M-3.6-11.4C-4-16-3.4-19.4-1.4-20.4L1.6-20.4C3.6-19.4 4-16 3.4-11.4Z", wash(ink.mustard, 0.92), 0.5);

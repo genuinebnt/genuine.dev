@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import type { Alive } from "../alive";
 import { kit } from "../kit";
 import { type Look, type Pen, type Rgb } from "../look";
@@ -65,7 +66,7 @@ export const valentineAlive = (look: Look): Alive => {
       },
       face: { up: 28.5, size: 1, ink: "#7a2236" },
     },
-    tale: { chapters: CYGNETS.length + 1, draw: nest },
+    tale: { chapters: CYGNETS.length + 1, draw: (g, chapter) => ownOf("valentine", look).swans && nest(g, chapter) },
     secret: { spot: { x: 1246, y: 44, w: 32, h: 32 }, draw: bud },
   };
 };

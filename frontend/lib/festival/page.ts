@@ -2,6 +2,7 @@ import { SCENE } from "./backdrop";
 import type { Air, Area, Footer, Part, PartKind } from "./costume";
 import type { Box } from "./look";
 import { twoDigits } from "../dates";
+import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
 import { rightOfWords, roomIn } from "./room";
@@ -71,6 +72,37 @@ const HEADER_PARTS: [PartKind, string][] = [
   // Wherever it leads Home: the header, the phone's tabs, the footer and the sign-in page.
   ["mark", ".k-mk"],
 ];
+
+/** Which switch in the settings each part goes with. The admin has one for all of its pages, so a scene beside a title there asks for that. */
+const SWITCH_OF: Record<Exclude<PartKind, "panel">, Place> = {
+  card: "cards",
+  tile: "cards",
+  button: "cards",
+  numeral: "cards",
+  bar: "cards",
+  tools: "cards",
+  timer: "cards",
+  rule: "series",
+  parts: "beside",
+  ring: "ring",
+  medal: "finished",
+  shelf: "articles",
+  heading: "admin",
+  calendar: "admin",
+  day: "admin",
+  lost: "errors",
+  search: "search",
+  lead: "search",
+  key: "search",
+  empty: "search",
+  welcome: "assistant",
+  thinking: "assistant",
+  strip: "line",
+  avatar: "logo",
+  mark: "logo",
+  date: "logo",
+};
+const switchOf = (kind: PartKind, element: Element): Place => (kind === "panel" ? (element.closest(".sp-sheet") ? "search" : "assistant") : SWITCH_OF[kind]);
 
 export type Found = Omit<Part, "sheetX"> & { place: PagePlace; over: string };
 
@@ -152,7 +184,8 @@ const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
 
-function find(kinds: [PartKind, string][]): Found[] {
+function find(all: [PartKind, string][], off: ReadonlySet<Place>): Found[] {
+  const kinds = all.filter(([kind]) => kind === "panel" || !off.has(SWITCH_OF[kind]));
   const onPhone = window.matchMedia(PHONE_QUERY).matches;
   const beside = kinds.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, selector]) => Array.from(document.querySelectorAll<HTMLElement>(selector)));
   const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
@@ -168,7 +201,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
       return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    }).filter(({ element, box }) => !off.has(switchOf(kind, element)) && !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
@@ -177,13 +210,13 @@ const dateToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => twoDigits(part)).join("-");
 };
-/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. */
-export function partsHere(admin: boolean, days: readonly string[]): Found[] {
+/** `days` are the festival's own, each a date or the end of one, which the admin's calendar marks, and the header's clock while it is that day. Nothing is measured for a part that is switched `off`. */
+export function partsHere(admin: boolean, days: readonly string[], off: ReadonlySet<Place>): Found[] {
   const page: [PartKind, string][] = admin ? ADMIN_PARTS : PARTS;
   const own: [PartKind, string][] = [];
   if (admin && days.length) own.push(["day", `main .c-day:is(${days.map((day) => `[data-day$="${day}"]`).join()})`]);
   if (days.some((day) => dateToday().endsWith(day))) own.push(["date", ".hd-clock"]);
-  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own]);
+  return find([...page, ...TOOL_PARTS, ...HEADER_PARTS, ...own], off);
 }
 
 /**

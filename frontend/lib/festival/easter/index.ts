@@ -1,5 +1,6 @@
 import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
 import { easterSunday, today } from "../../festivals";
 import { TAU, seeded, type Box, type Pen } from "../look";
@@ -36,7 +37,7 @@ export const easter: MakeCostume = (look, moving) => {
   const alive = easterAlive(look);
   const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
-  const { paints, grass, canes: caneInks } = easterInks(look);
+  const { paints, eggPaints, grass, canes: caneInks } = easterInks(look);
   const shells = eggs(look);
   const { egg, cane } = shells;
   const grown = meadow(look);
@@ -171,10 +172,10 @@ export const easter: MakeCostume = (look, moving) => {
       g.arc(R, R, R, 0, TAU);
       g.clip();
       for (const [top, h, ink] of [
-        [-R * 0.86, 3.4, paints.p],
-        [-R * 0.58, 1.6, paints.y],
-        [R * 0.44, 1.6, paints.y],
-        [R * 0.6, R * 0.6, paints.b],
+        [-R * 0.86, 3.4, eggPaints.p],
+        [-R * 0.58, 1.6, eggPaints.y],
+        [R * 0.44, 1.6, eggPaints.y],
+        [R * 0.6, R * 0.6, eggPaints.b],
       ] as const) {
         g.fillStyle = tone(light ? 0.9 : 0.74, ink);
         g.beginPath();
@@ -182,13 +183,13 @@ export const easter: MakeCostume = (look, moving) => {
         for (let i = 24; i >= 0; i--) g.lineTo((i / 24) * R * 2, R + top + h + bend(i, 24));
         g.fill();
       }
-      g.strokeStyle = light ? "#fffaf0" : tone(0.9, paints.c);
+      g.strokeStyle = light ? "#fffaf0" : tone(0.9, eggPaints.c);
       g.lineWidth = 1.3;
       g.beginPath();
       for (let i = 0; i <= 16; i++) g.lineTo((i / 16) * R * 2, R + R * 0.74 + (i % 2 ? -2.2 : 2.2) + bend(i, 16));
       g.stroke();
       g.restore();
-      g.strokeStyle = tone(0.8, paints.p);
+      g.strokeStyle = tone(0.8, eggPaints.p);
       g.lineWidth = 1.4;
       g.beginPath();
       g.arc(R, R, R - 0.6, 0, TAU);
@@ -299,7 +300,7 @@ export const easter: MakeCostume = (look, moving) => {
         },
       };
     },
-    avatar: ears,
+    avatar: (part) => (ownOf("easter", look).ears ? ears(part) : null),
     rule: grassLine,
     ring: nestRing,
     tools: eggButton,

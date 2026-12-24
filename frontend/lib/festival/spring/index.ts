@@ -1,3 +1,5 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
@@ -11,6 +13,7 @@ import { onStrip } from "../strip";
 import { springAlive } from "./alive";
 import { bay } from "./bay";
 import { garden } from "./garden";
+import { flowerLine } from "./flowerLine";
 import { springInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { stream } from "./stream";
@@ -44,7 +47,8 @@ export const spring: MakeCostume = (look, moving) => {
   const grounds = garden(look, moving, flowers);
   const { timerBranch, thinking, welcome, petalPanel, gardenSearch, gardenFacts, petalKey, partsTwig, medalFlower, besideLibrary, besideCalendar } = tools(look, { flowers, grounds, lying });
   const { onCards, trifle, paperBoat } = keepsakes(look, { flowers, grounds });
-  const streamLine = stream(look, flowers, paperBoat);
+  const own = ownOf("spring", look);
+  const lines = { stream: stream(look, flowers, paperBoat), blossom_branch: flowerLine(look, flowers) };
   const card = ({ box, index, isEmpty }: Part): Drawing => {
     const reach = box.w > 300 ? 54 : 42;
     const hasSprig = index % 3 === 2 && isEmpty({ x: box.w - reach * 1.6, y: 0, w: reach * 1.6, h: reach * 0.9 });
@@ -201,7 +205,7 @@ export const spring: MakeCostume = (look, moving) => {
       return {
         area: { x: -4, y: -12, w: box.w + 8, h: box.h + 16 },
         still: (g) => {
-          if (!light) {
+          if (!light && own.lanterns) {
             // The lanterns in the bough light the tiles under them.
             rimLight(g, box, 1240 - part.sheetX, 100, 0.6, lamp);
             rimLight(g, box, 1376 - part.sheetX, 70, 0.34, [255, 200, 140]);
@@ -229,7 +233,7 @@ export const spring: MakeCostume = (look, moving) => {
       };
     },
     avatar: flowerHead,
-    rule: streamLine,
+    rule: lines[own.line],
     ring: branchRing,
     tools: lanternButton,
     strip,
@@ -310,7 +314,7 @@ export const spring: MakeCostume = (look, moving) => {
     ];
   };
 
-  const petals: Falling = { count: 12, seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
+  const petals: Falling = { count: 12 * HOW_MANY[own.petals], seconds: PERIOD, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 2.4, Math.cos(p * 26 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

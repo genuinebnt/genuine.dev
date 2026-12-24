@@ -1,7 +1,9 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
-import { firs, pineInk } from "../firs";
-import { TAU, seeded, smooth, type Box, type Pen, type Rand } from "../look";
+import { firs } from "../firs";
+import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
@@ -15,6 +17,7 @@ import { bookshopBeside } from "./bookshop";
 import { logCabin } from "./cabin";
 import { santaCap } from "./cap";
 import { clearing } from "./clearing";
+import { garlands, lightString } from "./garland";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { keepsakes } from "./keepsakes";
@@ -34,18 +37,22 @@ const HALF = PERIOD / 2;
 /** A snowed-in valley at the top of Home, and snow on everything that has an edge. */
 export const christmas: MakeCostume = (look, moving) => {
   const alive = christmasAlive(look);
+  const own = ownOf("christmas", look);
   const { light, tone } = look;
   const { snow, snowEdge } = snowInks(look);
-  const pine = pineInk(look);
   const warm = warmInk(look);
   const { bough, cone, fir } = firs(look);
   const { snowOn, snowOnCircle, snowOnText, white } = snowfall(look);
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
   const { lostInTheSnow, foxAsleep } = clearing(look, moving);
-  const { berry, ribbonDown, finishWreath } = holly(look);
+  const berries = holly(look);
+  const { berry, finishWreath } = berries;
+  const { needles, ...garland } = garlands(look, berries);
+  const lights = lightString(look);
   const { onCards, trifle, barCap } = keepsakes(look);
-  const railway = toyRailway(look);
+  const lines = { toy_railway: toyRailway(look), fir_garland: garland.across };
+  const beside = { fir_garland: garland.down, red_ribbon: berries.ribbonDown };
   const { cabin, smoke } = logCabin(look);
   const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
   const { besideTitle: bookshop, snowman } = bookshopBeside(look);
@@ -53,7 +60,7 @@ export const christmas: MakeCostume = (look, moving) => {
   const strip = onStrip(christmasStrip(look));
   const land = valley(look);
   const runTrain = train(look, land.track);
-  const rideSleigh = sleighRide(look);
+  const rideSleigh = sleighRide(look, own.santa === "never" ? false : own.santa === "all_day" || look.hour.isEvening);
   const flakeInk = light ? tone(0.6, snowEdge) : tone(0.85, snow);
   const angle = (t: number) => (t / HALF) * TAU;
 
@@ -124,19 +131,6 @@ export const christmas: MakeCostume = (look, moving) => {
   };
 
   // ── The parts of the page ──
-  const needles = (g: Pen, q: Rand, x: number, y: number, a: number, length: number, strength: number) => {
-    for (const side of [-1, 1])
-      for (let i = 0; i < 2; i++) {
-        const b = a + side * (0.45 + q() * 0.55);
-        const l = length * (0.65 + q() * 0.6);
-        g.strokeStyle = tone([0.42, 0.58, 0.76][Math.floor(q() * 3)] * strength, pine);
-        g.lineWidth = 0.6;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l);
-        g.stroke();
-      }
-  };
   const iceOn = ({ w }: Box) => (w > 500 ? 5 : w > 240 ? 3 : 1);
   /** What opens over a page has snow on it too, which stays where it is. */
   const snowyPanel = ({ box, index }: Part): Drawing => ({ area: edge(box, 11, 22), still: (g) => {
@@ -250,6 +244,7 @@ export const christmas: MakeCostume = (look, moving) => {
         if (kind === "ring") for (const a of [0.5, 2.3, 3.9, 5.3]) for (let i = 0; i < 3; i++) berry(g, ...at(a + i * 0.11, (i % 2) * 2.4), 1.4);
         snowOnCircle(g, cx, cy, R + 3.4, 2.6, 9);
       },
+      move: own.lights ? (g, t) => lights(g, Array.from({ length: 11 }, (_, i) => at((i / 11) * TAU + 0.2, 0.6)).map(([x, y]) => ({ x, y })), angle(t)) : undefined,
       arrives: kind === "medal" ? { lasts: 1.4, plays: fresh, draw: (g, p) => finishWreath(g, cx, cy, R, p) } : undefined,
     };
   };
@@ -346,17 +341,22 @@ export const christmas: MakeCostume = (look, moving) => {
     },
     avatar: ({ box }) => ({ area: around(box, 16), still: (g) => wearCap(g, box, box.w / 34) }),
     mark: ({ box }) => ({ area: around(box, 14), still: (g) => wearCap(g, box, 0.46, box.h / 2 - 6) }),
-    rule: railway,
+    rule: (part) => {
+      const line = lines[own.line](part);
+      if (!own.lights) return line;
+      const bulbs = garland.bulbsAcross(part);
+      return { ...line, move: (g, t) => lights(g, bulbs, angle(t)) };
+    },
     ring: wreath,
     medal: wreath,
-    parts: ribbonDown,
+    parts: beside[own.side],
     heading: besideLibrary,
     calendar: besideCalendar,
     day: christmasDay,
     tools: glassBall,
     lost: lostInTheSnow,
     empty: lostInTheSnow,
-    shelf: (part) => withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26)),
+    shelf: (part) => withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     search: snowySearch,
     lead: snowyLead,
     key: snowyKey,
@@ -438,7 +438,7 @@ export const christmas: MakeCostume = (look, moving) => {
   };
   const footerSnow = (g: Pen, w: number, t: number) => {
     const r = seeded(15);
-    for (let i = 0; i < (110 * w) / SCENE.sheet; i++) {
+    for (let i = 0; i < (110 * HOW_HEAVY[own.snow] * w) / SCENE.sheet; i++) {
       const size = r() ** 2;
       const p = (r() + t / HALF) % 1;
       const x = r() * w + Math.sin(p * TAU + i) * 5;
@@ -453,7 +453,7 @@ export const christmas: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
-  const air = snowInTheAir(flakeInk, look.dpr);
+  const air = snowInTheAir(flakeInk, look.dpr, HOW_HEAVY[own.snow]);
 
   return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, ...alive };
 };

@@ -8,7 +8,12 @@ theme has is one type, **`Costume` in `frontend/lib/festival/costume.ts`**. Ever
 theme misses one. What a theme should not have it leaves out in the same place, with a reason: `leftOut("…")`.
 
 **A new idea for one theme is a new field for all of them.** Add it to `Costume`, let the type checker name every theme that needs it,
-and give it a line in `PLACES` (`frontend/components/admin/settings/festivals/does.ts`), where every theme says what it does there.
+a place in `PLACES` (`frontend/lib/themeChoices.ts`), which is its switch in the settings, and its words in `DOES`
+(`frontend/components/admin/settings/festivals/does.ts`), where every theme says what it does there. The kind of part is matched to its
+place in `SWITCH_OF` (`frontend/lib/festival/page.ts`).
+
+**What only one theme can do is an option of its own** in `THEME_OPTIONS` (`frontend/lib/themeOptions.ts`): on or off, or one of a few.
+Every theme has some. The settings list them from there, and the drawing asks `ownOf(theme, look)` how they are set.
 
 ## Adding a theme
 

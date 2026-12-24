@@ -1,9 +1,8 @@
 import type { Alive } from "../alive";
 import { kit } from "../kit";
 import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
-import { EVENING_LAMP } from "../twilight";
 import { libraryIcon } from "./icon";
-import { libraryInks as ink } from "./things";
+import { libraryInks as ink, libraryPaint } from "./things";
 
 /** The bridge's floor, and the rail along it. */
 const FLOOR = 160;
@@ -13,6 +12,7 @@ const COVERS: readonly Rgb[] = [ink.oxblood, ink.navy, ink.ochre, ink.moss, ink.
 /** On the bridge the books that people bring back pile up over the weeks. On its rail somebody has left the one they were reading. */
 export const libraryAlive = (look: Look): Alive => {
   const { light, isLit } = look;
+  const { lampLight } = libraryPaint(look);
   const k = kit(look, light ? ink.line : [150, 138, 128]);
   const paper = light ? "#fffbef" : k.wash(ink.paper, 0.86);
   const cover = (colour: Rgb) => k.wash(colour, light ? 0.92 : 0.8);
@@ -34,7 +34,7 @@ export const libraryAlive = (look: Look): Alive => {
     return y;
   };
   const returned: Alive["tale"]["draw"] = (g, chapter) => {
-    if (isLit(1056)) glow(g, 1096, 150, 34, light ? EVENING_LAMP : ink.lamp, light ? 0.3 : 0.16);
+    if (isLit(1056)) glow(g, 1096, 150, 34, lampLight, light ? 0.3 : 0.16);
     const first = pile(g, 1092, Math.min(8, 1 + chapter), 3);
     const top = pile(g, 1110, Math.max(0, Math.min(4, chapter - 5)), 8);
     if (chapter > 8) {
@@ -76,7 +76,7 @@ export const libraryAlive = (look: Look): Alive => {
       k.draw(g, "M-7-7.6Q-4.6-8-2-7M-7.2-5.8Q-4.6-6.2-2-5.2M-7.4-4Q-4.6-4.4-2-3.4M2-7Q4.6-8 7-7.6M2-5.2Q4.6-6.2 7.2-5.8M2-3.4Q4.6-4.4 7.4-4", 0.35);
       if (found === 1) return;
       // They are back: their tea, their glasses.
-      if (isLit(1200)) glow(g, 2, -8, 26, light ? EVENING_LAMP : ink.lamp, light ? 0.5 : 0.34);
+      if (isLit(1200)) glow(g, 2, -8, 26, lampLight, light ? 0.5 : 0.34);
       k.form(g, "M12.4-7.4H19L18.4-1.6Q15.6-.2 13-1.6Z", light ? "#ffffff" : k.wash([226, 222, 216], 0.9), 0.55);
       k.draw(g, "M19-6.2Q22-6 21-3.8Q20-2.6 18.6-3", 0.7);
       k.draw(g, "M14.6-9.4q-1.4-1.6 0-3.2t0-3.2M17.2-9.4q-1.4-1.6 0-3.2", 0.55);

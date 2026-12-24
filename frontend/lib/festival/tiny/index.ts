@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import type { MakeCostume } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, haze, type Pen } from "../look";
@@ -14,6 +15,7 @@ const PERIOD = 60;
 export const tiny: MakeCostume = (look, moving) => {
   const alive = tinyAlive(look);
   const { light, tone } = look;
+  const { fans: hasFans } = ownOf("tiny", look);
   const things = tinyThings(look);
   const buildings = tinyBuildings(look, things);
   const { ink, pens, ledLamp, bus, fluff, via, track, bench, sweeper, cart, waiting } = things;
@@ -22,7 +24,7 @@ export const tiny: MakeCostume = (look, moving) => {
   const { still, move } = square(look, things, buildings);
 
   const led = (g: Pen, x: number, i: number, s: number, on = 1) => at(g, x, 0.4, s, () => {
-    const colour = [ink.mask, ink.yellow, ink.red][i % 3];
+    const colour = [ink.leaf, ink.yellow, ink.red][i % 3];
     for (const dx of [-1.8, 1.8]) draw(g, `M${dx} 0l0-5`, 1, wash(ink.tin, 1));
     if (!light) glow(g, 0, -9, 13, colour, 0.5 * on);
     form(g, "M-3.8-5L-3.8-10C-3.8-15 3.8-15 3.8-10L3.8-5Z", wash(colour, 0.86), 0.5);
@@ -49,7 +51,7 @@ export const tiny: MakeCostume = (look, moving) => {
           form(g, "M-9 0L-6-7L6-7L9 0Z", wash(ink.slate, 0.8), 0.7);
           plate(g, -23, -54, 46, 47, 5, wash(ink.slate, light ? 0.62 : 0.5), 0.8);
           disc(g, 0, -30.5, 21, light ? tone(0.14, ink.sky) : tone(0.5, [176, 202, 236]), 0.7);
-          blades(g, 0, -30.5, 21, since * 5);
+          blades(g, 0, -30.5, 21, hasFans ? since * 5 : 0);
           for (const [dx, dy] of [[-19, -50], [19, -50], [-19, -11], [19, -11]]) disc(g, dx, dy, 1.5, tone(0.2, ink.line), 0.4);
         }),
         (g, x, on) => at(g, x + 6, 0.4, 0.47, () => clock(g, 0, 0, on)),
@@ -83,7 +85,7 @@ export const tiny: MakeCostume = (look, moving) => {
       g.beginPath();
       g.arc(0, 0, 17.8, 0, TAU);
       g.stroke();
-      lamp(g, -12.6, -12.6, 1.9, ink.mask, 1, 9);
+      lamp(g, -12.6, -12.6, 1.9, ink.leaf, 1, 9);
     },
     rule: (g, w, q, i) => {
       // The ribbon cable out of town, its first wire red, and the 64 on it.

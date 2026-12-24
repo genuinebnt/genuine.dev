@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import type { MakeCostume } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
@@ -11,10 +12,15 @@ const PERIOD = 60;
 /** The way up through the village has one lantern for each finished post. */
 export const LANTERNS = 16;
 
+/** On a thick morning it lies between the rocks too, and halfway up the bamboo. */
+const HIGHER_MIST = [[960, 158, 90, 0.5], [1118, 168, 60, 0.55], [1010, 132, 70, 0.32], [1200, 152, 60, 0.3], [1392, 150, 60, 0.45], [1130, 128, 50, 0.3]] as const;
+
 /** A village high in the mist whose people are hard to spot. Each finished post lights one more lantern on the way up. */
 export const ninja: MakeCostume = (look, moving) => {
   const alive = ninjaAlive(look);
   const { light, tone, finished, hour } = look;
+  const own = ownOf("ninja", look);
+  const mist = { clear: 0, normal: 1, thick: 1.7 }[own.mist];
   const things = ninjaThings(look);
   const { ink, pens, white, dark, skin, figure, upsideDown, star, lantern, cane, pine, house, gone, target, scroll, calm, tanuki, brush } = things;
   const { line, wash, form, draw, inside, disc, plate, at, lamp, label } = pens;
@@ -116,7 +122,7 @@ export const ninja: MakeCostume = (look, moving) => {
           ["M880 180L920 134L960 150L1000 110L1046 150L1100 120L1160 160L1230 116L1290 150L1360 104L1444 150L1444 210L880 210Z", 0.24, 158],
         ] as const) {
           form(c, d, tone(light ? k : k * 1.1, ink.cliff), 0);
-          for (let x = 920; x < 1444; x += 110) haze(c, x + (k * 400) % 60, my, 84, 11, 0, tone(light ? 0.06 : 0.22, light ? ink.dusk : ink.cliff), 0.7);
+          for (let x = 920; x < 1444; x += 110) haze(c, x + (k * 400) % 60, my, 84, 11, 0, tone(light ? 0.06 : 0.22, light ? ink.dusk : ink.cliff), 0.7 * mist);
         }
         // The waterfall comes over the edge of a cliff further back, between the last two.
         const behind = "M1326 262C1330 180 1326 110 1336 84C1340 74 1350 71 1362 71L1366 74L1388 74L1392 71L1420 70L1420 262Z";
@@ -158,7 +164,7 @@ export const ninja: MakeCostume = (look, moving) => {
         for (const [x, h, lean] of [[944, 128, 16], [958, 150, 12], [972, 118, 20], [928, 142, -6], [990, 100, 14], [1002, 122, 10]]) cane(c, x, 184, h, lean);
         for (const [x, h, lean] of [[1420, 88, -9], [1434, 106, -13]]) cane(c, x, 204, h, lean);
         // Mist round the feet of everything.
-        for (const [x, y, w, a] of [[1010, 180, 110, 0.8], [1190, 182, 70, 0.9], [1120, 190, 100, 0.8], [1378, 188, 60, 0.9], [1250, 194, 130, 0.7]]) haze(c, x, y, w, 13, 0, light ? "rgb(255,255,255)" : tone(0.3, ink.dusk), a);
+        for (const [x, y, w, a] of [[1010, 180, 110, 0.8], [1190, 182, 70, 0.9], [1120, 190, 100, 0.8], [1378, 188, 60, 0.9], [1250, 194, 130, 0.7], ...(own.mist === "thick" ? HIGHER_MIST : [])]) haze(c, x, y, w, 13 * Math.max(1, mist), 0, light ? "rgb(255,255,255)" : tone(own.mist === "thick" ? 0.46 : 0.3, ink.dusk), Math.min(1, a * mist));
         way.forEach(([x, y], i) => {
           const foot = footAt(x + 4, y);
           const top = foot - POST;
@@ -171,7 +177,7 @@ export const ninja: MakeCostume = (look, moving) => {
         draw(c, "M1116 96L1116 104", 0.7);
         upsideDown(c, 1130, 108, 0.52, ink.plum);
         figure(c, 1084, 131, 0.56, ink.pine, "stand", 0.3);
-        for (const [x, y] of [[967, 116], [1427, 146]]) {
+        if (own.eyes) for (const [x, y] of [[967, 116], [1427, 146]]) {
           // Only the eyes, between the leaves.
           disc(c, x, y, 6, dark, 0, 4);
           for (const dx of [-2, 2]) disc(c, x + dx, y, 1.1, "#fff", 0, 1.3);
@@ -207,7 +213,7 @@ export const ninja: MakeCostume = (look, moving) => {
       draw(g, "M0 14C4 20-3 24 1 32", 0.8, wash(ink.red, 1));
       figure(g, 0, 11, 0.8, ink.cloth, "stand", Math.sin(q * 12));
     }, Math.cos(u * TAU) * 0.14);
-    if (!moving) return;
+    if (!moving || !own.runner) return;
     // And somebody who crosses the roofs in three hops, twice a minute.
     const v = (turn * 2) % 1;
     if (v < 0.07) {

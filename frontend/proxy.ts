@@ -5,6 +5,7 @@ import { FOR_BROWSERS, FOR_CLOUDFLARE, mayBeKept } from "./lib/edgeCopies";
 import { findRedirect, findTagRedirect } from "./lib/redirects";
 import { RETIRED_PATH_HEADER, findRetired } from "./lib/retired";
 import { ARRIVED_HEADER } from "./lib/speed/arrived";
+import { isFrameAddress } from "./lib/themeFrame";
 
 /**
  * The gateway for addresses that no longer show their own page. A page component can't set
@@ -27,7 +28,7 @@ export async function proxy(request: NextRequest) {
   if (retag) return NextResponse.redirect(new URL(`${pathname}?${retag}`, request.url), 301);
 
   const nonce = makeNonce();
-  const policy = contentPolicy(pathname, nonce);
+  const policy = contentPolicy(pathname, nonce, { framed: isFrameAddress(searchParams) });
   const headers = new Headers(request.headers);
   headers.set(NONCE_HEADER, nonce);
   headers.set(POLICY_HEADER, policy);

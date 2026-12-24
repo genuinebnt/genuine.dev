@@ -21,7 +21,7 @@ export const tinyAlive = (look: Look): Alive => {
     k.at(g, 950, 160, 1, () => {
       const done = Math.min(STOREYS, chapter);
       // Its lot: gold pads that wait for legs, with a rail round them.
-      k.form(g, "M-24 3L-19-5H22L27 3Z", k.wash(ink.mask, light ? 0.7 : 0.6), 0.5);
+      k.form(g, "M-24 3L-19-5H22L27 3Z", k.wash(ink.leaf, light ? 0.7 : 0.6), 0.5);
       for (let i = 0; i < 6; i++) k.form(g, `M${-19 + i * 7} 1.6l1-3.6h3.4l-.6 3.6Z`, k.wash(ink.gold, 0.9), 0.35);
       for (let i = 0; i < done; i++) {
         const y = -3 - (i + 1) * STOREY;

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP, twilight } from "../twilight";
@@ -45,6 +46,7 @@ export function city(look: Look, neon: Signs) {
   const { aside, stamp, fadeLeft, stars } = backdrop(look);
   const { wash: evening, gleam } = twilight(look, 150);
   const { projector, billboards, flying } = shows(look, neon);
+  const own = ownOf("neon", look);
   const show = hologram(look, neon);
   const swimmer = eel(look, neon);
   /** Its colour by day, its light by night: at dusk they come on one after the other. */
@@ -519,7 +521,7 @@ export function city(look: Look, neon: Signs) {
     }
     // Where nothing moves it is on its way past us.
     const swum = moving ? t : 0;
-    show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period + 0.42, (swum / period) * 15));
+    if (own.hologram === "long_fish") show(g, [HOLOGRAM.x, HOLOGRAM.roof - 7.5], swum, period, (c) => swimmer(c, swum / period + 0.42, (swum / period) * 15));
     g.save();
     g.translate(TELEVISION.x, TELEVISION.y);
     billboards(g, moving ? (t / period) % 1 : 0);
@@ -536,13 +538,13 @@ export function city(look: Look, neon: Signs) {
     g.scale(0.8, 0.8);
     flying(g, ((moving ? t / period : 0) + 0.5) % 1);
     g.restore();
-    if (light || !moving) return;
+    if (light || !moving || own.rain === "dry") return;
     // Rain, thin and only against the dark of the city.
     const r = seeded(17);
     g.strokeStyle = "rgba(190,204,255,.2)";
     g.lineWidth = 0.6;
     g.beginPath();
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (own.rain === "heavy" ? 130 : 46); i++) {
       const [a, b, speed] = [r(), r(), 6 + Math.floor(r() * 4)];
       const y = ((b + (t / period) * speed) % 1) * 190;
       const px = 940 + a * 510 - y * 0.12;

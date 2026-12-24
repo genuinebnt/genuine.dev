@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { today } from "../../festivals";
 import { TAU, type Look, type Pen } from "../look";
 import { animalOfTheYear, type Animal } from "./calendar";
@@ -22,7 +23,7 @@ const GOAT: Cut = {
 /** One petal of five, about the middle of the flower. */
 const PETAL = "M0 -4 C-19 -13 -19 -40 -5 -43 L0 -38 L5 -43 C19 -40 19 -13 0 -4 Z";
 const PETAL_CUTS = "M0 -13 q-2 -8 0 -15 q2 7 0 15 Z M-7 -20 q-4 -7 -2 -13 q3 6 2 13 Z M7 -20 q4 -7 2 -13 q-3 6 -2 13 Z";
-/** The animals drawn so far. The year of any other is welcomed with a cut plum blossom. */
+/** The animals drawn so far. The year of any other is welcomed with a cut plum blossom, and so is every year when the owner wants no animal. */
 const ANIMALS: Partial<Record<Animal, Cut>> = { goat: GOAT };
 
 export function papercut(look: Look) {
@@ -30,7 +31,7 @@ export function papercut(look: Look) {
   const { red } = lunarInks(look);
   const paper = tone(light ? 0.92 : 0.84, red);
 
-  const animal = ANIMALS[animalOfTheYear(today())];
+  const animal = ownOf("lunar_new_year", look).animal ? ANIMALS[animalOfTheYear(today())] : undefined;
   const blossom = (g: Pen, ink: string, through: string) => {
     for (const [paths, colour] of [[PETAL, ink], [PETAL_CUTS, through]] as const) {
       g.fillStyle = colour;

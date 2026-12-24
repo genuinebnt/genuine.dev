@@ -4,6 +4,7 @@ import { useServerInsertedHTML } from "next/navigation";
 import { useRef } from "react";
 import { DEFAULT_FESTIVALS, festivalBootScript, today, type FestivalSettings } from "../lib/festivals";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
+import { themeFrameScript } from "../lib/themeFrame";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "../lib/siteLayout";
 import { DEFAULT_SITE_READING, type SiteReading } from "../lib/siteReading";
@@ -51,7 +52,7 @@ export default function ThemeBootScript({
         id="theme-boot"
         nonce={nonce}
         dangerouslySetInnerHTML={{
-          __html: themeBootScript(siteTheme, fonts, layout, reading) + festivalBootScript(festivals, today()),
+          __html: themeFrameScript() + themeBootScript(siteTheme, fonts, layout, reading) + festivalBootScript(festivals, today()),
         }}
       />
     );

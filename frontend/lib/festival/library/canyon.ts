@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
@@ -32,6 +33,7 @@ const [FAR_END, NEAR_END] = [1030, 1292];
 
 /** Home: a footbridge across the canyon of shelves, and a window as tall as a tower at the end of it. */
 export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks) {
+  const own = ownOf("library", look);
   const { light, tone, finished, hour, isLit } = look;
   const { ink, pens, shade, area, pool, enamel, hanging, post, row, ladder, trolley, archivist } = things;
   const { cliff, blade, stroke, rail } = stacks;
@@ -170,7 +172,7 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
     rail(g, near, BRIDGE.x2, 1446, floor(1, 0));
   };
   const lamps = (g: Pen, isNear: boolean) => {
-    for (const [x, n, s, isCream] of HANGING) if (s === 1 === isNear) hanging(g, x, floor(s, n) + 3.4 * s, s, isCream ? ink.paper : ink.shade);
+    for (const [x, n, s, isCream] of HANGING) if (s === 1 === isNear) hanging(g, x, floor(s, n) + 3.4 * s, s, isCream && own.lamps === "warm" ? ink.paper : ink.shade);
   };
   /** The rails of the book lift, and its wall brackets. */
   const shaft = (g: Pen) => {
@@ -239,7 +241,8 @@ export function canyon(look: Look, things: LibraryThings, stacks: LibraryStacks)
   };
   const move = (g: Pen, t: number, period: number, moving: boolean) => {
     const turn = moving ? (t / period + 0.2) % 1 : 0;
-    const { x, way, steps } = moving ? walk(turn) : { x: 1156, way: -1, steps: 0 };
+    // The trolley goes nowhere by itself.
+    const { x, way, steps } = moving && own.people ? walk(turn) : { x: 1156, way: -1, steps: 0 };
     // It goes up, waits to be unloaded, and comes down again.
     const up = moving ? smooth((turn % 1) / 0.3) * (1 - smooth((turn - 0.5) / 0.3)) : 0.5;
     cage(g, LIFT.foot - (LIFT.foot - LIFT.top) * up);

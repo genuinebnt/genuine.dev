@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { haze, smooth, type Look, type Pen } from "../look";
 import { THIN, type Place, type Stand, type WorldTools } from "../worldTools";
 import { floorOf, type LibraryStacks, type Reach, type Shelf, type View } from "./stacks";
@@ -19,6 +20,7 @@ type Strip = { x: number; w: number; top: number; h: number };
 
 /** The hall at the foot of the stacks: what is beside the titles of the pages, and what stands there. */
 export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
+  const { people: hasPeople } = ownOf("library", look);
   const { light, tone, dpr } = look;
   const { ink, pens, dark, cream, timber, brass, steel, shade, enamel, hanging, post, pile, stamp, ladder, trolley, catalogue, table, globe, stander, reader, climber, deskLamp } = things;
   const { cliff, shelves, stroke } = stacks;
@@ -181,10 +183,12 @@ export function hall(look: Look, things: LibraryThings, stacks: LibraryStacks) {
     at(g, -25, -18, 0.5, () => deskLamp(g));
   };
   const clerk = (g: Pen) => {
+    if (!hasPeople) return;
     stander(g, ink.plum, [196, 188, 180], "M.6-18.6L4.8-17.6L9-20.4", [9.4, -20.8], true);
     at(g, 9.6, -18.6, 0.4, () => stamp(g));
   };
   const borrower = (g: Pen) => {
+    if (!hasPeople) return;
     stander(g, ink.slate, [72, 56, 48], "M.4-18.6L1.6-14L6.4-13.6", [7, -13.6]);
     plate(g, 4.4, -18, 1.8, 6.6, 0.3, wash(ink.oxblood, 0.9), 0.4);
   };

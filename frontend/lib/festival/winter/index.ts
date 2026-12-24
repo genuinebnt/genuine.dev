@@ -1,5 +1,7 @@
 import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
+import { ownOf } from "../../themeOptions";
+import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Box } from "../look";
 import { onFacts } from "../onTools";
@@ -11,6 +13,7 @@ import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { winterAlive } from "./alive";
 import { crystals } from "./frost";
+import { frozenLine } from "./frozenLine";
 import { iceHut } from "./hut";
 import { lakeIce } from "./ice";
 import { winterInks } from "./inks";
@@ -33,6 +36,7 @@ const iced = ({ w, h }: Box): Area => ({ x: -4, y: -9, w: w + 8, h: h + 25 });
 export const winter: MakeCostume = (look, moving) => {
   const alive = winterAlive(look);
   const strip = onStrip(winterStrip(look));
+  const own = ownOf("winter", look);
   const { light, tone, ground } = look;
   const { ice, snow, scarf, wood, aurora } = winterInks(look);
   const frosty = crystals(look);
@@ -45,7 +49,7 @@ export const winter: MakeCostume = (look, moving) => {
   const lakeside = lakeBeside(look);
   const hut = iceHut(look, moving, clear, onShore);
   const { onCards, trifle } = keepsakes(look, hut.skates);
-  const { alongLine } = trail(look);
+  const lines = { footprints: trail(look).alongLine, frost: frozenLine(look, flake) };
   const { timerIce, thinking, welcome, frostedPanel, frostedSearch, besideTheParts, medalIce, besideLibrary, besideCalendar } = tools(look, { frost: frosty, shore: onShore, hut, lakeside });
 
   // ── Home ──
@@ -76,7 +80,8 @@ export const winter: MakeCostume = (look, moving) => {
   const card = (part: Part): Drawing => ({
     area: iced(part.box),
     still: (g) => {
-      pane(g, part);
+      if (own.cards === "clear_ice") pane(g, part);
+      else cornerFrost(g, part.box, part.index + 2);
       glaze(g, part.box, part.index + 2);
     },
   });
@@ -209,7 +214,7 @@ export const winter: MakeCostume = (look, moving) => {
       return {
         area: iced(box),
         still: (g) => {
-          if (!light) {
+          if (!light && own.aurora) {
             // The northern lights catch the edge of the count tiles under them.
             rimLight(g, box, 980 - part.sheetX, 120, 0.4, aurora);
             rimLight(g, box, 1300 - part.sheetX, 130, 0.35, [126, 190, 226]);
@@ -238,10 +243,10 @@ export const winter: MakeCostume = (look, moving) => {
       };
     },
     avatar: earmuffs,
-    rule: alongLine,
+    rule: lines[own.line],
     ring: iceRing,
     tools: snowGlobe,
-    shelf: (part) => withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26)),
+    shelf: (part) => withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     lost: hut.nobodyIn,
     empty: hut.nobodyIn,
     search: frostedSearch,
@@ -351,7 +356,7 @@ export const winter: MakeCostume = (look, moving) => {
     ];
   };
 
-  const flakes: Falling = { count: 10, seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
+  const flakes: Falling = { count: 10 * HOW_HEAVY[own.snow], seconds: PERIOD, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };

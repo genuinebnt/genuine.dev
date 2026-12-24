@@ -173,7 +173,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
   /** Two small worlds go round the assistant's star. */
   const working = (g: Pen, t: number) => {
     const turn = (t / ORBIT) * TAU;
-    const paths = [[12.4, 4.6, -0.5, 1, ink.coral, 1.9], [9, 3.4, 0.7, 1.5, ink.teal, 1.5]] as const;
+    const paths = [[12.4, 4.6, -0.5, 1, ink.coral, 1.9], [9, 3.4, 0.7, 1.5, ink.trace, 1.5]] as const;
     const at3 = (i: number) => {
       const [rx, ry, lean, speed] = paths[i];
       const a = turn * speed + i * 2.2;
@@ -212,7 +212,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       g.setLineDash([]);
     };
     arc(1, outline, small ? 0.8 : 0.9, [1.6, 2.4]);
-    if (share > 0) arc(share, wash(ink.teal, 0.94), small ? 1.6 : 2);
+    if (share > 0) arc(share, wash(ink.trace, 0.94), small ? 1.6 : 2);
     if (!small)
       ON_THE_WAY.forEach((kind, i) => {
         const u = (i + 1) / (ON_THE_WAY.length + 1);
@@ -220,7 +220,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
         world(g, kind, Math.cos(a) * (R + 7.4), Math.sin(a) * (R + 7.4), i % 2 ? 4.4 : 3.6, share >= u, i + 2);
       });
     const a = angle(share);
-    if (!light && share > 0) glow(g, Math.cos(a) * R, Math.sin(a) * R, small ? 6 : 11, ink.teal, 0.5);
+    if (!light && share > 0) glow(g, Math.cos(a) * R, Math.sin(a) * R, small ? 6 : 11, ink.trace, 0.5);
     at(g, Math.cos(a) * R, Math.sin(a) * R, a + Math.PI / 2, small ? 0.62 : 1, () => {
       fillPath(g, light ? "#ffffff" : "#eef3ff", "M5.4 0 L-3.6 -3.6 L-1.8 0 L-3.6 3.6 Z");
       linePath(g, line, 0.8, "M5.4 0 L-3.6 -3.6 L-1.8 0 L-3.6 3.6 Z");
@@ -235,7 +235,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       if (!shown || x > w - 34) return;
       const [y, r] = [-3 - q() * 8, 0.5 + q() * 0.5];
       g.globalAlpha = shown * (0.5 + q() * 0.5);
-      if (i % 5 === 2) at(g, x, y, 0, 0.44, () => fillPath(g, wash(ink.amber, 1), "M0 -4.6 Q.7 -.7 4.4 0 Q.7 .7 0 4.6 Q-.7 .7 -4.4 0 Q-.7 -.7 0 -4.6 Z"));
+      if (i % 5 === 2) at(g, x, y, 0, 0.44, () => fillPath(g, wash(ink.warn, 1), "M0 -4.6 Q.7 -.7 4.4 0 Q.7 .7 0 4.6 Q-.7 .7 -4.4 0 Q-.7 -.7 0 -4.6 Z"));
       else fillPath(g, wash(ink.hull, 1), `M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0`);
       g.globalAlpha = 1;
     });
@@ -248,8 +248,8 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     g.restore();
     const x = traveller(w, p, 38);
     const trail = g.createLinearGradient(x - 60, 0, x - 8, 0);
-    trail.addColorStop(0, `rgba(${ink.teal},0)`);
-    trail.addColorStop(1, `rgba(${ink.teal},${light ? 0.75 : 0.85})`);
+    trail.addColorStop(0, `rgba(${ink.trace},0)`);
+    trail.addColorStop(1, `rgba(${ink.trace},${light ? 0.75 : 0.85})`);
     g.fillStyle = trail;
     g.beginPath();
     g.moveTo(x - 60, -4.8);
@@ -274,7 +274,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       g.setLineDash([]);
     };
     way(flown, foot, outline, 0.9, [1.6, 3]);
-    way(-6, flown, wash(ink.teal, 0.94), 1.5, []);
+    way(-6, flown, wash(ink.trace, 0.94), 1.5, []);
     rows.forEach(({ y, read }, i) => {
       const R = phone ? 4.2 : 6;
       g.fillStyle = ground;
@@ -295,7 +295,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
     // The thread it is sewn with.
     for (let i = 0; i < 72; i++) {
       const a = (i / 72) * TAU;
-      stroke(g, [[Math.cos(a) * (edge - 1.7), Math.sin(a) * (edge - 1.7)], [Math.cos(a + 0.05) * (edge + 0.7), Math.sin(a + 0.05) * (edge + 0.7)]], 1.2, wash(ink.amber, i % 2 ? 1 : 0.8));
+      stroke(g, [[Math.cos(a) * (edge - 1.7), Math.sin(a) * (edge - 1.7)], [Math.cos(a + 0.05) * (edge + 0.7), Math.sin(a + 0.05) * (edge + 0.7)]], 1.2, wash(ink.warn, i % 2 ? 1 : 0.8));
     }
     const q = seeded(6);
     for (let i = 0; i < 13; i++) {
@@ -386,7 +386,7 @@ export function spaceTools(look: Look, ship: Craft): WorldTools {
       stroke(g, [[x, 0], [x, -4.4]], 0.7);
       g.beginPath();
       g.arc(x, -5, 0.9, 0, TAU);
-      g.fillStyle = wash([ink.coral, ink.teal][index % 2], 1);
+      g.fillStyle = wash([ink.coral, ink.trace][index % 2], 1);
       g.fill();
     },
     lost: adrift,

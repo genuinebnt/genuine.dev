@@ -23,7 +23,7 @@ html[data-festival-ready] :is(.fest-back, .fest-front) { opacity: 1; }
 // ── on a phone ──────────────────────────────────────────────────────────────
 // Home opens a strip for the scene above its headline. The boot script names the festival before the first paint, so nothing moves.
 .hp-scene { display: none; }
-html[data-festival] .hp-scene { display: block; block-size: calc(100vw * 208 / 600); margin: -14px -16px 8px; }
+html[data-festival]:not([data-festival-off~="home"]) .hp-scene { display: block; block-size: calc(100vw * 208 / 600); margin: -14px -16px 8px; }
 // Something of a sky until the drawing is there, which on a slow line takes a few seconds.
 .hp-scene::before { content: ""; display: block; block-size: 100%; background: linear-gradient(transparent, color-mix(in oklab, var(--acc) 9%, transparent) 70%, transparent); transition: opacity var(--dur-slow) var(--ease); }
 html[data-festival-ready] .hp-scene::before { opacity: 0; }

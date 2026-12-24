@@ -1,0 +1,62 @@
+import type { Outfit } from "./outfits";
+import type { OwnChoices } from "./themeOptions";
+
+/** Everywhere a theme can be seen, in the order the settings list it. Each has a switch, and every theme says what it does there (`DOES`). */
+export const PLACES = {
+  home: "Home",
+  story: "Over the days",
+  hidden: "Hidden on Home",
+  dusk: "Dawn and dusk",
+  cards: "Cards and buttons",
+  ring: "Progress ring",
+  articles: "Articles",
+  line: "Progress line",
+  search: "Search",
+  series: "Section lines",
+  beside: "Line beside a series",
+  finished: "Finished post",
+  errors: "Error pages",
+  footer: "Footer",
+  air: "In the margins",
+  logo: "Logo and tab",
+  admin: "Admin",
+  assistant: "Assistant",
+} as const;
+export type Place = keyof typeof PLACES;
+export const PLACE_NAMES = Object.keys(PLACES) as Place[];
+/** Taken out by the owner (24 Dec 2026), and kept as a drawing to switch on. */
+const OFF_AT_FIRST: readonly Place[] = ["beside"];
+const comesOn = (place: Place) => !OFF_AT_FIRST.includes(place);
+/** What is part of Home's scene and goes with it. */
+export const IN_SCENE: readonly Place[] = ["story", "hidden", "dusk"];
+
+/** What the owner set differently from how a theme comes. */
+export type ThemeChoices = { parts: Partial<Record<Place, boolean>>; own: OwnChoices };
+/** A theme that is not in here is as it comes. */
+export type Themes = Partial<Record<Outfit, ThemeChoices>>;
+
+const NOTHING_SET: ThemeChoices = { parts: {}, own: {} };
+export const choicesOf = (themes: Themes, outfit: Outfit): ThemeChoices => themes[outfit] ?? NOTHING_SET;
+/** Whether the switch of a part is on. */
+export const isOn = (themes: Themes, outfit: Outfit, place: Place) => choicesOf(themes, outfit).parts[place] ?? comesOn(place);
+/** The parts a page has to do without. */
+export const placesOff = (themes: Themes, outfit: Outfit): ReadonlySet<Place> => new Set(PLACE_NAMES.filter((place) => !isOn(themes, outfit, place)));
+
+/** What the page itself leaves room for, before any drawing is there: the stylesheet asks for these by name (`data-festival-off`). */
+const HAS_ROOM: readonly Place[] = ["home", "line", "search", "errors"];
+export const layoutOff = (themes: Themes, outfit: Outfit) => HAS_ROOM.filter((place) => !isOn(themes, outfit, place)).join(" ");
+
+export const without = <T extends object>(all: T, name: keyof T): T => {
+  const { [name]: _gone, ...rest } = all;
+  return rest as T;
+};
+/** Only what differs is kept, so a theme that is set back to how it comes leaves nothing behind. */
+export function withChoices(themes: Themes, outfit: Outfit, choices: ThemeChoices): Themes {
+  const isEmpty = !Object.keys(choices.parts).length && !Object.keys(choices.own).length;
+  return isEmpty ? without(themes, outfit) : { ...themes, [outfit]: choices };
+}
+export function switchPart(themes: Themes, outfit: Outfit, place: Place, on: boolean): Themes {
+  const { parts, own } = choicesOf(themes, outfit);
+  return withChoices(themes, outfit, { own, parts: on === comesOn(place) ? without(parts, place) : { ...parts, [place]: on } });
+}
+export const asItComes = (themes: Themes, outfit: Outfit): Themes => without(themes, outfit);

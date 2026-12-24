@@ -1,9 +1,11 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
 import { nightInks } from "./inks";
 
 /** What stands on the hill. */
 export function standing(look: Look) {
+  const isManned = ownOf("night_sky", look).camp;
   const { light, tone, isLit } = look;
   const { lamp: LAMP } = nightInks(look);
 
@@ -103,6 +105,7 @@ export function standing(look: Look) {
 
   /** Someone at a telescope, in a coat of colour `k`. */
   const watcher = (g: Pen, x: number, y: number, s: number, k: Rgb) => {
+    if (!isManned) return;
     g.save();
     g.translate(x, y);
     g.scale(s, s);

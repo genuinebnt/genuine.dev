@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import type { Drawing, Part } from "../costume";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
 import { footOf, stretchArea, thinningOut, wholeStretch } from "../onTools";
@@ -364,7 +365,7 @@ export function patch(look: Look, moving: boolean, { bat, flyer }: ReturnType<ty
         at(g, pot.x, floor(pot.x) + lower, 0, pot.size, () => cauldron(g, t));
         at(g, smileAt.x, floor(smileAt.x) + lower + 2, 0, smileAt.size, () => carved(g, flame(t), true));
         at(g, moonAt.x + moonAt.r * 0.7, moonAt.y - moonAt.r * 0.3, 0, phone ? 0.7 : 1.2, () => flock(g, 84, phone ? 4 : 7, 4, t));
-        if (!phone) flyer(g, moonAt.x + moonAt.r * 1.5 + Math.sin(across * TAU) * 8, moonAt.y + 6 + Math.cos(across * TAU) * 5, 15, Math.sin(across * TAU * 6), -0.14);
+        if (!phone && ownOf("halloween", look).bats !== "none") flyer(g, moonAt.x + moonAt.r * 1.5 + Math.sin(across * TAU) * 8, moonAt.y + 6 + Math.cos(across * TAU) * 5, 15, Math.sin(across * TAU * 6), -0.14);
         const over = { x: moonAt.x + (0.5 - across) * moonAt.r * 6.4, y: moonAt.y - moonAt.r * 0.36 + Math.sin(across * TAU) * 4 };
         g.globalAlpha = Math.min(1, Math.sin(across * Math.PI) * 4);
         at(g, over.x, over.y, 0.05, phone ? 0.7 : 1.1, () => flier(g));

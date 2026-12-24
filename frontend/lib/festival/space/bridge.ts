@@ -1,6 +1,8 @@
+import { ownOf } from "../../themeOptions";
+import { HOW_MANY } from "../amount";
 import { SCENE, backdrop } from "../backdrop";
 import { TAU, glow, seeded, type Look, type Pen, type Rgb } from "../look";
-import { EVENING_LAMP, twilight, type Airs } from "../twilight";
+import { twilight, type Airs } from "../twilight";
 import type { Craft } from "./craft";
 import { planets, type World } from "./planets";
 
@@ -40,6 +42,7 @@ export function wayFlown({ finished, series }: Pick<Look, "finished" | "series">
 /** The view from the bridge of a small ship: the worlds ahead, the way between them, and the desk the page's tiles stand on. */
 export function bridge(look: Look, ship: Craft) {
   const { light, tone, ground, hour, isLit } = look;
+  const own = ownOf("space", look);
   const { aside, stamp, fadeLeft, sky } = backdrop(look);
   const { wash: evening } = twilight(look, 160, ORBIT);
   const { world, nebula, white, outline } = planets(look);
@@ -88,7 +91,7 @@ export function bridge(look: Look, ship: Craft) {
 
   const starfield = (g: Pen) => {
     const q = seeded(27);
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 260 * HOW_MANY[own.stars]; i++) {
       const x = 850 + q() * 590;
       const y = q() * DESK;
       const r = 0.3 + q() ** 6 * 1;
@@ -184,8 +187,8 @@ export function bridge(look: Look, ship: Craft) {
   const glass = (g: Pen, x: number, y: number, half: number) => {
     if (!light) return tone(0.05, ink.hull);
     if (!isLit(x)) return "#fff";
-    for (let dx = -half; dx <= half; dx += 7) glow(g, x + dx, y, 13, EVENING_LAMP, half ? 0.3 : 0.6);
-    return "#ffe7ae";
+    for (let dx = -half; dx <= half; dx += 7) glow(g, x + dx, y, 13, ink.behind, half ? 0.3 : 0.6);
+    return `rgb(${ink.glass})`;
   };
   /** A light on the desk that by night is still off. */
   const asleep = (x: number, colour: string) => (light || isLit(x) ? colour : tone(0.2, ink.hull));
@@ -199,7 +202,7 @@ export function bridge(look: Look, ship: Craft) {
     g.beginPath();
     g.arc(x, y, r - 2.4, Math.PI * 0.8, Math.PI * 2.2);
     g.stroke();
-    g.strokeStyle = asleep(x, wash(share > 0.6 ? ink.amber : ink.teal));
+    g.strokeStyle = asleep(x, wash(share > 0.6 ? ink.warn : ink.trace));
     g.beginPath();
     g.arc(x, y, r - 2.4, Math.PI * 0.8, Math.PI * (0.8 + 1.4 * share));
     g.stroke();
@@ -229,7 +232,7 @@ export function bridge(look: Look, ship: Craft) {
       g.beginPath();
       g.roundRect(x, 170, 5, 9, 2.5);
       fill(g, tone(light ? 0.1 : 0.06, ink.hull), 0.6);
-      g.fillStyle = i === 2 ? wash(ink.amber) : shell;
+      g.fillStyle = i === 2 ? wash(ink.warn) : shell;
       g.beginPath();
       g.arc(x + 2.5, i === 2 ? 176.4 : 172.6, 1.9, 0, TAU);
       g.fill();
@@ -245,7 +248,7 @@ export function bridge(look: Look, ship: Craft) {
       g.restore();
     };
     screen(1066, 46, () => {
-      g.strokeStyle = asleep(1089, wash(ink.teal));
+      g.strokeStyle = asleep(1089, wash(ink.trace));
       g.lineWidth = 0.8;
       g.beginPath();
       for (let x = 0; x <= 46; x++) g.lineTo(1066 + x, 174.6 + Math.sin(x * 0.42) * 3 * Math.exp(-(((x - 25) / 14) ** 2)));
@@ -254,7 +257,7 @@ export function bridge(look: Look, ship: Craft) {
     screen(1206, 58, () => {
       const q = seeded(4);
       for (let i = 0; i < 14; i++) {
-        g.fillStyle = i < 9 ? asleep(1235, wash(ink.blue, 0.76)) : tone(light ? 0.2 : 0.2, ink.hull);
+        g.fillStyle = i < 9 ? asleep(1235, wash(ink.level, 0.76)) : tone(light ? 0.2 : 0.2, ink.hull);
         const h = 2 + q() * 7;
         g.fillRect(1209 + i * 3.9, 179.4 - h, 2.6, h);
       }
@@ -262,10 +265,10 @@ export function bridge(look: Look, ship: Craft) {
     for (let i = 0; i < 6; i++) {
       const [x, y] = [1128 + (i % 3) * 9, 171 + Math.floor(i / 3) * 7];
       const isButton = i % 2 === 0;
-      if (light && isButton && isLit(x + y)) glow(g, x + 3, y, 9, EVENING_LAMP, 0.8);
+      if (light && isButton && isLit(x + y)) glow(g, x + 3, y, 9, ink.behind, 0.8);
       g.beginPath();
       g.roundRect(x, y - 2.4, 6, 4.6, 1.4);
-      fill(g, isButton ? asleep(x + y, wash([ink.coral, ink.mint, ink.amber][i / 2], 0.7)) : panel, 0.45);
+      fill(g, isButton ? asleep(x + y, wash([ink.coral, ink.mint, ink.warn][i / 2], 0.7)) : panel, 0.45);
     }
     for (const x of [1284, 1300]) gauge(g, x, 174, 6.4, x / 2000);
     stroke(g, [[1024, 175], [1050, 175]], 1.4, tone(light ? 0.34 : 0.32, ink.hull));
@@ -286,7 +289,7 @@ export function bridge(look: Look, ship: Craft) {
     g.beginPath();
     g.roundRect(1341, 149.4, 11, 11, [1, 1, 3, 3]);
     fill(g, shell, 0.7);
-    stroke(g, [[1341.4, 153.4], [1351.6, 153.4]], 1.3, wash(ink.teal));
+    stroke(g, [[1341.4, 153.4], [1351.6, 153.4]], 1.3, wash(ink.trace));
     g.strokeStyle = line;
     g.lineWidth = 1.3;
     g.beginPath();
@@ -368,7 +371,7 @@ export function bridge(look: Look, ship: Craft) {
     const [kind, wx, wy, wR] = WORLDS[leg + (at === 1 ? 1 : 0)];
     const [x, y] = isWorld ? [wx, wy] : stopAt(leg, done % (STOPS + 1));
     const R = (isWorld ? wR * (kind === "ringed" ? 1.9 : 1) + 5 : 8) + Math.sin(q * 2) * 0.8;
-    g.strokeStyle = wash(ink.amber, 0.96);
+    g.strokeStyle = wash(ink.warn, 0.96);
     g.lineWidth = 1.2;
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       g.beginPath();
@@ -411,7 +414,9 @@ export function bridge(look: Look, ship: Craft) {
     const q = (t / 12) * TAU;
     here(g, q);
     ship.station(g, 1200, 24, 0.74, q / 4);
-    if (moving) {
+    if (!own.traffic) {
+      // Nobody passes.
+    } else if (moving) {
       const u = (t / 24 + 0.3) % 1;
       g.save();
       // It passes behind the struts and the frame.
@@ -436,7 +441,7 @@ export function bridge(look: Look, ship: Craft) {
     g.beginPath();
     g.arc(x, y, r, 0, TAU);
     fill(g, light ? "#fff" : tone(0.05, ink.hull), 0.8);
-    g.strokeStyle = wash(ink.teal, 0.5);
+    g.strokeStyle = wash(ink.trace, 0.5);
     g.lineWidth = 0.4;
     for (const k of [0.36, 0.7]) {
       g.beginPath();
@@ -444,8 +449,8 @@ export function bridge(look: Look, ship: Craft) {
       g.stroke();
     }
     const a = q * 3;
-    stroke(g, [[x, y], [x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1)]], 0.8, wash(ink.teal));
-    if (!light) glow(g, x + 3, y - 3, 4, ink.teal, 0.5 + 0.4 * Math.sin(a));
+    stroke(g, [[x, y], [x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1)]], 0.8, wash(ink.trace));
+    if (!light) glow(g, x + 3, y - 3, 4, ink.trace, 0.5 + 0.4 * Math.sin(a));
     // Steam from the mug.
     if (moving)
       for (let i = 0; i < 2; i++) {

@@ -1,3 +1,4 @@
+import { ownOf } from "../../themeOptions";
 import { TAU, glow, seeded, type Pen, type Rand, type Rgb } from "../look";
 import { EVENING_LAMP } from "../twilight";
 import type { OvergrownPlants } from "./plants";
@@ -9,6 +10,7 @@ export const POUR = 0.3;
 export function overgrownGarden(plants: OvergrownPlants) {
   const { look, ink, pens, c, white, dark, stem, greens, leaf, frond, trail, tuft, seedling, board } = plants;
   const { light, tone, isLit } = look;
+  const { robot: hasRobot } = ownOf("overgrown", look);
   const { line, form, draw, inside, disc, plate, at, fall, label } = pens;
   const cream = light ? "#fbf1dc" : tone(0.72, ink.cream);
   const paper = light ? "#fff8e6" : tone(0.66, ink.cream);
@@ -19,6 +21,7 @@ export function overgrownGarden(plants: OvergrownPlants) {
    * `tip` is how far it leans over. With `falls` the water from its rose comes down that far below it, and `flow` moves it on.
    */
   const robot = (g: Pen, x: number, y: number, s: number, { tip = 0, falls = 0, flow = 0, step = 0 } = {}) =>
+    hasRobot &&
     at(g, x, y, s, () => {
       const [steel, shade] = [c(ink.steel, 0.86), c(ink.steel, 0.62)];
       const enamel = c(ink.coral, 0.86, 0.95);
