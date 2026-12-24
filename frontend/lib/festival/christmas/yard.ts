@@ -76,7 +76,7 @@ export function yard(look: Look) {
     g.fill();
     g.fillStyle = dark;
     for (const leg of [-10, 8]) g.fillRect(leg, -5.6, 1.6, 5);
-    line(g, dark, 1.4, "M-17 -0.4 H12 C19 -0.4 21 -4.6 19.4 -8.2 C18.4 -10.4 15.6 -10 15.8 -7.6");
+    line(g, dark, 1.4, "M-17 -0.4 H12 C19 -0.4 21 -4.6 19.4 -8.2 C18.6 -10 16 -9.4 14.4 -6.6");
   }, 1.15);
   /** A sledge dog on its way to the right, in a red harness, its feet at 0. 38 wide. */
   const dog = standing((g) => {

@@ -257,7 +257,7 @@ export const winter: MakeCostume = (look, moving) => {
           area: iced(box),
           still: (g) => {
             glaze(g, box, index + 80, SMALL);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":
@@ -324,7 +324,11 @@ export const winter: MakeCostume = (look, moving) => {
           }
           reeds(g, 31, fromRight(1190), fromRight(1256), bank, 14, 24);
           reeds(g, 33, 18, 72, bank, 11, 24);
-          at(g, fromRight(1150), 0, 0, 0.86, () => hut.hut(g));
+          at(g, fromRight(1150), 0, 0, 0.86, () => {
+            hut.hut(g);
+            // Somebody's skates, on a nail under the window.
+            at(g, -10.4, -5.4, 0, 0.56, () => hut.skates(g));
+          });
           const G = g.createLinearGradient(0, -20, 0, 3);
           G.addColorStop(0, light ? "#fff" : tone(0.62, snow));
           G.addColorStop(1, light ? tone(0.12, ice) : tone(0.42, snow));
@@ -339,7 +343,6 @@ export const winter: MakeCostume = (look, moving) => {
           g.beginPath();
           for (let x = -4; x <= w + 4; x += 3) g.lineTo(x, crest(x));
           g.stroke();
-          at(g, fromRight(1112), -1.4, 0, 1.2, () => hut.skates(g));
           if (field) {
             glaze(g, field, 91, SMALL);
             trifle(g, field.x + field.w - 26, 0, { y: field.y });

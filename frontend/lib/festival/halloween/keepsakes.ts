@@ -138,6 +138,6 @@ export function keepsakes(look: Look, { gourds: { pumpkin }, site: { carved, cau
       } else pumpkin(g, 0, 0.6, 0.44, { H: 14, n: 4, seed: 7 + Math.floor(seeded(i + 2)() * 6) });
     });
 
-  const onCards: OnCards = { things: [smile, bucket, lookout, candles, whoIsThere, brew, bottles], half: 17, tall: 30 };
+  const onCards: OnCards = { things: [smile, bucket, lookout, candles, whoIsThere, brew, bottles], half: 17, tall: 30, trifle };
   return { onCards, trifle };
 }

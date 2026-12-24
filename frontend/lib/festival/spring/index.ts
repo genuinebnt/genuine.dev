@@ -257,7 +257,7 @@ export const spring: MakeCostume = (look, moving) => {
           area: edge(box, 12, 4),
           still: (g) => {
             scatter(g, box, box.w > 200 ? 5 : 3, index + 61, lying);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":
@@ -319,7 +319,7 @@ export const spring: MakeCostume = (look, moving) => {
             twig(g, w + 6, -62, Math.PI - 0.12, 190, 29, { R: 5, w: 2.2, den: 1.5, bend: 0.006 });
             twig(g, -8, -30, 0.1, 130, 31, { R: 4.8, w: 2.2, den: 1.4, bend: 0.006 });
           }
-          at(g, fromRight(1150), 0, 0, 0.84, () => grounds.stoneLantern(g));
+          at(g, fromRight(isLow ? 1150 : 1078), 0, 0, 0.84, () => grounds.stoneLantern(g));
           scatter(g, line, 60, 93, lying);
           for (const [x, count, seed] of [
             [fromRight(1180), 16, 2],

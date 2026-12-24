@@ -290,7 +290,7 @@ export const easter: MakeCostume = (look, moving) => {
           area: edge(box, 12, 3),
           still: (g) => {
             grow(g, box, index + 61, { length: box.w > 200 ? 52 : 26, h: 5, eggs: 0 });
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":

@@ -369,7 +369,7 @@ export const christmas: MakeCostume = (look, moving) => {
           area: edge(box, 10, 12),
           still: (g) => {
             snowOn(g, box, box.h < 10 ? 1.8 : box.w > 200 ? 3 : 2.6, index + 60);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":
@@ -433,7 +433,7 @@ export const christmas: MakeCostume = (look, moving) => {
           const q = seeded(71);
           for (const [x, h] of [...rightRow, ...leftRow]) if (x > 0) fir(g, q, x, -3, h, light ? 0.62 : 0.36);
           at(g, home, -4, 0, 1, () => cabin(g));
-          at(g, home - 54, -3.4, 0, 0.86, () => sledge(g, 0, 0));
+          at(g, home - 48, -3.4, 0, 0.66, () => sledge(g, 0, 0));
           snowOn(g, { x: 0, y: 0, w, h: 200, r: 0 }, 7, 91, { ice: 7 });
           if (field) {
             snowOn(g, field, 3.6, 92, { ice: 2 });

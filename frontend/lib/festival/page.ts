@@ -89,6 +89,19 @@ function isClearOver(element: Element, area: Area): boolean {
     else if (node.previousElementSibling && !emptiness(node.previousElementSibling, `${CONTROLS}, ${LINES}, ${CHARTS}`, from)(area)) return false;
   return true;
 }
+/** How much is free over a part up to the box above it, or for a part of the header up to the edge of the window. */
+function roomOver(element: Element): number {
+  const { top, left, width } = placeOf(element);
+  const header = element.closest(".hdr");
+  if (header) return top - placeOf(header).top;
+  for (const node of upFrom(element))
+    for (let before = node.previousElementSibling; before; before = before.previousElementSibling) {
+      const at = placeOf(before);
+      const isAbove = at.left < left + width && at.left + at.width > left && at.top + at.height <= top + 1;
+      if (isAbove && hasEdge(getComputedStyle(before))) return top - at.top - at.height;
+    }
+  return Infinity;
+}
 /** How tall the boxes are that come before a card: when one is added or grows, as a notice does that arrives late, what stands on the card may have to go. */
 const overCard = (element: Element): string => Array.from(upFrom(element), ({ previousElementSibling: before }) => (before ? Math.round(placeOf(before).height) : "")).join();
 
@@ -132,7 +145,7 @@ function find(kinds: [PartKind, string][]): Found[] {
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
     }).filter(({ element, box }) => (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }

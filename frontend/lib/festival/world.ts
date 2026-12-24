@@ -9,7 +9,7 @@ export type WorldParts = {
   period: number;
   avatarMargin?: string;
   scene: Costume["scene"][number];
-  cards: OnCards & {
+  cards: Omit<OnCards, "trifle"> & {
     /** What lies along the edge beside it. */
     edge?: (g: Pen, box: Box, x: number, index: number, on: number) => void;
   };

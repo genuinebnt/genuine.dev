@@ -106,13 +106,13 @@ export function keepsakes(look: Look, { fallen: { leafInk, maple, oak, acorn, mu
         form(g, "M-4.6 -20.4 H4.4 V-17.6 H-4.6 Z", wash(WOOL, 0.86), 0.4);
         draw(g, "M-2.2 -15.6 V-8", 0.9, light ? "rgba(255,255,255,.6)" : "rgba(255,255,255,.3)");
       };
-      at(g, -9, 0, 1, () => boot(wash(RUBBER, 0.7)));
-      at(g, 0.4, 0, 1, () => boot(wash(RUBBER, 0.86)), -on * Math.max(0, Math.sin(since * 5)) * 0.14);
+      drift(g, 15, 21);
+      at(g, -10.6, 0, 1, () => boot(wash(RUBBER, 0.7)));
+      at(g, 1.8, 0, 1, () => boot(wash(RUBBER, 0.86)), -on * Math.max(0, Math.sin(since * 5)) * 0.14);
       if (on) {
         const p = Math.min(1, since / 1.6);
         maple(g, 5 + Math.sin(p * 9) * 4 * (1 - p), -31 + p * 24, 0.4 + p * 5, 9, tone(0.84, rust), 0.5 + 0.5 * Math.abs(Math.cos(p * 7)));
       }
-      drift(g, 14, 21);
     });
 
   /** A hedgehog out for a walk. */
@@ -149,6 +149,6 @@ export function keepsakes(look: Look, { fallen: { leafInk, maple, oak, acorn, mu
       }
     });
 
-  const onCards: OnCards = { things: [mug, withAcorn, apples, mushrooms, boots, storm, walker], half: 18, tall: 28 };
+  const onCards: OnCards = { things: [mug, withAcorn, apples, mushrooms, boots, storm, walker], half: 18, tall: 28, trifle };
   return { onCards, trifle };
 }

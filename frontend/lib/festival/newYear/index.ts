@@ -215,8 +215,9 @@ export const newYear: MakeCostume = (look, moving) => {
       g.rect(-70, -70, 140, 140);
       g.arc(0, 0, R + 0.4, 0, TAU);
       g.clip("evenodd");
-      g.rotate(0.72);
-      const tall = R * 1.28;
+      // Leant far enough that its bobble stays under the window's edge.
+      g.rotate(0.9);
+      const tall = R * 1.16;
       const half = R * 0.62;
       const brim = -R * 0.86;
       g.beginPath();
@@ -272,7 +273,7 @@ export const newYear: MakeCostume = (look, moving) => {
           area: edge(box, 12, 4),
           still: (g) => {
             scatter(g, box, box.w > 200 ? 6 : 3, index + 61, onlyBits);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":

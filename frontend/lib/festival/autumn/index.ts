@@ -233,7 +233,7 @@ export const autumn: MakeCostume = (look, moving) => {
           area: edge(box, 13, 4),
           still: (g) => {
             scatter(g, box, box.w > 200 ? 3 : 1, index + 62, lying);
-            trifleOn.bar(g, box, index, trifle);
+            trifleOn.bar(g, part, trifle);
           },
         };
       case "avatar":
@@ -348,7 +348,7 @@ export const autumn: MakeCostume = (look, moving) => {
       {
         area: { x: 0, y: -110, w, h: 112 },
         move: (g, t) => {
-          hedgehog(g, fromRight(1206), -1, 1.1, (t / 6) * TAU);
+          hedgehog(g, fromRight(1206), -1, 0.82, (t / 6) * TAU);
           if (!moving) return;
           const r = seeded(5);
           for (let i = 0; i < 8; i++) {
