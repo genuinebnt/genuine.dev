@@ -1,11 +1,12 @@
 import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part } from "../costume";
 import { SCENE } from "../backdrop";
-import { branches, type Pt } from "../branches";
+import type { Pt } from "../branches";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { rimLight } from "../rim";
 import { driftDown, gusty, scatter, smaller, withFallingBeside, type Falling, type Place } from "../scatter";
 import { trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
+import { fence } from "./fence";
 import { autumnInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { litter } from "./litter";
@@ -26,7 +27,6 @@ export const autumn: MakeCostume = (look, moving) => {
   const { leafInk, maple, oak, acorn, mushroom } = fallen;
   const trees = wood(look);
   const { hedgehog, tree } = trees;
-  const { limb } = branches(look);
   const { far, near } = valley(look);
   const [rust, amber, red] = leaves;
 
@@ -45,6 +45,7 @@ export const autumn: MakeCostume = (look, moving) => {
     else if (isMaple) maple(g, x, y - 1.9, (q() - 0.5) * 1.5 + (q() < 0.5 ? Math.PI / 2 : -Math.PI / 2), 8.6 + q() * 2.4, leafInk(q), 0.6);
     else oak(g, x, y - 1.5, (q() - 0.5) * 0.3, 9 + q() * 2, leafInk(q));
   };
+  const fenceLine = fence(look, lying);
   const site = orchard(look, moving, fallen, trees);
   const { timerWreath, thinking, welcome, leafPanel, wallSearch, orchardFacts, leafKey, partsTwig, medalLeaves, besideLibrary, besideCalendar } = tools(look, { fallen, trees, ground: site, lying });
   const { onCards, trifle } = keepsakes(look, { fallen, trees, site });
@@ -87,37 +88,6 @@ export const autumn: MakeCostume = (look, moving) => {
           g.arc(...at(0.5 + i * 1.05 + turn, R - 1 + out), 1.3, 0, TAU);
           g.fill();
         }
-    },
-  });
-
-  /** A section's line is a thin twig with its last leaves. */
-  const leafyTwig = ({ box, index }: Part): Drawing => ({
-    area: around(box, 12),
-    still: (g) => {
-      const q = seeded(index * 53 + 17);
-      const y = box.h / 2;
-      const count = Math.max(2, Math.round(box.w / 38));
-      const path = Array.from({ length: count + 1 }, (_, i): Pt => [(box.w * i) / count, y + (i && i < count ? (q() - 0.5) * 2.6 : 0)]);
-      limb(g, path, 1.7, 1, tone(0.6, bark), q);
-      for (let i = 1; i < count; i++) {
-        const [x, at] = path[i];
-        const side = i % 2 ? -1 : 1;
-        g.strokeStyle = tone(0.6, bark);
-        g.lineWidth = 0.7;
-        g.beginPath();
-        g.moveTo(x - 4, at);
-        g.lineTo(x + 1, at + side * 3);
-        g.stroke();
-        if (i % 6 === 3) {
-          // An acorn's stalk always leaves the twig from below.
-          g.beginPath();
-          g.moveTo(x - 2, at);
-          g.lineTo(x + 1.6, at + 1.4);
-          g.stroke();
-          acorn(g, x + 1, at + 4, 0.78, -0.2);
-        } else if (i % 3) oak(g, x + 1, at + side * 2.6, side * 0.6, 8.4, leafInk(q));
-        else maple(g, x + 2, at + side * 4.6, side > 0 ? 2.4 : 0.7, 9, leafInk(q));
-      }
     },
   });
 
@@ -239,7 +209,7 @@ export const autumn: MakeCostume = (look, moving) => {
       case "avatar":
         return leavesBehind(part);
       case "rule":
-        return leafyTwig(part);
+        return fenceLine(part);
       case "ring":
         return wreath(part);
       case "tools":

@@ -21,8 +21,8 @@ import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
 import { christmasStrip } from "./strip";
 import { tools } from "./tools";
+import { toyRailway } from "./toyRailway";
 import { train } from "./train";
-import { trims } from "./trims";
 import { valley } from "./valley";
 import { yard } from "./yard";
 
@@ -41,9 +41,9 @@ export const christmas: MakeCostume = (look, moving) => {
   const { ball, bells } = baubles(look);
   const cap = santaCap(look);
   const { lostInTheSnow, foxAsleep } = clearing(look, moving);
-  const { berry, strand, finishWreath } = holly(look);
+  const { berry, ribbonDown, finishWreath } = holly(look);
   const { onCards, trifle, barCap } = keepsakes(look);
-  const { ball: trimBall } = trims(look);
+  const railway = toyRailway(look);
   const { cabin, smoke } = logCabin(look);
   const { besideLibrary, besideCalendar, christmasDay, letterBox, sledge } = yard(look);
   const { besideTitle: bookshop, snowman } = bookshopBeside(look);
@@ -230,38 +230,6 @@ export const christmas: MakeCostume = (look, moving) => {
     g.globalAlpha = 1;
   };
 
-  /** A small ball on a thread from the garland. */
-  const hangingBall = (g: Pen, x: number, y: number, i: number) => {
-    g.strokeStyle = tone(0.7, warm);
-    g.lineWidth = 0.5;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x, y + 3);
-    g.stroke();
-    trimBall(g, x, y + 5.2, 2.5, i);
-  };
-  /** A garland in place of a section's line. */
-  const garland = ({ box, index }: Part): Drawing => {
-    const q = seeded(21 + index);
-    const swags = Math.max(1, Math.round(box.w / 170));
-    const hang = (x: number) => box.h / 2 + Math.sin((x / box.w) * Math.PI * swags) ** 2 * 3.2;
-    return {
-      area: around(box, 12),
-      still: (g) => {
-        for (let x = 0; x < box.w; x += 1.5) needles(g, q, x, hang(x), (q() < 0.5 ? 0 : Math.PI) + (q() - 0.5) * 0.4, 4.6, 0.95);
-        for (let x = 30, i = index; x < box.w - 8; x += 108, i++) {
-          if (i % 2) {
-            hangingBall(g, x, hang(x) + 1, i >> 1);
-            continue;
-          }
-          berry(g, x, hang(x) + 0.4);
-          berry(g, x + 2.8, hang(x) + 1.4, 1.3);
-          berry(g, x + 1.2, hang(x) - 1.8, 1.3);
-        }
-      },
-    };
-  };
-
   /** A wreath in place of a progress ring, or round the medal of a finished post, where its berries come with the end of the post. */
   const wreath = ({ box, kind, fresh }: Part): Drawing => {
     const cx = box.w / 2;
@@ -377,12 +345,12 @@ export const christmas: MakeCostume = (look, moving) => {
       case "mark":
         return { area: around(box, 14), still: (g) => wearCap(g, box, 0.46, 3) };
       case "rule":
-        return garland(part);
+        return railway(part);
       case "ring":
       case "medal":
         return wreath(part);
       case "parts":
-        return strand(part);
+        return ribbonDown(part);
       case "heading":
         return besideLibrary(part);
       case "calendar":
