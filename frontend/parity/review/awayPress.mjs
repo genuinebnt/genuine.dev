@@ -63,6 +63,8 @@ function watchPopups(stays) {
           const at = { x: Math.round(innerWidth * across), y: Math.round(innerHeight * down) };
           const hit = document.elementFromPoint(at.x, at.y);
           if (!hit || hit.closest(CONTROL) || hit.closest(stays)) continue;
+          // A press on the bar a menu hangs from is not beside the menu.
+          if (popups.some((element) => element.closest("[role=toolbar]")?.contains(hit))) continue;
           const popup = popups.find((element) => element.contains(hit));
           const onScrim = coversPage(hit) && !hit.closest("[role=dialog], [role=alertdialog]");
           if (popup && !onScrim) continue;
