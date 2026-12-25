@@ -920,7 +920,7 @@ export const SCREENS = [
     widths: [DESKTOP, PHONE],
     mock: MODELS_OF_TWO(false),
     open: async (p) => {
-      await p.locator("#set-ai-prices .k-help.err").waitFor();
+      await p.locator("#set-ai-prices .k-err").waitFor();
       await p.locator("#set-ai-prices").scrollIntoViewIfNeeded();
     },
   }),
