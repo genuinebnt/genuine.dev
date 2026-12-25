@@ -169,7 +169,7 @@ async function whole(desk: Desk, about: About, task: Task, shown: string, writte
   const place = (text: string) => [markdownBetween(about.doc, renderer, 0, about.from), text, markdownBetween(about.doc, renderer, about.to, about.doc.content.size)].filter(Boolean).join("\n\n");
   const isProse = shown !== "" && !isCoded(shown) && !isCoded(answer.markdown);
   return {
-    said: answer.said || lengths(shown, answer.markdown),
+    said: answer.said || (asDraft(desk, answer.markdown) === shown ? "" : lengths(shown, answer.markdown)),
     versions: [
       {
         markdown: answer.markdown,

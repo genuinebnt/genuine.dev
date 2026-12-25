@@ -154,6 +154,13 @@ describe("improving an answer", () => {
     expect(versions()).toEqual([]);
   });
 
+  it("makes no version of an answer that says the same as before", async () => {
+    await open();
+    await run(() => talks.ask({ asked: "Fix tone" }, blockAt(0)));
+    await answer(blocks()[0]);
+    expect([versions(), lastTurn().said]).toEqual([[], "I would leave it as it is. Nothing was changed."]);
+  });
+
   it("keeps the versions when the answer is discarded, for the author to go back to", async () => {
     await open();
     await run(() => talks.ask({ asked: "Shorter" }, blockAt(0)));

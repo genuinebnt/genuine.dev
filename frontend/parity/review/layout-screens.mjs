@@ -1420,7 +1420,7 @@ export const SCREENS = [
       await p.getByRole("button", { name: "Keep version 1" }).waitFor();
       await p.locator(".it-in input").fill("Keep the second sentence as I had it");
       await p.locator(".it-in button.go").click();
-      await p.getByRole("button", { name: "Keep version 4" }).waitFor();
+      await p.locator(".it-box p.ai").nth(1).waitFor();
       if (beside) await p.getByRole("button", { name: "Compare", exact: true }).click();
     },
   })),
