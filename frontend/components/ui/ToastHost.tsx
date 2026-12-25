@@ -6,6 +6,7 @@ import { TOAST_WITH_ACTION_MS, dismissToast, getToasts, holdToast, releaseToast,
 import CloseIcon from "./CloseIcon";
 import LineIcon from "./LineIcon";
 import type { MenuIconName } from "./menuIcons";
+import { KeyWords } from "../KeyHint";
 
 const NONE: Toast[] = [];
 const TONES: Record<Toast["tone"], { colour: string; icon: MenuIconName }> = {
@@ -53,7 +54,11 @@ function ToastItem({ toast }: { toast: Toast }) {
       </span>
       <span>
         {toast.text}
-        {toast.detail && <small>{toast.detail}</small>}
+        {toast.detail && (
+          <small>
+            <KeyWords>{toast.detail}</KeyWords>
+          </small>
+        )}
       </span>
       {toast.action && (
         <button

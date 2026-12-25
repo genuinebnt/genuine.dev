@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { insightsQuery, type AgentInsights } from "../../lib/admin/insights";
-import { getPosts } from "../../lib/api";
+import { getPostsOrThrow } from "../../lib/api";
 import { ownerAnswer } from "../../lib/auth/ownerOnServer";
 import { withDefaultCovers } from "../../lib/cover/defaults";
 import { fetchFeatured } from "../../lib/featured";
 import { fetchPopular } from "../../lib/popular";
-import { fetchSeriesList } from "../../lib/series";
+import { fetchSeriesListOrThrow } from "../../lib/series";
 import { fetchTagDescriptions, fetchTopics } from "../../lib/topic";
 import { buildTopicRail, rankTopics, topicCards } from "../../lib/topicPage";
 import WritingPage from "../../components/writing/WritingPage";
@@ -20,9 +20,9 @@ export const metadata: Metadata = {
 
 export default timed(async function Writing() {
   const [posts, topics, series, popular, featured, tagNotes, ownerInsights] = await Promise.all([
-    getPosts(),
+    getPostsOrThrow(),
     fetchTopics(),
-    fetchSeriesList(),
+    fetchSeriesListOrThrow(),
     fetchPopular(30, 3),
     fetchFeatured(),
     fetchTagDescriptions(),

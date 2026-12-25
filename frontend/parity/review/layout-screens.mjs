@@ -71,6 +71,16 @@ const heldBack = (...paths) => async (p) => {
   await p.reload({ waitUntil: "domcontentloaded" });
   await p.locator(".k-wait").first().waitFor();
 };
+const LONG_TITLE = "A very long title that goes on because the author wanted to say everything about supercalifragilisticexpialidocious_compare_and_swap_loops_and_their_consequences";
+/** Opens the page again with every post's title this long, one of its words longer than any card is wide. */
+async function longTitles(p) {
+  await p.route("**/api/admin/docs", async (route) => {
+    const response = await route.fetch();
+    return route.fulfill({ response, json: (await response.json()).map((doc) => ({ ...doc, title: LONG_TITLE })) });
+  });
+  await p.reload();
+  await p.getByText(LONG_TITLE).first().waitFor({ state: "attached" });
+}
 const LINKED_BLOCKS = `:::tabs side-by-side
 :::tab "Before"
 \`\`\`rust
@@ -1288,6 +1298,9 @@ export const SCREENS = [
   admin("waiting-analytics", "/admin/analytics", { open: heldBack("**/api/admin/analytics/**") }),
   admin("waiting-settings", "/admin/settings/home", { widths: [DESKTOP, PHONE], open: heldBack("**/api/home-layout") }),
   admin("waiting-newsletter", "/admin/settings/newsletter", { widths: [DESKTOP, PHONE], open: heldBack("**/api/admin/newsletter/**", "**/api/admin/subscribers*") }),
+  admin("long-titles-library", "/admin", { widths: [DESKTOP, PHONE], open: longTitles }),
+  admin("long-titles-calendar", "/admin/calendar", { widths: [DESKTOP, PHONE], open: longTitles }),
+  admin("long-titles-tools", "/admin/tools", { widths: [DESKTOP, PHONE], open: longTitles }),
   admin("pictures-unread", "/admin/images", {
     widths: [DESKTOP, PHONE],
     open: async (p) => {

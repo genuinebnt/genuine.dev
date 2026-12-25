@@ -4,7 +4,7 @@ import { ExtrasNumeralView } from "../../components/extras/ExtrasNumeralView";
 import { ExtrasPage } from "../../components/extras/ExtrasPage";
 import { NoteList } from "../../components/til/NoteList";
 import { dayKey } from "../../lib/dates";
-import { fetchTils } from "../../lib/til";
+import { fetchTilsOrThrow } from "../../lib/til";
 import { fetchSiteFeatures, fetchSiteWords } from "../../lib/siteTheme";
 import { fetchTopics } from "../../lib/topic";
 import { topicLabels } from "../../components/series/topicLabel";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default timed(async function Til() {
   const [features, words] = await Promise.all([fetchSiteFeatures(), fetchSiteWords()]);
   if (!features.til) notFound();
-  const [notes, topics] = await Promise.all([fetchTils(), fetchTopics()]);
+  const [notes, topics] = await Promise.all([fetchTilsOrThrow(), fetchTopics()]);
   return (
     <ExtrasPage
       eyebrow={words.til}

@@ -11,7 +11,7 @@ import {
 } from "../../lib/connection";
 
 /** A bar across the top of the admin when the server can't be reached. It clears itself when the server answers. */
-export default function ConnectionBar() {
+export default function ConnectionBar({ writing }: { /** A draft is open, so what matters is where its words are. */ writing: boolean }) {
   const down = useSyncExternalStore(subscribeConnection, isConnectionDown, () => false);
 
   useEffect(() => {
@@ -34,7 +34,9 @@ export default function ConnectionBar() {
   if (!down) return null;
   return (
     <div className="k-conn" role="alert">
-      <span>Can&apos;t reach the server. Your draft stays in this browser; saving resumes when it&apos;s back.</span>
+      <span>
+        Can&apos;t reach the server. {writing ? "Your draft stays in this browser; saving resumes when it's back." : "This page may be out of date until it's back."}
+      </span>
       <button
         type="button"
         className="k-btn sm"

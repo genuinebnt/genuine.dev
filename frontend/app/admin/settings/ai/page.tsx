@@ -51,6 +51,7 @@ import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY,
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import Meter from "../../../../components/ui/Meter";
 import ErrorNote from "../../../../components/ui/ErrorNote";
+import { KeyWords } from "../../../../components/KeyHint";
 
 const EMBEDDING_PROVIDERS: { value: EmbeddingProviderKind; label: string }[] = [
   { value: "voyage", label: "Voyage AI" },
@@ -497,7 +498,9 @@ function FeaturesPanel({ title, readers, features, onChange }: { title: string; 
               <>
                 {copy.detail}
                 <span className="set-where">
-                  <span className="k-pill">{copy.where}</span>
+                  <span className="k-pill">
+                    <KeyWords>{copy.where}</KeyWords>
+                  </span>
                 </span>
               </>
             }

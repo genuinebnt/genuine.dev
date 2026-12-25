@@ -266,7 +266,8 @@ html[data-chrome-moving] :is(.hdr, .dock) { will-change: transform; }
 .hd-crumb {
   display: flex; align-items: center; gap: 8px; flex: none; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
   i { font-style: normal; color: var(--line); }
-  b { color: var(--fg); font-weight: 500; max-width: 34ch; overflow: hidden; text-overflow: ellipsis; }
+  b { color: var(--fg); font-weight: 500; }
+  :is(a, b) { max-inline-size: 34ch; overflow: hidden; text-overflow: ellipsis; }
   a { color: inherit; transition: color 0.2s; &:hover { color: var(--fg); } }
 }
 .hd-tabs {

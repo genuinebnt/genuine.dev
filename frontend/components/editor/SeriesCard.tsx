@@ -10,6 +10,7 @@ import { insertBlocks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import ErrorNote from "../ui/ErrorNote";
+import { KeyWords } from "../KeyHint";
 
 type State = { phase: "asking" } | { phase: "failed"; message: string } | { phase: "read"; proposals: SeriesProposals };
 type Settled = "accepted" | "skipped";
@@ -120,7 +121,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
             </button>
           </div>
         )}
-        {settled[key] === "accepted" && <span className="why">⌘Z takes it back</span>}
+        {settled[key] === "accepted" && <span className="why"><KeyWords>⌘Z takes it back</KeyWords></span>}
       </div>
     );
   };

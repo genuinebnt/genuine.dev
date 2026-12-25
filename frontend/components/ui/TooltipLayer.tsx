@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { writtenKeys } from "@/lib/keyNames";
 import { placeTip, type TipPlacement } from "@/lib/select";
 
 const SHOW_AFTER_MS = 400;
@@ -38,8 +39,9 @@ export function TooltipLayer() {
       setShown(null);
     };
     const show = (target: HTMLElement, delay: number) => {
-      const text = target.dataset.tip;
-      if (!text || target === current) return;
+      const words = target.dataset.tip;
+      if (!words || target === current) return;
+      const text = writtenKeys(words);
       hide();
       current = target;
       timer = window.setTimeout(() => {

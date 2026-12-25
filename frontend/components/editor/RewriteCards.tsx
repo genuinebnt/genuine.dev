@@ -14,6 +14,7 @@ import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 import LineIcon from "../ui/LineIcon";
+import { KeyHint, KeyWords } from "../KeyHint";
 
 const LAYOUT_KEY = "ed-diff-layout";
 
@@ -193,10 +194,10 @@ function PartCard({
       )}
       <div className="k-ai-acts ag-tw">
         <button type="button" className="go" onClick={() => void runAction("editor.acceptRewrite", { id: rewrite.id })}>
-          Accept <kbd>⌘↵</kbd>
+          Accept <KeyHint>⌘↵</KeyHint>
         </button>
         <button type="button" onClick={() => editor.chain().focus().rejectRewrite(rewrite.id).run()}>
-          Reject <kbd>esc</kbd>
+          Reject <KeyHint>esc</KeyHint>
         </button>
         {tweakable && (
           <div className="ag-tweak">
@@ -234,12 +235,14 @@ function PartCard({
       {summary && (
         <div className="k-ai-acts ag-tw">
           <button type="button" className="go" onClick={() => acceptAllRewrites(editor)}>
-            Accept all {count} <kbd>⇧⌘↵</kbd>
+            Accept all {count} <KeyHint>⇧⌘↵</KeyHint>
           </button>
           <button type="button" onClick={() => editor.chain().focus().dismissSuggestion().run()}>
             Reject all
           </button>
-          <span className="ag-cnt">⌘Z undoes one block</span>
+          <span className="ag-cnt">
+            <KeyWords>⌘Z undoes one block</KeyWords>
+          </span>
         </div>
       )}
     </div>

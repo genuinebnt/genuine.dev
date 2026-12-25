@@ -64,6 +64,7 @@ import { bringIntoView } from "../ui/ScrollStrip";
 import { KeyHint } from "../KeyHint";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
 import { LogoMark } from "../ui/LogoMark";
+import { useWrittenKeys } from "../../lib/keyNames";
 
 /** The owner's alone, so a reader does not download it. */
 const SpeedPill = dynamic(() => import("./SpeedPill"), { ssr: false });
@@ -158,6 +159,7 @@ const reached = whenStill(({ slug, percent, place }: { slug: string; percent: nu
  * owner address keeps the reader's header over the "for the owner" page.
  */
 export default function Header() {
+  const written = useWrittenKeys();
   const pathname = usePathname();
   const session = useSessionState();
   const signedIn = session === "signed-in";
@@ -345,7 +347,7 @@ export default function Header() {
               className="hd-srch"
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}
-              aria-label={`${admin ? "Search documents, settings, commands…" : "Search posts, series, wiki, code…"} ⌘K`}
+              aria-label={`${admin ? "Search documents, settings, commands…" : "Search posts, series, wiki, code…"} ${written("⌘K")}`}
               aria-keyshortcuts="Meta+K Control+K"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">

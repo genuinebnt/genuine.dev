@@ -1,10 +1,10 @@
-import { getDiscussion, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/api";
+import { getDiscussion, getDoc, getPostsOrThrow, getReactions, LIKE_KIND } from "../lib/api";
 import { featuredRow, type LeadStats } from "../lib/home";
 import { HomePage } from "../components/home/HomePage";
 import { fetchFeatured } from "../lib/featured";
 import { withDefaultCovers } from "../lib/cover/defaults";
 import { fetchPopular } from "../lib/popular";
-import { fetchSeriesList } from "../lib/series";
+import { fetchSeriesListOrThrow } from "../lib/series";
 import { fetchSiteProfile } from "../lib/siteProfile";
 import { fetchHomeLayout } from "../lib/siteTheme";
 import { fetchTopics } from "../lib/topic";
@@ -16,9 +16,9 @@ export default timed(async function Home() {
   const [profile, intro, posts, topics, series, featuredOrder, popular, layout] = await Promise.all([
     fetchSiteProfile(),
     getDoc("pages", "home").catch(() => null),
-    getPosts(),
+    getPostsOrThrow(),
     fetchTopics(),
-    fetchSeriesList(),
+    fetchSeriesListOrThrow(),
     fetchFeatured(),
     fetchPopular(30, 3),
     fetchHomeLayout(),

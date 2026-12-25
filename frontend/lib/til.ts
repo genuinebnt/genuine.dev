@@ -1,21 +1,15 @@
-import type { PostItem, PostNavItem } from "./api";
+import { getFromApi, type PostItem, type PostNavItem } from "./api";
 import { deriveTopic } from "./topic";
-import { askApi } from "./speed/answers";
 import { DAY_MS } from "./dates";
 
 /** A note with its rendered text, and the post that links to it with `[[slug]]` when it grew into one. */
 export type TilNote = PostItem & { grew_into: PostNavItem | null; body_html: string };
 
-/** Every published TIL, newest first (`GET /api/til`); empty when the API is unreachable. */
-export async function fetchTils(): Promise<TilNote[]> {
-  try {
-    const res = await askApi("/api/til");
-    if (!res.ok) return [];
-    return (await res.json()) as TilNote[];
-  } catch {
-    return [];
-  }
-}
+/** Every published TIL, newest first (`GET /api/til`); a failed fetch throws, so the notes' own page never says there are none. */
+export const fetchTilsOrThrow = () => getFromApi<TilNote[]>("/api/til");
+
+/** The same for pages that are about something else; empty when the API is unreachable. */
+export const fetchTils = (): Promise<TilNote[]> => fetchTilsOrThrow().catch(() => []);
 
 /** Seven days, `from` to `to` inclusive (`YYYY-MM-DD`), and how many notes are dated in them. */
 export type NoteWeek = { from: string; to: string; count: number };

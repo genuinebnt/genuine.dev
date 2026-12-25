@@ -1,6 +1,5 @@
-import { API } from "./api";
+import { API, getFromApi } from "./api";
 import { DAY_MS } from "./dates";
-import { askApi } from "./speed/answers";
 
 /** One approved note on the guestbook page (`GET /api/guestbook`). The email is never served. */
 /** The longest note or reply, as the server holds it. */
@@ -14,16 +13,8 @@ export type GuestbookNote = { id: string; name: string; body: string; date: stri
 /** A note as the owner sees it in the queue: with the optional email, and whether it is shown yet. */
 export type OwnerGuestbookNote = GuestbookNote & { email: string | null; approved: boolean };
 
-/** Approved notes, newest first; empty when the API is unreachable, like the other listings. */
-export async function fetchGuestbook(): Promise<GuestbookNote[]> {
-  try {
-    const res = await askApi("/api/guestbook");
-    if (!res.ok) return [];
-    return (await res.json()) as GuestbookNote[];
-  } catch {
-    return [];
-  }
-}
+/** Approved notes, newest first. A failed fetch throws, so the page never says that nobody has signed. */
+export const fetchGuestbook = () => getFromApi<GuestbookNote[]>("/api/guestbook");
 
 export type LeaveNoteResult = { kind: "sent" } | { kind: "invalid"; reason: string } | { kind: "rate_limited" } | { kind: "failed" };
 

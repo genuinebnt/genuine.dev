@@ -3,6 +3,11 @@ import { API } from "../apiBase";
 import { UNREACHABLE } from "../apiFailure";
 import { readServerTiming, unionLength, type Span } from "./timing";
 
+/** How long a page waits for the API. After it the reader is told, where a server that hangs would leave an empty page for minutes. */
+const PAGE_PATIENCE_MS = 10_000;
+/** The same for what the proxy asks before a page is made at all; without an answer the site is served without it. */
+export const PROXY_PATIENCE_MS = 2_000;
+
 /** One answer of the API a page waited for while it was made on the server. */
 type Answer = Span & { database: number };
 
@@ -16,7 +21,7 @@ const answers = cache((): Answer[] => []);
 export async function askApi(path: string, init?: RequestInit): Promise<Response> {
   const onServer = typeof window === "undefined";
   const start = performance.now();
-  const response = await fetch(`${API}${path}`, { cache: "no-store", ...init }).catch((error: Error) => {
+  const response = await fetch(`${API}${path}`, { cache: "no-store", signal: onServer ? AbortSignal.timeout(PAGE_PATIENCE_MS) : undefined, ...init }).catch((error: Error) => {
     throw onServer ? Object.assign(error, { digest: UNREACHABLE }) : error;
   });
   if (onServer) {

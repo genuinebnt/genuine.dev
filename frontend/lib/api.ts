@@ -59,31 +59,26 @@ export type PostDetail = PostItem & {
   changes: ChangeEntry[];
 };
 
-async function get<T>(path: string): Promise<T> {
+/** What the API holds at `path`; anything but an answer throws, and `app/error.tsx` tells an API that is away from a page that broke. */
+export async function getFromApi<T>(path: string): Promise<T> {
   const res = await askApi(path);
   if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
   return res.json() as Promise<T>;
 }
 
-/** A network-level failure (backend unreachable/restarting) thrown from a
- *  blocking top-level `await` in a `force-dynamic` page render happens too
- *  early for Next's `error.tsx` boundary to catch — no shell has streamed
- *  yet for it to swap into, so the visitor gets Next's raw unstyled crash
- *  page instead of the site's own error UI. A listing page rendering empty
- *  (rather than crashing) is the same "degrade, don't crash" call already
- *  made for theme/font/profile settings in `siteTheme.ts`/`siteProfile.ts`. */
+/** For a list beside what a page is about: without it the page is still worth reading. */
 async function listOrEmpty<T>(path: string): Promise<T[]> {
   try {
-    return await get<T[]>(path);
+    return await getFromApi<T[]>(path);
   } catch {
     return [];
   }
 }
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
-/** Like `getPosts`, but a failed fetch throws. For a page that derives its own existence from the
- *  list (a topic is "found" only if posts carry it), where an empty fallback would read as "not found". */
-export const getPostsOrThrow = () => get<PostItem[]>("/api/posts");
+/** Like `getPosts`, but a failed fetch throws and `app/error.tsx` says so. For a page that is about the posts: an empty list there
+ *  would read as "nothing written yet", or as "not found" for a topic. */
+export const getPostsOrThrow = () => getFromApi<PostItem[]>("/api/posts");
 /** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
 export type WikiBook = {
   slug: string;
@@ -96,6 +91,8 @@ export type WikiBook = {
 };
 
 export const getWikiBooks = () => listOrEmpty<WikiBook>("/api/wiki");
+/** Like `getWikiBooks`, but a failed fetch throws: for the shelf itself. */
+export const getWikiBooksOrThrow = () => getFromApi<WikiBook[]>("/api/wiki");
 
 /** One published version of a wiki page, labelled by what it changed. */
 export type WikiHistoryEntry = { date: string } & (
@@ -204,7 +201,7 @@ export async function getDoc(
 }
 
 /** A post's comments as a signed-out reader sees them; the browser reads them itself (`lib/discussions.ts`). */
-export const getDiscussion = (slug: string) => get<Discussion>(`/api/discussions/posts/${slug}`);
+export const getDiscussion = (slug: string) => getFromApi<Discussion>(`/api/discussions/posts/${slug}`);
 
 export interface ReactionSummary {
   counts: Record<string, number>;
@@ -222,7 +219,7 @@ export const PICK_KINDS = [
 ] as const;
 
 export const getReactions = (slug: string, reactor: string) =>
-  get<ReactionSummary>(`/api/posts/${slug}/reactions?reactor=${encodeURIComponent(reactor)}`);
+  getFromApi<ReactionSummary>(`/api/posts/${slug}/reactions?reactor=${encodeURIComponent(reactor)}`);
 
 export async function toggleReaction(
   slug: string,
@@ -273,7 +270,7 @@ export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: Graph
  *  published yet"); callers must not confuse the two. */
 export async function getGraph(): Promise<CorpusGraph | null> {
   try {
-    return await get<CorpusGraph>("/api/graph");
+    return await getFromApi<CorpusGraph>("/api/graph");
   } catch {
     return null;
   }
@@ -303,7 +300,7 @@ export type ConnectRoute = {
  *  `hops` array means they are genuinely unconnected. */
 export async function getConnection(from: string, to: string): Promise<ConnectRoute | null> {
   try {
-    return await get<ConnectRoute>(
+    return await getFromApi<ConnectRoute>(
       `/api/connect?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
     );
   } catch {
@@ -335,7 +332,7 @@ export type ReadingPath = {
  *  the page falls back to showing neighbours rather than an error. */
 export async function getReadingPath(slug: string, steps = 6): Promise<ReadingPath | null> {
   try {
-    return await get<ReadingPath>(`/api/paths/${encodeURIComponent(slug)}?steps=${steps}`);
+    return await getFromApi<ReadingPath>(`/api/paths/${encodeURIComponent(slug)}?steps=${steps}`);
   } catch {
     return null;
   }
@@ -424,7 +421,7 @@ export async function getDiscovery({ from, question, k }: DiscoverQuery): Promis
       ? `from=${encodeURIComponent(from)}&`
       : "";
   try {
-    return await get<Discovery>(`/api/discover?${origin}k=${k}`);
+    return await getFromApi<Discovery>(`/api/discover?${origin}k=${k}`);
   } catch {
     return null;
   }
@@ -446,7 +443,7 @@ export type DiscoverMap = { model: string; points: MapPoint[] };
 /** Null when nothing is embedded: there's no meaning to place pages by. */
 export async function getDiscoverMap(): Promise<DiscoverMap | null> {
   try {
-    return await get<DiscoverMap>("/api/discover/map");
+    return await getFromApi<DiscoverMap>("/api/discover/map");
   } catch {
     return null;
   }
@@ -467,17 +464,17 @@ export type Surprise = {
 /** Null when the page isn't embedded. `turn` cycles the far-but-related pick. */
 export async function getSurprise(from: string, turn: number): Promise<Surprise | null> {
   try {
-    return await get<Surprise>(`/api/discover/surprise?from=${encodeURIComponent(from)}&turn=${turn}`);
+    return await getFromApi<Surprise>(`/api/discover/surprise?from=${encodeURIComponent(from)}&turn=${turn}`);
   } catch {
     return null;
   }
 }
 
 /** Published slugs per header area, for the reader-progress rings. */
-export const getNavSummary = () => get<import("./navigation").NavSummary>("/api/nav");
+export const getNavSummary = () => getFromApi<import("./navigation").NavSummary>("/api/nav");
 
 /** The header areas and widgets the owner configured (raw; parse with `parseNavigation`). */
-export const getNavigation = () => get<unknown>("/api/navigation");
+export const getNavigation = () => getFromApi<unknown>("/api/navigation");
 
 /** Whether the API and database answer, and which build runs (`/api/status`). Public: nothing about readers. */
 export type SiteStatus = {
@@ -485,7 +482,7 @@ export type SiteStatus = {
   build: string | null;
 };
 
-export const getSiteStatus = () => get<SiteStatus>("/api/status");
+export const getSiteStatus = () => getFromApi<SiteStatus>("/api/status");
 
 
 /**

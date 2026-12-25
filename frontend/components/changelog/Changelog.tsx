@@ -4,8 +4,10 @@ import Link from "next/link";
 import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { fetchChangelog, newSince, previousVisit, recordVisit, type ChangelogPage, type ChangelogVisit } from "../../lib/changelog";
 import { formatDay, monthName } from "../../lib/dates";
+import { failureWords } from "../../lib/failureWords";
 import { ExtrasNumeralView } from "../extras/ExtrasNumeralView";
 import { ChangeNoteText } from "../post/ChangeNotes";
+import ErrorNote from "../ui/ErrorNote";
 import { labelFor, type TopicLabel } from "../series/topicLabel";
 
 const never = () => () => {};
@@ -38,6 +40,7 @@ export function ChangelogList({
 }) {
   const [page, setPage] = useState(first);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const visit = useLastVisit();
   const fresh = visit ? newSince(page.items, visit) : 0;
 
@@ -57,8 +60,13 @@ export function ChangelogList({
   const loadOlder = async () => {
     if (!page.next_cursor) return;
     setLoading(true);
-    const next = await fetchChangelog(topic, page.next_cursor);
-    setPage({ items: [...page.items, ...next.items], next_cursor: next.next_cursor });
+    setFailed(null);
+    try {
+      const next = await fetchChangelog(topic, page.next_cursor);
+      setPage({ items: [...page.items, ...next.items], next_cursor: next.next_cursor });
+    } catch (error) {
+      setFailed(failureWords(error, "The older changes could not be loaded. Try again in a moment."));
+    }
     setLoading(false);
   };
 
@@ -100,6 +108,7 @@ export function ChangelogList({
       })}
       {page.next_cursor && (
         <div className="chg-more">
+          {failed && <ErrorNote>{failed}</ErrorNote>}
           <button className="k-btn sm" type="button" disabled={loading} onClick={() => void loadOlder()}>
             {loading ? "Loading…" : "Load older"}
           </button>

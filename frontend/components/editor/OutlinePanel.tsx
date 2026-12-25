@@ -12,6 +12,7 @@ import { aiSuggestion } from "./extensions/aiSuggestion";
 import { walkTree } from "./panelTree";
 import type { EditorSession } from "./useEditorSession";
 import type { PurposeCheck } from "./usePurposeCheck";
+import { KeyWords } from "../KeyHint";
 
 /** How long a finger rests on a heading before it lifts (the grip lifts at once). */
 const LONG_PRESS_MS = 350;
@@ -284,7 +285,9 @@ export function Outline({ session, check }: { session: EditorSession; check: Pur
           </button>
         )}
       </div>
-      <p className="ed-ol-hint">drag a heading = move its section · ⌥↑ ⌥↓ · ✦ ring: being changed</p>
+      <p className="ed-ol-hint">
+        <KeyWords>drag a heading = move its section · ⌥↑ ⌥↓ · ✦ ring: being changed</KeyWords>
+      </p>
       <span className="k-sk-live" role="status" aria-live="polite">
         {announcement}
       </span>

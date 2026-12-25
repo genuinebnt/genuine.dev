@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getPosts } from "../../lib/api";
-import { fetchSeriesList } from "../../lib/series";
+import { getPostsOrThrow } from "../../lib/api";
+import { fetchSeriesListOrThrow } from "../../lib/series";
 import { withDefaultCovers } from "../../lib/cover/defaults";
 import { fetchPopular } from "../../lib/popular";
 import { fetchTagDescriptions, fetchTopics } from "../../lib/topic";
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Topics", description: "Every topic, 
 export default timed(async function TopicsIndex({ searchParams }: { searchParams: SearchParams }) {
   const { tag, sort } = await searchParams;
   const requested = (Array.isArray(tag) ? tag[0] : tag)?.toLowerCase();
-  const [posts, topics, series, popular, tagNotes] = await Promise.all([getPosts(), fetchTopics(), fetchSeriesList(), fetchPopular(30, 3), fetchTagDescriptions()]);
+  const [posts, topics, series, popular, tagNotes] = await Promise.all([getPostsOrThrow(), fetchTopics(), fetchSeriesListOrThrow(), fetchPopular(30, 3), fetchTagDescriptions()]);
   const rail = buildTopicRail(posts, topics);
   const tagged = requested ? topicForTag(rail, posts, requested) : null;
   if (tagged && requested) redirect(`/topics/${tagged}${tagQuery([requested])}`);

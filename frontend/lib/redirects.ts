@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { PROXY_PATIENCE_MS } from "./speed/answers";
 
 /** A permanent redirect from an old site path to its replacement (Settings → Redirects, or a rename). */
 export type RedirectRule = { from: string; to: string };
@@ -11,7 +12,7 @@ async function loadRules(): Promise<Map<string, string>> {
   if (cached && Date.now() - cached.fetchedAt < REFRESH_MS) return cached.rules;
   let rules = new Map<string, string>();
   try {
-    const res = await fetch(`${API}/api/redirects`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/redirects`, { cache: "no-store", signal: AbortSignal.timeout(PROXY_PATIENCE_MS) });
     if (res.ok) rules = new Map(((await res.json()) as RedirectRule[]).map((rule) => [rule.from, rule.to]));
   } catch {
     // Served without redirects until the next refresh.
@@ -40,7 +41,7 @@ async function loadTagAliases(): Promise<Map<string, string>> {
   if (cachedAliases && Date.now() - cachedAliases.fetchedAt < REFRESH_MS) return cachedAliases.aliases;
   let aliases = new Map<string, string>();
   try {
-    const res = await fetch(`${API}/api/tags/aliases`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/tags/aliases`, { cache: "no-store", signal: AbortSignal.timeout(PROXY_PATIENCE_MS) });
     if (res.ok) aliases = new Map(((await res.json()) as TagAlias[]).map(({ alias, tag }) => [alias, tag]));
   } catch {
     // Served without aliases until the next refresh.

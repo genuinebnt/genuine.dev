@@ -167,7 +167,7 @@ html[data-scheme="dark"]:not([data-page-tone="sepia"]) .px img[src$=".svg" i]:is
   }
   .post-main .h-hero { font-size: 28px; line-height: 1.08; }
   // The series on a line of its own and the part under it: on one line the slash was left hanging where it broke.
-  .post-main .ly-crumb { display: grid; gap: 3px; letter-spacing: 0.1em; i { display: none; } span:last-child { color: var(--mut); } }
+  .post-main .ly-crumb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; letter-spacing: 0.1em; i { display: none; } span:last-child { color: var(--mut); } }
   html[data-line-spacing="compact"] .px { --px-lh: 1.45; }
   html[data-line-spacing="relaxed"] .px { --px-lh: 1.8; }
 }

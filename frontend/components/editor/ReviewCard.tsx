@@ -11,6 +11,7 @@ import FillBar from "../ui/FillBar";
 import { acceptedBy, createRewrite } from "./extensions/aiSuggestion";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { KeyWords } from "../KeyHint";
 
 const KIND_TITLE: Record<ReviewKind, string> = { directive: "Directives", code: "Code", fact: "Facts", wording: "Wording", flow: "Where this reader gets lost" };
 const KIND_ORDER: ReviewKind[] = ["directive", "code", "fact", "wording", "flow"];
@@ -270,7 +271,7 @@ function Row({ item, placed, onAccept, onShow, onDismiss }: { item: ReviewItem; 
       {!accepted && !placed && <p className="why">The text changed since; this one can no longer be placed.</p>}
       <div className="acts">
         {accepted ? (
-          <span className="why">⌘Z takes it back</span>
+          <span className="why"><KeyWords>⌘Z takes it back</KeyWords></span>
         ) : (
           <>
             {finding.replacement !== null && (

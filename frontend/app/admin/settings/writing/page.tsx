@@ -9,6 +9,7 @@ import { useSettingsForm } from "../../../../components/admin/settings/useSettin
 import { Switch } from "../../../../components/admin/settings/controls";
 import Segmented from "../../../../components/ui/Segmented";
 import { Select } from "../../../../components/ui/Select";
+import { KeyWords } from "../../../../components/KeyHint";
 import { fetchTopics, type Topic } from "../../../../lib/topic";
 import { DEFAULT_WRITING_DEFAULTS, fetchWritingDefaults, saveWritingDefaults, TEMPLATE_LIMIT, SPELLCHECK_LANGUAGES, type Autosave, type SpellcheckLanguage } from "../../../../lib/writingDefaults";
 
@@ -71,7 +72,7 @@ export default function WritingSettingsPage() {
         <SettingField
           id="writing-autosave"
           label="Drafts save after"
-          help="How long after your last keystroke a draft that already exists saves itself. A new post waits for its first ⌘S; live and scheduled posts wait for Update."
+          help={<KeyWords>How long after your last keystroke a draft that already exists saves itself. A new post waits for its first ⌘S; live and scheduled posts wait for Update.</KeyWords>}
           {...field("autosave")}
         >
           <Segmented value={draft.autosave} options={AUTOSAVE} label="Drafts save after" onChange={(autosave) => set("autosave", autosave)} />

@@ -14,7 +14,7 @@
 
 // ── fields and controls ─────────────────────────────────────────────────────
 .k-fld {
-  display: grid; gap: 6px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
   > label, > .k-fld-l { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 }
 .k-seg {
@@ -215,7 +215,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   &.err { border-color: var(--bad); }
   &.ok { border-color: var(--grn); }
   &.mono { font: 500 12.5px var(--mono); }
-  &[readonly] { color: var(--mut); cursor: default; &:focus { border-color: var(--line); } }
+  &[readonly] { color: var(--mut); cursor: default; }
 }
 // A text area is as tall as its `rows`.
 textarea.k-inp {
@@ -466,7 +466,7 @@ textarea.k-inp {
 .k-ai-card {
   @include ai-card;
   .h { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--vio); }
-  p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
+  p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
 }
 .k-ai-acts {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;

@@ -120,7 +120,7 @@ $tile: 32px;
   &.has-ic { grid-template-columns: $tile minmax(0, 1fr); column-gap: $pad; > .ed-ic { grid-row: 1 / 3; } }
   &.has-ic.tall { > .ed-ic { grid-row: 1; margin: 0; } > .ed-prop-v { grid-column: 1 / -1; margin-block-start: 8px; } }
   @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); }
-  &:has(:is(input, textarea):focus, [aria-expanded="true"]) { background: color-mix(in oklab, var(--raise) 60%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
+  &:has(:is(input, textarea):focus, :is(.k-select, .k-selbtn):focus-visible, [aria-expanded="true"]) { background: color-mix(in oklab, var(--raise) 60%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
 }
 // Its arrow is level with the picture, not with the value under the name.
 .ed-prop.has-ic:not(.tall) .ed-prop-v > :is(.k-select, .k-selbtn) { padding-inline-end: 24px; > svg { position: absolute; inset-inline-end: $pad; inset-block-start: calc(50% - 6px); } }

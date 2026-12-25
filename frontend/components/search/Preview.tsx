@@ -5,6 +5,7 @@ import { plural } from "../../lib/plural";
 import type { MatchKind, PaletteItem } from "../../lib/search/palette";
 import { parseSnippet } from "../../lib/searchSnippet";
 import type { ToolKind } from "../../lib/tools";
+import { KeyWords } from "../KeyHint";
 import { capitalised, kindLabel, topicOf } from "./PaletteRow";
 
 const TOOL_LABEL: Record<ToolKind, string> = { calc: "Calculator", convert: "Conversion", date: "Date", zone: "Time zone", base: "Number base", colour: "Colour", text: "Text", encode: "Encoding" };
@@ -66,7 +67,9 @@ export function Preview({ item }: { item: PaletteItem }) {
           {facts.map(([label, value]) => (
             <div key={label}>
               <span>{label}</span>
-              <b>{value}</b>
+              <b>
+                <KeyWords>{value}</KeyWords>
+              </b>
             </div>
           ))}
         </div>

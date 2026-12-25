@@ -41,7 +41,7 @@
 }
 .lb-sug-hd .hd-ib svg { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
 .lb-sug-sw {
-  display: grid; gap: 6px; transition: opacity 0.18s ease;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; transition: opacity var(--dur) ease;
   &.out { opacity: 0; }
 }
 .lb-sug-acts { display: flex; gap: 10px; margin-top: 4px; }
@@ -60,7 +60,7 @@
 .lb-rowmenu > .lb-sched { border: 0; background: none; box-shadow: none; }
 .lb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .lb-col {
-  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--inset);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--inset);
   min-height: 420px; align-content: start; transition: border-color 0.15s;
   &.over { border-color: var(--c); }
 }
@@ -75,7 +75,7 @@
   span:last-child { color: var(--dim); }
 }
 .lb-card {
-  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
   cursor: grab; color: inherit; text-decoration: none;
   transition: transform 0.2s var(--ease), box-shadow 0.2s, border-color 0.2s;
   &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -18px var(--shadow); }
@@ -139,7 +139,7 @@
   display: grid; grid-template-columns: 30px minmax(0, 1fr) 44px; gap: 10px; align-items: center; min-height: 64px; box-sizing: border-box;
   padding: 10px 8px 10px 14px; border-top: 1px solid var(--line2);
   > .n { font: 800 18px var(--mono); color: var(--n, var(--vio)); }
-  > a, > div { display: grid; gap: 5px; min-width: 0; color: inherit; text-decoration: none; }
+  > a, > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; color: inherit; text-decoration: none; }
   b { font: 700 15px/1.35 var(--sans); color: var(--fg); overflow-wrap: anywhere; }
   .m { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 11.5px var(--mono); color: var(--dim); }
   &.planned { > .n { color: var(--line); } b { color: var(--dim); } }
@@ -161,9 +161,9 @@
 .lb-sform-foot { display: flex; align-items: center; gap: 8px; }
 // A textarea scrolls its own text, so it must not hand the scroll on to the page.
 .lb-ta { height: auto; padding: 10px 12px; line-height: 1.5; resize: vertical; overscroll-behavior: contain; }
-.lb-ocs { display: grid; gap: 10px; }
+.lb-ocs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .lb-oc {
-  display: grid; gap: 8px; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg);
   legend { padding: 0 4px; }
 }
 .lb-oc-head { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 8px; align-items: center; }
@@ -290,7 +290,7 @@
   &.drop { border: 2px solid var(--acc); padding: 6px 7px; background: var(--acc-bg); }
   &.drag { opacity: 0.5; }
   &.today { border: 2px solid var(--acc); padding: 6px 7px; box-shadow: 0 0 0 4px var(--acc-bg); .k { color: var(--acc); font-weight: 800; } }
-  &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); }
+  &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); &:focus-visible { outline-color: var(--acc); } }
 }
 .c-key {
   display: grid; grid-template-columns: 34px auto 34px auto 34px auto 34px auto; justify-content: start; gap: 8px 12px; align-items: center;
@@ -336,7 +336,7 @@
 .c-key .sw.idea { border-style: dashed; border-color: var(--mut); }
 .c-note { font-size: 13px; color: var(--mut); }
 .c-idea-in { flex: 1; min-width: 0; height: 32px; }
-.c-draft { display: grid; gap: 4px; }
+.c-draft { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .c-due { display: flex; gap: 6px; align-items: center; }
 .c-year { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .c-mini {
@@ -374,8 +374,8 @@
   .chip { align-self: flex-start; font: 700 11px var(--mono); letter-spacing: 0.12em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
 }
 .c-also {
-  margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px;
-  a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
+  margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 13px;
+  a { color: var(--mut); overflow-wrap: anywhere; text-decoration: none; &:hover { color: var(--fg); } }
 }
 .c-more { justify-self: start; align-self: flex-start; }
 // Cards are dragged with a mouse; a finger has "Schedule here" and the date field.
@@ -383,7 +383,7 @@
 .c-ask { flex: none; align-self: start; }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
-.c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
+.c-drafts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; .ly-it { cursor: grab; } }
 @container room (max-width: 1180px) {
   .c-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .c-sum { grid-template-columns: 1fr 1fr; }
@@ -492,8 +492,8 @@
 }
 
 // An item's card or row with the assistant's strip, mark and question under it (components/admin/assistant/ItemAssist).
-.lb-cardx { display: grid; gap: 6px; }
-.lb-tc { display: grid; gap: 4px; min-width: 0; }
+.lb-cardx { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.lb-tc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .lb-rw {
   border-top: 1px solid var(--line2);
   &:first-child { border-top: 0; }
@@ -510,7 +510,7 @@
 .lb-sga { padding-inline: 12px; .ag-ia-corner { inset-block-start: -34px; inset-inline-end: 2px; } .ag-ia:has(.ag-ia-strip, .ag-ia-ed, .ag-ia-q) { padding-block: 6px; } }
 
 // Board 32 M329/M328: the week with hours.
-.c-wkgrid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
+.c-wkgrid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .c-wkhead, .c-allday { display: grid; grid-template-columns: 46px repeat(7, minmax(0, 1fr)); }
 .c-wkhead button {
   border: 0; background: none; cursor: pointer; text-align: center; font: 700 13px var(--mono); color: var(--fg); padding: 2px; border-radius: 8px;
@@ -519,7 +519,7 @@
 }
 .c-allday {
   min-height: 26px; border-bottom: 1px solid var(--line2); padding-bottom: 6px; align-items: start;
-  > span { padding: 0 3px; display: grid; gap: 3px; min-width: 0; }
+  > span { padding: 0 3px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; min-width: 0; }
   > span:first-child { font: 500 9.5px var(--mono); color: var(--dim); padding-top: 4px; }
 }
 .c-allday-chip {
@@ -566,11 +566,11 @@
 
 // Board 32 M327/M333/M334: quick add, hover preview and the checks flag.
 .c-qa {
-  position: fixed; z-index: 30; inline-size: 300px; display: grid; gap: 8px; padding: 12px;
+  position: fixed; z-index: 30; inline-size: 300px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px;
   @include menu-shell;
 }
 .c-pv {
-  position: fixed; z-index: 30; inline-size: 280px; display: grid; gap: 6px; padding: 10px; pointer-events: none;
+  position: fixed; z-index: 30; inline-size: 280px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px; pointer-events: none;
   @include menu-shell;
   border-block-start-width: 3px;
   b { font: 700 13.5px var(--sans); color: var(--fg); }
@@ -589,10 +589,10 @@
 .c-blk.mail { background: var(--grn-bg); border: 1px solid var(--grn); span { color: var(--grn); } }
 
 // Board 32 M338/M339: moving several posts at once.
-.c-bulk { display: grid; gap: 8px; }
-.c-bulk-panel { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
+.c-bulk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.c-bulk-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
 .c-bulk-list {
-  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-height: 180px; overflow-y: auto; overscroll-behavior: contain;
   li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } em { font: 500 11px var(--mono); font-style: normal; color: var(--dim); white-space: nowrap; } }
 }
 .c-empty {
@@ -610,7 +610,7 @@
   i.mail { background: transparent; border: 1px solid var(--grn); }
   i.routine { background: transparent; border: 1px dashed var(--vio); }
 }
-.c-wkagenda { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px; display: grid; gap: 6px; }
+.c-wkagenda { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .c-strip {
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;
   button { padding: 8px 0; border: 0; border-radius: 8px; background: none; font: 600 11px var(--mono); color: var(--mut); cursor: pointer; &.on { background: var(--acc-bg); color: var(--acc); } }
@@ -618,10 +618,10 @@
 .c-ag-row {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 30px; border-top: 1px solid var(--line2); padding-top: 4px;
   > span { font: 500 10px var(--mono); color: var(--dim); padding-top: 4px; }
-  > div { display: grid; gap: 4px; min-width: 0; }
+  > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 }
 .c-ag-post {
-  display: grid; gap: 1px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-left-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; text-align: start; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-inline-start-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
   b { font: 600 12.5px var(--sans); } em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
   &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
 }
@@ -649,7 +649,7 @@ button.c-link { border: 0; background: none; cursor: pointer; padding: 0; }
 
 // What needs a look (board `NeedsALook.html`): each finding is a card, and the cards share one row, however few. A card is as tall
 // as its neighbours; one with room for it says more and gets a real button.
-.nal { display: grid; gap: 12px; margin-block-end: 16px; }
+.nal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block-end: 16px; }
 .nal-row {
   display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none;
   &.more { grid-template-columns: repeat(var(--n), minmax(0, 1fr)) 112px; }
