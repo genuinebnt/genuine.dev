@@ -16,7 +16,7 @@ export type AiResultRequest =
   | { kind: "define"; term: string; after: number; definition?: string }
   | { kind: "title-lab" | "tldr" | "repurpose" }
   | { kind: "diagram-spec"; source: string; after: number }
-  /** A photo of a drawing, redrawn; it goes in the place of an empty line, or after the block the cursor is in. */
+  /** A photo of a sketch, made into the block that shows it; it goes in the place of an empty line, or after the block the cursor is in. */
   | { kind: "photo-drawing"; place: { from: number; to: number } }
   | { kind: "animate-diagram"; svg: string; block: Range; source: string }
   | { kind: "code-tool"; tool: CodeHandler; code: CodeContext }

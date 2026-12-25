@@ -70,8 +70,8 @@ const COMPOSE = [
       { kind: "compare", why: "Best for one path against the other.", columns: ["In the map", "Not in the map"], rows: [{ name: "Asked", cells: ["the map", "the map, then the disk"] }, { name: "Read", cells: ["nothing", "one page"] }] },
     ],
   })],
-  [/photo or a screenshot of a drawing/, () => JSON.stringify({ ...SPEC, unsure: ["Disk"] })],
-  [/^The picture is a drawing in an article|^The first picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
+  [/^The picture is a photo or a screenshot of something/, () => JSON.stringify({ drawings: [{ kind: "flow", ...SPEC, unsure: ["Disk"] }], differs: "" })],
+  [/^The picture is a drawing in an article|^The (?:first )?picture is what the author photographed/, () => JSON.stringify({ problems: [] })],
   // The longest a comparison gets, with a warning under it: both have to fit a narrow column.
   [/^Two versions of one figure/, (figures) => {
     const [changed, own] = namesOf(figures, ADDED);

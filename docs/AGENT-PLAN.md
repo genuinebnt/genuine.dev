@@ -2985,7 +2985,7 @@ Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as
 - [x] Code, by the line, and own SVGs, by the shape (2026-12-22, `lib/editor/askCode.ts`, `askSvg.ts`, `pictureParts.ts`; browser-checked with scripted answers, not with a live model)
 
 **70.4 Photo in, and a second look**
-- [x] A photo of a whiteboard becomes a `:::flow`
+- [x] A photo of a whiteboard becomes a `:::flow`; since 2026-12-24 a photo of any sketch becomes the block that shows it: diagram, sequence, table, timeline, chart, formula, code, steps or memory layout, with an optional line from the author (ADR 2026-12-24-a-photo-becomes-the-block-it-shows; not run with a real model yet)
 - [x] The model looks at a picture of the result; a box or number that is not in the text is marked
 - [x] From a paragraph, three different kinds of picture to choose from, each with its reason
 

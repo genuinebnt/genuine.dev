@@ -197,7 +197,7 @@
 {"kind":"block","name":"Coverage grid","about":"components and what they do","at":"the / menu of the editor","words":"grid"},
 {"kind":"block","name":"Tech stack grid","about":"tools and their jobs","at":"the / menu of the editor","words":"stack tools"},
 {"kind":"block","name":"Service cards","about":"one card per service","at":"the / menu of the editor","words":"services"},
-{"kind":"block","name":"Drawing from a photo","about":"a whiteboard or a sketch, redrawn","at":"the / menu of the editor","words":"whiteboard picture camera sketch paper scan ai"},
+{"kind":"block","name":"From a photo or a sketch","about":"becomes a diagram, chart or table","at":"the / menu of the editor","words":"drawing whiteboard picture camera paper hand drawn scan convert chart table timeline sequence formula ai"},
 {"kind":"block","name":"Image","about":"upload or pick from the library","at":"the / menu of the editor","words":"picture photo upload"},
 {"kind":"block","name":"Equation","about":"display maths","at":"the / menu of the editor","words":"math latex katex"},
 {"kind":"block","name":"Link card","about":"a link with its title, or a YouTube video","at":"the / menu of the editor","words":"bookmark link card url preview video youtube embed talk"},

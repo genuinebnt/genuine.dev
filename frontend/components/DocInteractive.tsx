@@ -52,11 +52,13 @@ function activateCodeProjectsOnDemand(root: ParentNode): () => void {
  * (`lib/typeset.ts`), so KaTeX is fetched only for text the browser asked for itself: a preview, a note that slides in.
  */
 export async function renderMath(root: ParentNode) {
-  const formulas = [...root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]")].filter(
+  const undrawn = () => [...root.querySelectorAll<HTMLElement>(".math-block[data-math], [data-math-style]")].filter(
     (formula) => formula.textContent?.trim() && !formula.querySelector(".katex, .katex-error"),
   );
-  if (formulas.length > 0) await loadKatex();
-  for (const formula of formulas) drawFormula(formula, (formula.textContent ?? "").trim(), formula.dataset.mathStyle !== "inline");
+  if (undrawn().length === 0) return;
+  await loadKatex();
+  // Asked again: another call may have drawn one meanwhile, and what a drawn formula says is not its TeX any more.
+  for (const formula of undrawn()) drawFormula(formula, (formula.textContent ?? "").trim(), formula.dataset.mathStyle !== "inline");
 }
 
 /**

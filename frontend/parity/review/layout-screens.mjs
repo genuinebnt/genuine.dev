@@ -481,10 +481,19 @@ const THREE_PICTURES = JSON.stringify({
     { kind: "compare", why: "Best for one version against the other.", columns: ["Visible", "Hidden"], rows: [{ name: "Writer", cells: ["committed", "still running"] }, { name: "Deleter", cells: ["none", "committed before"] }] },
   ],
 });
-const PHOTO_ANSWER = JSON.stringify({
+const PHOTO_ANSWER = JSON.stringify({ differs: "", drawings: [{
+  kind: "flow",
   title: "How a job runs, from the whiteboard in the small meeting room", desc: "A job goes through a queue.", unsure: ["Postgres, one copy"],
   nodes: [{ id: "api", label: "API", tone: "fnc" }, { id: "queue", label: "Queue", tone: "acc" }, { id: "worker", label: "Worker", tone: "vio" }, { id: "db", label: "Postgres, one copy", tone: "grn" }],
   edges: [{ from: "api", to: "queue", label: "push" }, { from: "queue", to: "worker" }, { from: "worker", to: "db" }],
+}] });
+/** Two drawings on one photo: numbers read off a scale, names too long for a narrow column, and words that do not agree with it. */
+const PHOTO_OF_TWO = JSON.stringify({
+  differs: "You say there are four kinds of lock; the photo has three bars.",
+  drawings: [
+    { kind: "chart", title: "p99 wait for a row, 64 writers at once", unit: "ms", better: "lower", categories: ["Mutex", "RwLock, writers first", "Lock-free"], series: [{ name: "", values: [48, 14, 3] }], numbers: "axis", unsure: ["RwLock, writers first"] },
+    { kind: "table", header: ["Lock", "Readers", "Writers", "What a waiting thread does"], rows: [["Mutex", "one", "one", "sleeps in the kernel"], ["RwLock", "many", "one", "sleeps in the kernel"], ["Lock-free", "many", "many", "tries again"]], unsure: [] },
+  ],
 });
 /** A picture small enough to write down here: what is in it is the mocked answer's business. */
 const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
@@ -1389,18 +1398,20 @@ export const SCREENS = [
       await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
     },
   }),
-  admin("editor-photo-drawing", `/admin/edit/${MVCC.split("/").pop()}`, {
+  ...[["editor-photo-drawing", PHOTO_ANSWER, ""], ["editor-photo-two-drawings", PHOTO_OF_TWO, "How long four kinds of lock make a writer wait"]].map(([name, answer, words]) => admin(name, `/admin/edit/${MVCC.split("/").pop()}`, {
     explore: true,
-    mock: { "/api/admin/ai/availability": { ...MODEL_READY, reads: { pictures: true, pdf: false } }, "/api/admin/ai/compose": { markdown: PHOTO_ANSWER, diagnostics: [], attempts: 1 } },
+    mock: { "/api/admin/ai/availability": { ...MODEL_READY, reads: { pictures: true, pdf: false } }, "/api/admin/ai/compose": { markdown: answer, diagnostics: [], attempts: 1 } },
     open: async (p) => {
       await p.locator(".ed-ws .ProseMirror > p").first().click();
       await p.keyboard.press("Enter");
       await p.keyboard.type("/whiteboard");
-      await p.locator(".ed-slash, [role=listbox]").filter({ hasText: "Drawing from a photo" }).first().waitFor();
+      await p.locator(".ed-slash, [role=listbox]").filter({ hasText: "From a photo or a sketch" }).first().waitFor();
       await p.keyboard.press("Enter");
       await p.locator(".ag-cardx input[type=file]").setInputFiles({ name: "board.png", mimeType: "image/png", buffer: DOT });
-      await p.locator(".ag-drawn").waitFor({ timeout: 30_000 });
+      await p.locator(".ag-say textarea").fill(words);
+      await p.locator(".ag-cardx .k-ai-acts .go").click();
+      await p.locator(".ag-drawn").first().waitFor({ timeout: 30_000 });
       await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
     },
-  }),
+  })),
 ];

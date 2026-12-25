@@ -468,6 +468,15 @@ mod tests {
     }
 
     #[test]
+    fn a_header_that_names_no_category_opens_with_an_empty_cell() {
+        let (html, problems) =
+            drawn(":::chart \"p99 wait\" ms\n|  | p99 wait\nMutex | 48\nRwLock | 14\n:::");
+
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(html.contains("<figcaption>p99 wait</figcaption>"), "{html}");
+    }
+
+    #[test]
     fn a_markdown_table_body_reads_the_same_as_bare_rows() {
         let bare = parse("queue | ms\nMutex | 1,200").expect("bare rows");
         let ruled = parse("| queue | ms |\n|---|--:|\n| Mutex | 1,200 |").expect("a table");
