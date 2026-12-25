@@ -278,7 +278,7 @@ const sequence: Kind = {
   about: () => [],
 };
 
-const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, toy, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, toy, diagram: picture, svg: picture, "safe-svg": picture, "step-by-step": sequence };
 
 /** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
 export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);

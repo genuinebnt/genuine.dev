@@ -428,9 +428,9 @@ mod tests {
 
     #[test]
     fn a_replacement_cut_off_where_its_quote_is_cut_off_is_whole() {
-        let quote = ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"C\"";
+        let quote = ":::step-by-step\n:::step \"A\"\nOne\n:::\n:::step \"C\"";
         let replacement =
-            ":::diagram-sequence\n:::step \"A\"\nOne\n:::\n:::step \"B\"\nTwo\n:::\n:::step \"C\"";
+            ":::step-by-step\n:::step \"A\"\nOne\n:::\n:::step \"B\"\nTwo\n:::\n:::step \"C\"";
 
         assert!(rules_on(json!({ "quote": quote, "replacement": replacement })).is_empty());
         assert!(!rules_on(json!({ "quote": "One", "replacement": replacement })).is_empty());

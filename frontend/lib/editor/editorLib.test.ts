@@ -38,7 +38,7 @@ describe("outlineOf", () => {
 describe("findMatches", () => {
   const doc = testDoc([
     p(text("moves tail yet tail")),
-    { type: "directive", attrs: { name: "diagram-sequence", source: ':::diagram-sequence\n:::step "Swing tail"\n:::\n:::' } },
+    { type: "directive", attrs: { name: "step-by-step", source: ':::step-by-step\n:::step "Swing tail"\n:::\n:::' } },
     p(text("Tailor "), { type: "image", attrs: { src: "/a.png" } }, text(" tail")),
   ]);
 

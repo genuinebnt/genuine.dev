@@ -9,6 +9,7 @@ mod emit;
 mod groups;
 mod layout;
 pub mod recipe;
+pub mod stepped;
 mod steps;
 mod verify;
 
@@ -110,7 +111,7 @@ pub struct EdgeSpec {
     pub dashed: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Spec {
     #[serde(default)]
     pub direction: Direction,

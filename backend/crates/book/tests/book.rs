@@ -406,7 +406,7 @@ fn an_article_opens_on_its_own_title_and_lists_its_sections() {
 fn a_drawing_with_a_layout_for_phones_is_drawn_once_in_every_step() {
     let step = ":::step \"Here\"\n<svg viewBox=\"0 0 640 90\"><rect width=\"600\" height=\"80\"/></svg>\n\
                 <svg data-for=\"phone\" viewBox=\"0 0 372 90\"><rect width=\"300\" height=\"80\"/></svg>\n:::\n";
-    let body = html(&format!(":::diagram-sequence\n{step}{step}:::\n"));
+    let body = html(&format!(":::step-by-step\n{step}{step}:::\n"));
     assert_eq!(body.matches("fig-tall").count(), 2);
     let opened = Opened::new(&build(&series(vec![chapter("/writing/a", &body)])).expect("a book"));
     assert_eq!(opened.chapter(1).matches("<img").count(), 2);

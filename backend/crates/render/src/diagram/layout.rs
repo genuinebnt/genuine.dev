@@ -78,6 +78,7 @@ pub(super) const STACKED: Metrics = Metrics {
     ..CLOSE
 };
 
+#[derive(Clone)]
 pub(super) struct PlacedNode {
     pub id: String,
     pub label: String,
@@ -99,6 +100,7 @@ impl PlacedNode {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct PlacedEdge {
     pub id: String,
     pub from: usize,
@@ -112,6 +114,7 @@ pub(super) struct PlacedEdge {
     pub label_at: (f64, f64),
 }
 
+#[derive(Clone)]
 pub(super) struct Layout {
     pub width: u32,
     pub height: u32,
@@ -130,7 +133,7 @@ pub(super) struct Vertex {
 }
 
 /// A label broken between words so that no line is much wider than a node; a single longer word keeps its line.
-fn wrap(label: &str) -> Vec<String> {
+pub(super) fn wrap(label: &str) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     for word in label.split_whitespace() {
         match lines.last_mut() {

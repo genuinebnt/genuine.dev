@@ -949,7 +949,7 @@ mod tests {
         );
         assert!(
             audit(&format!(
-                ":::diagram-sequence\n:::step \"First\"\n{}\n:::\n:::",
+                ":::step-by-step\n:::step \"First\"\n{}\n:::\n:::",
                 svg("<rect/>")
             ))
             .is_empty()
@@ -968,7 +968,7 @@ mod tests {
         assert_eq!(figure(":::explore\nx = 1\n:::"), vec![Severity::Warn]);
         assert!(figure(":::explore \"Cost of a retry\"\nx = 1\n:::").is_empty());
         let half = format!(
-            ":::diagram-sequence\n:::step \"First\"\n{0}\n:::\n:::step\n{0}\n:::\n:::",
+            ":::step-by-step\n:::step \"First\"\n{0}\n:::\n:::step\n{0}\n:::\n:::",
             svg("<rect/>")
         );
         assert_eq!(figure(&half), vec![Severity::Warn]);
@@ -1033,7 +1033,7 @@ mod tests {
         );
         assert!(audit(&format!(":::diagram \"Spinner\"\n{with_pause}\n:::")).is_empty());
         let stepper = format!(
-            ":::diagram-sequence\n:::step \"One\"\n{}\n:::\n:::",
+            ":::step-by-step\n:::step \"One\"\n{}\n:::\n:::",
             svg(
                 "<style>.x{animation:spin 2s infinite} @media (prefers-reduced-motion: reduce){.x{animation:none}}</style>"
             )

@@ -79,7 +79,7 @@ describe("what a drawing is", () => {
 
 describe("the drawings of a sequence", () => {
   const step = (caption: string, words: string, between = "") => `:::step "${caption}"\n${between}<svg viewBox="0 0 400 100"><rect width="9" height="9"/><text x="4">${words}</text></svg>\n:::`;
-  const SEQUENCE = `:::diagram-sequence\n${step("It asks", "SYN")}\n${step("It answers", "SYN-ACK")}\n:::`;
+  const SEQUENCE = `:::step-by-step\n${step("It asks", "SYN")}\n${step("It answers", "SYN-ACK")}\n:::`;
   const edit = (block: string, ...edits: SvgEdit[]) => editDrawing(block, [{ words: "", edits }]);
 
   it("are numbered across the steps, and written back as they were", () => {
@@ -94,13 +94,13 @@ describe("the drawings of a sequence", () => {
   it("get a missing step as a copy of the one before, changed by that one's numbers and leaving it alone", () => {
     const got = edit(SEQUENCE, { do: "step", after: 1, caption: 'It "waits"', edits: [{ do: "text", n: 3, text: "queued" }, { do: "after", n: 3, svg: '<circle r="2"/>' }] });
     if ("error" in got) throw new Error(got.error);
-    expect(got.ok.block).toBe(`:::diagram-sequence\n${step("It asks", "SYN")}\n${step("It 'waits'", 'queued</text><circle r="2"/><text x="4">').replace('<text x="4"></text>', "")}\n${step("It answers", "SYN-ACK")}\n:::`);
+    expect(got.ok.block).toBe(`:::step-by-step\n${step("It asks", "SYN")}\n${step("It 'waits'", 'queued</text><circle r="2"/><text x="4">').replace('<text x="4"></text>', "")}\n${step("It answers", "SYN-ACK")}\n:::`);
     expect(got.ok.fresh).toEqual([6, 7]);
     expect(edit(SEQUENCE, { do: "step", after: 1, caption: "x", edits: [{ do: "remove", n: 6 }] })).toMatchObject({ error: expect.stringContaining("not in step 1") });
   });
   it("lose a step with its caption, the first one too", () => {
-    expect(edit(SEQUENCE, { do: "drop", step: 1 })).toMatchObject({ ok: { block: `:::diagram-sequence\n${step("It answers", "SYN-ACK")}\n:::` } });
-    expect(edit(SEQUENCE, { do: "drop", step: 2 })).toMatchObject({ ok: { block: `:::diagram-sequence\n${step("It asks", "SYN")}\n:::` } });
+    expect(edit(SEQUENCE, { do: "drop", step: 1 })).toMatchObject({ ok: { block: `:::step-by-step\n${step("It answers", "SYN-ACK")}\n:::` } });
+    expect(edit(SEQUENCE, { do: "drop", step: 2 })).toMatchObject({ ok: { block: `:::step-by-step\n${step("It asks", "SYN")}\n:::` } });
     expect(edit(SEQUENCE, { do: "drop", step: 1 }, { do: "drop", step: 2 })).toMatchObject({ error: "a sequence keeps at least one step" });
   });
   it("say which step there is not, and that one drawing has none", () => {

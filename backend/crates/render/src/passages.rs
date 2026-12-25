@@ -529,7 +529,7 @@ mod tests {
 
     #[test]
     fn code_and_data_give_only_their_titles() {
-        let draft = ":::diagram-sequence wide\n:::step \"The client asks.\"\n<svg><text>srvr</text></svg>\n:::\n:::\n\
+        let draft = ":::step-by-step wide\n:::step \"The client asks.\"\n<svg><text>srvr</text></svg>\n:::\n:::\n\
             :::chart \"Latency\" ms lower\nq | a\nMutx | 1\n:::\n\
             :::codebase \"A queue\"\n```rust filename=\"src/main.rs\"\nmod quue;\n```\n:::step src/main.rs 1\nIt starts here.\n:::\n:::\n\
             ```rust\n:::callout\nfn mian() {}\n```\n";

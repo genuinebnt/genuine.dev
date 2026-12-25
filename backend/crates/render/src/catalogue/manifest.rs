@@ -6,7 +6,9 @@
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Menu, Scope, ai_actions, find};
+use super::{
+    ArgKind, ArgSpec, DIRECTIVES, DirectiveSpec, Fallback, Menu, Scope, ai_actions, called, find,
+};
 use crate::directive;
 
 #[derive(Serialize)]
@@ -79,7 +81,7 @@ pub fn block_schema() -> Value {
             json!({
                 "type": "object",
                 "title": spec.name,
-                "description": spec.summary,
+                "description": format!("{}. {}", spec.menu.map_or(spec.name, |menu| menu.label), spec.summary),
                 "properties": {
                     "directive": { "const": spec.name },
                     "args": { "type": "object", "properties": properties, "required": required, "additionalProperties": false },
@@ -102,8 +104,12 @@ pub fn describe(name: &str) -> Option<String> {
 
 fn describe_spec(spec: &DirectiveSpec) -> String {
     let mut text = format!(
-        "`:::{}` — {}\nUse it for: {}\nSyntax: {}\n",
-        spec.name, spec.summary, spec.when_to_use, spec.syntax
+        "`:::{}`{} — {}\nUse it for: {}\nSyntax: {}\n",
+        spec.name,
+        called(spec),
+        spec.summary,
+        spec.when_to_use,
+        spec.syntax
     );
     if !spec.args.is_empty() {
         let args: Vec<String> = spec
@@ -248,13 +254,13 @@ mod tests {
         for spec in DIRECTIVES {
             for name in std::iter::once(&spec.name).chain(spec.aliases) {
                 forms.insert(format!(":::{name}"));
-            }
-            for arg in spec.args {
-                let form = format!(":::{} {}", spec.name, arg.name);
-                if let ArgKind::Choice(options) = arg.kind {
-                    forms.extend(options.iter().map(|option| format!("{form}={option}")));
+                for arg in spec.args {
+                    let form = format!(":::{name} {}", arg.name);
+                    if let ArgKind::Choice(options) = arg.kind {
+                        forms.extend(options.iter().map(|option| format!("{form}={option}")));
+                    }
+                    forms.insert(form);
                 }
-                forms.insert(form);
             }
         }
         forms

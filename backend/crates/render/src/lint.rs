@@ -460,7 +460,7 @@ mod tests {
 
     #[test]
     fn a_problem_in_a_block_body_needs_the_assistant_and_a_stray_closer_is_left_for_the_author() {
-        let found = lint_directives(":::diagram-sequence\nno steps here\n:::\n\n:::\n");
+        let found = lint_directives(":::step-by-step\nno steps here\n:::\n\n:::\n");
         let remedies: Vec<Remedy> = found.iter().map(|issue| issue.remedy).collect();
         assert_eq!(remedies, vec![Remedy::Assist, Remedy::Yours]);
     }

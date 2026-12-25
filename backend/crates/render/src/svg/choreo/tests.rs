@@ -77,7 +77,7 @@ fn the_block_is_a_diagram_sequence_whose_frames_survive_cleaning_unchanged() {
     assert!(
         compiled
             .block
-            .starts_with(":::diagram-sequence\n:::step \"Start\"\n<svg")
+            .starts_with(":::step-by-step\n:::step \"Start\"\n<svg")
     );
     assert!(compiled.block.ends_with("\n:::\n:::"));
     for frame in &compiled.frames {
@@ -271,7 +271,7 @@ fn an_edge_no_step_names_waits_for_both_its_nodes_and_an_empty_start_is_not_show
     assert!(
         compiled
             .block
-            .starts_with(":::diagram-sequence\n:::step \"A read\"\n<svg"),
+            .starts_with(":::step-by-step\n:::step \"A read\"\n<svg"),
         "{}",
         compiled.block
     );

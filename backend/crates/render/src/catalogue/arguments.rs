@@ -145,9 +145,10 @@ pub const RULES: &[ArgumentRule] = &[
 
 /// The rules `block` breaks, in order.
 pub fn broken_by(block: &Block) -> impl Iterator<Item = &'static ArgumentRule> + '_ {
+    let name = super::find(&block.name).map_or(block.name.as_str(), |spec| spec.name);
     RULES
         .iter()
-        .filter(move |rule| rule.directive == block.name && rule.is_missing(block))
+        .filter(move |rule| rule.directive == name && rule.is_missing(block))
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@
     "name": "chart",
     "label": "Chart",
     "hint": "numbers side by side",
-    "keywords": "bar graph benchmark",
+    "keywords": "bar graph benchmark latency throughput measurements",
     "styles": [
       "Lower is better",
       "Higher is better"
@@ -15,9 +15,9 @@
   },
   {
     "name": "sequence",
-    "label": "Sequence",
+    "label": "Sequence diagram",
     "hint": "who says what, in order",
-    "keywords": "messages calls",
+    "keywords": "message diagram",
     "styles": [],
     "directive": null,
     "icon": "",
@@ -28,7 +28,7 @@
     "name": "flow",
     "label": "Boxes and arrows",
     "hint": "what connects to what",
-    "keywords": "diagram architecture",
+    "keywords": "flow diagram architecture boxes arrows drawing flowchart graph",
     "styles": [
       "Steps the reader plays",
       "Runs beside the text"
@@ -40,13 +40,11 @@
   },
   {
     "name": "step-by-step",
-    "label": "Step by step",
+    "label": "Step-by-step drawing",
     "hint": "a drawing the reader plays",
-    "keywords": "animation animate play steps",
-    "styles": [
-      "Runs beside the text"
-    ],
-    "directive": "diagram-sequence",
+    "keywords": "diagram sequence animation animate frames steps player play next restart",
+    "styles": [],
+    "directive": "step-by-step",
     "icon": "▶",
     "tone": "var(--vio)",
     "drawn": true
@@ -55,7 +53,7 @@
     "name": "table",
     "label": "Table",
     "hint": "one thing against another",
-    "keywords": "compare matrix",
+    "keywords": "markdown table",
     "styles": [
       "Mark the better one"
     ],
@@ -68,7 +66,7 @@
     "name": "timeline",
     "label": "Timeline",
     "hint": "dates down a line",
-    "keywords": "history years",
+    "keywords": "calendar dates history years",
     "styles": [],
     "directive": "timeline",
     "icon": "◷",
@@ -77,9 +75,9 @@
   },
   {
     "name": "states",
-    "label": "States",
+    "label": "State diagram",
     "hint": "a thing that changes state",
-    "keywords": "machine mermaid",
+    "keywords": "state machine",
     "styles": [],
     "directive": null,
     "icon": "",
@@ -90,7 +88,7 @@
     "name": "memory",
     "label": "Memory layout",
     "hint": "bytes, fields and padding",
-    "keywords": "struct padding bytes",
+    "keywords": "struct layout alignment repr offsets cache line size",
     "styles": [],
     "directive": "memory",
     "icon": "▤",
@@ -98,10 +96,10 @@
     "drawn": true
   },
   {
-    "name": "sliders",
+    "name": "explore",
     "label": "Sliders",
     "hint": "the reader changes a number",
-    "keywords": "explore interactive",
+    "keywords": "interactive explore slider simulate formula quorum calculator widget",
     "styles": [],
     "directive": "explore",
     "icon": "◧",
@@ -109,10 +107,10 @@
     "drawn": true
   },
   {
-    "name": "equation",
+    "name": "math",
     "label": "Equation",
     "hint": "a formula on its own line",
-    "keywords": "math formula latex",
+    "keywords": "math maths latex katex",
     "styles": [],
     "directive": "math",
     "icon": "∑",
@@ -120,13 +118,11 @@
     "drawn": true
   },
   {
-    "name": "code",
-    "label": "Code walkthrough",
-    "hint": "a few lines at a time",
-    "keywords": "codebase explain",
-    "styles": [
-      "Side by side"
-    ],
+    "name": "codebase",
+    "label": "Code project",
+    "hint": "files in tabs, or a few lines at a time",
+    "keywords": "codebase files folder repo project multi file walkthrough",
+    "styles": [],
     "directive": "codebase",
     "icon": "{ }",
     "tone": "var(--vio)",
@@ -136,7 +132,7 @@
     "name": "toy",
     "label": "Small toy",
     "hint": "something to press and try",
-    "keywords": "interactive demo",
+    "keywords": "toy interactive widget html javascript simulation play demo applet",
     "styles": [],
     "directive": "toy",
     "icon": "◉",
@@ -163,9 +159,9 @@
   },
   {
     "name": "aside",
-    "label": "Character aside",
+    "label": "Aside",
     "hint": "avatar, name, a line in your voice",
-    "keywords": "voice character",
+    "keywords": "character voice note",
     "styles": [],
     "directive": "aside",
     "icon": "gb",
@@ -185,7 +181,7 @@
   },
   {
     "name": "details",
-    "label": "Details / spoiler",
+    "label": "Details",
     "hint": "collapsed until the reader opens it",
     "keywords": "toggle spoiler collapse",
     "styles": [],
@@ -207,9 +203,9 @@
   },
   {
     "name": "diagram",
-    "label": "Diagram (inline SVG)",
+    "label": "SVG drawing",
     "hint": "an SVG drawn in the post's colours",
-    "keywords": "svg figure",
+    "keywords": "svg figure diagram picture",
     "styles": [],
     "directive": "diagram",
     "icon": "◇",
@@ -219,8 +215,8 @@
   {
     "name": "mermaid",
     "label": "Mermaid diagram",
-    "hint": "graphs and flows from text",
-    "keywords": "graph flowchart",
+    "hint": "a picture from Mermaid text",
+    "keywords": "graph flowchart sequence state diagram",
     "styles": [],
     "directive": "mermaid",
     "icon": "⟶",
@@ -229,9 +225,9 @@
   },
   {
     "name": "steps",
-    "label": "Steps",
+    "label": "How-to steps",
     "hint": "instructions a reader ticks off",
-    "keywords": "numbered procedure how to tutorial instructions checklist runbook guide",
+    "keywords": "steps numbered procedure tutorial instructions checklist runbook guide",
     "styles": [],
     "directive": "steps",
     "icon": "①",
@@ -264,9 +260,9 @@
   },
   {
     "name": "accordion",
-    "label": "Build accordion",
+    "label": "Build phases",
     "hint": "phases with their decisions",
-    "keywords": "phases decisions",
+    "keywords": "accordion decisions migration",
     "styles": [
       "Blue",
       "Teal",
@@ -283,9 +279,9 @@
   },
   {
     "name": "signals",
-    "label": "Design signals",
-    "hint": "decisions and why",
-    "keywords": "decisions",
+    "label": "Design decisions",
+    "hint": "what was decided and why",
+    "keywords": "signals choices reasons",
     "styles": [],
     "directive": "signals",
     "icon": "◈",
@@ -294,9 +290,9 @@
   },
   {
     "name": "meta-pills",
-    "label": "Meta pills",
+    "label": "Fact pills",
     "hint": "label and value pills",
-    "keywords": "facts",
+    "keywords": "meta label value facts",
     "styles": [],
     "directive": "meta-pills",
     "icon": "◦",
@@ -306,7 +302,7 @@
   {
     "name": "icon-cards",
     "label": "Icon cards",
-    "hint": "A stack of cards, each with an icon, a title and a description.",
+    "hint": "an icon, a title and a line each",
     "keywords": "icons cards",
     "styles": [
       "Accent"
@@ -318,9 +314,9 @@
   },
   {
     "name": "matrix",
-    "label": "Communication matrix",
-    "hint": "who talks to whom",
-    "keywords": "table protocol",
+    "label": "Comparison matrix",
+    "hint": "options against criteria",
+    "keywords": "table compare communication protocol",
     "styles": [],
     "directive": "matrix",
     "icon": "▦",
@@ -331,7 +327,7 @@
     "name": "grid",
     "label": "Coverage grid",
     "hint": "components and what they do",
-    "keywords": "grid",
+    "keywords": "components services",
     "styles": [],
     "directive": "grid",
     "icon": "▣",
@@ -340,9 +336,9 @@
   },
   {
     "name": "stack",
-    "label": "Tech stack grid",
+    "label": "Tech stack",
     "hint": "tools and their jobs",
-    "keywords": "stack tools",
+    "keywords": "tools crates libraries",
     "styles": [],
     "directive": "stack",
     "icon": "⚙",

@@ -111,7 +111,7 @@ export type FlowEdited = {
 /** One part changing one property over one of the site's durations, for the preview's scrubber (`render::svg::choreo::Tween`). */
 export type ChoreoTween = { target: string; property: "opacity" | "transform"; from: string; to: string; start_ms: number; duration_ms: number; easing: string };
 
-/** A choreography compiled against a drawing: the `:::diagram-sequence` block, the frames in it, the timeline and the stylesheet. */
+/** A choreography compiled against a drawing: the `:::step-by-step` block, the frames in it, the timeline and the stylesheet. */
 export type ChoreoCompiled = {
   block: string;
   frames: { caption: string; svg: string }[];

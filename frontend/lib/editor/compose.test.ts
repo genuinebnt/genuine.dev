@@ -7,7 +7,7 @@ describe("MAKE_BLOCK_OPTIONS", () => {
     const fromMenu = INSERT_ITEMS.filter((item) => item.insert.kind === "markdown" && item.insert.source.startsWith(":::")).map((item) => item.id);
     expect(MAKE_BLOCK_OPTIONS.map((option) => option.item.id)).toEqual(fromMenu);
     expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "math")?.item.label).toBe("Equation");
-    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "diagram-sequence")?.directive).toBe("diagram-sequence");
+    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "step-by-step")?.directive).toBe("step-by-step");
   });
 
   it("does not offer an image or a code fence, which are not directives", () => {

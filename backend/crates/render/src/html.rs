@@ -1008,7 +1008,7 @@ impl MarkdownRenderer {
             .unwrap_or_default()
     }
 
-    /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
+    /// `:::step-by-step` — an ordered run of `:::step "caption"` SVGs a reader
     /// steps through, drawn as the player block: a stage, a line saying what the
     /// current step shows, Back / Next / Play / Restart, and a tick per step. No
     /// inline JS handlers; `DocInteractive` wires the controls by class, same
@@ -1023,7 +1023,7 @@ impl MarkdownRenderer {
         if steps.is_empty() {
             diagnostics.push(Diagnostic {
                 line: block.line,
-                message: "diagram-sequence needs at least one :::step".to_owned(),
+                message: "step-by-step needs at least one :::step".to_owned(),
             });
             return String::new();
         }
@@ -3551,7 +3551,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
 
     #[test]
     fn diagram_sequence_renders_a_player_on_its_first_step() {
-        let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
+        let md = ":::step-by-step\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<figure class="pl" data-count="2""#));
         assert!(out.html.contains(r#"class="pl-step on" data-index="0""#));
@@ -3583,10 +3583,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
             (2, ":::quote \"X\"\nbody\n:::\n:::details \"X\"\nbody\n:::"),
             (2, ":::section X\n:::\n:::eyebrow X\n:::"),
             (1, ":::diagram \"X\"\n<svg></svg>\n:::"),
-            (
-                1,
-                ":::diagram-sequence\n:::step \"X\"\n<svg></svg>\n:::\n:::",
-            ),
+            (1, ":::step-by-step\n:::step \"X\"\n<svg></svg>\n:::\n:::"),
             (2, ":::stack\nX | X\n:::"),
             (4, ":::cards\n:::card blue \"X\" \"X\"\n- X\nX\n:::\n:::"),
             (4, ":::accordion 1 \"X\" \"X\"\n:::decision X\nX\n:::\n:::"),
@@ -3631,7 +3628,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let phone = "<svg data-for=\"phone\" viewBox=\"0 0 372 9\"><text id=\"a\" font-size=\"13\">x</text></svg>\n";
         let player = |steps: [String; 2]| {
             let steps = steps.concat();
-            let md = format!(":::diagram-sequence\n{steps}:::");
+            let md = format!(":::step-by-step\n{steps}:::");
             MarkdownRenderer::new().render(&md, &NoLinkTargets)
         };
         let out = player([step("a", phone), step("b", phone)]);
@@ -3663,7 +3660,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn steps_drawn_with_the_same_marker_id_do_not_share_it() {
         let step = r##"<svg viewBox="0 0 640 9"><marker id="a"/><path marker-end="url(#a)"/><text font-size="10">x</text></svg>"##;
-        let md = format!(":::diagram-sequence\n:::step\n{step}\n:::\n:::step\n{step}\n:::\n:::");
+        let md = format!(":::step-by-step\n:::step\n{step}\n:::\n:::step\n{step}\n:::\n:::");
         let out = MarkdownRenderer::new().render(&md, &NoLinkTargets);
         let ids: Vec<&str> = out
             .html
@@ -3684,14 +3681,14 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
 
     #[test]
     fn diagram_sequence_with_one_step_disables_next() {
-        let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
+        let md = ":::step-by-step\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"class="pl-next" disabled"#));
     }
 
     #[test]
     fn diagram_sequence_escapes_captions() {
-        let md = ":::diagram-sequence\n:::step \"heads <up> & tails\"\n<svg></svg>\n:::\n:::";
+        let md = ":::step-by-step\n:::step \"heads <up> & tails\"\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
@@ -3958,7 +3955,7 @@ mod diagnostic_tests {
 
     #[test]
     fn diagram_sequence_with_no_steps_is_reported() {
-        let diagnostics = diagnose(":::diagram-sequence\n:::\n");
+        let diagnostics = diagnose(":::step-by-step\n:::\n");
         assert_eq!(diagnostics.len(), 1);
         assert!(
             diagnostics[0]
@@ -3970,13 +3967,13 @@ mod diagnostic_tests {
     #[test]
     fn diagram_sequence_rejects_an_unexpected_child() {
         let diagnostics = diagnose(
-            ":::diagram-sequence\n:::frame\n<svg></svg>\n:::\n:::step\n<svg></svg>\n:::\n:::\n",
+            ":::step-by-step\n:::frame\n<svg></svg>\n:::\n:::step\n<svg></svg>\n:::\n:::\n",
         );
         assert_eq!(diagnostics.len(), 1);
         assert!(
             diagnostics[0]
                 .message
-                .contains("`:::frame` is not valid inside `:::diagram-sequence`")
+                .contains("`:::frame` is not valid inside `:::step-by-step`")
         );
     }
 }

@@ -11,7 +11,7 @@ A drawing in a post is an SVG written inside a `:::svg` block. The site has a de
 ## When to use
 - The owner pastes or asks for a diagram, an illustration or an icon in a post.
 - Judging an SVG that is already in a draft.
-- Not for the `:::diagram`, `:::diagram-sequence` or `:::mermaid` blocks, which are described by `article-blocks`.
+- Not for the `:::diagram`, `:::step-by-step` or `:::mermaid` blocks, which are described by `article-blocks`.
 
 ## Process
 1. Prefer a registry block to a hand-drawn SVG when one fits; a drawing is the choice when the idea is a picture.

@@ -67,8 +67,11 @@
 :::section label
 :::signals
 :::stack
+:::step-by-step
+:::step-by-step wide
 :::steps
 :::svg
+:::svg caption
 :::tabs
 :::tabs side-by-side
 :::timeline

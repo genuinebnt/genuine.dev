@@ -130,6 +130,7 @@ pub(super) struct Rect {
     pub bottom: f64,
 }
 
+#[derive(Clone)]
 pub(super) struct PlacedGroup {
     pub id: String,
     pub name: String,

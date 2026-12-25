@@ -467,7 +467,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, Pac
                 .to_owned(),
             input_schema: json!({
                 "type": "object",
-                "properties": { "name": { "type": "string", "description": "The directive's name, such as callout or diagram-sequence" } },
+                "properties": { "name": { "type": "string", "description": "The directive's name, such as callout or step-by-step" } },
                 "required": ["name"]
             }),
             effect: EffectClass::Read,
