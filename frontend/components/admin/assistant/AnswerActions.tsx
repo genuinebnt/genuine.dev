@@ -10,6 +10,7 @@ import { saveRunAsTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateIdea, adminDeleteIdea } from "../../../lib/contentTools";
 import { ideaFrom } from "../../../lib/agent/fromAnswer";
+import type { Reply } from "../../../lib/agent/reply";
 import type { Place } from "../../../lib/agent/waiting";
 import { handDraft, HANDED_DRAFT_HREF } from "../../../lib/editor/draftHandoff";
 import { showToast } from "../../../lib/toast";
@@ -32,7 +33,7 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
  * edit the question and resend, pin the conversation, or say "This was wrong". Asking again keeps what it replaces: "‹ 2 / 3 ›" goes
  * between the ways the conversation went. More starts something from the answer: another way, a draft, an idea, a copy of the run for a post.
  */
-export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void }) {
+export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void; /** The next message is about this answer. */ onReply: (reply: Reply) => void }) {
   const router = useRouter();
   const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
   /** The chat the ways are laid side by side over, while they are. */
@@ -69,6 +70,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim }: { turn:
   };
 
   const choices: AnswerChoice[] = [
+    ...(run && turn.view.status === "done" ? [{ label: "Reply to this answer", icon: "reply" as const, about: "or select a part of it", run: () => onReply({ run, quote: null }) }] : []),
     ...(run && !last ? [{ label: "Go on from here", icon: "right" as const, about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
     {
       label: "Start a draft from it",

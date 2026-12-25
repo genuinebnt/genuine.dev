@@ -47,12 +47,13 @@ use crate::infra::agent::journal;
 use crate::infra::agent::kill_switches::Kind;
 use crate::infra::agent::memory_scope::Scope;
 use crate::infra::agent::quota;
+use crate::infra::agent::reply::{self, Passage, Reply};
 use crate::infra::agent::run_index;
 use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::stores::Stores;
 use crate::infra::agent::thread_clear;
 use crate::infra::agent::thread_search::{self, Has, Search};
-use crate::infra::agent::threads::{self, Ending, Patch, Place};
+use crate::infra::agent::threads::{self, Asked, Ending, Patch, Place};
 use crate::infra::agent::turn_search;
 use crate::infra::agent::undo::{self, Undo};
 use crate::infra::agent::waiting;
@@ -233,6 +234,9 @@ pub struct StartReq {
     /// Ask again in the place of this turn of `thread` ("Edit and resend", "Regenerate"). The turn and what followed it stay.
     #[serde(default)]
     instead_of: Option<Uuid>,
+    /// The earlier answer of `thread` this is about, with the words of it that are meant. It says nothing of where the message goes.
+    #[serde(default)]
+    pub(super) reply_to: Option<Reply>,
 }
 
 impl StartReq {
@@ -532,6 +536,14 @@ pub(super) async fn begin(
             (thread, Some(thread), None, None)
         }
     };
+    let passage = match &req.reply_to {
+        Some(reply) => Some(
+            reply::passage(&state.run_stores, thread, reply)
+                .await?
+                .ok_or(ApiError::NotFound)?,
+        ),
+        None => None,
+    };
     match scopes.first() {
         Some(open) => threads::set_about(&state.run_stores, thread, open).await?,
         // Asked from the Assistant page: it goes on being about what it was started over.
@@ -572,6 +584,7 @@ pub(super) async fn begin(
         std::mem::take(&mut earlier.given),
         background.as_deref(),
     );
+    given.extend(passage.as_ref().and_then(Passage::as_given));
     given.extend(files::as_given(&pool, &shown).await?);
     let notes = style_sheet::with_notes(&sheet, memory::as_notes(&recalled));
     let mode_note = match req.mode {
@@ -616,7 +629,12 @@ pub(super) async fn begin(
         &standing,
     )
     .await?;
-    threads::begin_turn_after(&state.run_stores, thread, run.0, before, prompt, &given).await?;
+    let asked = Asked {
+        prompt,
+        replies_to: passage.as_ref().map(|passage| passage.of.clone()),
+        given: &given,
+    };
+    threads::begin_turn_after(&state.run_stores, thread, run.0, before, asked).await?;
     files::keep_with_turn(&pool, run.0, &attached).await?;
     let opening = assistant.opening(Opening {
         asker: Some(Provenance::Owner),
@@ -625,6 +643,7 @@ pub(super) async fn begin(
             text,
             outside_text: req.context_outside,
         }),
+        reply_to: passage.as_ref().map(Passage::as_background),
         earlier,
         prompt,
     });

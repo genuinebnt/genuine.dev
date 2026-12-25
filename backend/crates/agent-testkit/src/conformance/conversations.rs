@@ -1,8 +1,8 @@
 use agent_core::RunId;
 use agent_ports::stores::{
     About, Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
-    ConversationStore, NewTurn, Shelf, StoreFailed, Subject, Summary, Turn, TurnEnd, TurnFilter,
-    TurnMark, TurnSearch, TurnState, Wanted, versions, way_to,
+    ConversationStore, NewTurn, RepliesTo, Shelf, StoreFailed, Subject, Summary, Turn, TurnEnd,
+    TurnFilter, TurnMark, TurnSearch, TurnState, Wanted, versions, way_to,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -51,6 +51,10 @@ async fn begun(
         run,
         after,
         question: question.to_owned(),
+        replies_to: after.map(|run| RepliesTo {
+            run,
+            words: Some("a few words".to_owned()),
+        }),
         given: json!([{ "kind": "earlier", "count": 1 }]),
     };
     ok(store.begin(id, turn).await);
@@ -111,6 +115,13 @@ async fn a_turn_reads_back_and_ends(store: &dyn ConversationStore) {
     assert_eq!(going.conversation, id);
     assert_eq!(going.asked.question, "Why a ring?");
     assert_eq!(going.asked.given[0]["count"], 1);
+    assert_eq!(going.asked.replies_to, None);
+    let about_it = begun(store, id, Some(run), "This part?").await;
+    let replies_to = turn(store, about_it).await.asked.replies_to;
+    assert_eq!(replies_to.as_ref().map(|to| to.run), Some(run));
+    let words = replies_to.and_then(|to| to.words);
+    assert_eq!(words.as_deref(), Some("a few words"));
+    ok(store.withdraw(about_it, Some(run)).await);
     assert_eq!((going.state, going.answer), (TurnState::Running, None));
     assert_eq!(one(store, id).await.last, Some(run));
 

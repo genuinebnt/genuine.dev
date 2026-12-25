@@ -10,6 +10,7 @@ import ClearSessionDialog from "./ClearSessionDialog";
 import LineIcon from "../../ui/LineIcon";
 import AssistantChat, { HISTORY_BESIDE_MIN } from "./AssistantChat";
 import { useAssistantThread } from "./AssistantProvider";
+import WayBack from "./WayBack";
 import { HeaderPlace } from "../../header/HeaderPlace";
 
 const HISTORY_KEY = "genuine:assistant.history";
@@ -86,6 +87,7 @@ export default function Assistant() {
                 {title}
               </b>
             )}
+            <WayBack room="page" />
             {refused && <span className="ag-cnt no">Could not rename.</span>}
             <span className="sp" />
             <Link className="hbtn" href="/admin/assistant/inbox">

@@ -6,7 +6,7 @@ mod support;
 
 use genuine_dev::infra::agent::findings::TookIn;
 use genuine_dev::infra::agent::pinned_answers::{self, Pinned};
-use genuine_dev::infra::agent::threads::{self, Ending, Patch, Place};
+use genuine_dev::infra::agent::threads::{self, Asked, Ending, Patch, Place};
 use genuine_dev::infra::agent::waiting::{self, MOST_WAITING, TakenBack};
 use serde_json::json;
 use sqlx::PgPool;
@@ -240,9 +240,15 @@ async fn a_copy_shares_the_turns_so_far_and_then_goes_its_own_way() {
         .expect("place")
         .expect("it is a turn of the copy");
     let reworded = Uuid::now_v7();
-    threads::begin_turn_after(&stores(&pool), copy, reworded, before, "two, reworded", &[])
-        .await
-        .expect("begin");
+    threads::begin_turn_after(
+        &stores(&pool),
+        copy,
+        reworded,
+        before,
+        Asked::of("two, reworded"),
+    )
+    .await
+    .expect("begin");
     assert_eq!(prompts(&pool, copy).await, ["one", "two, reworded"]);
     assert!(
         threads::show(&stores(&pool), copy, two)
@@ -309,8 +315,7 @@ async fn a_pinned_question_shows_its_newest_answer_and_is_one_card_whatever_vers
         thread,
         again,
         None,
-        "Which links are broken?",
-        &[],
+        Asked::of("Which links are broken?"),
     )
     .await
     .expect("begin");

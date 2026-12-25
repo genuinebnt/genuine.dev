@@ -41,6 +41,9 @@ pub const CONVERSATIONS_MIGRATION_SQL: &str =
 /// The SQL for the tables of [`PgMemories`]. It needs the pgvector extension.
 pub const MEMORIES_MIGRATION_SQL: &str = include_str!("../migrations/0005_agent_memories.sql");
 
+/// The SQL that lets a question say which earlier answer it is about. It goes after [`CONVERSATIONS_MIGRATION_SQL`].
+pub const REPLIES_MIGRATION_SQL: &str = include_str!("../migrations/0006_agent_replies.sql");
+
 /// The run log, over a connection pool the host owns.
 #[derive(Debug, Clone)]
 pub struct PgRunStore {

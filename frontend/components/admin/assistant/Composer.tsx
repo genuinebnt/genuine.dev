@@ -27,6 +27,7 @@ import { useAiGate } from "../../../lib/ai/useAiGate";
 import { PHONE_MAX_WIDTH } from "../../../lib/phone";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { failureWords } from "../../../lib/failureWords";
+import { replyLine, type Reply } from "../../../lib/agent/reply";
 import { KeyHint } from "../../KeyHint";
 import type { Outgoing, Place } from "../../../lib/agent/waiting";
 import { registerSurface } from "../../../lib/actions/surfaces";
@@ -45,7 +46,7 @@ import { PartGone, usePoints } from "./usePoints";
 import { useAppCommands } from "./useAppCommands";
 import { useAttachedFiles } from "./useAttachedFiles";
 import { useConversationDeeds } from "./useConversationDeeds";
-import { filesOfSame } from "./useAssistant";
+import { filesOfSame, replyOf } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import { useStamped } from "./useStamped";
 import VoiceBar from "./VoiceBar";
@@ -55,13 +56,15 @@ const MAX_HEIGHT = 200;
 
 /** What the screen around the composer can ask of it: send something as if typed, fill the box, put the caret in it. */
 export type ComposerHandle = {
-  /** `place` sends it to an earlier point of the conversation instead of its end. */
-  submit: (text: string, place?: Place) => void;
   /** Adds `text` to the run that is going, or sends it when none is. */
   say: (text: string) => Promise<void>;
+  /** `place` sends it to an earlier point of the conversation instead of its end; `reply` is what a message sent again was about, null for nothing; left out, what the box is about goes along. */
+  submit: (text: string, place?: Place, reply?: Reply | null) => void;
   setDraft: (text: string) => void;
   /** The next message goes to `at.place`; `at.said` is what the row above the box calls it. */
   goOnFrom: (at: Aim, text?: string) => void;
+  /** The next message is about an earlier answer, or these words of it. It goes to the end like any other. */
+  replyTo: (reply: Reply) => void;
   focus: () => void;
 };
 
@@ -115,6 +118,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [field, setField] = useState<OpenField | null>(null);
   const [everyBlock, setEveryBlock] = useState(false);
   const [aim, setAim] = useState<Aim | null>(null);
+  const [reply, setReply] = useState<Reply | undefined>(undefined);
   const [caret, setCaret] = useState(0);
   /** Where the caret was last sent; a new object each time, so the same place can be asked for twice. */
   const [caretGoal, setCaretGoal] = useState<{ at: number } | null>(null);
@@ -133,7 +137,10 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   // Another conversation has other turns to go back to.
   const conversation = thread?.id;
-  useEffect(() => setAim(null), [conversation]);
+  useEffect(() => {
+    setAim(null);
+    setReply(undefined);
+  }, [conversation]);
 
   // Fetched before the first reply arrives, but not as the panel opens: it is large, and would hold up what an empty chat shows.
   const talking = draft !== "" || turns.length > 0;
@@ -308,12 +315,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       if (messages.length === 0) return;
       setMessage((typed) => together([...messages.map(({ text }) => apart(text)), typed]));
       putBack(messages.flatMap((message) => message.files ?? []));
+      setReply(messages.find((message) => message.reply)?.reply);
     },
     [putBack],
   );
 
   const submit = useCallback(
-    async (typed: string, how: "steer" | "queue" = "steer", place = aim?.place) => {
+    async (typed: string, how: "steer" | "queue" = "steer", place = aim?.place, about: Reply | null | undefined = reply) => {
       const text = typed.trim() || (files.length > 0 ? WORDLESS : "");
       if (!text) return;
       if (uploading) return setNotice("A file is still on its way up. Send when it is in.");
@@ -345,38 +353,45 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       }
       const released = releaseFiles();
       // A reworded question had its files in the box, so having none there means they were taken out.
-      const message: Outgoing = { text, context: withPointed(pointed, background?.()), files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, open: open?.() };
-      // A question sent again from the conversation leaves what is being typed alone.
+      const message: Outgoing = { text, context: withPointed(pointed, background?.()), files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, reply: about ?? undefined, open: open?.() };
+      // A question sent again from the conversation leaves what is being typed alone, and what that replies to.
       setMessage((kept) => (recorded(kept).trim() === typed.trim() || kept.words.trim() === typed.trim() ? NOTHING : kept));
+      setReply((kept) => (kept === about ? undefined : kept));
       setAim(null);
       if (!busy && !restoring) {
         dispatch(message);
         return;
       }
-      // Words go into the run that is going; files and what is pointed at cannot, so a message with some waits for the run to end instead.
-      if (!restoring && how === "steer" && pointed.length === 0 && !message.files?.length && (await steer(message.text))) return;
+      // Words go into the run that is going; files, what is pointed at and what a message replies to cannot, so a message with some waits for the run to end instead.
+      if (!restoring && how === "steer" && pointed.length === 0 && !message.files?.length && !message.reply && (await steer(message.text))) return;
       await queue(message).catch((error: unknown) => {
         setNotice(failureWords(error, "Your message could not be queued. Send it again."));
         putMessagesBack([message]);
       });
     },
-    [aim, files.length, uploading, releaseFiles, points, background, open, busy, restoring, dispatch, putMessagesBack, steer, queue, setNotice, caretTo],
+    [aim, reply, files.length, uploading, releaseFiles, points, background, open, busy, restoring, dispatch, putMessagesBack, steer, queue, setNotice, caretTo],
   );
 
   useImperativeHandle(handle, () => ({
-    submit: (text, place) => void submit(text, "queue", place),
+    // Another way at the same point of the conversation is about what the first was about.
+    submit: (text, place, about) => void submit(text, "queue", place, place && "insteadOf" in place ? (replyOf(turns, place.insteadOf) ?? null) : about),
     say: async (text) => {
-      if (!busy || !(await steer(text))) await submit(text, "queue");
+      if (!busy || !(await steer(text))) await submit(text, "queue", undefined, null);
     },
     goOnFrom: (at, text) => {
       setAim(at);
       if (at.kind === "editing") putBack(filesOfSame(turns, "", at.place) ?? []);
+      setReply("insteadOf" in at.place ? replyOf(turns, at.place.insteadOf) : undefined);
       if (text !== undefined) bring(text);
       box.current?.focus();
     },
     setDraft: (text) => {
       bring(text);
       box.current?.focus();
+    },
+    replyTo: ({ run, quote }) => {
+      claim();
+      runAction("chat.reply", { run, quote: quote ?? undefined });
     },
     focus: () => box.current?.focus(),
   }));
@@ -410,10 +425,21 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     else void listen();
   };
 
+  /** The next message goes to the end again. The question that was being edited stays as it was sent. */
+  const giveUpAim = () => {
+    if (aim?.kind === "editing") {
+      setDraft("");
+      releaseFiles();
+    }
+    setAim(null);
+  };
+
   // What the chat's actions act on (`lib/actions/chat.ts`): its buttons, ⌘K and the `/` menu all go through these.
   const last = turns.at(-1);
   const answer = last?.role === "bot" ? last.view : null;
   const pinnable = !busy && answer?.status === "done" ? answer.runId : undefined;
+  const answered = turns.findLast((turn) => turn.role === "bot" && turn.view.status === "done" && turn.view.text);
+  const lastRun = answered?.role === "bot" ? answered.view.runId : undefined;
   const surface: ChatSurface = {
     conversation: thread && { pinned: thread.pinned, paused: answer?.held === true || answer?.line?.is === "paused", going: busy || queued.length > 0 },
     busy,
@@ -424,6 +450,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     newChat,
     togglePin,
     pinAnswer: pinnable ? () => void pinAnswer(pinnable) : null,
+    reply: lastRun ? ({ run = lastRun, quote = null }) => {
+      giveUpAim();
+      setReply({ run, quote });
+      box.current?.focus();
+    } : null,
     setPaused: (paused) => thread && void deeds.setPaused(thread.id, paused),
     copy: () => thread && void deeds.copy(thread.id),
     archive: () => thread && void deeds.putAway(thread.id, "archived"),
@@ -596,14 +627,20 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             className="k-btn xs ghost"
             type="button"
             onClick={() => {
-              if (aim.kind === "editing") {
-                setDraft("");
-                releaseFiles();
-              }
-              setAim(null);
+              giveUpAim();
+              setReply(undefined);
             }}
           >
             Cancel
+          </button>
+        </div>
+      )}
+      {reply && (
+        <div className="att re" role="status">
+          <span className="tp">Replying to</span>
+          <span className="q">{replyLine(reply, turns)}</span>
+          <button type="button" aria-label="Drop the reply" onClick={() => setReply(undefined)}>
+            <Icon name="close" size={14} />
           </button>
         </div>
       )}

@@ -8,6 +8,7 @@ import { pageBackground } from "../../../lib/agent/background";
 import { refreshJobs, useJobs } from "../../../lib/agent/jobsStore";
 import { contextOpen } from "../../../lib/agent/context";
 import { lookingAt, openOn, useLookingDetail } from "../../../lib/agent/looking";
+import type { Reply } from "../../../lib/agent/reply";
 import { useHeaderPlace } from "../../header/HeaderPlace";
 import { PresenceSettingsSwitches } from "../../editor/agent/PresenceSettingsSwitches";
 import ContextChips from "./ContextChips";
@@ -20,6 +21,7 @@ import Composer, { type ComposerHandle } from "./Composer";
 import Restoring from "./Restoring";
 import Welcome from "./Welcome";
 import Closable from "./Closable";
+import WayBack from "./WayBack";
 import { useGoToAnswer } from "./useGoToAnswer";
 import { useHandedRequest } from "./useHandedRequest";
 import { useStamped } from "./useStamped";
@@ -57,11 +59,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
   /** What the pane adds to every message: where the owner is, what the page offers, and the selection they attached. */
   const background = useCallback(() => pageBackground(contextOff ? "" : looking.sentence), [contextOff, looking.sentence]);
   const open = useCallback(() => contextOpen() ?? (contextOff ? undefined : openOn(pathname)), [contextOff, pathname]);
-  const submit = useCallback((text: string) => composer.current?.submit(text), []);
-  const nextSteps = (prompt: string) => ({
+  const submit = useCallback((text: string, reply?: Reply | null) => composer.current?.submit(text, undefined, reply), []);
+  const nextSteps = (prompt: string, reply?: Reply | null) => ({
     retry_small: () => {
       armSmallModel();
-      submit(prompt);
+      submit(prompt, reply);
     },
     reword: () => composer.current?.setDraft(prompt),
     new_chat: newChat,
@@ -77,7 +79,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   }, []);
   useEffect(toEnd, [toEnd, turns, jobs.needs_you.length]);
   const letGo = useCallback(() => void (stick.current = false), []);
-  useGoToAnswer(feed, letGo);
+  useGoToAnswer(feed, "panel", letGo);
 
   const choose = (action: AgentAction) => {
     if (action.ask) composer.current?.setDraft(action.prompt);
@@ -93,6 +95,7 @@ export default function DockChat({ phone }: { phone: boolean }) {
   return (
     <div className="ag-dk-main" data-chat="">
       <History />
+      <WayBack room="panel" />
       <div
         className="bd"
         ref={feed}
@@ -154,7 +157,11 @@ export default function DockChat({ phone }: { phone: boolean }) {
           <ContextChips />
           {!phone && <JobsChip />}
         </div>
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} open={open} onSent={() => window.setTimeout(refreshJobs, 400)} />
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={background} open={open} onSent={() => {
+          // What was just sent is at the end, also when the owner had scrolled up to the part they reply to.
+          stick.current = true;
+          window.setTimeout(refreshJobs, 400);
+        }} />
       </div>
     </div>
   );

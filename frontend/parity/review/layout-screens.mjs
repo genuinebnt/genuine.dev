@@ -485,6 +485,29 @@ const searchChats = (typed) => async (p) => {
   await p.keyboard.type(typed);
 };
 
+/** A message about some words of the answer before it, in a chat long enough to leave that answer behind. */
+const REPLIED = {
+  ...THREE_WAYS,
+  "/api/admin/agent/threads/beef0001": {
+    ...CUT_OFF_THREAD, id: "beef0001", title: "What is the queue post missing?", turns: 3,
+    turns_list: [
+      { run_id: "re-0", prompt: "What is the queue post missing?", answer: "**Three things a reader will ask.**\n\n1. How to tell a busy queue from a stuck one. You say the queue was full, but a full queue can still be moving.\n2. What to do in the first five minutes.\n3. Where the limit should sit.", status: "finished", created_at: "2026-12-23T09:40:00Z" },
+      WAY_RUNS[0],
+      { run_id: "re-2", prompt: "Can you say this with an example?", answer: `Ten thousand thumbnails clear in a minute. ${"Ten video exports can hold everyone up for an hour. ".repeat(24)}`, status: "finished", created_at: "2026-12-23T09:58:00Z", reply_to: { run: "re-0", quote: "You say the queue was full, but a full queue can still be moving." } },
+    ],
+  },
+};
+const openReplied = async (p) => {
+  await p.getByRole("button", { name: /^Replying to: You say the queue was full/ }).waitFor();
+  await p.waitForFunction(() => !document.querySelector(".ag-ans.streaming"));
+};
+/** Selects the second paragraph's words in the last answer, as three clicks do. */
+const selectWords = (p) => p.evaluate(() => {
+  const words = [...document.querySelectorAll("[data-run] p, [data-run] li")].at(-1);
+  words.scrollIntoView({ block: "center" });
+  window.getSelection().setBaseAndExtent(words, 0, words, words.childNodes.length);
+});
+
 /** Two questions pinned to the home: a long answer, and one that could not be asked again. */
 const PINNED_ANSWERS = {
   "/api/admin/agent/pinned": [
@@ -1079,6 +1102,26 @@ export const SCREENS = [
       await p.getByRole("button", { name: "Compare", exact: true }).click();
       await p.getByRole("button", { name: "Stay with this one" }).waitFor();
       await p.getByText("before this is the same in both").click();
+    },
+  }),
+  admin("assistant-reply", "/admin/assistant", {
+    mock: REPLIED,
+    storage: { "genuine:assistant.thread": "beef0001" },
+    open: async (p) => {
+      await openReplied(p);
+      await selectWords(p);
+      await p.getByRole("button", { name: "Reply", exact: true }).click();
+      await p.getByText("Replying to", { exact: true }).waitFor();
+      await selectWords(p);
+      await p.getByRole("button", { name: "Reply", exact: true }).waitFor();
+    },
+  }),
+  admin("assistant-reply-back", "/admin?agent=beef0001", {
+    mock: REPLIED,
+    open: async (p) => {
+      await openReplied(p);
+      await p.getByRole("button", { name: /^Replying to: / }).click();
+      await p.getByRole("button", { name: "Back to where you were" }).waitFor();
     },
   }),
   admin("assistant-search", "/admin/assistant", {

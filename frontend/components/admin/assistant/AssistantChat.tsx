@@ -19,6 +19,7 @@ import Changes from "./Changes";
 import SetupCard from "./SetupCard";
 import RoutineButtons from "./RoutineButtons";
 import AnswerActions from "./AnswerActions";
+import type { Reply } from "../../../lib/agent/reply";
 import type { Place } from "../../../lib/agent/waiting";
 import { plural } from "../../../lib/plural";
 import Composer, { type Aim, type ComposerHandle } from "./Composer";
@@ -36,6 +37,8 @@ import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
 import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
+import QuotedLine from "./QuotedLine";
+import ReplyToSelection from "./ReplyToSelection";
 import Speaker from "./Speaker";
 import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
@@ -82,6 +85,7 @@ function Bot({
   onRetry,
   onAskAgain,
   onAim,
+  onReply,
   onWrite,
   onSay,
   onDecide,
@@ -97,6 +101,7 @@ function Bot({
   onRetry: () => void;
   onAskAgain: (place: Place) => void;
   onAim: (at: Aim, text?: string) => void;
+  onReply: (reply: Reply) => void;
   /** Puts words in the message box for the owner to finish. */
   onWrite: (text: string) => void;
   /** Adds words to this run while it goes, or sends them. */
@@ -170,7 +175,7 @@ function Bot({
         {drafting}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
         <TurnProblem turn={turn} over={over} steps={{ retry: onRetry, ask_again: onRetry, stop, ...steps }} />
-        {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} onAskAgain={onAskAgain} onAim={onAim} />}
+        {view.text && !isGoing(view) && <AnswerActions turn={turn} last={last} onAskAgain={onAskAgain} onAim={onAim} onReply={onReply} />}
       </div>
     </div>
   );
@@ -243,15 +248,16 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
 
   useHandedRequest(composer, openThread, sayProblem);
   const letGo = useCallback(() => void (stick.current = false), []);
-  useGoToAnswer(feed, letGo);
+  useGoToAnswer(feed, "page", letGo);
+  const replyTo = useCallback((reply: Reply) => composer.current?.replyTo(reply), []);
 
   const beside = Boolean(header) && width >= HISTORY_BESIDE_MIN;
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   const now = new Date();
-  const stepsFor = (prompt: string): Steps => ({
+  const stepsFor = ({ prompt, reply }: BotTurn): Steps => ({
     retry_small: () => {
       armSmallModel();
-      composer.current?.submit(prompt);
+      composer.current?.submit(prompt, undefined, reply ?? null);
     },
     reword: () => composer.current?.setDraft(prompt),
     new_chat: newChat,
@@ -313,7 +319,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
               {turns.map((turn, at) => {
                 const state = turn.role === "me" ? messageState(turns, at) : null;
                 if (state === "unsent") return null;
-                if (turn.role === "bot" && isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={stop} onAgain={() => composer.current?.submit(turn.prompt)} onResume={resume} />;
+                if (turn.role === "bot" && isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={stop} onAgain={() => composer.current?.submit(turn.prompt, undefined, turn.reply ?? null)} onResume={resume} />;
                 const separator = startsNewStretch(previousAt, turn.at) && turn.role === "me" ? separatorLabel(turn.at, now) : null;
                 if (turn.role === "me") previousAt = turn.at;
                 return (
@@ -322,6 +328,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                     <Speaker role={turn.role} />
                     {turn.role === "me" ? (
                       <div className={state === "waiting" ? "me wait" : "me"}>
+                        {turn.reply && <QuotedLine reply={turn.reply} />}
                         <SentWith files={turn.files} />
                         <SentWords text={turn.text} files={turn.files} />
                       </div>
@@ -331,10 +338,11 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                         last={turn === lastBot}
                         over={workedAfter(turns, turn)}
                         busy={busy}
-                        steps={stepsFor(turn.prompt)}
-                        onRetry={() => composer.current?.submit(turn.prompt)}
+                        steps={stepsFor(turn)}
+                        onRetry={() => composer.current?.submit(turn.prompt, undefined, turn.reply ?? null)}
                         onAskAgain={(place) => composer.current?.submit(turn.prompt, place)}
                         onAim={(at, text) => composer.current?.goOnFrom(at, text)}
+                        onReply={replyTo}
                         onWrite={(text) => composer.current?.setDraft(text)}
                         onSay={async (text) => composer.current?.say(text)}
                         onDecide={(call, approve, words) => decide(turn.id, call, approve, words)}
@@ -344,6 +352,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                   </Fragment>
                 );
               })}
+              <ReplyToSelection chat={column} turns={turns} onReply={replyTo} />
             </div>
           )}
           {away && (

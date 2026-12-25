@@ -17,9 +17,10 @@ use genuine_dev::infra::agent::findings::{Finding, TookIn};
 use genuine_dev::infra::agent::given::LeftOut;
 use genuine_dev::infra::agent::memory;
 use genuine_dev::infra::agent::memory_scope::Scope;
+use genuine_dev::infra::agent::reply::{self, Reply};
 use genuine_dev::infra::agent::thread_clear::{self, Holds, Parts};
 use genuine_dev::infra::agent::thread_search::{self, Has, Search};
-use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch, Place};
+use genuine_dev::infra::agent::threads::{self, Asked, Ending, Listing, Patch, Place};
 use genuine_dev::infra::agent::turn_search;
 use genuine_dev::infra::retrieval::{Meaning, QueryEmbedder};
 use sqlx::PgPool;
@@ -62,7 +63,7 @@ async fn turn_at(pool: &PgPool, thread: Uuid, place: Place, prompt: &str) -> Uui
         .await
         .expect("place")
         .expect("the turn is in this conversation");
-    threads::begin_turn_after(&stores(pool), thread, run, before, prompt, &[])
+    threads::begin_turn_after(&stores(pool), thread, run, before, Asked::of(prompt))
         .await
         .expect("begin");
     threads::end_turn(
@@ -1405,6 +1406,73 @@ async fn a_search_with_filters_finds_the_one_turn_that_has_it_all() {
         "found by meaning, it still has to have a drawing"
     );
     assert_eq!(rows[0].hit_run, Some(inserted));
+}
+
+#[tokio::test]
+async fn a_reply_carries_the_words_it_is_about_and_later_turns_still_know_them() {
+    let pool = fresh_database().await;
+    let stores = stores(&pool);
+    let thread = threads::create(&stores, "Queue").await.expect("create");
+    let answer = "Three things are missing. A busy queue looks like a stuck one.";
+    let first = turn(&pool, thread, "what is missing?", answer, Ending::Finished).await;
+    let half = turn(&pool, thread, "and?", "A half", Ending::Stopped).await;
+    let elsewhere = threads::create(&stores, "Other").await.expect("create");
+    let foreign = turn(&pool, elsewhere, "hi", "hello", Ending::Finished).await;
+
+    let words = |run: Uuid, quote: Option<&str>| Reply {
+        run,
+        quote: quote.map(str::to_owned),
+    };
+    let find = async |reply: Reply| {
+        let found = reply::passage(&stores, thread, &reply).await;
+        found.expect("passage")
+    };
+    assert!(find(words(half, None)).await.is_none(), "it did not finish");
+    assert!(find(words(foreign, None)).await.is_none());
+    let whole = find(words(first, Some("  "))).await.expect("the answer");
+    assert_eq!(whole.as_background().text, answer);
+    assert_eq!(whole.of.words, None);
+    let part = find(words(first, Some("a stuck one")))
+        .await
+        .expect("words");
+    assert_eq!(part.as_background().text, "a stuck one");
+    assert!(!part.as_background().outside_text);
+    sqlx::query("update agent_thread_turns set outside_text = true where run_id = $1")
+        .bind(first)
+        .execute(&pool)
+        .await
+        .expect("mark");
+    let marked = find(words(first, Some("a stuck one")))
+        .await
+        .expect("words");
+    assert!(
+        marked.as_background().outside_text,
+        "read from the turn it quotes"
+    );
+
+    for (question, passage) in [("say more", part), ("shorter", whole)] {
+        let run = Uuid::now_v7();
+        let asked = Asked {
+            replies_to: Some(passage.of),
+            ..Asked::of(question)
+        };
+        threads::begin_turn_after(&stores, thread, run, Some(first), asked)
+            .await
+            .expect("begin");
+        let shown = reply::of(&stores, run).await.expect("of").expect("a reply");
+        assert_eq!(shown.run, first);
+        let took_in = TookIn::default();
+        threads::end_turn(&stores, run, "Yes.", Ending::Finished, &took_in)
+            .await
+            .expect("end");
+        let carried = context::assemble(&stores, thread, Some(run), &LeftOut::default())
+            .await
+            .expect("carried");
+        let (asked, _) = carried.turns.last().expect("a turn");
+        let quoted = shown.quote.as_deref().unwrap_or(answer);
+        assert!(asked.contains(&format!("“{quoted}”")), "{asked}");
+        assert!(asked.ends_with(question));
+    }
 }
 
 /// The connector's own tests run against the tables its crate makes. The site keeps the ones it had, with checks and
