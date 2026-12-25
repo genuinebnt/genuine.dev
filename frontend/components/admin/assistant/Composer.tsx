@@ -145,13 +145,16 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     return found && triggerKey(found) !== dismissed ? found : null;
   }, [draft, caret, dismissed]);
 
-  // The list of posts is read the first time `@` is typed, and kept for the rest of the visit.
+  /** Your posts, read the first time `@` is typed or sent, and kept for the rest of the visit. */
+  const listPosts = useCallback(async (): Promise<PostChoice[]> => {
+    if (posts) return posts;
+    const listed = (await adminList()).map(({ slug, title, status, kind }) => ({ slug, title, status, kind }));
+    setPosts(listed);
+    return listed;
+  }, [posts]);
   useEffect(() => {
-    if (trigger?.kind !== "mention" || posts) return;
-    void adminList()
-      .then((items) => setPosts(items.map((item) => ({ slug: item.slug, title: item.title, status: item.status, kind: item.kind }))))
-      .catch(() => setNotice("Your posts could not be listed. Try @ again in a moment."));
-  }, [trigger?.kind, posts, setNotice]);
+    if (trigger?.kind === "mention") listPosts().catch(() => setNotice("Your posts could not be listed. Try @ again in a moment."));
+  }, [trigger?.kind, listPosts, setNotice]);
 
   const { chat, app } = useAppCommands(trigger?.kind === "command");
   const menu = useMemo<{ kind: "mention"; items: PostChoice[] } | { kind: "command"; items: Command[] } | null>(() => !trigger
@@ -210,7 +213,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       setNotice(null);
       let carried = attachedPosts;
       try {
-        for (const slug of mentionedSlugs(text, (posts ?? []).map((post) => post.slug))) carried = await withPost(carried, slug);
+        for (const slug of await mentionedSlugs(text, listPosts)) carried = await withPost(carried, slug);
       } catch {
         setNotice("A post you mentioned could not be read. Send again, or remove the mention.");
         return;
@@ -218,7 +221,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       const released = releaseFiles();
       // A reworded question had its files in the box, so having none there means they were taken out.
       const message: Outgoing = { text, context: contextFor(carried, background?.()), posts: carried, files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, open: open?.() };
-      setDraft("");
+      // A question sent again from the conversation leaves what is being typed alone.
+      setDraft((kept) => (kept.trim() === typed.trim() ? "" : kept));
       setAim(null);
       setAttachedPosts([]);
       if (!busy && !restoring) {
@@ -232,7 +236,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         putMessagesBack([message]);
       });
     },
-    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, posts, putMessagesBack, steer, queue, setNotice],
+    [aim, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, listPosts, putMessagesBack, steer, queue, setNotice],
   );
 
   useImperativeHandle(handle, () => ({
