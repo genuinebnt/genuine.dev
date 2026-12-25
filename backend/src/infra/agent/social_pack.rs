@@ -11,7 +11,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
@@ -64,9 +64,7 @@ async fn plan(
 ) -> Result<(String, SocialCard, SocialCard), ToolError> {
     let args: Args =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     let before = current(dispatch, &args.slug).await?;
     let next = SocialCard {
         layout: args.layout.unwrap_or(before.layout),

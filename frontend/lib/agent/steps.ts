@@ -57,6 +57,8 @@ export function stepLabel(call: ToolCall): string {
       return "Read your analytics";
     case "docs.outline":
       return `Read the outline of${quoted(argument(call, "slug")) || " a post"}`;
+    case "docs.read_section":
+      return `Read${quoted(argument(call, "section")) || " the opening"}`;
     case "docs.check":
       return `Checked${quoted(argument(call, "slug")) || " a draft"} by the site's rules`;
     case "docs.review":

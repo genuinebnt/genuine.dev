@@ -27,7 +27,7 @@ import {
 import { showTrashedToast } from "../../../lib/admin/trash";
 import { hasSession } from "../../../lib/auth";
 import { formatDay } from "../../../lib/dates";
-import { placeHref } from "../../../lib/editor/showPlace";
+import { placeHref } from "../../../lib/editor/placeHref";
 import { useMediaQuery } from "../../../lib/phone";
 import { showToast } from "../../../lib/toast";
 import EmptyState from "../../ui/EmptyState";

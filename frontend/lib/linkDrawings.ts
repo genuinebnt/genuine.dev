@@ -1,6 +1,6 @@
 import { textBlocks } from "./citationDom";
 import { DRAWING_TOLD, lightParts, stopPlayer, type DrawingTold } from "./diagramPlayer";
-import { boxMentions, boxNames, matchSteps, sentences, telling, type DrawnBox } from "./drawingWords";
+import { boxMentions, boxNames, matchSteps, sentences, telling, type BoxNames, type DrawnBox } from "./drawingWords";
 import { shownDrawing } from "./figures";
 import { litNow } from "./followText";
 import { motionIsReduced } from "./motion";
@@ -133,7 +133,7 @@ function nearbyText(root: HTMLElement, figure: HTMLElement): HTMLElement[] {
 }
 
 /** Turns the first mention of each box in each paragraph into a button. */
-function markWords(element: HTMLElement, names: ReadonlyMap<string, string>, boxes: readonly { id: string; colour: string }[]): HTMLElement[] {
+function markWords(element: HTMLElement, names: BoxNames, boxes: readonly { id: string; colour: string }[]): HTMLElement[] {
   return textBlocks(element).flatMap((block) => {
     const seen = new Set<string>();
     const marks: { node: Text; start: number; end: number; box: string }[] = [];
@@ -178,7 +178,7 @@ function within(nodes: readonly Text[], start: number, end: number): { node: Tex
 
 type Story = { sentences: Range[]; /** For each step, which sentence tells it. */ told: (number | null)[] };
 
-function storyOf(figure: HTMLElement, text: readonly HTMLElement[], names: ReadonlyMap<string, string>): Story {
+function storyOf(figure: HTMLElement, text: readonly HTMLElement[], names: BoxNames): Story {
   const found = text.flatMap(textBlocks).flatMap((block) => sentences(block.text).map(({ start, end }) => ({ range: rangeOf(block.nodes, start, end), words: block.text.slice(start, end) })));
   const steps = [...figure.querySelectorAll<HTMLElement>(".pl-line")].map((line, step) => telling(line.querySelector("span")?.textContent ?? "", names, litBy(figure, step).filter((id) => id.startsWith("node-"))));
   return { sentences: found.map(({ range }) => range), told: matchSteps(steps, found.map(({ words }) => telling(words, names))) };

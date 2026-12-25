@@ -5,6 +5,7 @@
 
 mod support;
 
+use agent_model_rig::Tokens;
 use genuine_dev::domain::{AiProviderKind, AiSettings};
 use genuine_dev::infra::ai::prices::{self, Price};
 use serde_json::json;
@@ -60,7 +61,14 @@ async fn an_emptied_price_goes_back_to_the_list() {
         .await
         .expect("saves");
     let charged = prices::charged(pool, &model).await.expect("the owner's");
-    assert_eq!(charged.cost_micros(1_000_000, 1_000_000), 5_000_000);
+    assert_eq!(
+        charged.cost_micros(Tokens {
+            input: 1_000_000,
+            output: 1_000_000,
+            ..Tokens::default()
+        }),
+        5_000_000
+    );
 
     prices::save(pool, model.provider, &model.model, Price::default())
         .await

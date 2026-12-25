@@ -27,6 +27,11 @@ describe("boxMentions", () => {
     const shared = boxNames([{ id: "a", label: "Read queue" }, { id: "b", label: "Write queue" }, { id: "c", label: "Yes" }, { id: "d", label: "42" }]);
     expect([...shared.keys()]).toEqual(["read queue", "write queue"]);
   });
+  it("takes the last word of a label only where it stands for the box, and nothing from a question", () => {
+    const drawn = boxNames([{ id: "fifo", label: "FIFO queue" }, { id: "few", label: "Few timers, or most fire?" }, { id: "heap", label: "Binary heap" }]);
+    const text = "Timers wait in the queue, not in a priority queue. (Heap or not, a heap sorts.)";
+    expect(boxMentions(text, drawn).map((mention) => text.slice(mention.start, mention.end))).toEqual(["queue", "Heap", "heap"]);
+  });
   it("takes a label with characters a pattern would read", () => {
     expect(boxMentions("Uses C++ (fast).", boxNames([{ id: "x", label: "C++" }]))).toEqual([{ box: "x", start: 5, end: 8 }]);
   });

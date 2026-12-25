@@ -103,7 +103,7 @@ pub fn fit(value: Value, cap: usize) -> Value {
     }
     let (mut items, mut chars) = (50usize, 2_000usize);
     loop {
-        let candidate = json!({ "cut": "the result was larger than the assistant may read; lists and long text are shortened", "result": shorten(&value, items, chars) });
+        let candidate = json!({ "cut": "the result was larger than the assistant may read; lists and long text are shortened. The text of a document is read whole with docs.read_section, one section at a time", "result": shorten(&value, items, chars) });
         if size(&candidate) <= cap || (items == 1 && chars <= 80) {
             return candidate;
         }

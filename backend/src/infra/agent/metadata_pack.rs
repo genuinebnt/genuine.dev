@@ -14,7 +14,7 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use crate::domain::metadata_registry::{self, SUMMARY_MAX, TAGS_MAX, TITLE_MAX};
+use crate::domain::metadata_registry::{self, SUMMARY_SHOWN, TAGS_MAX, TITLE_MAX};
 
 use super::admin_pack::AdminDispatch;
 use super::docs_pack::{
@@ -201,6 +201,15 @@ async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Plan, ToolEr
         let summary =
             metadata_registry::summary(summary).map_err(|rule| invalid(rule.to_string()))?;
         let summary = summary.as_str();
+        // A model cannot count characters, so it is told how many it wrote instead of only the limit.
+        let written = summary.chars().count();
+        if written > SUMMARY_SHOWN {
+            return Err(invalid(format!(
+                "this summary has {written} characters and search results cut it at {SUMMARY_SHOWN}: say it in at least {} fewer. \
+                 Only the owner can type a longer one, in the editor",
+                written - SUMMARY_SHOWN
+            )));
+        }
         if summary != was {
             fields.insert("summary".into(), json!(summary));
             before.summary = Some(was);
@@ -406,7 +415,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         descriptor: ToolDescriptor {
             name: ToolName::new(SET)?,
             description: format!(
-                "Proposes a document's title (up to {TITLE_MAX} characters), summary (up to {SUMMARY_MAX}), tags (up to {TAGS_MAX}, lower case) and \
+                "Proposes a document's title (up to {TITLE_MAX} characters), summary (up to {SUMMARY_SHOWN}, where search results cut it), tags (up to {TAGS_MAX}, lower case) and \
                  the alt text of its images, in one change the owner sees before and after and must allow. Send only the fields that \
                  change. `alt_text` takes `{{src, alt}}` pairs: `src` is the image's address exactly as the draft writes it and must \
                  appear once; the alt is one line saying what the picture shows. On a live post the change goes into its \
@@ -541,6 +550,23 @@ mod tests {
         assert_eq!(saved[0].0, "/api/admin/docs/wal/working-copy");
         assert_eq!(saved[0].1["title"], "Write-ahead logging");
         assert_eq!(saved[0].1["metadata"]["topic"], "systems");
+    }
+
+    #[tokio::test]
+    async fn a_summary_that_would_be_cut_is_sent_back_with_its_length() {
+        let fake = post("draft");
+        let long = "w".repeat(SUMMARY_SHOWN + 2);
+
+        let refused = call(&fake, json!({ "slug": "wal", "summary": long }))
+            .await
+            .expect_err("too long");
+
+        assert!(
+            refused.message.contains("162 characters"),
+            "{}",
+            refused.message
+        );
+        assert!(refused.message.contains("at least 2 fewer"));
     }
 
     #[tokio::test]

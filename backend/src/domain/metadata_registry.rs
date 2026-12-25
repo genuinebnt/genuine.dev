@@ -21,6 +21,8 @@ impl std::fmt::Display for Violation {
 
 pub const TITLE_MAX: usize = 200;
 pub const SUMMARY_MAX: usize = 400;
+/// The most of a summary that lists and search results show before they cut it.
+pub const SUMMARY_SHOWN: usize = 160;
 pub const TAGS_MAX: usize = 12;
 pub const TAG_MAX: usize = 40;
 pub const ALT_MAX: usize = 300;

@@ -12,7 +12,7 @@ use tokio::time::Instant;
 /// When a circuit opens and for how long.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BreakerConfig {
-    /// Failures within `window` that open the circuit.
+    /// Failures within `window`, with no answer between them, that open the circuit.
     pub failures: usize,
     /// How close together they must be.
     pub window: Duration,
@@ -115,10 +115,14 @@ pub struct Ticket<'a> {
 }
 
 impl Ticket<'_> {
-    /// The model answered.
+    /// The model answered, so it is there: one that turns away every third call for being busy is worth asking again, and only
+    /// failures with no answer between them open the circuit.
     pub fn answered(mut self) {
+        let mut state = lock(&self.breaker.state);
         if std::mem::replace(&mut self.probe, false) {
-            *lock(&self.breaker.state) = State::default();
+            *state = State::default();
+        } else {
+            state.failed_at.clear();
         }
     }
 
@@ -227,6 +231,20 @@ mod tests {
         for _ in 0..10 {
             fail(&breaker, ErrorClass::Transient);
             wait(16).await;
+        }
+        assert!(!breaker.is_open());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_busy_model_that_answers_now_and_then_is_not_left_alone() {
+        let breaker = breaker();
+        for _ in 0..4 {
+            fail(&breaker, ErrorClass::Transient);
+            fail(&breaker, ErrorClass::Transient);
+            match breaker.admit() {
+                Gate::Go(ticket) => ticket.answered(),
+                Gate::Wait(_) => panic!("the circuit is open"),
+            }
         }
         assert!(!breaker.is_open());
     }

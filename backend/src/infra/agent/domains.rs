@@ -1871,6 +1871,7 @@ stop = ["budget", "owner_cancel"]
                 "docs.passages",
                 "docs.propose_replace_everywhere",
                 "docs.propose_replace_text",
+                "docs.read_section",
                 "docs.remove_change_note",
                 "docs.replace_text",
                 "docs.review",
@@ -1987,7 +1988,7 @@ stop = ["budget", "owner_cancel"]
             names.sort();
             names
         };
-        assert_eq!(registered(&admin).len(), 119);
+        assert_eq!(registered(&admin).len(), 120);
         assert_eq!(
             registered(&guest),
             [

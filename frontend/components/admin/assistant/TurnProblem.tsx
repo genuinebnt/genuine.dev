@@ -1,5 +1,6 @@
 import { say } from "../../../lib/agent/messages";
 import Closable from "./Closable";
+import { CutShortNotice, wasCutShort } from "./GoOn";
 import Notice, { type Steps } from "./Notice";
 import type { Turn } from "./useAssistant";
 
@@ -18,7 +19,7 @@ export default function TurnProblem({ turn, over, steps }: { turn: BotTurn; over
   const cutOff = text ? "This answer was not finished" : "This message got no answer";
   return (
     <Closable name={`problem ${runId ?? turn.at}`} over={over} folded={status === "done" ? undefined : cutOff}>
-      <Notice problem={problem} steps={steps} />
+      {runId && wasCutShort(turn.view) ? <CutShortNotice run={runId} problem={problem} steps={steps} /> : <Notice problem={problem} steps={steps} />}
     </Closable>
   );
 }

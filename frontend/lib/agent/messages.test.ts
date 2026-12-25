@@ -4,7 +4,7 @@ import { capResetDate, CATALOGUE, modelProblem, refusalProblem, ruleProblem, say
 const entries = Object.entries(CATALOGUE) as [MessageId, Entry][];
 // The words the board and §56 rule out: no blame, no exclamation marks, no shrugs.
 const BANNED = /!|\boops\b|something went wrong|\bsorry\b|\byou failed\b|\binvalid\b/i;
-const VERBS = ["Ask", "Check", "Edit", "Open", "Raise", "Retry", "Review", "See", "Sign", "Start", "Stop", "Use"];
+const VERBS = ["Ask", "Check", "Edit", "Go", "Open", "Raise", "Retry", "Review", "See", "Sign", "Start", "Stop", "Use"];
 
 describe("the message catalogue", () => {
   it.each(entries)("%s says what happened, what it means and the next step", (_id, entry) => {

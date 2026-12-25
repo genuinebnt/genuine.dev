@@ -50,11 +50,17 @@ async fn streams_text_to_the_sink_and_reports_usage_priced_by_the_host() {
     let mock = MockCompletionModel::from_stream_turns([vec![
         MockStreamEvent::text("Hel"),
         MockStreamEvent::text("lo"),
-        MockStreamEvent::final_response(usage(1_000, 500)),
+        MockStreamEvent::final_response(
+            usage(1_000, 500)
+                .cached_input_tokens(600)
+                .cache_creation_input_tokens(200),
+        ),
     ]]);
     let model = RigModel::new(mock.clone().into()).with_pricing(Pricing {
         input_micros_per_million: 3_000_000,
         output_micros_per_million: 15_000_000,
+        cache_read_micros_per_million: 300_000,
+        cache_write_micros_per_million: 3_750_000,
     });
     let mut sink = RecordingSink::default();
 
@@ -71,8 +77,8 @@ async fn streams_text_to_the_sink_and_reports_usage_priced_by_the_host() {
     assert_eq!(sink.text, "Hello");
     assert_eq!(response.usage.input_tokens, 1_000);
     assert_eq!(response.usage.output_tokens, 500);
-    // 1000 * $3/M + 500 * $15/M = $0.0105
-    assert_eq!(response.usage.cost_micros, 10_500);
+    // 200 * $3/M + 600 * $0.30/M + 200 * $3.75/M + 500 * $15/M = $0.00903
+    assert_eq!(response.usage.cost_micros, 9_030);
 }
 
 #[tokio::test]

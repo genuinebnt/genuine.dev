@@ -37,7 +37,8 @@ export type RunState =
 
 export type Usage = { input_tokens: number; output_tokens: number; cost_micros: number; cache_read_tokens?: number };
 
-export type Run = { id: string; state: RunState; steps: number; usage: Usage; [more: string]: unknown };
+/** `worked_ms` is how long it worked, waits for the owner left out; absent in runs recorded before it was kept. */
+export type Run = { id: string; state: RunState; steps: number; usage: Usage; worked_ms?: number; [more: string]: unknown };
 
 export type Frame =
   | { t: "started"; run: string; contract: string }

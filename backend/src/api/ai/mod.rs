@@ -63,6 +63,7 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::domain::AiSettings;
+use crate::domain::block_ops::outline;
 use crate::infra::ai;
 use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -146,15 +147,28 @@ pub(in crate::api) fn fit_context(context: &str) -> std::borrow::Cow<'_, str> {
     }
     let head = leading_chars(context, CONTEXT_HEAD_CHARS);
     let tail = trailing_chars(context, CONTEXT_TAIL_CHARS);
-    let middle = &context[head.len()..context.len() - tail.len()];
-    let headings: String = middle
-        .lines()
-        .filter(|line| line.starts_with('#'))
-        .map(|line| format!("{}\n", line.trim_end()))
+    let line_at = |byte: usize| context[..byte].matches('\n').count() + 1;
+    let (cut_from, cut_to) = (line_at(head.len()), line_at(context.len() - tail.len()));
+    let (_, mut left_out) = outline(context);
+    left_out.retain(|section| section.line > cut_from && section.line <= cut_to);
+    let headings: String = left_out
+        .iter()
+        .map(|section| {
+            format!(
+                "{} {}\n",
+                "#".repeat(usize::from(section.level)),
+                section.title
+            )
+        })
         .collect();
     let headings = leading_chars(&headings, CONTEXT_OUTLINE_CHARS);
+    // The end begins inside a section whose heading was left out: unnamed, its words are taken for another section's.
+    let inside = left_out
+        .last()
+        .map(|section| format!(", inside “{}”", section.title))
+        .unwrap_or_default();
     format!(
-        "{head}\n\n[… the middle of the draft is left out. Its headings:]\n{headings}\n[… the draft continues:]\n\n{tail}"
+        "{head}\n\n[… the middle of the draft is left out. Its headings:]\n{headings}\n[… the draft continues{inside}:]\n\n{tail}"
     )
     .into()
 }
@@ -343,6 +357,7 @@ mod tests {
         assert!(fitted.chars().count() <= MAX_CONTEXT_LEN);
         assert!(fitted.starts_with("# Title"));
         assert!(fitted.contains("## Hidden heading"));
+        assert!(fitted.contains("the draft continues, inside “Hidden heading”:"));
         assert!(fitted.ends_with("the ending"));
         assert_eq!(fit_context("short"), "short");
     }

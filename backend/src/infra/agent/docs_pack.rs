@@ -17,7 +17,7 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::journal;
 use super::undo::Reversal;
@@ -70,7 +70,9 @@ impl std::fmt::Display for Refusal {
             Self::EmptyQuote => write!(f, "`quote` is empty; give the exact words to replace"),
             Self::TooLong => write!(
                 f,
-                "that passage is too long for one change; change a smaller passage"
+                "over {MAX_TEXT_CHARS} characters is too long here. To put a new block in the place of a whole one (a program, a \
+                 drawing, a table), call docs.insert_block or docs.insert_demo with `in_place` true and a few words from inside \
+                 the old block as `after`: the old one need not be quoted. For words, change a smaller passage"
             ),
             Self::NotFound => write!(
                 f,
@@ -123,9 +125,7 @@ pub fn replace_once(body: &str, quote: &str, replacement: &str) -> Result<String
 
 /// The document at `slug` as it is written on: a draft, or a live post with its pending changes laid over it.
 pub(super) async fn read_doc(dispatch: &dyn AdminDispatch, slug: &str) -> Result<Value, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(slug)?;
     let (status, doc) = dispatch
         .get(format!("/api/admin/docs/{slug}/open"))
         .await
@@ -889,9 +889,7 @@ impl Tool for ProposeText {
         Box::pin(async move {
             let args: ProposeArgs =
                 serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
-            if !safe_segment(&args.slug) {
-                return Err(invalid("`slug` is not a document address"));
-            }
+            document_address(&args.slug)?;
             let (status, answer) = self
                 .dispatch
                 .post(

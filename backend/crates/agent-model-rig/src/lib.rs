@@ -28,7 +28,7 @@ use rig_core::streaming::{Item, Part as RigPart, PartKind, StreamEvent};
 pub use errors::classify;
 pub use rig_core::completion::Effort;
 pub use wire::{
-    FileBytes, Pricing, Reads, RepeatedFields, file_as_content, from_rig_response,
+    FileBytes, Pricing, Reads, RepeatedFields, Tokens, file_as_content, from_rig_response,
     harness_tool_name, to_rig_request, wire_tool_name,
 };
 

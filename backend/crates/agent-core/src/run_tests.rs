@@ -1216,6 +1216,15 @@ fn time_spent_paused_does_not_count_against_the_wall_clock() {
     assert_eq!(resumed.elapsed(10_100), 100);
     let late = apply(resumed, Event::Tick { now_ms: 11_200 }, &cfg);
     assert_eq!(
+        late.run.worked_ms, 1_200,
+        "what it took leaves out the pause"
+    );
+    let after = apply(late.run.clone(), Event::Tick { now_ms: 60_000 }, &cfg).run;
+    assert_eq!(
+        after.worked_ms, 1_200,
+        "a run that is over takes no more time"
+    );
+    assert_eq!(
         late.run.state,
         RunState::Failed(Failure::Stopped {
             reason: StopReason::WallTime

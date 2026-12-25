@@ -1,9 +1,6 @@
 import type { Node } from "@tiptap/pm/model";
 import { findMatches } from "./find";
 
-/** A link to a post that opens on `words`: some of its text, or the address of a picture in it. */
-export const placeHref = (slug: string, words: string) => `/admin/edit/${slug}?show=${encodeURIComponent(words)}`;
-
 /** Where the open document shows `words`: a block, or a range of its text when `to` is set. Null when it does not. */
 export function placeOf(doc: Node, words: string): { pos: number; to?: number } | null {
   if (!words) return null;

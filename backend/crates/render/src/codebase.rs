@@ -208,16 +208,18 @@ impl MarkdownRenderer {
             });
             return String::new();
         }
-        if files.len() == 1 {
-            diagnostics.push(Diagnostic {
-                line: block.line,
-                message: "`:::codebase` with one file — a plain code fence reads better".to_owned(),
-            });
-        }
         report_entries(&files, block, diagnostics);
 
         block.diagnose_unexpected_children(&["step"], diagnostics);
         let steps = collect_steps(block, &files, &id, diagnostics);
+        if files.len() == 1 && steps.is_empty() {
+            diagnostics.push(Diagnostic {
+                line: block.line,
+                message:
+                    "`:::codebase` with one file and no steps — a plain code fence reads better"
+                        .to_owned(),
+            });
+        }
 
         let entry = files.iter().position(|f| f.entry);
         let first_step = steps.first();

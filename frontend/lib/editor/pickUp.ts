@@ -31,7 +31,7 @@ const agoWords = (days: number): string => (days === 1 ? "yesterday" : `${days} 
 
 /** What a line's `TODO` says, or `null` for a line that is not a note to self. */
 export function noteToSelf(line: string): string | null {
-  const note = /^\s*(?:[-*]\s+)?TODO\b(?:: you)?:?\s*(.*)$/i.exec(line);
+  const note = /^\s*(?:[-*]\s+)?TODO\b(?:: you\b)?:?\s*(?:—\s*)?(.*)$/i.exec(line);
   return note && (note[1].trim() || "TODO");
 }
 

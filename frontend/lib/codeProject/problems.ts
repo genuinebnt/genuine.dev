@@ -28,8 +28,8 @@ export function clampRanges(ranges: readonly LineRange[], total: number): LineRa
 /** What the renderer would report on this project, found before it is saved. Pure, in document order. */
 export function checkProject(project: CodeProject): Problem[] {
   const problems: Problem[] = [];
-  if (project.files.length === 1) {
-    problems.push({ kind: "singleFile", severity: "warning", message: "A project with one file reads better as a plain code block" });
+  if (project.files.length === 1 && project.steps.length === 0) {
+    problems.push({ kind: "singleFile", severity: "warning", message: "A project with one file and no steps reads better as a plain code block" });
   }
   if (project.files.length > MAX_FILES) {
     problems.push({ kind: "overLimit", severity: "error", message: `A project holds at most ${MAX_FILES} files` });

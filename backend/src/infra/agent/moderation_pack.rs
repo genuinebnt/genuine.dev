@@ -14,7 +14,7 @@ use agent_ports::{BoxFuture, Tool, ToolContext, ToolError, ToolOutput};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::{document_address, safe_segment};
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::records::{self, Record, Request};
@@ -325,9 +325,7 @@ async fn plan(
         }
         Item::Link => {
             let slug = argument(args, "slug")?;
-            if !safe_segment(slug) {
-                return Err(invalid("`slug` is not a document address"));
-            }
+            document_address(slug)?;
             let links = list_of(dispatch, format!("/api/admin/docs/{slug}/review-links")).await?;
             let open: Vec<&Value> = links
                 .iter()

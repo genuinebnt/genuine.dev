@@ -665,6 +665,7 @@ const ALONE: &[&str] = &[
     "docs.passages",
     "docs.propose_replace_everywhere",
     "docs.propose_replace_text",
+    "docs.read_section",
     "docs.review",
     "drafting.offer",
     "editor.audit_access",

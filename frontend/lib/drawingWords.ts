@@ -12,23 +12,31 @@ const SHORTEST = 2;
 /** The last word of a label stands for the box only when it says enough on its own: "queue" of "Job queue", not "b" of "Node b". */
 const SHORTEST_LAST_WORD = 4;
 
+/** What a box may be called. `short`: by the last word of its label alone. */
+export type BoxName = { box: string; short: boolean };
+export type BoxNames = ReadonlyMap<string, BoxName>;
+
 /** What each box may be called in the text, by the lower-case name. A name two boxes share names neither. */
-export function boxNames(boxes: readonly DrawnBox[]): Map<string, string> {
-  const owners = new Map<string, Set<string>>();
-  const claim = (name: string, box: string, shortest = SHORTEST) => {
+export function boxNames(boxes: readonly DrawnBox[]): Map<string, BoxName> {
+  const owners = new Map<string, Map<string, BoxName>>();
+  const claim = (name: string, box: string, short = false) => {
     const key = singular(name.trim().toLowerCase());
-    if (key.length < shortest || EVERYDAY.has(key) || !/\p{L}/u.test(key)) return;
-    owners.set(key, (owners.get(key) ?? new Set()).add(box));
+    if (key.length < (short ? SHORTEST_LAST_WORD : SHORTEST) || EVERYDAY.has(key) || !/\p{L}/u.test(key)) return;
+    const claimed = owners.get(key) ?? new Map<string, BoxName>();
+    if (!claimed.has(box)) claimed.set(box, { box, short });
+    owners.set(key, claimed);
   };
   for (const { id, label } of boxes) {
+    // "Few timers, or most fire?" asks something; the words in it are not what the box is called.
+    if (label.trimEnd().endsWith("?")) continue;
     // "Queue, max 100" and "Cache (LRU)" are called "queue" and "cache".
     const name = label.split(/[,(:]/)[0].trim();
     claim(label, id);
     claim(name, id);
     const words = name.split(/\s+/);
-    if (words.length > 1) claim(words[words.length - 1], id, SHORTEST_LAST_WORD);
+    if (words.length > 1) claim(words[words.length - 1], id, true);
   }
-  return new Map([...owners].flatMap(([name, ids]) => (ids.size === 1 ? [[name, [...ids][0]] as const] : [])));
+  return new Map([...owners].flatMap(([name, claimed]) => (claimed.size === 1 ? [[name, [...claimed.values()][0]] as const] : [])));
 }
 
 /** "queues" and "queue" are one name; "status" and "process" are not plurals. */
@@ -38,16 +46,20 @@ function singular(word: string): string {
   return word.replace(/s$/, "");
 }
 
+/** What may stand before a last word that means the box: "the queue" is the drawn "FIFO queue", "a priority queue" is another. */
+const POINTS_AT_IT = /(?:^|[^\p{L}\p{N}\s]\s*|(?<![\p{L}\p{N}])(?:a|an|the|this|that|these|those|its|your|our|their|each|every|one|same)\s+)$/iu;
+
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Every place `text` names a box, in order. The longest name wins where one holds another. */
-export function boxMentions(text: string, names: ReadonlyMap<string, string>): BoxMention[] {
+export function boxMentions(text: string, names: BoxNames): BoxMention[] {
   if (names.size === 0) return [];
   const alternatives = [...names.keys()].sort((a, b) => b.length - a.length).map((name) => escaped(name).replace(/ /g, "\\s+"));
   const found = new RegExp(`(?<![\\p{L}\\p{N}_-])(${alternatives.join("|")})(?:e?s)?(?![\\p{L}\\p{N}_-])`, "giu");
   return [...text.matchAll(found)].flatMap((match) => {
-    const box = names.get(match[1].toLowerCase().replace(/\s+/g, " "));
-    return box ? [{ box, start: match.index, end: match.index + match[0].length }] : [];
+    const name = names.get(match[1].toLowerCase().replace(/\s+/g, " "));
+    if (!name || (name.short && !POINTS_AT_IT.test(text.slice(0, match.index)))) return [];
+    return [{ box: name.box, start: match.index, end: match.index + match[0].length }];
   });
 }
 
@@ -59,7 +71,7 @@ export function sentences(text: string): { start: number; end: number }[] {
 export type Telling = { boxes: ReadonlySet<string>; words: ReadonlySet<string> };
 
 /** What a sentence or a step is about: the boxes it names and the other words that carry its meaning. */
-export function telling(text: string, names: ReadonlyMap<string, string>, lit: readonly string[] = []): Telling {
+export function telling(text: string, names: BoxNames, lit: readonly string[] = []): Telling {
   const boxes = new Set([...boxMentions(text, names).map((mention) => mention.box), ...lit]);
   const words = new Set((text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map(singular));
   return { boxes, words };

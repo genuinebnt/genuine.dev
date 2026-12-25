@@ -82,7 +82,9 @@ async fn ask(
 /// What the helper is doing with `tool`, in the words the run card shows.
 fn helper_doing(tool: &str) -> &'static str {
     match tool {
-        "docs.get" | "docs.rendered" | "docs.outline" => "the helper is reading a post",
+        "docs.get" | "docs.rendered" | "docs.outline" | "docs.read_section" => {
+            "the helper is reading a post"
+        }
         "docs.search" | "docs.passages" | "site.search" | "site.passages" => {
             "the helper is searching"
         }

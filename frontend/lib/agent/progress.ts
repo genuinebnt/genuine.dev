@@ -93,9 +93,8 @@ export function runStatus(view: RunView, { askedAt, heardAt, waitingSince }: Clo
   }));
   const base = { startedAt: askedAt, heardAt, steps, usual: view.estimate ?? undefined, costMicros: view.run?.usage.cost_micros };
   const over = (state: ProgressStatus["state"]): ProgressStatus => {
-    const spent = view.steps.reduce((sum, step) => sum + (step.ms ?? 0), 0);
     const summary = view.steps.slice(0, 2).map((step) => stepLabel(step.call)).join(" · ");
-    return { ...base, state, doing: summary, heardAt: undefined, usual: undefined, endedAt: askedAt + spent };
+    return { ...base, state, doing: summary, heardAt: undefined, usual: undefined, endedAt: askedAt + (view.run?.worked_ms ?? 0) };
   };
   const waitingOn = (state: ProgressStatus["state"], doing: string, wait: ProgressWait): ProgressStatus => ({ ...base, state, doing, wait });
 

@@ -2,7 +2,7 @@
 //!
 //! A tool's description and argument schema are sent again with every model call, so an agent with a hundred tools pays for
 //! a hundred of them to use two. The host names the few that are always at hand ([`Tools::with_at_hand`](crate::Tools::with_at_hand)).
-//! The rest are only named, in the description of [`OpenTools`], and one is shown in full from the step after the model opened
+//! The rest are only named, as what [`OpenTools`] takes, and one is shown in full from the step after the model opened
 //! it. That step is itself a model call, and a free key counts calls as well as tokens, so the tools a question clearly is
 //! about ("redirect", "glossary", "due date") are open from the start. What is open is read from the conversation, so a
 //! resumed run shows what the run showed before.
@@ -11,7 +11,6 @@
 //! is judged like any other.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::sync::{Arc, OnceLock};
 
 use agent_core::stop::GIVE_UP_TOOL;
@@ -117,8 +116,8 @@ impl Offer {
 
     /// What the next model call shows: the tools at hand, then the opened ones in the order they were opened, then the opener
     /// with the names that are still closed. In this order the part of the request before a newly opened tool stays the same,
-    /// and a provider's prompt cache keeps it. An open tool leaves the opener's list, because a small model opens whatever it
-    /// reads there, also what it can already call.
+    /// and a provider's prompt cache keeps it. The closed names are the only ones the opener takes (an `enum`), because a small
+    /// model also opens what it can already call.
     pub(crate) fn for_step(&self, messages: &[Message]) -> Vec<ToolDescriptor> {
         let mut shown = self.at_hand.clone();
         let Some(opener) = &self.opener else {
@@ -133,12 +132,12 @@ impl Offer {
             }
         }
         let mut opener = opener.clone();
-        let closed = self.closed.keys().filter(|name| !seen.contains(name));
-        let _ = write!(
-            opener.description,
-            "\n{}",
-            by_pack(closed.map(String::as_str))
-        );
+        let closed: Vec<&String> = self
+            .closed
+            .keys()
+            .filter(|name| !seen.contains(name))
+            .collect();
+        opener.input_schema["properties"]["names"]["items"]["enum"] = json!(closed);
         shown.push(opener);
         shown
     }
@@ -215,20 +214,6 @@ impl Offer {
 
 fn definition_bytes(tool: &ToolDescriptor) -> usize {
     tool.name.as_str().len() + tool.description.len() + tool.input_schema.to_string().len()
-}
-
-/// The names in full, those of one pack on one line. In full because a small model copies what it sees: shown `docs: delete`,
-/// it asked for `docs:delete`.
-fn by_pack<'a>(names: impl Iterator<Item = &'a str>) -> String {
-    let mut packs: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for name in names {
-        packs.entry(split(name).0).or_default().push(name);
-    }
-    packs
-        .into_values()
-        .map(|tools| tools.join(", "))
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// A name's pack, which is what comes before its first full stop, and the rest of it.
@@ -324,7 +309,7 @@ impl OpenTools {
                 name: ToolName::new(OPEN_TOOL)?,
                 description: "More tools you have but are not shown in full. Before you use one, open it here with its full name, such as \
                     `docs.delete`; you can call it from your next step. Open everything the task will need in one call. Never tell the \
-                    owner a thing cannot be done before you have looked for its tool in this list:"
+                    owner a thing cannot be done before you have looked for its tool among the `names` this takes."
                     .to_owned(),
                 input_schema: json!({
                     "type": "object",
@@ -333,7 +318,7 @@ impl OpenTools {
                             "type": "array",
                             "items": { "type": "string" },
                             "minItems": 1,
-                            "description": "Names copied from the list"
+                            "description": "The full names of the tools to open"
                         }
                     },
                     "required": ["names"],
@@ -389,7 +374,7 @@ impl Tool for OpenTools {
                 return Err(ToolError {
                     class: ToolErrorClass::InvalidInput,
                     message: format!(
-                        "no tool is called {}; copy the names from the list in {OPEN_TOOL}",
+                        "no tool is called {}; use the names {OPEN_TOOL} takes",
                         unknown.join(", ")
                     ),
                 });
@@ -475,11 +460,10 @@ mod tests {
         let listed = |messages: &[Message]| {
             let shown = offer.for_step(messages);
             let opener = shown.last().expect("the opener is shown");
-            let (_, names) = opener.description.rsplit_once('\n').expect("a list");
-            names.to_owned()
+            opener.input_schema["properties"]["names"]["items"]["enum"].clone()
         };
         assert_eq!(shown(&offer, &[]), ["docs.check", OPEN_TOOL]);
-        assert_eq!(listed(&[]), "docs.delete, docs.move_block");
+        assert_eq!(listed(&[]), json!(["docs.delete", "docs.move_block"]));
         let opened = [
             call(OPEN_TOOL),
             answer(json!({ "opened": ["docs.move_block"] }), false),
@@ -488,7 +472,7 @@ mod tests {
             shown(&offer, &opened),
             ["docs.check", "docs.move_block", OPEN_TOOL]
         );
-        assert_eq!(listed(&opened), "docs.delete");
+        assert_eq!(listed(&opened), json!(["docs.delete"]));
     }
 
     #[test]

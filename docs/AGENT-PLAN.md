@@ -2232,7 +2232,7 @@ Asked on 2026-12-18: durable undo and redo, resume and retry, good messages, not
 | Layer | Rule |
 |---|---|
 | Tool call | Retries on its own only for transient failures (network, 429, 5xx, timeouts) and only for reads or ledgered effects; backoff with jitter, at most 3 tries, honours "retry after" |
-| Model call | Two retries, then the fallback model, then it says so and offers the small model. A provider failing 5 times in a minute opens a **circuit**: runs wait, the panel shows one banner, they resume when it closes |
+| Model call | Four retries over half a minute (one, then the fallback model, when there is one), then it says so and offers the small model. A provider failing 5 times in a minute with no answer in between opens a **circuit**: runs wait, the panel shows one banner, they resume when it closes |
 | Step | A "Retry this step" button reruns only the failed step with the same inputs |
 | Run | "Resume from step N" keeps earlier steps; "Run again" starts fresh with today's draft |
 

@@ -218,7 +218,7 @@ fn text_from(role: Role, provenance: Option<Provenance>, text: impl Into<String>
     }
 }
 
-const OPEN_WORK: &str = "The owner has this open in front of them right now (background for the question below; \"this draft\" means it; do not repeat it back):";
+const OPEN_WORK: &str = "The owner has this open in front of them right now (background for the question below; \"this draft\" means it; what is left out of a long one is read with docs.read_section; do not repeat it back):";
 const REPLY_TO: &str = "The question below replies to these words of an earlier answer of yours (it is about them; do not repeat them back):";
 
 /// The question as the model reads it: with what goes along with it ahead, each under its heading. It stays in the

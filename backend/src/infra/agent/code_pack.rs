@@ -131,11 +131,18 @@ impl Tool for CodeTool {
                 }),
                 _ => Err(ToolError {
                     class: ToolErrorClass::Failed,
-                    message: format!("the sandbox did not answer ({status}): {said}"),
+                    message: sandbox_failed(status, &said),
                 }),
             }
         })
     }
+}
+
+/// What a model is told when the sandbox is down or a site has none: tried again it answers the same, at the price of a step.
+pub(super) fn sandbox_failed(status: u16, said: &str) -> String {
+    format!(
+        "the sandbox did not answer ({status}): {said} No code can be run now, so do not try again in this answer; say that the code was not run"
+    )
 }
 
 /// The pack's tools over the editor's own routes.
