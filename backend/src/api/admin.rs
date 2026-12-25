@@ -25,6 +25,8 @@ use crate::app::ports::{
 };
 use crate::cpu;
 use crate::domain::media_settings::MediaSettings;
+use crate::domain::metadata_registry::holds_imported_words;
+use crate::domain::parts::{last_quote, parts_of};
 use crate::domain::{DocumentVersion, Kind, RevisionAuthor, RevisionName, RevisionSource, Status};
 use crate::error::AppError;
 use crate::infra::agent::drafts_pack;
@@ -226,14 +228,25 @@ pub async fn open(
     State(settings): State<SharedSiteSettingsRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
-    let doc = edit_doc(&content_repo, &settings, &slug).await?;
+    Ok(Json(
+        written_on(&pool, &content_repo, &settings, &slug).await?,
+    ))
+}
+
+async fn written_on(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    settings: &SharedSiteSettingsRepo,
+    slug: &str,
+) -> Result<EditDoc, ApiError> {
+    let doc = edit_doc(content_repo, settings, slug).await?;
     if doc.status == Status::Draft.as_str() {
-        return Ok(Json(doc));
+        return Ok(doc);
     }
-    let Some(copy) = working_copies::open_copy(&pool, &doc.slug).await? else {
-        return Ok(Json(doc));
+    let Some(copy) = working_copies::open_copy(pool, &doc.slug).await? else {
+        return Ok(doc);
     };
-    Ok(Json(EditDoc {
+    Ok(EditDoc {
         pending: Some(PendingOut::of(&copy)),
         title: copy.title,
         summary: Some(copy.summary),
@@ -242,6 +255,60 @@ pub async fn open(
         metadata: copy.metadata,
         version: copy.base_version,
         ..doc
+    })
+}
+
+/// One part of a document, as the message box offers it and the assistant is given it.
+#[derive(Serialize)]
+pub struct PartOut {
+    id: String,
+    kind: String,
+    title: String,
+    text: String,
+    after: Option<String>,
+}
+
+/// A document taken apart into what a message can point at.
+#[derive(Serialize)]
+pub struct PartsOut {
+    slug: String,
+    title: String,
+    status: String,
+    text: String,
+    /// Whether its words may be someone else's: imported, and not published by the owner since (docs/AGENT-THREATS.md T1).
+    outside: bool,
+    /// Words after which something new stands at the end; `None` for a document with nothing in it yet.
+    after: Option<String>,
+    parts: Vec<PartOut>,
+}
+
+/// The document as it is written on, whole and in parts, for `@post` and `@post#part` in a message.
+pub async fn parts(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<PartsOut>, ApiError> {
+    let doc = written_on(&pool, &content_repo, &settings, &slug).await?;
+    Ok(Json(PartsOut {
+        outside: Status::parse(&doc.status)
+            .is_none_or(|status| holds_imported_words(status, &doc.metadata)),
+        after: last_quote(&doc.body_markdown),
+        parts: parts_of(&doc.body_markdown)
+            .into_iter()
+            .map(|part| PartOut {
+                id: part.id,
+                kind: part.kind,
+                title: part.title,
+                text: part.text,
+                after: part.after,
+            })
+            .collect(),
+        slug: doc.slug,
+        title: doc.title,
+        status: doc.status,
+        text: doc.body_markdown,
     }))
 }
 

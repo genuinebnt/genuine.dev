@@ -7,6 +7,8 @@
 
 use serde_json::Value;
 
+use super::Status;
+
 /// A rule a value broke, in words fit to show the owner or hand back to the model.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Violation(pub String);
@@ -90,6 +92,11 @@ enum Shape {
 /// Marks a document with words the owner has not vouched for: it came in from a gist, a notebook, a file or a code project, or
 /// was drafted from web pages. `true`, kept for as long as the document is. See `infra::agent::imported_drafts`.
 pub const IMPORTED: &str = "imported";
+
+/// Whether a document's words may be someone else's: it was imported, and the owner has not put their name to it by publishing it.
+pub fn holds_imported_words(status: Status, metadata: &Value) -> bool {
+    status != Status::Published && metadata[IMPORTED] == true
+}
 
 /// The stored keys the editor writes and their shape, in the order the Details form shows them.
 const STORED: &[(&str, Shape)] = &[
@@ -185,6 +192,16 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn an_imported_draft_holds_someone_elses_words_until_it_is_published() {
+        let imported = json!({ "imported": true });
+
+        assert!(holds_imported_words(Status::Draft, &imported));
+        assert!(holds_imported_words(Status::Scheduled, &imported));
+        assert!(!holds_imported_words(Status::Published, &imported));
+        assert!(!holds_imported_words(Status::Draft, &json!({})));
+    }
 
     #[test]
     fn readers_never_get_the_authors_notes() {

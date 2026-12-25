@@ -379,6 +379,7 @@ fn api_routes() -> Router<AppState> {
         .route("/calendar/{file}", get(calendar_feed::feed))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/open", get(admin::open))
+        .route("/admin/docs/{slug}/parts", get(admin::parts))
         .route("/admin/docs/{slug}/version", get(admin::version))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route(

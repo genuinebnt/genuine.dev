@@ -12,6 +12,7 @@ import DraftingCard from "./drafting/DraftingCard";
 import { useDraftingJobs } from "./drafting/useDraftingJobs";
 import CoverOffers from "./covers/CoverOffers";
 import { SentWith } from "./FileCard";
+import { SentWords } from "./PointedAt";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
@@ -168,8 +169,8 @@ export default function Transcript({
           return (
             <Fragment key={turn.id}>
               <Speaker role="me" />
-              <SentWith files={turn.files} posts={turn.posts} />
-              <div className={`msg me${state === "waiting" ? " wait" : ""}`}>{turn.text}</div>
+              <SentWith files={turn.files} />
+              <div className={`msg me${state === "waiting" ? " wait" : ""}`}><SentWords text={turn.text} /></div>
             </Fragment>
           );
         }

@@ -830,6 +830,11 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/docs/{slug}/parts",
+        "the message box's own reading of a post, for `@post#part`; the assistant gets the part with the message, and docs.get reads the rest",
+    ),
+    (
+        "GET",
         "/admin/docs/{slug}/version",
         "the editor's own freshness check, a few bytes asked while a document is open; docs.get already returns the version with the words",
     ),

@@ -71,16 +71,13 @@ export function KeptFile({ file, onRemove }: { file: SentFile; onRemove?: () => 
   return <FileCard file={file} picture={picture} onRemove={onRemove} />;
 }
 
-/** The files and posts that went with a question, above its words. */
-export function SentWith({ files, posts }: { files?: SentFile[]; posts?: string[] }) {
-  if (!files?.length && !posts?.length) return null;
+/** The files that went with a question, above its words. */
+export function SentWith({ files }: { files?: SentFile[] }) {
+  if (!files?.length) return null;
   return (
     <div className="cz-sent">
-      {files?.map((file) => <KeptFile key={file.id} file={file} />)}
-      {posts?.map((slug) => (
-        <span className="chip" key={slug}>
-          @{slug}
-        </span>
+      {files.map((file) => (
+        <KeptFile key={file.id} file={file} />
       ))}
     </div>
   );

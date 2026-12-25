@@ -1,0 +1,363 @@
+[
+  {
+    "name": "chart",
+    "label": "Chart",
+    "hint": "numbers side by side",
+    "keywords": "bar graph benchmark",
+    "styles": [
+      "Lower is better",
+      "Higher is better"
+    ],
+    "directive": "chart",
+    "icon": "▥",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "sequence",
+    "label": "Sequence",
+    "hint": "who says what, in order",
+    "keywords": "messages calls",
+    "styles": [],
+    "directive": null,
+    "icon": "",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "flow",
+    "label": "Boxes and arrows",
+    "hint": "what connects to what",
+    "keywords": "diagram architecture",
+    "styles": [
+      "Steps the reader plays",
+      "Runs beside the text"
+    ],
+    "directive": "flow",
+    "icon": "⇢",
+    "tone": "var(--fnc)",
+    "drawn": true
+  },
+  {
+    "name": "step-by-step",
+    "label": "Step by step",
+    "hint": "a drawing the reader plays",
+    "keywords": "animation animate play steps",
+    "styles": [
+      "Runs beside the text"
+    ],
+    "directive": "diagram-sequence",
+    "icon": "▶",
+    "tone": "var(--vio)",
+    "drawn": true
+  },
+  {
+    "name": "table",
+    "label": "Table",
+    "hint": "one thing against another",
+    "keywords": "compare matrix",
+    "styles": [
+      "Mark the better one"
+    ],
+    "directive": null,
+    "icon": "",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "timeline",
+    "label": "Timeline",
+    "hint": "dates down a line",
+    "keywords": "history years",
+    "styles": [],
+    "directive": "timeline",
+    "icon": "◷",
+    "tone": "var(--acc)",
+    "drawn": true
+  },
+  {
+    "name": "states",
+    "label": "States",
+    "hint": "a thing that changes state",
+    "keywords": "machine mermaid",
+    "styles": [],
+    "directive": null,
+    "icon": "",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "memory",
+    "label": "Memory layout",
+    "hint": "bytes, fields and padding",
+    "keywords": "struct padding bytes",
+    "styles": [],
+    "directive": "memory",
+    "icon": "▤",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "sliders",
+    "label": "Sliders",
+    "hint": "the reader changes a number",
+    "keywords": "explore interactive",
+    "styles": [],
+    "directive": "explore",
+    "icon": "◧",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "equation",
+    "label": "Equation",
+    "hint": "a formula on its own line",
+    "keywords": "math formula latex",
+    "styles": [],
+    "directive": "math",
+    "icon": "∑",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "code",
+    "label": "Code walkthrough",
+    "hint": "a few lines at a time",
+    "keywords": "codebase explain",
+    "styles": [
+      "Side by side"
+    ],
+    "directive": "codebase",
+    "icon": "{ }",
+    "tone": "var(--vio)",
+    "drawn": true
+  },
+  {
+    "name": "toy",
+    "label": "Small toy",
+    "hint": "something to press and try",
+    "keywords": "interactive demo",
+    "styles": [],
+    "directive": "toy",
+    "icon": "◉",
+    "tone": null,
+    "drawn": true
+  },
+  {
+    "name": "callout",
+    "label": "Callout",
+    "hint": "warning, info, tip, success, danger, note",
+    "keywords": "warn note tip alert",
+    "styles": [
+      "Note",
+      "Info",
+      "Tip",
+      "Warn",
+      "Danger",
+      "Success"
+    ],
+    "directive": "callout",
+    "icon": "!",
+    "tone": "var(--warn)",
+    "drawn": false
+  },
+  {
+    "name": "aside",
+    "label": "Character aside",
+    "hint": "avatar, name, a line in your voice",
+    "keywords": "voice character",
+    "styles": [],
+    "directive": "aside",
+    "icon": "gb",
+    "tone": "var(--vio)",
+    "drawn": false
+  },
+  {
+    "name": "quote",
+    "label": "Pull quote",
+    "hint": "a quote with its source",
+    "keywords": "citation",
+    "styles": [],
+    "directive": "quote",
+    "icon": "\"",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "details",
+    "label": "Details / spoiler",
+    "hint": "collapsed until the reader opens it",
+    "keywords": "toggle spoiler collapse",
+    "styles": [],
+    "directive": "details",
+    "icon": "▸",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "section",
+    "label": "Section label",
+    "hint": "a small label over a section",
+    "keywords": "eyebrow",
+    "styles": [],
+    "directive": "section",
+    "icon": "§",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "diagram",
+    "label": "Diagram (inline SVG)",
+    "hint": "an SVG drawn in the post's colours",
+    "keywords": "svg figure",
+    "styles": [],
+    "directive": "diagram",
+    "icon": "◇",
+    "tone": "var(--fnc)",
+    "drawn": false
+  },
+  {
+    "name": "mermaid",
+    "label": "Mermaid diagram",
+    "hint": "graphs and flows from text",
+    "keywords": "graph flowchart",
+    "styles": [],
+    "directive": "mermaid",
+    "icon": "⟶",
+    "tone": "var(--grn)",
+    "drawn": false
+  },
+  {
+    "name": "steps",
+    "label": "Steps",
+    "hint": "instructions a reader ticks off",
+    "keywords": "numbered procedure how to tutorial instructions checklist runbook guide",
+    "styles": [],
+    "directive": "steps",
+    "icon": "①",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "tabs",
+    "label": "Tabs",
+    "hint": "one version at a time",
+    "keywords": "tabs concept versions switch",
+    "styles": [
+      "Side by side"
+    ],
+    "directive": "tabs",
+    "icon": "⊟",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "link-card",
+    "label": "Link card",
+    "hint": "a link with its title, or a YouTube video",
+    "keywords": "bookmark link card url preview video youtube embed talk",
+    "styles": [],
+    "directive": "link-card",
+    "icon": "↗",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "accordion",
+    "label": "Build accordion",
+    "hint": "phases with their decisions",
+    "keywords": "phases decisions",
+    "styles": [
+      "Blue",
+      "Teal",
+      "Green",
+      "Purple",
+      "Amber",
+      "Pink",
+      "Open"
+    ],
+    "directive": "accordion",
+    "icon": "≡",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "signals",
+    "label": "Design signals",
+    "hint": "decisions and why",
+    "keywords": "decisions",
+    "styles": [],
+    "directive": "signals",
+    "icon": "◈",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "meta-pills",
+    "label": "Meta pills",
+    "hint": "label and value pills",
+    "keywords": "facts",
+    "styles": [],
+    "directive": "meta-pills",
+    "icon": "◦",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "icon-cards",
+    "label": "Icon cards",
+    "hint": "A stack of cards, each with an icon, a title and a description.",
+    "keywords": "icons cards",
+    "styles": [
+      "Accent"
+    ],
+    "directive": "icon-cards",
+    "icon": "▤",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "matrix",
+    "label": "Communication matrix",
+    "hint": "who talks to whom",
+    "keywords": "table protocol",
+    "styles": [],
+    "directive": "matrix",
+    "icon": "▦",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "grid",
+    "label": "Coverage grid",
+    "hint": "components and what they do",
+    "keywords": "grid",
+    "styles": [],
+    "directive": "grid",
+    "icon": "▣",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "stack",
+    "label": "Tech stack grid",
+    "hint": "tools and their jobs",
+    "keywords": "stack tools",
+    "styles": [],
+    "directive": "stack",
+    "icon": "⚙",
+    "tone": null,
+    "drawn": false
+  },
+  {
+    "name": "cards",
+    "label": "Service cards",
+    "hint": "one card per service",
+    "keywords": "services",
+    "styles": [],
+    "directive": "cards",
+    "icon": "▤",
+    "tone": null,
+    "drawn": false
+  }
+]
