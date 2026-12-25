@@ -13,7 +13,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::Json;
 use axum::extract::State;
@@ -23,25 +22,20 @@ use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use url::Url;
 
-use super::visual::Asked;
-use super::{
-    check_ai_rate_limit, check_max_len, leading_chars, load, trailing_chars, within_budget,
-};
+use super::{answer_with, check_ai_rate_limit, check_max_len, load, within_budget};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::writing::{self, Refused, SHOWN_FOR_A_SECTION};
 use crate::domain::start_post::{
     self, DraftBlock, DraftedSection, MaterialKind, SourceFact, SourceFile,
 };
 use crate::domain::{AiFeature, AiSettings};
 use crate::infra::agent::domains::AgentDomains;
-use crate::infra::ai::{self, Completed};
+use crate::infra::agent::style_sheet;
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::web::Web;
 
-const MAX_ATTEMPTS: usize = 2;
-const MAX_TOKENS: u32 = 3_000;
 /// A file the editor lets through (32 KB) is always one piece.
 const MAX_PIECE_CHARS: usize = 32 * 1024;
 /// An interview gives a piece per answer, on top of what is pasted.
@@ -65,8 +59,6 @@ const MIN_SHAPES: usize = 2;
 const MAX_SHAPES: usize = 3;
 const MIN_SECTIONS: usize = 3;
 const MAX_SECTIONS: usize = 8;
-/// How much of the draft before a section the model reads.
-const PREVIOUS_CHARS: usize = 1_500;
 const MAX_TITLE_CHARS: usize = 80;
 const MAX_NOTE_CHARS: usize = 160;
 /// The longest purpose line, as the Outline holds it (`PURPOSE_LIMIT` in `frontend/lib/editor/purposes.ts`).
@@ -79,48 +71,6 @@ const TRACE_RULE: &str = "One rule overrides everything else: every statement yo
 in the author's own words where you can. Never add a fact, number, command, name or cause that is not in them. Where the material has \
 nothing for a step, say so as a gap instead of writing something plausible.";
 
-/// The model is asked, its answer is judged, and when it cannot be used it is asked once more with the reason. Generic over
-/// what the judge returns, so all five calls share one loop; separate from the handlers so it is tested with scripted answers.
-async fn rounds<T>(
-    mut messages: Vec<AiMessage>,
-    max_attempts: usize,
-    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
-    judge: impl Fn(&str) -> Result<T, String>,
-) -> Result<T, ApiError> {
-    let mut reason = String::new();
-    for attempt in 1..=max_attempts {
-        let completed: Completed = ask(messages.clone()).await?;
-        match judge(&completed.text) {
-            Ok(value) => return Ok(value),
-            Err(why) => reason = why,
-        }
-        if attempt < max_attempts {
-            messages.push(AiMessage {
-                role: Role::Assistant,
-                content: completed.text,
-            });
-            messages.push(AiMessage {
-                role: Role::User,
-                content: format!(
-                    "That cannot be used: {reason} Answer again with only the JSON object."
-                ),
-            });
-        }
-    }
-    Err(ApiError::AiProvider(format!(
-        "The assistant's answer could not be used: {reason} Ask again."
-    )))
-}
-
-fn json_object<T: for<'de> Deserialize<'de>>(answer: &str) -> Result<T, String> {
-    let (start, end) = (answer.find('{'), answer.rfind('}'));
-    match (start, end) {
-        (Some(start), Some(end)) if start < end => serde_json::from_str(&answer[start..=end])
-            .map_err(|err| format!("the JSON did not fit the shape asked for ({err}).")),
-        _ => Err("that was not a JSON object.".to_owned()),
-    }
-}
-
 /// Everything a handler repeats: limit, admit, load settings, run the judged rounds under the request budget, record the spend.
 async fn ask_judged<T: Send>(
     pool: &PgPool,
@@ -129,10 +79,13 @@ async fn ask_judged<T: Send>(
     label: &'static str,
     system: String,
     user: String,
-    judge: impl Fn(&str) -> Result<T, String> + Send,
+    judge: impl Fn(&str) -> Result<T, String> + Send + Sync,
 ) -> Result<T, ApiError> {
     let settings = admitted(pool, limiter, headers).await?;
-    judged(pool, &settings, label, system, user, judge).await
+    judged(pool, &settings, label, system, user, |answer| {
+        judge(answer).map_err(Refused::whole)
+    })
+    .await
 }
 
 /// The limits of one request, however many model calls it makes.
@@ -140,7 +93,7 @@ async fn admitted(
     pool: &PgPool,
     limiter: &RateLimiter,
     headers: &HeaderMap,
-) -> Result<Arc<AiSettings>, ApiError> {
+) -> Result<AiSettings, ApiError> {
     check_ai_rate_limit(
         limiter,
         headers,
@@ -148,55 +101,39 @@ async fn admitted(
         40,
         std::time::Duration::from_secs(60),
     )?;
-    let settings = Arc::new(load(pool).await?);
+    let settings = load(pool).await?;
     ai_usage::admit(pool, AiFeature::Rewrite).await?;
     Ok(settings)
 }
 
 async fn judged<T: Send>(
     pool: &PgPool,
-    settings: &Arc<AiSettings>,
+    settings: &AiSettings,
     label: &'static str,
     system: String,
     user: String,
-    judge: impl Fn(&str) -> Result<T, String> + Send,
+    judge: impl FnMut(&str) -> Result<T, Refused<T>> + Send,
 ) -> Result<T, ApiError> {
-    let first = vec![
-        AiMessage {
-            role: Role::System,
-            content: system,
-        },
-        AiMessage {
-            role: Role::User,
-            content: user,
-        },
-    ];
     let call = Call::owners(pool, AiFeature::Rewrite, label);
     within_budget(super::REQUEST_BUDGET, async {
-        rounds(
-            first,
-            MAX_ATTEMPTS,
-            |messages| {
-                let settings = Arc::clone(settings);
-                let call = call.clone();
-                Box::pin(async move {
-                    Ok(ai::complete(
-                        &settings,
-                        AiRequest {
-                            messages,
-                            max_tokens: MAX_TOKENS,
-                        },
-                        &call,
-                    )
-                    .await?)
-                })
-            },
+        writing::rounds(
+            writing::asked(system, user),
+            ONLY_JSON,
+            |messages| answer_with(settings, messages, &[], &call),
             judge,
         )
-        .await
+        .await?
+        .map_err(|why| {
+            ApiError::AiProvider(format!(
+                "The assistant's answer could not be used: {why} Ask again."
+            ))
+        })
     })
     .await
 }
+
+/// What to answer after a refusal: every answer here is data.
+const ONLY_JSON: &str = "Answer again with only the JSON object.";
 
 fn clean_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
@@ -449,7 +386,7 @@ fn batches(sources: Vec<Source>) -> Vec<Vec<Source>> {
 /// stubborn file does not cost the rest; only when nothing at all was read is the request refused.
 async fn read_batches(
     pool: &PgPool,
-    settings: &Arc<AiSettings>,
+    settings: &AiSettings,
     req: &FactsReq,
     batches: Vec<Vec<Source>>,
 ) -> Result<Found, ApiError> {
@@ -471,7 +408,6 @@ async fn read_batches(
             }
             system.push_str("\n\n");
             system.push_str(TRACE_RULE);
-            let tries = AtomicUsize::new(0);
             let asked = judged(
                 pool,
                 settings,
@@ -479,12 +415,11 @@ async fn read_batches(
                 system,
                 facts_prompt(req, &batch),
                 |answer| {
-                    let last = tries.fetch_add(1, Ordering::Relaxed) + 1 >= MAX_ATTEMPTS;
                     // Alone, a batch with nothing in it is the whole request failing, and says why.
                     if lone {
-                        judge_facts(answer, &batch)
+                        judge_facts(answer, &batch).map_err(Refused::whole)
                     } else {
-                        judge_batch(answer, &batch, last)
+                        judge_batch(answer, &batch)
                     }
                 },
             );
@@ -572,7 +507,7 @@ fn facts_prompt(req: &FactsReq, sources: &[Source]) -> String {
 
 /// Keeps the facts whose quote is in their source and whose numbers are in their quote; the rest are counted, not shown.
 fn read_facts(answer: &str, sources: &[Source]) -> Result<Found, String> {
-    let raw: RawFacts = json_object(answer)?;
+    let raw: RawFacts = writing::object_in(answer)?;
     let by_id: BTreeMap<&str, &Source> = sources
         .iter()
         .map(|source| (source.id.as_str(), source))
@@ -643,14 +578,19 @@ fn judge_facts(answer: &str, sources: &[Source]) -> Result<Found, String> {
     Ok(found)
 }
 
-/// [`judge_facts`] for one batch of several. A batch may hold nothing worth a fact, and on the `last` try an answer that
-/// cannot be used is read as nothing rather than failing the batches beside it.
-fn judge_batch(answer: &str, sources: &[Source], last: bool) -> Result<Found, String> {
+/// [`judge_facts`] for one batch of several. A batch may hold nothing worth a fact, and when no answer can be used it is read as
+/// nothing rather than failing the batches beside it.
+fn judge_batch(answer: &str, sources: &[Source]) -> Result<Found, Refused<Found>> {
     match read_facts(answer, sources) {
-        Ok(found) if last || !found.facts.is_empty() || found.dropped == 0 => Ok(found),
-        Ok(_) => Err(NO_QUOTE_FOUND.to_owned()),
-        Err(_) if last => Ok(Found::default()),
-        Err(why) => Err(why),
+        Ok(found) if !found.facts.is_empty() || found.dropped == 0 => Ok(found),
+        Ok(found) => Err(Refused {
+            why: NO_QUOTE_FOUND.to_owned(),
+            otherwise: Some(found),
+        }),
+        Err(why) => Err(Refused {
+            why,
+            otherwise: Some(Found::default()),
+        }),
     }
 }
 
@@ -840,7 +780,7 @@ pub async fn source(
         },
     };
     let cut = text.chars().count() > MAX_PIECE_CHARS;
-    let scrubbed = start_post::scrub_secrets(leading_chars(&text, MAX_PIECE_CHARS));
+    let scrubbed = start_post::scrub_secrets(writing::start_of(&text, MAX_PIECE_CHARS));
     let removed: Vec<RemovedOut> = scrubbed
         .removed
         .into_iter()
@@ -910,7 +850,7 @@ fn source_id(id: &str) -> SourceId {
 
 /// Keeps the notes whose quote is in the source (and whose numbers are in their quote); counts the rest.
 fn judge_notes(answer: &str, source: &str) -> Result<ResearchNotes, String> {
-    let raw: RawNotes = json_object(answer)?;
+    let raw: RawNotes = writing::object_in(answer)?;
     let mut notes = ResearchNotes::default();
     for claim in raw.claims {
         let text = clean_line(&claim.text);
@@ -1064,13 +1004,13 @@ fn asked_line(turn: &Asked_) -> String {
         .as_deref()
         .map_or("(skipped)".to_owned(), |answer| {
             let masked = start_post::scrub_secrets(answer).text;
-            clean_line(leading_chars(&masked, ANSWER_CHARS))
+            clean_line(writing::start_of(&masked, ANSWER_CHARS))
         });
     format!("Q: {}\nA: {said}\n", clean_line(&turn.question))
 }
 
 fn judge_question(answer: &str, earlier: &[String]) -> Result<QuestionOut, String> {
-    let raw: RawQuestion = json_object(answer)?;
+    let raw: RawQuestion = writing::object_in(answer)?;
     let question = clean_line(&raw.question);
     if raw.done && question.is_empty() {
         return Ok(QuestionOut {
@@ -1203,7 +1143,7 @@ pub async fn outlines(
 /// `known` is each fact's text by id: a section's title becomes a heading of the draft, so it may not bring a figure the
 /// facts do not have.
 fn judge_shapes(answer: &str, known: &BTreeMap<String, String>) -> Result<Vec<Shape>, String> {
-    let raw: RawShapes = json_object(answer)?;
+    let raw: RawShapes = writing::object_in(answer)?;
     let texts: Vec<&str> = known.values().map(String::as_str).collect();
     let mut shapes: Vec<Shape> = Vec::new();
     for shape in raw.shapes.into_iter().take(MAX_SHAPES) {
@@ -1274,7 +1214,7 @@ pub struct SectionReq {
     title: String,
     /// The facts this section may use.
     facts: Vec<SectionFact>,
-    /// The draft so far: its end goes to the model, so the section continues it instead of repeating it.
+    /// The draft so far, so that the section goes on from it and does not repeat it.
     #[serde(default)]
     previous: String,
 }
@@ -1322,9 +1262,12 @@ pub async fn section(
     }
     let mut user = recipe_lines(&req.kind, &req.promise, &[]);
     user.push_str(&format!("\nSection to write: {}\n", clean_line(&req.title)));
-    let tail = trailing_chars(req.previous.trim(), PREVIOUS_CHARS);
-    if !tail.is_empty() {
-        user.push_str(&format!("\nThe text before it ends:\n{tail}\n"));
+    let before = writing::told_in_words(req.previous.trim());
+    if !before.is_empty() {
+        user.push_str(&format!(
+            "\nThe post so far, which it goes on from:\n<<<\n{}\n>>>\n",
+            writing::fit_draft(&before, SHOWN_FOR_A_SECTION)
+        ));
     }
     user.push_str("\nFacts (id, what it says, the exact quote):\n");
     for fact in &req.facts {
@@ -1335,7 +1278,10 @@ pub async fn section(
         &limiter,
         &headers,
         "Start a post: section",
-        format!("{SECTION_SYSTEM}\n\n{TRACE_RULE}"),
+        format!(
+            "{SECTION_SYSTEM}\n\n{TRACE_RULE}{}",
+            style_sheet::for_writing(&pool).await?
+        ),
         user,
         |answer| judge_section(answer, &req.title, &req.facts),
     )
@@ -1369,7 +1315,7 @@ fn judge_section(
     title: &str,
     facts: &[SectionFact],
 ) -> Result<DraftedSection, String> {
-    let raw: RawDraft = json_object(answer)?;
+    let raw: RawDraft = writing::object_in(answer)?;
     let fences: Vec<Option<String>> = facts
         .iter()
         .map(|fact| fact.path.as_deref().and_then(render::file_fence_info))
@@ -1573,7 +1519,7 @@ fn judge_review(
     sections: &[PromiseSection],
     asking: &[usize],
 ) -> Result<Reviewed, String> {
-    let raw: RawReview = json_object(answer)?;
+    let raw: RawReview = writing::object_in(answer)?;
     let mut notes = Vec::new();
     for note in raw.sections {
         let anchor = clean_line(&note.anchor);
@@ -1657,10 +1603,8 @@ fn assemble_review(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::AiUsage;
     use crate::infra::web::WebPage;
     use agent_ports::BoxFuture;
-    use std::sync::Mutex;
 
     #[test]
     fn an_interview_answer_reaches_the_model_masked_and_cut_instead_of_stopping_the_interview() {
@@ -1767,25 +1711,6 @@ mod tests {
         assert_eq!(source_id("my notes"), SourceId::Unknown);
     }
 
-    fn scripted(
-        answers: Vec<&'static str>,
-    ) -> (Arc<Mutex<usize>>, impl FnMut(Vec<AiMessage>) -> Asked) {
-        let calls = Arc::new(Mutex::new(0));
-        let counter = Arc::clone(&calls);
-        let mut answers = answers.into_iter();
-        let ask = move |_: Vec<AiMessage>| -> Asked {
-            *counter.lock().unwrap() += 1;
-            let text = answers.next().unwrap_or("{}").to_owned();
-            Box::pin(async move {
-                Ok(Completed {
-                    text,
-                    usage: AiUsage::default(),
-                })
-            })
-        };
-        (calls, ask)
-    }
-
     fn source(id: &str, class: &'static str, text: &str) -> Source {
         Source {
             id: id.to_owned(),
@@ -1794,29 +1719,6 @@ mod tests {
             question: None,
             path: None,
         }
-    }
-
-    #[tokio::test]
-    async fn an_unusable_answer_is_asked_again_once_with_the_reason_then_an_error_names_it() {
-        let (calls, ask) = scripted(vec![
-            "no json here",
-            r#"{"question":"What broke?","done":false}"#,
-        ]);
-        let out = rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
-            .await
-            .unwrap();
-        assert_eq!(out.question.as_deref(), Some("What broke?"));
-        assert_eq!(*calls.lock().unwrap(), 2);
-
-        let (_, ask) = scripted(vec!["x", "y"]);
-        let Err(ApiError::AiProvider(message)) =
-            rounds(vec![], 2, ask, |answer| judge_question(answer, &[]))
-                .await
-                .map(|_| ())
-        else {
-            panic!("expected an error")
-        };
-        assert!(message.contains("not a JSON object"), "{message}");
     }
 
     #[test]
@@ -1959,24 +1861,15 @@ mod tests {
     }
 
     #[test]
-    fn a_batch_among_several_is_asked_again_once_and_then_read_as_holding_nothing() {
+    fn a_batch_among_several_is_asked_again_and_at_the_end_read_as_holding_nothing() {
         let sources = [file("c1", "a.rs", "fn a() {}")];
         let wrong = r#"{"facts":[{"text":"x","source":"c1","quote":"fn b() {}"}]}"#;
-        assert!(judge_batch(wrong, &sources, false).is_err());
-        assert_eq!(judge_batch(wrong, &sources, true).unwrap().dropped, 1);
-        assert!(judge_batch("no json", &sources, false).is_err());
-        assert!(
-            judge_batch("no json", &sources, true)
-                .unwrap()
-                .facts
-                .is_empty()
-        );
-        assert!(
-            judge_batch(r#"{"facts":[]}"#, &sources, false)
-                .unwrap()
-                .facts
-                .is_empty()
-        );
+        let refused = judge_batch(wrong, &sources).unwrap_err();
+        assert_eq!(refused.otherwise.unwrap().dropped, 1);
+        let refused = judge_batch("no json", &sources).unwrap_err();
+        assert!(refused.otherwise.unwrap().facts.is_empty());
+        let nothing = judge_batch(r#"{"facts":[]}"#, &sources).unwrap();
+        assert!(nothing.facts.is_empty());
     }
 
     #[test]

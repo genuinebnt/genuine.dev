@@ -17,8 +17,9 @@ use serde_json::{Value, json};
 pub(super) mod generated;
 
 use super::admin_pack::AdminDispatch;
-use super::docs_pack::{self, Plan, failed, invalid, read_body};
+use super::docs_pack::{self, Plan, failed, invalid, read_body, refuse_faults};
 use super::verify::findings_of_change;
+use crate::app::code_check;
 use crate::cpu;
 use crate::domain::block_ops::{self, BlockError, Edit};
 
@@ -127,16 +128,11 @@ fn proposed(
         }
     };
     let after = body.replacen(&edit.quote, &edit.replacement, 1);
-    let before_issues = render::lint::lint_directives(body).len();
-    let after_issues = render::lint::lint_directives(&after);
-    if after_issues.len() > before_issues {
-        let titles: Vec<&str> = after_issues
-            .iter()
-            .map(|issue| issue.title.as_str())
-            .collect();
+    refuse_faults(body, &after)?;
+    if let Some(line) = code_check::repeated_program(body, &after) {
         return Err(invalid(format!(
-            "that change would leave the document with a directive problem ({}); nothing was proposed",
-            titles.join("; ")
+            "the program in that block stands in the draft already, at line {line}, and would be there twice. To turn it into this \
+             block, give words from inside the program as `after` and set `in_place`"
         )));
     }
     Ok((edit, warnings))
@@ -710,6 +706,33 @@ mod tests {
         assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");
 
         assert!(proposed(Operation::InsertBlock, body, &turn("Setup")).is_err());
+    }
+
+    #[test]
+    fn a_program_takes_the_place_of_the_old_one_and_not_of_the_words_above_it() {
+        let old = "fn main() {\n    let a = 1;\n    let b = 2;\n    println!(\"{}\", a + b);\n}";
+        let body = format!("This adds two numbers.\n\n```rust\n{old}\n```\n\nThe end.\n");
+        let put = |after: &str, in_place: bool, code: &str| json!({ "after": after, "in_place": in_place, "directive": "code", "body": format!("```rust\n{code}\n```") });
+        let new = old.replace("a + b", "a * b");
+
+        let (edit, _) = proposed(
+            Operation::InsertBlock,
+            &body,
+            &put("let b = 2;", true, &new),
+        )
+        .expect("edit");
+        assert_eq!(applied(&body, &edit), body.replace("a + b", "a * b"));
+
+        let above = put("This adds", true, &new);
+        let error = proposed(Operation::InsertBlock, &body, &above).expect_err("the words above");
+        assert!(
+            error.message.contains("from inside the program"),
+            "{}",
+            error.message
+        );
+        let beside = put("The end.", false, old);
+        let error = proposed(Operation::InsertBlock, &body, &beside).expect_err("there twice");
+        assert!(error.message.contains("twice"), "{}", error.message);
     }
 
     #[test]

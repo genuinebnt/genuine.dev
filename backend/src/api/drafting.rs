@@ -21,6 +21,7 @@ use crate::error::AppError;
 use crate::infra::agent::ASSISTANT_RUN_HEADER;
 use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::domains::AgentDomains;
+use crate::infra::agent::style_sheet;
 use crate::infra::drafting::planner;
 use crate::infra::drafting::store::{self, Job, SectionState};
 use crate::infra::drafting::worker::{JOB_KEY, Live, Ports, Worker};
@@ -237,7 +238,8 @@ async fn planned(
 ) -> Result<Plan, ApiError> {
     let topics = planner::topics(&state.pool).await?;
     let writer = state.drafting.writer.as_ref();
-    let plan = planner::plan(writer, brief, change, &topics).await?;
+    let style = style_sheet::for_writing(&state.pool).await?;
+    let plan = planner::plan(writer, brief, change, &topics, &style).await?;
     let plan = planner::on_a_real_topic(plan, &topics);
     Ok(planner::name_of_its_own(&state.pool, plan).await?)
 }

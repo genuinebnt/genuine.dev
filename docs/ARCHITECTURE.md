@@ -120,6 +120,31 @@ stream (`lib/editor/wire.ts` ↔ `render::editor::from_wire`), not JSON.
 **EPUB files are made by a crate too** (`backend/crates/book`, no IO): it reads the stored `body_html`, lays out what the page
 hides behind controls, draws every figure as a picture and packs the book (ADR 2026-12-22-books-drawn-on-the-server).
 
+### Writing with a model
+
+Every part that asks a model to write into a post goes through `src/app/writing` (ADR 2026-12-25-one-writing-path). A part says what
+it wants; the module says the rest.
+
+```mermaid
+flowchart LR
+    composer[block composer · api/ai/compose] --> writing
+    start[Start a post · api/ai/start_post] --> writing
+    visual[Make it visual · api/ai/visual] --> writing
+    job[a piece from an idea · infra/drafting] --> writing
+    tools[assistant tools · infra/agent] --> writing
+    subgraph writing [app/writing]
+        rules[rules: what it is told]
+        shown[shown: how much of the draft]
+        rounds[rounds: ask, judge, ask again]
+        judge[judge: what the answer breaks]
+        rounds --> judge
+    end
+    style[(owner's style sheet)] --> composer & start & visual & job & tools
+    judge --> render[crates/render: lint · proposal]
+```
+
+The assistant's tools use `rules` and `judge`: its own run is what asks again, by giving a refused call back to the model.
+
 ---
 
 ## 3. Key request flows

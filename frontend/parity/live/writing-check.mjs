@@ -98,8 +98,15 @@ async function draftFrom(brief) {
   let job = await call("POST", "drafting/jobs", brief);
   job = await call("POST", `drafting/jobs/${job.id}/start`, { parts: "all" });
   const until = Date.now() + JOB_LIMIT_MS;
-  while (job.state === "writing" && Date.now() < until) {
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // The job waits when a key has given all it may in a minute, which the owner's "Go on" ends.
+  const spent = () => job.state === "paused" && /requests a minute/.test(job.pause_reason ?? "");
+  while ((job.state === "writing" || spent()) && Date.now() < until) {
+    if (spent()) {
+      await pause(QUIET_MS);
+      job = await call("POST", `drafting/jobs/${job.id}/resume`, {});
+    }
+    await pause(3_000);
     job = await call("GET", `drafting/jobs/${job.id}`);
   }
   return job;
@@ -135,6 +142,7 @@ async function attempt(job, number) {
     const problems = [...ended(seen), ...job.judge({ before, after, answer: seen.answer }), ...(await brokenBlocks(after.body))].filter(Boolean);
     return { problems, seconds: took(), steps: seen.run?.steps, dollars: (seen.run?.usage.cost_micros ?? 0) / 1e6, tools: seen.tools, answer: seen.answer };
   } catch (error) {
+    if (/ answered 429: /.test(error.message)) return { unanswered: true };
     return { problems: [String(error.message)], seconds: took() };
   } finally {
     if (!process.env.KEEP) for (const one of made) await call("DELETE", `docs/${one}`).catch(() => {});

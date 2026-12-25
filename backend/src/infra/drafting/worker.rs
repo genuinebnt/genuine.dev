@@ -19,8 +19,9 @@ use super::honest;
 use super::prompts::{self, SectionAsk};
 use super::sources::{self, Reader, WebReader};
 use super::store::{self, Job, SectionState};
-use crate::app::ports::{AiMessage, AiRequest, Role};
-use crate::app::writing;
+use crate::app::ports::{AiMessage, AiRequest};
+use crate::app::writing::{self, Judged, Refused};
+use crate::cpu;
 use crate::domain::AiFeature;
 use crate::domain::Slug;
 use crate::domain::drafting::{JobEvent, JobState, Make};
@@ -28,8 +29,8 @@ use crate::error::AppError;
 use crate::infra::agent::admin_pack::AdminDispatch;
 use crate::infra::agent::docs_pack::{self, Addition};
 use crate::infra::agent::domains::AgentDomains;
-use crate::infra::agent::drafts_pack;
 use crate::infra::agent::web_pack::Report;
+use crate::infra::agent::{drafts_pack, style_sheet};
 use crate::infra::ai::{self, Streamed};
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::outline::outline;
@@ -41,8 +42,6 @@ const SILENCE: Duration = Duration::from_secs(180);
 const DOCS: &str = "/api/admin/docs";
 /// A section shorter than this is an answer that went wrong.
 const MIN_WORDS: usize = 30;
-/// How many answers are asked for before a section goes in without the figure that cannot be drawn, or not at all.
-const TRIES: usize = 2;
 /// How many slugs are tried before a title is given up on.
 const SLUG_TRIES: u32 = 50;
 const FIRST_WAIT: Duration = Duration::from_secs(2 * 60);
@@ -54,7 +53,7 @@ const RETRIES_BY_ITSELF: i32 = 3;
 pub trait Writer: Send + Sync {
     fn write<'a>(
         &'a self,
-        request: AiRequest,
+        messages: Vec<AiMessage>,
         heard: &'a (dyn Fn(&str) + Send + Sync),
     ) -> BoxFuture<'a, Result<String, AppError>>;
 }
@@ -65,13 +64,17 @@ pub struct ConfiguredWriter(pub PgPool);
 impl Writer for ConfiguredWriter {
     fn write<'a>(
         &'a self,
-        request: AiRequest,
+        messages: Vec<AiMessage>,
         heard: &'a (dyn Fn(&str) + Send + Sync),
     ) -> BoxFuture<'a, Result<String, AppError>> {
         Box::pin(async move {
             let settings = ai::load_settings(&self.0).await?;
             ai_usage::admit(&self.0, AiFeature::Agent).await?;
             let call = Call::owners(&self.0, AiFeature::Agent, "Wrote a section of a draft");
+            let request = AiRequest {
+                messages,
+                max_tokens: writing::ANSWER_TOKENS,
+            };
             let mut answer = ai::stream(&settings, request, &call).await?;
             let mut text = String::new();
             while let Some(step) = tokio::time::timeout(SILENCE, answer.next())
@@ -209,7 +212,7 @@ pub struct Worker {
 
 /// Why a section was not written.
 enum Trouble {
-    /// The model's answer could not be used, twice: this section fails and the job goes on.
+    /// No answer of the model could be used: this section fails and the job goes on.
     Section(String),
     /// Nothing more can be written for now.
     Job(AppError),
@@ -370,6 +373,7 @@ impl Worker {
             so_far: &body,
             guidance: &job.guidance,
             material: material.as_deref(),
+            style: &style_sheet::for_writing(&self.pool).await?,
         });
         let Some(text) = self.ask(job.id, request, heading, halted).await? else {
             return Ok(None);
@@ -468,39 +472,31 @@ impl Worker {
     async fn ask(
         &self,
         job: Uuid,
-        mut request: AiRequest,
+        messages: Vec<AiMessage>,
         heading: &str,
         halted: &Notify,
     ) -> Result<Option<String>, Trouble> {
-        let mut refused = Refusal::from("");
-        for _ in 0..TRIES {
-            let heard = |piece: &str| self.desk.heard(job, piece);
-            let answer = tokio::select! {
-                answer = self.writer.write(request.clone(), &heard) => answer?,
-                () = halted.notified() => return Ok(None),
-            };
-            match judged(heading, &answer) {
-                Ok(text) => return Ok(Some(text)),
-                Err(why) => refused = why,
-            }
-            request.messages.push(AiMessage {
-                role: Role::Assistant,
-                content: answer,
-            });
-            request.messages.push(AiMessage {
-                role: Role::User,
-                content: format!(
-                    "That cannot go into the draft: {} Write the whole section again.",
-                    refused.why
-                ),
-            });
+        let heard = |piece: &str| self.desk.heard(job, piece);
+        let heard = &heard;
+        // What stops the asking: trouble, or nothing but the owner's pause.
+        let ask = |messages| async move {
             if let Some(live) = self.desk.lock().get_mut(&job) {
                 live.text.clear();
             }
-        }
-        match refused.without_its_figures {
-            Some(text) => Ok(Some(text)),
-            None => Err(Trouble::Section(refused.why)),
+            tokio::select! {
+                answer = self.writer.write(messages, heard) => answer.map_err(|error| Some(error.into())),
+                () = halted.notified() => Err(None),
+            }
+        };
+        let written = writing::rounds(messages, "Write the whole section again.", ask, |answer| {
+            cpu::in_place(|| judged(heading, answer))
+        })
+        .await;
+        match written {
+            Ok(Ok(text)) => Ok(Some(text)),
+            Ok(Err(why)) => Err(Trouble::Section(why)),
+            Err(None) => Ok(None),
+            Err(Some(trouble)) => Err(trouble),
         }
     }
 
@@ -696,60 +692,40 @@ fn prose_words(markdown: &str) -> usize {
 }
 
 /// Why an answer cannot go into a draft as it is.
-#[derive(Debug)]
-struct Refusal {
-    why: String,
-    /// The section without the blocks that cannot be drawn, when nothing else is wrong with it.
-    without_its_figures: Option<String>,
-}
-
-impl From<&str> for Refusal {
-    fn from(why: &str) -> Self {
-        Self {
-            why: why.to_owned(),
-            without_its_figures: None,
-        }
-    }
-}
-
-/// A model's answer as a section that can go into a draft, or why it cannot.
-fn judged(heading: &str, answer: &str) -> Result<String, Refusal> {
-    let mut text = answer.trim();
-    // Some models wrap the whole answer in a Markdown fence.
-    if let Some(inner) = text
-        .strip_prefix("```markdown")
-        .or_else(|| text.strip_prefix("```md"))
-        .and_then(|rest| rest.strip_suffix("```"))
-    {
-        text = inner.trim();
-    }
+/// A model's answer as a section that can go into a draft, or why it cannot. A section with a figure that cannot be drawn is kept
+/// without it when no better answer comes.
+fn judged(heading: &str, answer: &str) -> Result<String, Refused<String>> {
+    let text = writing::unwrapped(answer);
     let body = match text.split_once('\n') {
         Some((first, rest)) if first.starts_with('#') => rest.trim(),
         _ => text,
     };
     if prose_words(body) < MIN_WORDS {
-        return Err("it is too short to be a section.".into());
+        return Err(Refused::whole("It is too short to be a section."));
     }
     let fences = body
         .lines()
         .filter(|line| line.trim_start().starts_with("```"))
         .count();
     if fences % 2 != 0 {
-        return Err("a code block is not closed; the answer may have been cut off.".into());
+        return Err(Refused::whole(
+            "A code block is not closed; the answer may have been cut off.",
+        ));
     }
     // The heading is the plan's, so a later run can tell the section is there.
-    let text = writing::mended(&format!("## {heading}\n\n{body}"));
-    if text.chars().count() > docs_pack::MAX_APPEND_CHARS {
-        return Err("it is too long for one section; say it in less.".into());
+    let Judged { markdown, faults } = writing::judge("", &format!("## {heading}\n\n{body}"));
+    if markdown.chars().count() > docs_pack::MAX_APPEND_CHARS {
+        return Err(Refused::whole(
+            "It is too long for one section; say it in less.",
+        ));
     }
-    let problems = writing::problems(&text);
-    match problems.is_empty() {
-        true => Ok(text),
-        false => Err(Refusal {
-            why: problems.join(" "),
-            without_its_figures: writing::without_broken_blocks(&text),
-        }),
+    if faults.none() {
+        return Ok(markdown);
     }
+    Err(Refused {
+        why: faults.told(),
+        otherwise: writing::without_broken_blocks(&markdown),
+    })
 }
 
 #[cfg(test)]

@@ -234,6 +234,43 @@ async fn a_model_that_says_it_made_a_change_and_did_not_is_asked_to_make_it() {
 }
 
 #[tokio::test]
+async fn a_claim_after_the_only_change_was_refused_is_not_taken_either() {
+    let propose: Arc<dyn Tool> = Arc::new(FnTool::new(
+        descriptor("insert_block", EffectClass::Propose, Site::Server),
+        |_| {
+            Err(ToolError {
+                class: agent_core::ToolErrorClass::InvalidInput,
+                message: "that block has no usable file".to_owned(),
+            })
+        },
+    ));
+    let tools = tools(vec![propose]);
+    let config = config(&tools, Limits::default());
+    let model = ScriptedModel::new([
+        answer("", vec![call("c1", "insert_block", json!({}))]),
+        answer(
+            "I have proposed replacing the program with a project.",
+            vec![],
+        ),
+        answer(
+            "The project was refused, so the program is as it was.",
+            vec![],
+        ),
+    ]);
+    let store = Arc::new(InMemoryRunStore::new());
+    let runtime = runtime(tools, model, store, ScriptedAdmission::default());
+    let mut sink = RecordingSink::default();
+    let mut inbox = ScriptedInbox::then_silent([]);
+
+    runtime
+        .start(run_id(), opening(), &config, &mut inbox, &mut sink)
+        .await
+        .expect("drives");
+
+    assert_eq!(runtime.model.requests().len(), 3);
+}
+
+#[tokio::test]
 async fn an_answer_with_nothing_in_it_is_asked_for_again() {
     let tools = tools(vec![]);
     let config = config(&tools, Limits::default());

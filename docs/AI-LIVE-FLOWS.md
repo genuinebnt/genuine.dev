@@ -258,8 +258,10 @@ AT_ONCE=4 …                             # four at a time, for a key that allow
 ```
 
 In CI it is the job "Writing check on a real model". It runs when a change touches the assistant, on the key saved as the secret
-`WRITING_CHECK_KEY` with the variables `WRITING_CHECK_PROVIDER` and `WRITING_CHECK_MODEL`. Without them, or when the provider does
-not answer, it says so and holds nothing up. The key should have a monthly cap at its provider: a round costs about 15 cents on a light model and $1.50 on a strong one.
+`WRITING_CHECK_KEY`. The model stands in `ci.yml`; the variables `WRITING_CHECK_PROVIDER` and `WRITING_CHECK_MODEL` choose another.
+Without a key, or when the provider does not answer, it says so and holds nothing up. The key should have a monthly cap at its
+provider: a round costs about $1.50. Use a strong model there: a light one does seven or eight of the ten, and which ones differs
+from run to run, so it would stop changes that are right. Run it by hand on a light one to find what the site can make easier.
 
 | Fault the first runs found (2026-12-25, light model) | What was behind it | Now |
 |---|---|---|
@@ -275,6 +277,10 @@ not answer, it says so and holds nothing up. The key should have a monthly cap a
 | A step spent on opening tools that were open | The closed tools stood in a text | They are the only values `run.open_tools` takes |
 | Runs lost when the provider was busy | It turned away one call in three; two retries, and five failures in a minute shut it out although it answered in between | Four retries over half a minute, and an answer clears the count |
 | A walkthrough of one file called wrong | The rule against projects of one file forgot steps | Only without steps |
+| The code project it was asked to put into the draft written out in the chat | Nothing told the assistant that its answer changed nothing | It is told, and puts it there |
+| A program of the post refused as a code project, four times | It was taken for a new demo that has to prove itself, and the sentence that said how was wrong for a project | A program that stands in the post is not new; a project may end with `// Output:` too |
+| A step past the end of its file in the draft | Only `docs.replace_text` let a broken block through | One check for every way into a draft |
+| A table shown as a paragraph of bars | Four columns under three headings, which no check reports | Put right without asking again |
 
 ## Mocked runs and live runs
 

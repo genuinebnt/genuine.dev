@@ -61,6 +61,7 @@ use super::{
     social_pack, tags_pack, views_pack, web_pack,
 };
 use super::{drafting_pack, interview_pack, memory_pack, run_notes, site_pack};
+use crate::app::writing::rules;
 use crate::domain::is_public_address;
 use crate::error::AppError;
 use crate::infra::reference_sources::RegistryClient;
@@ -92,7 +93,8 @@ fn built_in_files() -> InMemoryFiles {
         ),
         (
             "article-blocks.md".to_owned(),
-            include_str!("domains/skills/article-blocks.md").to_owned(),
+            include_str!("domains/skills/article-blocks.md")
+                .replace("{{choosing a figure}}", rules::FIGURES.trim_end()),
         ),
         (
             "svg-for-articles.md".to_owned(),

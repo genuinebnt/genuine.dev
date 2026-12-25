@@ -16,18 +16,16 @@ use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use render::Diagnostic;
+use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
 
-use super::compose::{outline, problems};
-use super::post_brief::{PostBrief, house_style};
-use super::{
-    MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, directive_reference, leading_chars, load,
-    within_budget,
-};
+use super::post_brief::PostBrief;
+use super::{MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, load, within_budget};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::ports::AiRequest;
+use crate::app::writing::{self, rules};
 use crate::domain::AiFeature;
+use crate::infra::agent::style_sheet;
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
@@ -96,7 +94,9 @@ pub async fn sections(
     Json(req): Json<SectionsReq>,
 ) -> Result<Json<SectionsOut>, ApiError> {
     check_max_len("document", &req.document, MAX_DOCUMENT_LEN)?;
-    let diagnostics = problems(&req.document);
+    let diagnostics = MarkdownRenderer::new()
+        .render(&req.document, &NoLinkTargets)
+        .diagnostics;
     let sections = split_sections(&req.document)
         .into_iter()
         .map(|part| {
@@ -109,7 +109,7 @@ pub async fn sections(
         })
         .collect();
     Ok(Json(SectionsOut {
-        outline: outline(&req.document),
+        outline: writing::headings(&req.document),
         sections,
     }))
 }
@@ -124,7 +124,7 @@ fn renderer_findings(document: &str, part: &Part, diagnostics: &[Diagnostic]) ->
             Some(Finding {
                 kind: FindingKind::Directive,
                 severity: Severity::Error,
-                quote: leading_chars(line, MAX_QUOTE_CHARS).to_owned(),
+                quote: writing::start_of(line, MAX_QUOTE_CHARS).to_owned(),
                 replacement: render::catalogue::corrected_line(line, &d.message)
                     .filter(|_| line.chars().count() <= MAX_QUOTE_CHARS),
                 why: d.message.clone(),
@@ -332,21 +332,12 @@ pub async fn review(
         Some(reader) => format!("{}{READER_RULES}", reader.prompt()),
         None if req.across => ACROSS_PROMPT.to_owned(),
         None => format!(
-            "{SYSTEM_PROMPT}{}{}",
-            directive_reference(),
-            house_style(&pool).await?
+            "{SYSTEM_PROMPT}\n\n{}{}",
+            rules::all_blocks(),
+            style_sheet::for_writing(&pool).await?
         ),
     };
-    let messages = vec![
-        AiMessage {
-            role: Role::System,
-            content: system,
-        },
-        AiMessage {
-            role: Role::User,
-            content: user_prompt(&req),
-        },
-    ];
+    let messages = writing::asked(system, user_prompt(&req));
     let label = if req.reader.is_some() {
         "Read a section"
     } else if req.across {
@@ -560,7 +551,13 @@ mod tests {
     fn a_misspelt_directive_name_comes_back_with_its_fix_and_an_unknown_one_without() {
         let doc = "# T\n\n:::callou tip \"Cache\"\nWarm it.\n:::\n\n:::home-divider\nx\n:::\n";
         let parts = split_sections(doc);
-        let findings = renderer_findings(doc, &parts[0], &problems(doc));
+        let findings = renderer_findings(
+            doc,
+            &parts[0],
+            &MarkdownRenderer::new()
+                .render(doc, &NoLinkTargets)
+                .diagnostics,
+        );
         assert_eq!(findings.len(), 2);
         assert_eq!(
             findings[0].replacement.as_deref(),
@@ -594,7 +591,9 @@ mod tests {
     #[test]
     fn the_renderer_checks_come_back_with_the_section_they_fall_in() {
         let doc = "# T\n\nintro\n\n:::not-a-directive\ntext\n:::\n";
-        let diagnostics = problems(doc);
+        let diagnostics = MarkdownRenderer::new()
+            .render(doc, &NoLinkTargets)
+            .diagnostics;
         let parts = split_sections(doc);
         assert_eq!(parts.len(), 1);
         assert!(diagnostics.iter().all(|d| {

@@ -17,6 +17,7 @@ use serde_json::{Map, Value, json};
 
 use super::super::docs_pack::invalid;
 use super::refusal;
+use crate::app::writing;
 use crate::domain::block_ops::{self, Edit};
 
 /// A change and what the model should be told about it.
@@ -40,10 +41,20 @@ impl Place {
         if !self.in_place {
             return block_ops::insert_after(body, &self.after, block).map_err(refusal);
         }
-        let (_, _, held) = block_ops::block_with(body, &self.after).map_err(refusal)?;
+        let (_, span, held) = block_ops::block_with(body, &self.after).map_err(refusal)?;
         if held.starts_with('#') {
             return Err(invalid(
                 "`after` quotes a heading, and `in_place` would take it out: quote the text under it that the new block says again",
+            ));
+        }
+        // A program that is to take the place of another: the words quoted are the ones that introduce it.
+        if holds_a_program(block)
+            && !holds_a_program(held)
+            && holds_a_program(body[span.end..].trim_start())
+        {
+            return Err(invalid(
+                "`after` quotes the words above a program, and `in_place` would take those out and leave the old program there: quote \
+                 a line from inside the program as `after`",
             ));
         }
         Ok(Edit {
@@ -51,6 +62,10 @@ impl Place {
             replacement: block.to_owned(),
         })
     }
+}
+
+fn holds_a_program(block: &str) -> bool {
+    block.starts_with("```") || block.starts_with(":::codebase")
 }
 
 #[derive(Deserialize)]
@@ -70,17 +85,22 @@ pub(in crate::infra::agent) const CODE_ENTRY: &str = "A code block to read: a qu
 
 /// A code fence from its language and lines, whether or not `body` came with a fence of its own.
 fn code(args: &Map<String, Value>, body: &str) -> Result<String, ToolError> {
-    let language = args.get("language").and_then(Value::as_str).unwrap_or("");
+    let body = body.trim_matches('\n');
+    let own_fence = body
+        .strip_prefix("```")
+        .and_then(|rest| rest.split_once('\n'));
+    let language = args
+        .get("language")
+        .and_then(Value::as_str)
+        .or_else(|| own_fence?.0.split_whitespace().next())
+        .unwrap_or("");
     let is_a_name = |c: char| c.is_ascii_alphanumeric() || "+#-_".contains(c);
     if language.is_empty() || !language.chars().all(is_a_name) {
         return Err(invalid(
             "`args` for code is {\"language\": \"sql\"}: one word, the language it is written in",
         ));
     }
-    let body = body.trim_matches('\n');
-    let bare = body
-        .strip_prefix("```")
-        .and_then(|rest| rest.split_once('\n'))
+    let bare = own_fence
         .and_then(|(_, rest)| rest.trim_end().strip_suffix("```"))
         .unwrap_or(body);
     if bare.trim().is_empty() {
@@ -96,8 +116,12 @@ pub(super) fn block(body: &str, args: &Value) -> Result<Proposed, ToolError> {
         let block = code(&args.args, &args.body)?;
         return Ok((args.place.put(body, &block)?, Vec::new()));
     }
-    let block = render::catalogue::block_markdown(&args.directive, &args.args, &args.body)
-        .map_err(invalid)?;
+    let block = render::catalogue::block_markdown(
+        &args.directive,
+        &args.args,
+        &writing::tidied(&args.body),
+    )
+    .map_err(invalid)?;
     Ok((args.place.put(body, &block)?, Vec::new()))
 }
 

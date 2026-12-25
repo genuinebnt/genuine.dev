@@ -81,6 +81,13 @@ pub fn with_notes(sheet: &str, notes: Option<String>) -> Option<String> {
     Some(text)
 }
 
+/// The sheet as the end of what a model is told that writes for a post; empty when none was written.
+pub async fn for_writing(pool: &PgPool) -> Result<String, AppError> {
+    Ok(with_notes(&get(pool).await?, None)
+        .map(|sheet| format!("\n\n{sheet}"))
+        .unwrap_or_default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

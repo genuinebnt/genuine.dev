@@ -10,19 +10,15 @@ use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use super::visual::{Asked, json_array};
-use super::{MAX_DOCUMENT_LEN, check_ai_rate_limit, load, within_budget};
+use super::{MAX_DOCUMENT_LEN, answer_with, check_ai_rate_limit, load, within_budget};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::writing::{self, Refused};
 use crate::domain::AiFeature;
 use crate::domain::series_split::{MAX_PARTS, MAX_RECAP_CHARS, MAX_TITLE_CHARS, MIN_PARTS};
-use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
-const MAX_ATTEMPTS: usize = 2;
-const MAX_TOKENS: u32 = 2_048;
 /// How much of one part the model reads: enough to name it, not the whole post again.
 const PART_EXCERPT_CHARS: usize = 3_000;
 
@@ -95,42 +91,25 @@ pub async fn names(
             "the post is too long to split in one go".to_owned(),
         ));
     }
-    let settings = Arc::new(load(&pool).await?);
+    let settings = load(&pool).await?;
     ai_usage::admit(&pool, AiFeature::Rewrite).await?;
-    let first = vec![
-        AiMessage {
-            role: Role::System,
-            content: RULES.to_owned(),
-        },
-        AiMessage {
-            role: Role::User,
-            content: prompt(&req),
-        },
-    ];
+    let first = writing::asked(RULES.to_owned(), prompt(&req));
     let count = req.parts.len();
     let call = Call::owners(&pool, AiFeature::Rewrite, "Split into a series").about_slug(&req.slug);
-    let outcome = within_budget(super::REQUEST_BUDGET, async {
-        name_rounds(first, count, MAX_ATTEMPTS, |messages| {
-            let settings = Arc::clone(&settings);
-            let call = call.clone();
-            Box::pin(async move {
-                Ok(ai::complete(
-                    &settings,
-                    AiRequest {
-                        messages,
-                        max_tokens: MAX_TOKENS,
-                    },
-                    &call,
-                )
-                .await?)
-            })
+    let parts = within_budget(super::REQUEST_BUDGET, async {
+        writing::rounds(
+            first,
+            "Answer again with only the JSON array.",
+            |messages| answer_with(&settings, messages, &[], &call),
+            |answer| named(answer, count).map_err(Refused::whole),
+        )
+        .await?
+        .map_err(|why| {
+            ApiError::AiProvider(format!("The parts could not be named: {why} Ask again."))
         })
-        .await
     })
     .await?;
-    Ok(Json(SplitOut {
-        parts: outcome.parts,
-    }))
+    Ok(Json(SplitOut { parts }))
 }
 
 fn prompt(req: &SplitReq) -> String {
@@ -159,15 +138,15 @@ fn prompt(req: &SplitReq) -> String {
     out
 }
 
-struct NameOutcome {
-    parts: Vec<NamedPart>,
+/// The parts in the model's answer, or why it cannot be used.
+fn named(answer: &str, count: usize) -> Result<Vec<NamedPart>, String> {
+    judge(writing::array_in(answer)?, count)
 }
 
-/// Why the model's answer cannot be used, or the parts when it can.
 fn judge(raw: Vec<RawPart>, count: usize) -> Result<Vec<NamedPart>, String> {
     if raw.len() != count {
         return Err(format!(
-            "there are {count} parts and you gave {} objects",
+            "there are {count} parts and you gave {} objects.",
             raw.len()
         ));
     }
@@ -178,18 +157,18 @@ fn judge(raw: Vec<RawPart>, count: usize) -> Result<Vec<NamedPart>, String> {
         let recap = part.recap.split_whitespace().collect::<Vec<_>>().join(" ");
         if title.is_empty() || title.chars().count() > MAX_TITLE_CHARS {
             return Err(format!(
-                "part {number} needs a title under {MAX_TITLE_CHARS} characters"
+                "part {number} needs a title under {MAX_TITLE_CHARS} characters."
             ));
         }
         if parts
             .iter()
             .any(|seen| seen.title.eq_ignore_ascii_case(&title))
         {
-            return Err(format!("part {number} repeats the title \"{title}\""));
+            return Err(format!("part {number} repeats the title \"{title}\"."));
         }
         if recap.chars().count() > MAX_RECAP_CHARS || recap.contains(":::") || recap.contains('`') {
             return Err(format!(
-                "part {number}'s recap must be one plain sentence with no Markdown"
+                "part {number}'s recap must be one plain sentence with no Markdown."
             ));
         }
         parts.push(NamedPart { title, recap });
@@ -197,93 +176,22 @@ fn judge(raw: Vec<RawPart>, count: usize) -> Result<Vec<NamedPart>, String> {
     Ok(parts)
 }
 
-/// Asks, judges, and asks once more with the reason when the answer cannot be used. Separate from the handler so the loop
-/// is tested with scripted answers.
-async fn name_rounds(
-    mut messages: Vec<AiMessage>,
-    count: usize,
-    max_attempts: usize,
-    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
-) -> Result<NameOutcome, ApiError> {
-    let mut reason = "That was not a JSON array.".to_owned();
-    for attempt in 1..=max_attempts {
-        let completed: Completed = ask(messages.clone()).await?;
-        let verdict = json_array::<RawPart>(&completed.text)
-            .ok_or_else(|| "That was not a JSON array of {title, recap} objects.".to_owned())
-            .and_then(|raw| judge(raw, count));
-        match verdict {
-            Ok(parts) => return Ok(NameOutcome { parts }),
-            Err(why) => reason = why,
-        }
-        if attempt < max_attempts {
-            messages.push(AiMessage {
-                role: Role::Assistant,
-                content: completed.text,
-            });
-            messages.push(AiMessage {
-                role: Role::User,
-                content: format!("{reason} Answer again with only the JSON array."),
-            });
-        }
-    }
-    Err(ApiError::AiProvider(format!(
-        "The parts could not be named: {reason} Ask again."
-    )))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::AiUsage;
-    use std::sync::Mutex;
-
-    fn scripted(
-        answers: Vec<&'static str>,
-    ) -> (Arc<Mutex<usize>>, impl FnMut(Vec<AiMessage>) -> Asked) {
-        let calls = Arc::new(Mutex::new(0));
-        let counter = Arc::clone(&calls);
-        let mut answers = answers.into_iter();
-        let ask = move |_: Vec<AiMessage>| -> Asked {
-            *counter.lock().unwrap() += 1;
-            let text = answers.next().unwrap_or("[]").to_owned();
-            Box::pin(async move {
-                Ok(Completed {
-                    text,
-                    usage: AiUsage::default(),
-                })
-            })
-        };
-        (calls, ask)
-    }
 
     const GOOD: &str = r#"[{"title":"Why locks exist","recap":"The problem of shared state."},{"title":"Mutex and RwLock","recap":"Part one set up the problem."}]"#;
 
-    #[tokio::test]
-    async fn a_good_answer_is_taken_as_it_is() {
-        let (calls, ask) = scripted(vec![GOOD]);
-        let outcome = name_rounds(vec![], 2, 2, ask).await.unwrap();
-        assert_eq!(outcome.parts[1].title, "Mutex and RwLock");
-        assert_eq!(*calls.lock().unwrap(), 1);
+    #[test]
+    fn a_good_answer_names_every_part() {
+        assert_eq!(named(GOOD, 2).expect("good")[1].title, "Mutex and RwLock");
     }
 
-    #[tokio::test]
-    async fn the_wrong_number_of_parts_is_asked_again_once() {
-        let one = r#"[{"title":"Only","recap":"x"}]"#;
-        let (calls, ask) = scripted(vec![one, GOOD]);
-        let outcome = name_rounds(vec![], 2, 2, ask).await.unwrap();
-        assert_eq!(outcome.parts.len(), 2);
-        assert_eq!(*calls.lock().unwrap(), 2);
-    }
-
-    #[tokio::test]
-    async fn two_wrong_answers_in_a_row_are_an_error_naming_the_reason() {
+    #[test]
+    fn an_answer_that_does_not_fit_the_parts_says_why() {
+        assert!(named(GOOD, 3).unwrap_err().contains("there are 3 parts"));
         let same = r#"[{"title":"Locks","recap":"a"},{"title":"locks","recap":"b"}]"#;
-        let (_, ask) = scripted(vec![same, same]);
-        let Err(ApiError::AiProvider(message)) = name_rounds(vec![], 2, 2, ask).await.map(|_| ())
-        else {
-            panic!("expected an error");
-        };
-        assert!(message.contains("repeats the title"), "{message}");
+        assert!(named(same, 2).unwrap_err().contains("repeats the title"));
     }
 
     #[test]

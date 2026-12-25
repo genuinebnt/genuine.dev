@@ -297,6 +297,10 @@ fn critic_prompt(request: &str, tool: &str, prose: &[Prose]) -> String {
         room = room.saturating_sub(shown.chars().count());
         text.push_str(&format!("\n[{}]\n<<<\n{shown}\n>>>\n", part.field));
     }
+    // Said again at the end, where a light critic heeds it: it failed a change to the code for not writing the summary too.
+    text.push_str(
+        "\nOther changes do the other parts of the ask. What this one leaves undone is never a finding.\n",
+    );
     text
 }
 

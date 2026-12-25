@@ -4,50 +4,37 @@ use sqlx::PgPool;
 
 use super::prompts::{self, Topic};
 use super::worker::Writer;
-use crate::app::ports::{AiMessage, Role};
+use crate::app::writing::{self, Refused, rules};
 use crate::domain::Slug;
 use crate::domain::drafting::{Brief, Make, Plan};
 use crate::error::AppError;
 
-/// Asks for a plan, and once more with the reasons when the answer is not one.
+/// Asks for a plan until the answer is one.
 pub async fn plan(
     writer: &dyn Writer,
     brief: &Brief,
     change: Option<(&Plan, &str)>,
     topics: &[Topic],
+    style: &str,
 ) -> Result<Plan, AppError> {
-    let mut request = prompts::plan(brief, change, topics);
-    let mut reason = String::new();
-    for _ in 0..2 {
-        let answer = writer.write(request.clone(), &|_| {}).await?;
-        match read(&answer).and_then(|plan| plan.judged(brief, prompts::is_block)) {
-            Ok(plan) => return Ok(plan),
-            Err(why) => reason = why,
-        }
-        request.messages.push(AiMessage {
-            role: Role::Assistant,
-            content: answer,
-        });
-        request.messages.push(AiMessage {
-            role: Role::User,
-            content: format!(
-                "That plan cannot be used: {reason} Answer with the whole plan again."
-            ),
-        });
-    }
-    Err(AppError::Ai(format!(
-        "the model did not come back with a usable plan: {reason}"
-    )))
-}
-
-/// The JSON object in an answer, whatever the model put around it.
-fn read(answer: &str) -> Result<Plan, String> {
-    let object = answer
-        .find('{')
-        .zip(answer.rfind('}'))
-        .and_then(|(start, end)| answer.get(start..=end))
-        .ok_or_else(|| "there is no JSON object in the answer.".to_owned())?;
-    serde_json::from_str(object).map_err(|error| format!("the JSON does not fit: {error}."))
+    let plan = writing::rounds(
+        prompts::plan(brief, change, topics, style),
+        "Answer with the whole plan again.",
+        |messages| writer.write(messages, &|_| {}),
+        |answer| {
+            writing::object_in::<Plan>(answer)
+                .and_then(|plan| plan.judged(brief, rules::is_block))
+                .map(Box::new)
+                .map_err(Refused::whole)
+        },
+    )
+    .await?
+    .map_err(|why| {
+        AppError::Ai(format!(
+            "the model did not come back with a usable plan: {why}"
+        ))
+    })?;
+    Ok(*plan)
 }
 
 pub async fn topics(pool: &PgPool) -> Result<Vec<Topic>, AppError> {
@@ -92,17 +79,4 @@ pub async fn name_of_its_own(pool: &PgPool, mut plan: Plan) -> Result<Plan, AppE
         plan.title = format!("{asked} {number}");
     }
     Ok(plan)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_plan_is_found_inside_whatever_the_model_wrote_around_it() {
-        let answer =
-            "Here it is:\n```json\n{\"title\":\"T\",\"make\":\"article\",\"parts\":[]}\n```";
-        assert_eq!(read(answer).expect("read").title, "T");
-        assert!(read("no plan").is_err());
-    }
 }

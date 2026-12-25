@@ -22,6 +22,7 @@ use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::journal;
 use super::undo::Reversal;
 use super::verify::findings_of_change;
+use crate::app::writing::{self, rules};
 use crate::cpu;
 use crate::domain::block_ops::{OVER_ESCAPED, is_over_escaped};
 use crate::domain::metadata_registry::IMPORTED;
@@ -233,7 +234,7 @@ struct Args {
 
 impl Args {
     fn parse(args: Value) -> Result<Self, ToolError> {
-        let args: Self =
+        let mut args: Self =
             serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
         if [&args.quote, &args.replacement]
             .iter()
@@ -241,6 +242,7 @@ impl Args {
         {
             return Err(invalid(Refusal::TooLong.to_string()));
         }
+        args.replacement = writing::tidied(&args.replacement);
         Ok(args)
     }
 }
@@ -261,6 +263,18 @@ pub enum Writer {
     Undo,
     /// The owner putting back a change they took back.
     Redo,
+}
+
+/// Refuses a model's change from `before` to `after` for what it makes wrong in the draft, in words the model can act on.
+pub(super) fn refuse_faults(before: &str, after: &str) -> Result<(), ToolError> {
+    let faults = cpu::in_place(|| writing::faults(before, after));
+    if faults.none() {
+        return Ok(());
+    }
+    Err(invalid(format!(
+        "that cannot go into the draft, and nothing was changed:\n{}",
+        faults.told()
+    )))
 }
 
 /// Reads the draft and works out a model's change, without saving anything.
@@ -302,13 +316,7 @@ async fn plan(
         })
     })?;
     if writer == Writer::Assistant {
-        let added = cpu::in_place(|| render::proposal::problems(body, &changed));
-        if !added.is_empty() {
-            return Err(invalid(format!(
-                "the change would add what a proposal may not: {}",
-                added.join("; ")
-            )));
-        }
+        refuse_faults(body, &changed)?;
     }
     Ok(Plan::Save(save_of(&doc, changed)))
 }
@@ -435,26 +443,7 @@ async fn plan_append(
         return Ok(None);
     }
     let (changed, added) = appended(body, markdown);
-    let (unsafe_additions, broken, broken_before) = cpu::in_place(|| {
-        (
-            render::proposal::problems(body, &changed),
-            render::lint::lint_directives(&changed),
-            render::lint::lint_directives(body).len(),
-        )
-    });
-    if !unsafe_additions.is_empty() {
-        return Err(invalid(format!(
-            "the text holds what a proposal may not: {}",
-            unsafe_additions.join("; ")
-        )));
-    }
-    if broken.len() > broken_before {
-        let titles: Vec<&str> = broken.iter().map(|issue| issue.title.as_str()).collect();
-        return Err(invalid(format!(
-            "that text would leave the draft with a block problem ({}); nothing was added",
-            titles.join("; ")
-        )));
-    }
+    refuse_faults(body, &changed)?;
     Ok(Some((save_of(&doc, changed), added)))
 }
 
@@ -729,6 +718,14 @@ struct AppendArgs {
     markdown: String,
 }
 
+impl AppendArgs {
+    fn parse(args: &Value) -> Result<Self, ToolError> {
+        let mut args = Self::deserialize(args).map_err(|error| invalid(error.to_string()))?;
+        args.markdown = writing::tidied(&args.markdown);
+        Ok(args)
+    }
+}
+
 impl Tool for AppendText {
     fn descriptor(&self) -> &ToolDescriptor {
         &self.descriptor
@@ -736,7 +733,7 @@ impl Tool for AppendText {
 
     fn preflight<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Result<(), ToolError>> {
         Box::pin(async move {
-            let args = AppendArgs::deserialize(args).map_err(|error| invalid(error.to_string()))?;
+            let args = AppendArgs::parse(args)?;
             match plan_append(&*self.dispatch, &args.slug, &args.markdown).await? {
                 // All of it is new, so every runnable block in it is one this change writes.
                 Some((_, added)) => refuse_failing_demo(&*self.dispatch, "", &added).await,
@@ -750,7 +747,7 @@ impl Tool for AppendText {
     /// The text as part of the whole draft: a heading level or a block is only wrong next to what is before it.
     fn review<'a>(&'a self, args: &'a Value) -> BoxFuture<'a, Vec<Finding>> {
         Box::pin(async move {
-            let Ok(args) = AppendArgs::deserialize(args) else {
+            let Ok(args) = AppendArgs::parse(args) else {
                 return Vec::new();
             };
             let Ok(body) = read_body(&*self.dispatch, &args.slug).await else {
@@ -767,8 +764,7 @@ impl Tool for AppendText {
         args: Value,
     ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
         Box::pin(async move {
-            let args: AppendArgs =
-                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            let args = AppendArgs::parse(&args)?;
             let applied = append_to_draft(
                 &*self.dispatch,
                 &args.slug,
@@ -985,14 +981,15 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
     let append = AppendText {
         descriptor: ToolDescriptor {
             name: ToolName::new(APPEND_TOOL_NAME)?,
-            description: "Writes new Markdown at the end of a document, and the first text of an empty draft. Use it whenever \
+            description: format!(
+                "Writes new Markdown at the end of a document, and the first text of an empty draft. Use it whenever \
                           the owner asks you to write something into a draft that has no words to replace: an opening, a \
                           new section, a whole post. Headings, code fences and ::: blocks are fine (editor.describe_directive \
                           says what each block takes). Add one section per call, under about 1,200 words, and call it \
-                          again for the next. Never invent the owner's own experiences, numbers or opinions: leave \
-                          `TODO: you` where one is needed. The owner sees the text and must allow it. On a live or \
-                          scheduled post it goes into the pending changes, which the owner publishes."
-                .to_owned(),
+                          again for the next. {} The owner sees the text and must allow it. On a live or \
+                          scheduled post it goes into the pending changes, which the owner publishes.",
+                rules::HONEST
+            ),
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -1337,7 +1334,7 @@ mod tests {
                     .expect_err("refused");
                 assert_eq!(error.class, ToolErrorClass::InvalidInput);
                 assert!(
-                    error.message.contains("a proposal may not"),
+                    error.message.contains("it may not add"),
                     "{}",
                     error.message
                 );

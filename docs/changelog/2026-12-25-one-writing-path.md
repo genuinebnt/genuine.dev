@@ -1,0 +1,14 @@
+## One way a model's words get into a post
+- `backend/src/app/writing` is now the one place that says what a writing model is told, how much of a draft it is shown, what is wrong with its answer and how it is asked again. The assistant's tools, the block composer, "Start a post", "Make it visual", splitting a post and the job that writes from an idea all use it, and their own copies are gone (ADR 2026-12-25-one-writing-path).
+- "Start a post", "Make it visual" and the job that writes from an idea now follow the owner's style sheet. They never got it before.
+- "Make it visual" asks again when an answer cannot be used, with what was wrong. Before, one bad answer ended it.
+- Editing a post's fields with AI works on a post longer than 20,000 characters, which it used to refuse: the middle is left out by its headings.
+- The assistant cannot make a new draft that holds a block that does not render. Adding to a draft already had this check.
+- The assistant is told when it wrote an asked-for block into the chat and not into the draft, or says it made a change that was refused, and puts it right.
+- The check before a change is shown no longer refuses one part of a request for not holding the other parts.
+- The writing check waits when a key has given all it may in a minute, and does not count that as a failed job.
+- Replacing text in a draft is refused when it leaves a block that does not render, as every other way of changing one already was. A step past the end of its file got into a draft that way.
+- A program moved into a code project as it stands is no longer taken for a new demo that has to prove itself, so it can be done on a site without a sandbox. A project may say what it prints at the end of the file it starts from, as a lone block may.
+- A block that would put a program into the draft beside itself is refused, with how to change the one that is there. So is a program that would take the place of the words above the old one.
+- Two slips of small models are put right without asking again: a backslash before every quotation mark of a line that opens a block or a code fence, and a table whose second line has another number of columns than its headings, which the site shows as a paragraph of bars (`app/writing/tidy.rs`).
+- The writing check in CI needs only the secret `WRITING_CHECK_KEY`; its model stands in `ci.yml`.
