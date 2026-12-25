@@ -4,8 +4,9 @@
 //! The model answers with structured candidates (a JSON array), never prose to paste. Each candidate is judged here before
 //! the editor sees it: it must render with no diagnostics, use only directives the catalogue lists for posts, and use only
 //! the colours and tones the catalogue lists, so a layout can never invent a block or a colour. A candidate that fails is
-//! reported with its reason instead of shown, and the model is asked once more when too few survive.
+//! reported with its reason instead of shown, and the model is asked again when too few survive.
 
+use std::future::Future;
 use std::sync::Arc;
 
 use axum::Json;
@@ -15,23 +16,20 @@ use render::catalogue;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use super::compose::problems;
 use super::{
-    MAX_DOCUMENT_LEN, check_ai_rate_limit, check_max_len, directive_reference, load, within_budget,
+    MAX_DOCUMENT_LEN, answer_with, check_ai_rate_limit, check_max_len, load, within_budget,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::ports::AiMessage;
+use crate::app::writing::{self, Refused, rules};
 use crate::domain::AiFeature;
-use crate::infra::ai::{self, Completed};
+use crate::infra::agent::style_sheet;
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
 
 /// Layouts shown side by side.
 const MAX_LAYOUTS: usize = 3;
-/// A first answer and one more when too few layouts survive.
-const MAX_ATTEMPTS: usize = 2;
-const MAX_TOKENS: u32 = 8_192;
 /// Places a visual pass may point at, however many candidates it is shown (the plan's rule of three, W10).
 const MAX_PLACES: usize = 3;
 /// Blocks a visual pass sends to the model.
@@ -39,9 +37,8 @@ const MAX_CANDIDATES: usize = 8;
 
 const LAYOUT_RULES: &str = "You are an editor for a technical blog who makes a section more visual without changing what it says. \
     You are given ONE section of a post as Markdown. Propose two or three different layouts for it, each using only the `:::` \
-    directive blocks listed below (copy their syntax exactly) or plain Markdown (a list, a table). Rules: keep every sentence \
-    and every fact of the section, add none, and keep its code blocks and links; choose a colour or tone only from the \
-    values the directive's syntax lists, never invent a directive, a colour or a hex value; give figures a caption. The \
+    directive blocks listed below or plain Markdown (a list, a table). Keep every sentence and every fact of the section, add \
+    none, and keep its code blocks and links; give figures a caption. The \
     layouts must differ in kind (for example cards, tabs, a matrix), not only in wording. Answer with ONLY a JSON array (no \
     prose, no fence) of two or three items: {\"name\": the layout's name in one or two words, \"note\": a few words on when it \
     reads best, \"markdown\": the complete replacement for the section}.";
@@ -49,8 +46,7 @@ const LAYOUT_RULES: &str = "You are an editor for a technical blog who makes a s
 const PASS_RULES: &str = "You are an editor for a technical blog who looks for places where a richer block would help a reader. \
     You are given numbered blocks of a post, each a candidate, as Markdown. For each one where a block from the list below would \
     clearly read better than what is there, answer with a replacement that keeps every sentence and fact and adds none; \
-    skip the rest. Never invent a directive, a colour or a hex value; choose colours and tones only from the values the \
-    syntax lists. Answer with ONLY a JSON array (no prose, no fence): {\"id\": the candidate's number, \"kind\": the \
+    skip the rest. Answer with ONLY a JSON array (no prose, no fence): {\"id\": the candidate's number, \"kind\": the \
     directive or shape you used, \"why\": one short sentence for the author, \"markdown\": the complete replacement for \
     that block}. When nothing needs a richer block, answer []. After the array, nothing else.";
 
@@ -120,34 +116,16 @@ pub async fn layouts(
             "there is nothing to lay out".to_owned(),
         ));
     }
-    let settings = Arc::new(load(&pool).await?);
+    let settings = load(&pool).await?;
     ai_usage::admit(&pool, AiFeature::Rewrite).await?;
-    let first = vec![
-        AiMessage {
-            role: Role::System,
-            content: format!("{LAYOUT_RULES}{}", directive_reference()),
-        },
-        AiMessage {
-            role: Role::User,
-            content: layouts_prompt(&req),
-        },
-    ];
+    let first = writing::asked(
+        told(LAYOUT_RULES, &style_sheet::for_writing(&pool).await?),
+        layouts_prompt(&req),
+    );
     let call = Call::owners(&pool, AiFeature::Rewrite, "Make it visual").about_slug(&req.slug);
     let outcome = within_budget(super::REQUEST_BUDGET, async {
-        layout_rounds(first, &req.section, MAX_ATTEMPTS, |messages| {
-            let settings = Arc::clone(&settings);
-            let call = call.clone();
-            Box::pin(async move {
-                Ok(ai::complete(
-                    &settings,
-                    AiRequest {
-                        messages,
-                        max_tokens: MAX_TOKENS,
-                    },
-                    &call,
-                )
-                .await?)
-            })
+        layout_rounds(first, &req.section, |messages| {
+            answer_with(&settings, messages, &[], &call)
         })
         .await
     })
@@ -156,6 +134,17 @@ pub async fn layouts(
         layouts: outcome.layouts,
         rejected: outcome.rejected,
     }))
+}
+
+/// What the model is told for either question: its own rules, then the ones for every text of the blog.
+fn told(own: &str, style: &str) -> String {
+    format!(
+        "{own}\n\nWhich block shows what:\n\n{}\n{} {}\n\n{}{style}",
+        rules::FIGURES,
+        rules::BLOCKS,
+        rules::DRAWINGS,
+        rules::all_blocks()
+    )
 }
 
 fn layouts_prompt(req: &LayoutsReq) -> String {
@@ -186,45 +175,13 @@ fn objection(markdown: &str, original: &str) -> Option<String> {
             ":::{name} is built for one page of the site, not a post"
         ));
     }
-    if let Some(problem) = problems(markdown).first() {
-        return Some(format!("line {}: {}", problem.line, problem.message));
-    }
-    if let Some(what) = render::proposal::problems(original, markdown).first() {
-        return Some(format!("it may not add {what}"));
+    let faults = writing::faults(original, markdown);
+    if !faults.none() {
+        return Some(faults.told());
     }
     catalogue::choice_problems(markdown)
         .first()
         .map(|problem| format!("line {}: {}", problem.line, problem.message))
-}
-
-/// The catalogue directives that open a block in `markdown`, first use first.
-fn directives_in(markdown: &str) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    for line in markdown.lines() {
-        let Some(rest) = line.trim_start().strip_prefix(":::") else {
-            continue;
-        };
-        let name: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_lowercase() || *c == '-')
-            .collect();
-        if let Some(spec) = catalogue::find(&name)
-            && !found.iter().any(|seen| seen == spec.name)
-        {
-            found.push(spec.name.to_owned());
-        }
-    }
-    found
-}
-
-/// The JSON array in a model's answer, however it was wrapped.
-pub(super) fn json_array<T: for<'de> Deserialize<'de>>(answer: &str) -> Option<Vec<T>> {
-    let start = answer.find('[')?;
-    let end = answer.rfind(']')?;
-    if end < start {
-        return None;
-    }
-    serde_json::from_str(&answer[start..=end]).ok()
 }
 
 struct LayoutOutcome {
@@ -232,39 +189,24 @@ struct LayoutOutcome {
     rejected: Vec<Rejected>,
 }
 
-pub(super) type Asked =
-    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Completed, ApiError>> + Send>>;
+const ONLY_JSON: &str = "Answer again with only the whole JSON array, with that put right.";
 
-/// Asks, judges each candidate, and asks once more when fewer than two layouts passed. Separate from the handler so the
-/// loop is tested with scripted answers.
-async fn layout_rounds(
-    mut messages: Vec<AiMessage>,
+/// Asks, judges each candidate, and asks again while fewer than two layouts passed. One is enough after a second answer. Separate
+/// from the handler so the loop is tested with scripted answers.
+async fn layout_rounds<Answer>(
+    messages: Vec<AiMessage>,
     original: &str,
-    max_attempts: usize,
-    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
-) -> Result<LayoutOutcome, ApiError> {
+    ask: impl FnMut(Vec<AiMessage>) -> Answer,
+) -> Result<LayoutOutcome, ApiError>
+where
+    Answer: Future<Output = Result<String, ApiError>>,
+{
     let mut layouts: Vec<Layout> = Vec::new();
     let mut rejected: Vec<Rejected> = Vec::new();
-    for attempt in 1..=max_attempts {
-        let completed = ask(messages.clone()).await?;
-        let Some(raw) = json_array::<RawLayout>(&completed.text) else {
-            if attempt == max_attempts {
-                return Err(ApiError::AiProvider(
-                    "The layouts could not be read. Ask again.".to_owned(),
-                ));
-            }
-            messages.push(AiMessage {
-                role: Role::Assistant,
-                content: completed.text,
-            });
-            messages.push(AiMessage {
-                role: Role::User,
-                content:
-                    "That was not a JSON array of layouts. Answer again with only the JSON array."
-                        .to_owned(),
-            });
-            continue;
-        };
+    let mut answers = 0;
+    let ended = writing::rounds(messages, ONLY_JSON, ask, |answer| {
+        answers += 1;
+        let raw = writing::array_in::<RawLayout>(answer).map_err(Refused::whole)?;
         let mut reasons: Vec<String> = Vec::new();
         for candidate in raw {
             let markdown = candidate.markdown.trim().to_owned();
@@ -280,7 +222,7 @@ async fn layout_rounds(
                 }
                 None if layouts.iter().any(|seen| seen.markdown == markdown) => {}
                 None if layouts.len() < MAX_LAYOUTS => layouts.push(Layout {
-                    directives: directives_in(&markdown),
+                    directives: writing::blocks_in(&markdown),
                     name,
                     note: candidate.note.trim().to_owned(),
                     markdown,
@@ -288,22 +230,23 @@ async fn layout_rounds(
                 None => {}
             }
         }
-        if layouts.len() >= 2 || attempt == max_attempts {
-            break;
+        if layouts.len() >= 2 || (answers > 1 && !layouts.is_empty()) {
+            return Ok(());
         }
-        messages.push(AiMessage {
-            role: Role::Assistant,
-            content: completed.text,
-        });
-        messages.push(AiMessage {
-            role: Role::User,
-            content: format!(
-                "Only {} layout(s) could be used. Problems: {}\n\nAnswer again with two or three layouts as the same JSON array, fixing those problems.",
+        Err(Refused {
+            why: format!(
+                "Only {} layout(s) could be used, and two or three are wanted. Problems: {}",
                 layouts.len(),
                 reasons.join("; ")
             ),
-        });
-    }
+            // The reasons are shown to the author in place of the layouts.
+            otherwise: Some(()),
+        })
+    })
+    .await?;
+    ended.map_err(|_| {
+        ApiError::AiProvider("The layouts could not be read. Ask again.".to_owned())
+    })?;
     Ok(LayoutOutcome { layouts, rejected })
 }
 
@@ -328,7 +271,7 @@ pub struct PassCandidate {
     markdown: String,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 pub struct Place {
     id: u32,
     kind: String,
@@ -377,32 +320,24 @@ pub async fn pass(
     let settings = load(&pool).await?;
     ai_usage::admit(&pool, AiFeature::Rewrite).await?;
     let candidates: Vec<&PassCandidate> = req.candidates.iter().take(MAX_CANDIDATES).collect();
-    let messages = vec![
-        AiMessage {
-            role: Role::System,
-            content: format!("{PASS_RULES}{}", directive_reference()),
-        },
-        AiMessage {
-            role: Role::User,
-            content: pass_prompt(&req, &candidates),
-        },
-    ];
+    let messages = writing::asked(
+        told(PASS_RULES, &style_sheet::for_writing(&pool).await?),
+        pass_prompt(&req, &candidates),
+    );
     let call = Call::owners(&pool, AiFeature::Rewrite, "Visual pass").about_slug(&req.slug);
-    let completed = within_budget(super::REQUEST_BUDGET, async {
-        Ok(ai::complete(
-            &settings,
-            AiRequest {
-                messages,
-                max_tokens: MAX_TOKENS,
-            },
-            &call,
+    let places = within_budget(super::REQUEST_BUDGET, async {
+        writing::rounds(
+            messages,
+            ONLY_JSON,
+            |messages| answer_with(&settings, messages, &[], &call),
+            |answer| judge_places(answer, &candidates),
         )
-        .await?)
+        .await?
+        .map_err(|_| {
+            ApiError::AiProvider("The visual pass could not be read. Ask again.".to_owned())
+        })
     })
     .await?;
-    let places = judge_places(&completed.text, &candidates).ok_or_else(|| {
-        ApiError::AiProvider("The visual pass could not be read. Ask again.".to_owned())
-    })?;
     Ok(Json(PassOut { places }))
 }
 
@@ -425,25 +360,32 @@ fn pass_prompt(req: &PassReq, candidates: &[&PassCandidate]) -> String {
 }
 
 /// The model's places that are real: it names a candidate it was shown, at most once, with a replacement the catalogue
-/// accepts. At most three, in the order the candidates came. `None` when no JSON array was found.
-fn judge_places(answer: &str, candidates: &[&PassCandidate]) -> Option<Vec<Place>> {
-    let raw: Vec<RawPlace> = json_array(answer)?;
+/// accepts. At most three, in the order the candidates came. Asked again when a replacement was refused; the places that were good
+/// stand if no better answer comes.
+fn judge_places(
+    answer: &str,
+    candidates: &[&PassCandidate],
+) -> Result<Vec<Place>, Refused<Vec<Place>>> {
+    let raw: Vec<RawPlace> = writing::array_in(answer).map_err(Refused::whole)?;
     let mut places: Vec<Place> = Vec::new();
+    let mut objections: Vec<String> = Vec::new();
     for item in raw {
         let Some(candidate) = candidates.iter().find(|c| c.id == item.id) else {
             continue;
         };
         let markdown = item.markdown.trim().to_owned();
-        if places.iter().any(|seen| seen.id == item.id)
-            || objection(&markdown, &candidate.markdown).is_some()
-        {
+        if places.iter().any(|seen| seen.id == item.id) {
+            continue;
+        }
+        if let Some(why) = objection(&markdown, &candidate.markdown) {
+            objections.push(format!("candidate {}: {why}", item.id));
             continue;
         }
         places.push(Place {
             id: item.id,
             kind: item.kind.trim().to_owned(),
             why: item.why.trim().to_owned(),
-            directives: directives_in(&markdown),
+            directives: writing::blocks_in(&markdown),
             markdown,
         });
     }
@@ -454,33 +396,19 @@ fn judge_places(answer: &str, candidates: &[&PassCandidate]) -> Option<Vec<Place
             .unwrap_or(usize::MAX)
     });
     places.truncate(MAX_PLACES);
-    Some(places)
+    if objections.is_empty() {
+        return Ok(places);
+    }
+    Err(Refused {
+        why: objections.join("\n"),
+        otherwise: Some(places),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::AiUsage;
-    use std::sync::Mutex;
-
-    type Seen = Arc<Mutex<Vec<Vec<AiMessage>>>>;
-
-    fn scripted(answers: Vec<&'static str>) -> (Seen, impl FnMut(Vec<AiMessage>) -> Asked) {
-        let seen: Seen = Arc::new(Mutex::new(Vec::new()));
-        let log = Arc::clone(&seen);
-        let mut answers = answers.into_iter();
-        let ask = move |messages: Vec<AiMessage>| -> Asked {
-            log.lock().unwrap().push(messages);
-            let text = answers.next().unwrap_or("[]").to_owned();
-            Box::pin(async move {
-                Ok(Completed {
-                    text,
-                    usage: AiUsage::default(),
-                })
-            })
-        };
-        (seen, ask)
-    }
+    use crate::api::ai::scripted::scripted;
 
     const SECTION: &str = "Mutex guards one value. RwLock allows many readers.";
     const CARDS: &str = ":::cards\\n:::card blue \\\"Mutex\\\" \\\"owns: one value\\\"\\nGuards one value.\\n:::\\n:::";
@@ -499,7 +427,7 @@ mod tests {
     #[test]
     fn a_layout_with_an_unknown_directive_is_refused_with_the_reason() {
         let why = objection(":::tip-box tip \"x\"\ny\n:::", SECTION).unwrap();
-        assert!(why.contains("unknown directive"), "{why}");
+        assert!(why.contains("Unknown directive `:::tip-box`"), "{why}");
     }
 
     #[test]
@@ -539,7 +467,7 @@ mod tests {
         let text = answer(&[("Cards", CARDS), ("Matrix", MATRIX)]);
         let text: &'static str = Box::leak(text.into_boxed_str());
         let (seen, ask) = scripted(vec![text]);
-        let outcome = layout_rounds(vec![], SECTION, 2, ask).await.unwrap();
+        let outcome = layout_rounds(vec![], SECTION, ask).await.unwrap();
         assert_eq!(outcome.layouts.len(), 2);
         assert_eq!(outcome.layouts[0].directives, vec!["cards"]);
         assert!(outcome.rejected.is_empty());
@@ -553,7 +481,7 @@ mod tests {
         );
         let second: &'static str = Box::leak(answer(&[("Matrix", MATRIX)]).into_boxed_str());
         let (seen, ask) = scripted(vec![first, second]);
-        let outcome = layout_rounds(vec![], SECTION, 2, ask).await.unwrap();
+        let outcome = layout_rounds(vec![], SECTION, ask).await.unwrap();
         let names: Vec<_> = outcome.layouts.iter().map(|l| l.name.as_str()).collect();
         assert_eq!(names, vec!["Cards", "Matrix"]);
         assert_eq!(outcome.rejected.len(), 1);
@@ -564,7 +492,7 @@ mod tests {
     #[tokio::test]
     async fn an_answer_that_is_not_json_is_an_error_after_the_last_attempt() {
         let (_, ask) = scripted(vec!["Here are some ideas", "still prose"]);
-        let error = layout_rounds(vec![], SECTION, 2, ask).await.err();
+        let error = layout_rounds(vec![], SECTION, ask).await.err();
         assert!(matches!(error, Some(ApiError::AiProvider(_))));
     }
 
@@ -587,7 +515,7 @@ mod tests {
             .into_boxed_str(),
         );
         let (_, ask) = scripted(vec![text]);
-        let outcome = layout_rounds(vec![], SECTION, 2, ask).await.unwrap();
+        let outcome = layout_rounds(vec![], SECTION, ask).await.unwrap();
         assert_eq!(outcome.layouts.len(), 3);
         assert!(outcome.layouts.iter().all(|l| l.name != "A again"));
     }
@@ -602,10 +530,16 @@ mod tests {
         let text = format!(
             "[{{\"id\":9,\"kind\":\"matrix\",\"why\":\"x\",\"markdown\":\"{MATRIX}\"}},{{\"id\":2,\"kind\":\"matrix\",\"why\":\"a table\",\"markdown\":\"{MATRIX}\"}},{{\"id\":2,\"kind\":\"again\",\"why\":\"twice\",\"markdown\":\"{MATRIX}\"}}]"
         );
-        let places = judge_places(&text, &candidates).unwrap();
+        let Ok(places) = judge_places(&text, &candidates) else {
+            panic!("a good place")
+        };
         assert_eq!(places.len(), 1);
         assert_eq!(places[0].why, "a table");
-        assert!(judge_places("nothing to say", &candidates).is_none());
+        let unread = judge_places("nothing to say", &candidates).unwrap_err();
+        assert!(unread.otherwise.is_none());
+        let broken = r#"[{"id":2,"markdown":":::nonsuch\nx\n:::"}]"#;
+        let refused = judge_places(broken, &candidates).unwrap_err();
+        assert!(refused.why.contains("candidate 2"), "{}", refused.why);
     }
 
     #[test]

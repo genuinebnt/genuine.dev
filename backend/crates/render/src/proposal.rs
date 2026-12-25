@@ -87,11 +87,11 @@ fn offences(renderer: &MarkdownRenderer, markdown: &str) -> Vec<String> {
         };
         match catalogue::find(&block.name) {
             None => found.push(format!(
-                "`:::{}` is not a directive of this site",
+                "the block `:::{}`, which this site does not have",
                 block.name
             )),
             Some(spec) if spec.scope == Scope::Page => found.push(format!(
-                "`:::{}` is built for one page of the site, not a post",
+                "the block `:::{}`, which is built for one page of the site and not for a post",
                 spec.name
             )),
             Some(_) => {}

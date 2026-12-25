@@ -7,11 +7,10 @@
 //! catalogue. What a rule can mend (a misspelt name, a fence left open, an argument with a default)
 //! is mended at once; the answer is then rendered, and when the renderer reports a problem (an unknown
 //! directive, a missing child) the model is shown the diagnostics and
-//! asked to fix them, up to [`MAX_ATTEMPTS`] times. The editor shows what is left as a warning,
+//! asked to fix them ([`writing::rounds`]). The editor shows what is left as a warning,
 //! so a broken block is never inserted silently.
 
 use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -20,41 +19,35 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use render::catalogue;
-use render::{Diagnostic, MarkdownRenderer, NoLinkTargets, Renderer};
+use render::Diagnostic;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use super::post_brief::{PostBrief, house_style};
+use super::post_brief::PostBrief;
 use super::{
-    MAX_CONTEXT_LEN, MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len,
-    directive_reference, leading_chars, load, retrieve_context, trailing_chars,
+    MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, answer_with, check_ai_rate_limit, check_max_len, load,
+    retrieve_context,
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiFile, AiMessage, AiRequest, Role};
+use crate::app::ports::{AiFile, AiMessage, Role};
+use crate::app::writing::{self, Judged, Refused, SHOWN, rules};
 use crate::cpu;
 use crate::domain::attached_file::FileKind;
 use crate::domain::{AiFeature, AiSettings};
-use crate::infra::ai::{self, Completed};
+use crate::infra::agent::style_sheet;
+use crate::infra::ai;
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
-
-/// One first answer and up to two repairs.
-pub(super) const MAX_ATTEMPTS: usize = 3;
-/// Past this the whole draft is not sent; the outline and the blocks around the caret stand in for it.
-const WHOLE_DRAFT_BUDGET: usize = 14_000;
-pub(super) const MAX_TOKENS: u32 = 4096;
 
 const SYSTEM_PROMPT: &str = "You are a writing assistant inside a technical blog's editor. The author describes a block \
     to write at the caret, or asks for a change to the text they selected. Answer with the Markdown to insert, and nothing \
     else: no preamble, no explanation, no code fence around the whole answer, no surrounding quotes. Your entire answer \
     goes into the draft, so anything extra is published.\n\n\
     Write in the voice and at the depth of the existing draft. Do not repeat what the surrounding text already says. When the \
-    description calls for a directive block, use the one that fits best and copy its syntax exactly; when plain Markdown \
-    serves better, use that. When the author changes selected text (shorten, friendlier, fix, explain), keep the same kind of \
-    block and do not wrap it in a directive unless they ask for one. Never invent a directive name or a tone, and never put a \
-    code fence around a directive.";
+    description calls for a directive block, use the one that fits best; when plain Markdown serves better, use that. When the \
+    author changes selected text (shorten, friendlier, fix, explain), keep the same kind of block and do not wrap it in a \
+    directive unless they ask for one.";
 
 #[derive(Deserialize, Default)]
 pub struct ComposeReq {
@@ -204,7 +197,7 @@ pub async fn compose(
     } else {
         retrieve_context(&pool, &req.instruction).await.0
     };
-    let style = house_style(&pool).await?;
+    let style = style_sheet::for_writing(&pool).await?;
     let mut first = opening_messages(&req, &style, &site_excerpts);
     if let Some(previous) = &req.previous {
         first.extend(correction_of(previous));
@@ -213,31 +206,28 @@ pub async fn compose(
     if req.text_only {
         return text_task(&pool, &settings, feature, &style, req, pictures).await;
     }
-    let settings = Arc::new(settings);
     let call = call_for(&pool, feature, &req.meta);
-    let replaced = req.selection;
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
-        compose_rounds(&replaced, first, MAX_ATTEMPTS, |messages| {
-            let settings = Arc::clone(&settings);
-            let pictures = pictures.clone();
-            let call = call.clone();
-            Box::pin(async move {
-                let request = AiRequest {
-                    messages,
-                    max_tokens: MAX_TOKENS,
-                };
-                Ok(ai::complete_with(&settings, request, pictures, &call).await?)
-            })
+        compose_rounds(&req.selection, first, |messages| {
+            answer_with(&settings, messages, &pictures, &call)
         })
         .await
     })
     .await?;
 
-    refuse_if(&outcome.refused)?;
+    refuse_if(&outcome.judged.faults.refused)?;
+    let Judged { markdown, faults } = outcome.judged;
     Ok(Json(ComposeOut {
-        directives: directives_used(&outcome.markdown),
-        markdown: outcome.markdown,
-        diagnostics: outcome.diagnostics,
+        directives: writing::blocks_in(&markdown),
+        markdown,
+        diagnostics: faults
+            .broken
+            .into_iter()
+            .map(|fault| Diagnostic {
+                line: fault.line,
+                message: fault.message,
+            })
+            .collect(),
         attempts: outcome.attempts,
         said: outcome.said,
     }))
@@ -257,9 +247,6 @@ const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical b
     only: no preamble, no explanation, no quotes around it. Keep any Markdown in the material. When the instruction says \
     how to format the answer (one per line, comma separated, at most 160 characters), follow it.";
 
-/// Room for a first draft from notes; short answers use a fraction of it.
-const TEXT_TASK_MAX_TOKENS: u32 = 8192;
-
 /// One answer to a plain-text instruction. Shares compose's admission and usage log; skips retrieval and the renderer check, which only blocks need.
 async fn text_task(
     pool: &PgPool,
@@ -271,24 +258,13 @@ async fn text_task(
 ) -> Result<Json<ComposeOut>, ApiError> {
     let user = text_task_prompt(&req);
     let call = call_for(pool, feature, &req.meta);
-    let request = AiRequest {
-        messages: vec![
-            AiMessage {
-                role: Role::System,
-                content: format!("{TEXT_TASK_PROMPT}{style}"),
-            },
-            AiMessage {
-                role: Role::User,
-                content: user,
-            },
-        ],
-        max_tokens: TEXT_TASK_MAX_TOKENS,
-    };
-    let completed = super::within_budget(super::REQUEST_BUDGET, async {
-        Ok(ai::complete_with(settings, request, pictures, &call).await?)
-    })
+    let messages = writing::asked(format!("{TEXT_TASK_PROMPT}{style}"), user);
+    let answered = super::within_budget(
+        super::REQUEST_BUDGET,
+        answer_with(settings, messages, &pictures, &call),
+    )
     .await?;
-    let (said, answer) = split_said(&completed.text);
+    let (said, answer) = split_said(&answered);
     Ok(Json(ComposeOut {
         markdown: answer.trim().to_owned(),
         diagnostics: Vec::new(),
@@ -311,7 +287,7 @@ fn text_task_prompt(req: &ComposeReq) -> String {
     }
     if !req.document.trim().is_empty() {
         user.push_str("The document being edited (context only, do not repeat it back):\n---\n");
-        user.push_str(super::fit_context(&req.document).trim());
+        user.push_str(writing::fit_draft(&req.document, SHOWN).trim());
         user.push_str("\n---\n\n");
     }
     let place = if req.selection.trim().is_empty() {
@@ -358,16 +334,7 @@ fn split_said(answer: &str) -> (Option<String>, &str) {
 
 /// The system and user messages a request for a block opens with.
 fn opening_messages(req: &ComposeReq, style: &str, site_excerpts: &str) -> Vec<AiMessage> {
-    vec![
-        AiMessage {
-            role: Role::System,
-            content: system_prompt(style, site_excerpts),
-        },
-        AiMessage {
-            role: Role::User,
-            content: user_prompt(req),
-        },
-    ]
+    writing::asked(system_prompt(style, site_excerpts), user_prompt(req))
 }
 
 /// The turns that hand a turned-back answer to the model with what is wrong with it.
@@ -403,8 +370,8 @@ pub(super) fn opening_for(instruction: &str, style: &str) -> Vec<AiMessage> {
 /// reason to refuse what was asked about another block.
 fn with_near_neighbours(req: ComposeReq) -> ComposeReq {
     ComposeReq {
-        before: trailing_chars(&req.before, MAX_CONTEXT_LEN).to_owned(),
-        after: leading_chars(&req.after, MAX_CONTEXT_LEN).to_owned(),
+        before: writing::end_of(&req.before, SHOWN).to_owned(),
+        after: writing::start_of(&req.after, SHOWN).to_owned(),
         ..req
     }
 }
@@ -427,32 +394,32 @@ fn without_the_draft(req: ComposeReq, may_send_section: bool) -> ComposeReq {
 
 fn system_prompt(style: &str, site_excerpts: &str) -> String {
     format!(
-        "{SYSTEM_PROMPT}{}{style}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
-        directive_reference()
+        "{SYSTEM_PROMPT}\n\n{honest}\n\nWhich block shows what:\n\n{figures}\n{blocks} {drawings}\n\n{all}{style}\n\nRelevant excerpts from the rest of the site (for consistency and cross-reference only; may be empty):\n{site_excerpts}",
+        honest = rules::HONEST,
+        figures = rules::FIGURES,
+        blocks = rules::BLOCKS,
+        drawings = rules::DRAWINGS,
+        all = rules::all_blocks(),
     )
 }
 
-/// The draft as the model sees it: metadata, outline, the directives already in use, the text
+/// The draft as the model sees it: metadata, the directives already in use, the draft, the text
 /// around the caret and then the request.
 fn user_prompt(req: &ComposeReq) -> String {
     let mut out = String::new();
     out.push_str("The document being edited:\n");
     out.push_str(&req.meta.lines());
-    let outline = outline(&req.document);
-    if !outline.is_empty() {
-        out.push_str(&format!("\nOutline:\n{outline}\n"));
-    }
-    let used = directives_used(&req.document);
+    let used = writing::blocks_in(&req.document);
     if !used.is_empty() {
         out.push_str(&format!(
             "\nDirectives already used in this draft: {}\n",
             used.join(", ")
         ));
     }
-    if !req.document.trim().is_empty() && req.document.len() <= WHOLE_DRAFT_BUDGET {
+    if !req.document.trim().is_empty() {
         out.push_str(&format!(
-            "\nThe whole draft (context only, do not repeat it):\n---\n{}\n---\n",
-            req.document.trim()
+            "\nThe draft (context only, do not repeat it):\n---\n{}\n---\n",
+            writing::fit_draft(req.document.trim(), SHOWN)
         ));
     }
     if !req.before.trim().is_empty() {
@@ -485,70 +452,6 @@ fn user_prompt(req: &ComposeReq) -> String {
     out
 }
 
-/// Headings of a Markdown draft, indented by level, skipping anything inside a code fence.
-pub(super) fn outline(document: &str) -> String {
-    let mut in_fence = false;
-    let mut lines = Vec::new();
-    for line in document.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            in_fence = !in_fence;
-            continue;
-        }
-        if in_fence {
-            continue;
-        }
-        let level = trimmed.chars().take_while(|c| *c == '#').count();
-        if (1..=6).contains(&level) && trimmed[level..].starts_with(' ') {
-            lines.push(format!(
-                "{}- {}",
-                "  ".repeat(level - 1),
-                trimmed[level..].trim()
-            ));
-        }
-    }
-    lines.join("\n")
-}
-
-/// Names of the catalogue directives that open a block in `markdown`, in first-use order.
-fn directives_used(markdown: &str) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    for line in markdown.lines() {
-        let Some(rest) = line.trim_start().strip_prefix(":::") else {
-            continue;
-        };
-        let name: String = rest
-            .chars()
-            .take_while(|c| c.is_ascii_lowercase() || *c == '-')
-            .collect();
-        if let Some(spec) = catalogue::find(&name)
-            && !found.iter().any(|seen| seen == spec.name)
-        {
-            found.push(spec.name.to_owned());
-        }
-    }
-    found
-}
-
-/// A model often wraps the whole answer in a Markdown fence; the editor wants what is inside.
-fn unwrap_answer(answer: &str) -> String {
-    let trimmed = answer.trim();
-    let Some(rest) = trimmed.strip_prefix("```") else {
-        return trimmed.to_owned();
-    };
-    let Some((first_line, body)) = rest.split_once('\n') else {
-        return trimmed.to_owned();
-    };
-    let language = first_line.trim();
-    if !(language.is_empty() || language == "markdown" || language == "md") {
-        return trimmed.to_owned();
-    }
-    match body.trim_end().strip_suffix("```") {
-        Some(inner) => inner.trim().to_owned(),
-        None => trimmed.to_owned(),
-    }
-}
-
 /// An answer that would add something a proposal may not is an error, not text to preview: the preview would run it.
 fn refuse_if(refused: &[String]) -> Result<(), ApiError> {
     if refused.is_empty() {
@@ -560,94 +463,55 @@ fn refuse_if(refused: &[String]) -> Result<(), ApiError> {
     )))
 }
 
-/// What the renderer objects to in `markdown`; an empty answer counts as a problem too.
-pub(super) fn problems(markdown: &str) -> Vec<Diagnostic> {
-    if markdown.trim().is_empty() {
-        return vec![Diagnostic {
-            line: 1,
-            message: "the answer is empty".to_owned(),
-        }];
-    }
-    MarkdownRenderer::new()
-        .render(markdown, &NoLinkTargets)
-        .diagnostics
-}
-
 pub(super) struct Outcome {
-    pub(super) markdown: String,
-    diagnostics: Vec<Diagnostic>,
-    /// What the last answer would still add that a proposal may not; such an answer is never handed to the editor.
-    pub(super) refused: Vec<String>,
+    /// The last answer; one that holds something refused is never handed to the editor.
+    pub(super) judged: Judged,
     pub(super) attempts: usize,
     /// The sentence to the author: a correction is asked for without one, so it is the last that was given.
     said: Option<String>,
 }
 
-pub(super) type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
+const CORRECTED: &str = "Fix that using the directive syntax above and answer again with only the corrected Markdown. Change nothing else.";
 
-/// Asks, checks, and asks again with the diagnostics until the answer renders clean or the
-/// attempts run out. `replaced` is the text the answer takes the place of. Separate from the
-/// handler so the loop can be tested with scripted answers.
-pub(super) async fn compose_rounds(
+/// Asks for a block that takes the place of `replaced` until it can be drawn. The last answer comes back with what is still wrong
+/// with it. Separate from the handler so it can be tested with scripted answers.
+pub(super) async fn compose_rounds<Answer>(
     replaced: &str,
-    mut messages: Vec<AiMessage>,
-    max_attempts: usize,
-    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
-) -> Result<Outcome, ApiError> {
+    messages: Vec<AiMessage>,
+    ask: impl FnMut(Vec<AiMessage>) -> Answer,
+) -> Result<Outcome, ApiError>
+where
+    Answer: Future<Output = Result<String, ApiError>>,
+{
     let mut attempts = 0;
     let mut said = None;
-    loop {
+    let judged = writing::rounds(messages, CORRECTED, ask, |answer| {
         attempts += 1;
-        let completed = ask(messages.clone()).await?;
-        // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
-        let (now_said, body) = split_said(&completed.text);
-        said = now_said.or(said);
-        let (markdown, diagnostics, refused) = cpu::in_place(|| {
-            let answer = unwrap_answer(body);
-            let markdown = render::lint::mend_directives(&answer, None).markdown;
-            let diagnostics = problems(&markdown);
-            let refused = render::proposal::problems(replaced, &markdown);
-            (markdown, diagnostics, refused)
-        });
-        if (diagnostics.is_empty() && refused.is_empty()) || attempts >= max_attempts {
-            return Ok(Outcome {
-                markdown,
-                diagnostics,
-                refused,
-                attempts,
-                said,
-            });
+        let (now_said, body) = split_said(answer);
+        said = now_said.or(said.take());
+        let judged = cpu::in_place(|| writing::judge(replaced, body));
+        if judged.faults.none() {
+            return Ok(judged);
         }
-        let list = diagnostics
-            .iter()
-            .map(|d| format!("- line {}: {}", d.line, d.message))
-            .chain(
-                refused
-                    .iter()
-                    .map(|what| format!("- it may not add {what}")),
-            )
-            .collect::<Vec<_>>()
-            .join("\n");
-        messages.push(AiMessage {
-            role: Role::Assistant,
-            content: completed.text,
-        });
-        messages.push(AiMessage {
-            role: Role::User,
-            content: format!(
-                "The renderer reported problems with that answer:\n{list}\n\nFix them using the directive syntax above and answer again with only the corrected Markdown. Change nothing else."
-            ),
-        });
-    }
+        Err(Refused {
+            why: judged.faults.told(),
+            otherwise: Some(judged),
+        })
+    })
+    .await?
+    .map_err(ApiError::AiProvider)?;
+    Ok(Outcome {
+        judged,
+        attempts,
+        said,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::AiUsage;
-    use std::sync::Mutex;
-
-    type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
+    use crate::api::ai::scripted::scripted;
+    use crate::app::writing::TRIES;
 
     #[tokio::test]
     async fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
@@ -673,23 +537,6 @@ mod tests {
         );
     }
 
-    fn scripted(answers: Vec<&'static str>) -> (SeenPrompts, impl FnMut(Vec<AiMessage>) -> Asked) {
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let log = Arc::clone(&seen);
-        let mut answers = answers.into_iter();
-        let ask = move |messages: Vec<AiMessage>| -> Asked {
-            log.lock().unwrap().push(messages);
-            let text = answers.next().unwrap_or("").to_owned();
-            Box::pin(async move {
-                Ok(Completed {
-                    text,
-                    usage: AiUsage::default(),
-                })
-            })
-        };
-        (seen, ask)
-    }
-
     fn opening() -> Vec<AiMessage> {
         vec![AiMessage {
             role: Role::User,
@@ -700,28 +547,28 @@ mod tests {
     #[tokio::test]
     async fn a_clean_first_answer_is_returned_after_one_attempt() {
         let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first.\n:::"]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.attempts, 1);
-        assert!(outcome.diagnostics.is_empty());
+        assert!(outcome.judged.faults.none());
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
     async fn a_misspelt_directive_name_is_mended_without_asking_the_model_again() {
         let (seen, ask) = scripted(vec![":::callou tip \"Cache\"\nWarm it first.\n:::"]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.attempts, 1);
-        assert!(outcome.diagnostics.is_empty());
-        assert!(outcome.markdown.starts_with(":::callout tip"));
+        assert!(outcome.judged.faults.none());
+        assert!(outcome.judged.markdown.starts_with(":::callout tip"));
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
     async fn a_fence_left_open_is_closed_without_asking_the_model_again() {
         let (seen, ask) = scripted(vec![":::callout tip \"Cache\"\nWarm it first."]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
-        assert!(outcome.diagnostics.is_empty(), "{:?}", outcome.diagnostics);
-        assert!(outcome.markdown.trim_end().ends_with(":::"));
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
+        assert!(outcome.judged.faults.none(), "{:?}", outcome.judged.faults);
+        assert!(outcome.judged.markdown.trim_end().ends_with(":::"));
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
@@ -731,14 +578,14 @@ mod tests {
             ":::tip-box tip \"Cache\"\nWarm it first.\n:::",
             ":::callout tip \"Cache\"\nWarm it first.\n:::",
         ]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.attempts, 2);
-        assert!(outcome.diagnostics.is_empty());
-        assert!(outcome.markdown.starts_with(":::callout"));
+        assert!(outcome.judged.faults.none());
+        assert!(outcome.judged.markdown.starts_with(":::callout"));
         let second = seen.lock().unwrap()[1].clone();
         let feedback = &second.last().unwrap().content;
         assert!(
-            feedback.contains("unknown directive `:::tip-box`"),
+            feedback.contains("Unknown directive `:::tip-box`"),
             "{feedback}"
         );
         assert_eq!(second[second.len() - 2].role, Role::Assistant);
@@ -752,18 +599,18 @@ mod tests {
             ":::nope\nx\n:::",
             ":::callout\nnever asked\n:::",
         ]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.attempts, 3);
-        assert!(!outcome.diagnostics.is_empty());
+        assert!(!outcome.judged.faults.none());
     }
 
     #[tokio::test]
     async fn an_answer_that_would_run_script_is_sent_back_and_never_offered() {
         let script = "<img src=/a.png onerror=alert(1)>";
-        let (seen, ask) = scripted(vec![script, script]);
-        let outcome = compose_rounds("", opening(), 2, ask).await.unwrap();
-        assert_eq!(outcome.attempts, 2);
-        assert!(refuse_if(&outcome.refused).is_err());
+        let (seen, ask) = scripted(vec![script, script, script]);
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
+        assert_eq!(outcome.attempts, TRIES);
+        assert!(refuse_if(&outcome.judged.faults.refused).is_err());
         let feedback = seen.lock().unwrap()[1].last().unwrap().content.clone();
         assert!(feedback.contains("`onerror`"), "{feedback}");
     }
@@ -771,9 +618,9 @@ mod tests {
     #[tokio::test]
     async fn an_empty_answer_is_a_problem_to_repair() {
         let (_, ask) = scripted(vec!["   ", "Plain text is fine."]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.attempts, 2);
-        assert_eq!(outcome.markdown, "Plain text is fine.");
+        assert_eq!(outcome.judged.markdown, "Plain text is fine.");
     }
 
     #[tokio::test]
@@ -782,36 +629,14 @@ mod tests {
             "SAID: It is a warning now.\n\n```markdown\n:::tip-box tip \"Cache\"\nWarm it first.\n:::\n```",
             ":::callout tip \"Cache\"\nWarm it first.\n:::",
         ]);
-        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        let outcome = compose_rounds("", opening(), ask).await.unwrap();
         assert_eq!(outcome.said.as_deref(), Some("It is a warning now."));
-        assert!(outcome.markdown.starts_with(":::callout"));
+        assert!(outcome.judged.markdown.starts_with(":::callout"));
         assert_eq!(
             split_said("SAID: Done.\n\nOne.\n\nTwo.").1.trim(),
             "One.\n\nTwo."
         );
         assert_eq!(split_said("He SAID: no.").1, "He SAID: no.");
-    }
-
-    #[test]
-    fn an_answer_wrapped_in_a_markdown_fence_is_unwrapped_but_a_code_fence_is_kept() {
-        assert_eq!(
-            unwrap_answer("```markdown\n:::quote \"A\"\nB\n:::\n```"),
-            ":::quote \"A\"\nB\n:::"
-        );
-        let code = "```rust\nfn main() {}\n```";
-        assert_eq!(unwrap_answer(code), code);
-    }
-
-    #[test]
-    fn the_outline_skips_headings_inside_code_and_indents_by_level() {
-        let document = "# Title\n\nintro\n\n## Setup\n\n```sh\n# a comment, not a heading\n```\n\n### Detail\n";
-        assert_eq!(outline(document), "- Title\n  - Setup\n    - Detail");
-    }
-
-    #[test]
-    fn directives_are_named_once_in_first_use_order_and_unknown_names_are_ignored() {
-        let markdown = ":::callout note \"A\"\nx\n:::\n\n:::tabs\n:::tab \"T\"\n:::\n:::\n\n:::callout tip \"B\"\ny\n:::\n:::mystery\n:::";
-        assert_eq!(directives_used(markdown), vec!["callout", "tabs"]);
     }
 
     #[test]
@@ -837,7 +662,7 @@ mod tests {
         for expected in [
             "Title: Locks",
             "Tags: rust",
-            "- Locks",
+            "## Mutex",
             "Directives already used in this draft: callout",
             "The first approach is a mutex.",
             "Write this at the caret: compare the two approaches",
@@ -850,23 +675,20 @@ mod tests {
     }
 
     #[test]
-    fn a_long_draft_is_replaced_by_its_outline_and_the_blocks_around_the_caret() {
+    fn a_long_draft_keeps_its_headings_and_the_blocks_around_the_caret() {
         let req = ComposeReq {
             instruction: "x".to_owned(),
-            selection: String::new(),
             before: "near the caret".to_owned(),
-            after: String::new(),
-            document: format!("# Big\n\n{}", "word ".repeat(WHOLE_DRAFT_BUDGET)),
-            meta: PostBrief::default(),
-            text_only: false,
-            with_section: false,
-            previous: None,
-            pictures: Vec::new(),
-            say: false,
+            document: format!(
+                "# Big\n\n{}\n\n## Hidden\n\n{}",
+                "word ".repeat(SHOWN),
+                "more ".repeat(SHOWN)
+            ),
+            ..ComposeReq::default()
         };
         let prompt = user_prompt(&req);
-        assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
-        assert!(!prompt.contains("The whole draft"));
+        assert!(prompt.contains("## Hidden") && prompt.contains("near the caret"));
+        assert!(prompt.chars().count() < SHOWN + 1_000);
     }
 
     #[test]
@@ -874,8 +696,8 @@ mod tests {
         let req = with_near_neighbours(ComposeReq {
             instruction: "x".to_owned(),
             selection: String::new(),
-            before: format!("far{}near", "a".repeat(MAX_CONTEXT_LEN)),
-            after: format!("near{}far", "b".repeat(MAX_CONTEXT_LEN)),
+            before: format!("far{}near", "a".repeat(SHOWN)),
+            after: format!("near{}far", "b".repeat(SHOWN)),
             document: String::new(),
             meta: PostBrief::default(),
             text_only: false,

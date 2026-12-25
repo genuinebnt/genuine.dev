@@ -28,6 +28,7 @@ use super::ai::{check_ai_rate_limit, load};
 use super::auth::AuthUser;
 use super::state::RunPool;
 use super::{ApiError, AppState};
+use crate::app::writing::{self, SHOWN};
 use crate::domain::AiFeature;
 use crate::infra::agent::answer_ratings::{self, Rating};
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
@@ -562,11 +563,14 @@ pub(super) async fn begin(
     }
     let left_out = LeftOut::from_names(&threads::left_out(&state.run_stores, thread).await?);
     let mut earlier = context::assemble(&state.run_stores, thread, before, &left_out).await?;
-    let background = req.context.as_deref().map(super::ai::fit_context);
+    let background = req
+        .context
+        .as_deref()
+        .map(|context| writing::fit_draft(context, SHOWN));
     let recalled = if left_out.has(GivenKind::Memories) {
         Vec::new()
     } else {
-        let asked = super::ai::leading_chars(prompt, 1_000);
+        let asked = writing::start_of(prompt, 1_000);
         let by_meaning = memory::embed_question(&pool, &state.run_stores, asked, run.0).await;
         memory::recall_by_meaning(
             &state.run_stores,
@@ -1147,7 +1151,7 @@ pub async fn show_thread(
         turns_list,
         waiting_list: waiting::of_thread(&pool, id).await?,
         left_out: threads::left_out(&stores, id).await?,
-        context_limit_chars: given::LIMIT_CHARS + super::ai::MAX_CONTEXT_LEN,
+        context_limit_chars: given::LIMIT_CHARS + SHOWN,
     }))
 }
 

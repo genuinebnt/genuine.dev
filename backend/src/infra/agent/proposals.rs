@@ -20,6 +20,7 @@ use super::docs_pack::{self, Applied};
 use super::glossary_pack;
 use super::journal;
 use super::stores::Stores;
+use crate::app::writing;
 use crate::cpu;
 use crate::domain::term_harvest::TermSuggestion;
 use crate::error::AppError;
@@ -192,17 +193,13 @@ async fn refuse_broken_block(
         return Ok(());
     };
     let after = body.replacen(proposal.quote, proposal.replacement, 1);
-    let broken: Vec<String> = cpu::in_place(|| render::lint::added_issues(&body, &after))
-        .into_iter()
-        .filter(|issue| issue.severity != render::lint::Severity::Note)
-        .map(|issue| format!("{} ({})", issue.title, issue.detail))
-        .collect();
-    if broken.is_empty() {
+    let faults = cpu::in_place(|| writing::faults(&body, &after));
+    if faults.broken.is_empty() {
         return Ok(());
     }
     Err(LeaveError::Invalid(format!(
-        "that change would leave the document with a block problem: {}",
-        broken.join("; ")
+        "that change would leave the document with a block problem:\n{}",
+        faults.told()
     )))
 }
 

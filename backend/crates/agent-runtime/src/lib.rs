@@ -1411,9 +1411,10 @@ fn denied(reason: DenyReason) -> serde_json::Value {
 
 fn nudge_text(nudge: &Nudge) -> String {
     if nudge.pattern == agent_core::Pattern::UnmadeChange {
-        return "Your answer was empty, or it says more was changed than your tools changed: only a call that came back with its result made a change. \
-                Call the tool that makes the missing change now, or write the answer again and name only what was changed. If you \
-                meant a change of an earlier turn, or there is nothing to change, say so plainly."
+        return "Your answer was empty, or it gives the source of a block here in the chat, where it is not in the document, or it says \
+                more was changed than your tools changed: only a call that came back with its result made a change. Call the tool \
+                that makes the missing change now, or write the answer again and name only what was changed. If you meant a change \
+                of an earlier turn, or there is nothing to change, say so plainly."
             .to_owned();
     }
     format!(

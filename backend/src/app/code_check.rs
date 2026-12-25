@@ -435,6 +435,62 @@ fn language_of(source: &RunnableSource) -> String {
     }
 }
 
+/// The code that starts the program: the block itself, or the entry file of a project.
+fn main_code(source: &RunnableSource) -> &str {
+    match source {
+        RunnableSource::Block(block) => &block.code,
+        RunnableSource::Project(project) => project
+            .files
+            .iter()
+            .find(|(path, _)| *path == project.entry)
+            .map_or("", |(_, content)| content),
+    }
+}
+
+/// What a program is, however the page shows it: a block, and a project of that one file, are the same one.
+#[derive(PartialEq, Eq)]
+struct Program<'a> {
+    language: String,
+    /// Paths and contents; the path of a lone file does not matter and is empty.
+    files: Vec<(&'a str, &'a str)>,
+}
+
+fn program(source: &RunnableSource) -> Program<'_> {
+    let files = match source {
+        RunnableSource::Block(block) => vec![("", block.code.trim_end())],
+        RunnableSource::Project(project) => match project.files.as_slice() {
+            [(_, only)] => vec![("", only.trim_end())],
+            files => files
+                .iter()
+                .map(|(path, content)| (path.as_str(), content.trim_end()))
+                .collect(),
+        },
+    };
+    Program {
+        language: language_of(source),
+        files,
+    }
+}
+
+/// Shorter code, such as a command, may well stand in a post more than once.
+const LEAST_LINES_OF_A_PROGRAM: usize = 5;
+
+/// The line of `before` where a program stands that `after` holds once more: a change that was to turn it into something else
+/// has put a second one beside it.
+pub fn repeated_program(before: &str, after: &str) -> Option<usize> {
+    let (had, has) = (render::code_entries(before), render::code_entries(after));
+    let count = |entries: &[CodeEntry], source: &RunnableSource| {
+        entries
+            .iter()
+            .filter(|entry| program(&entry.source) == program(source))
+            .count()
+    };
+    had.iter()
+        .filter(|entry| main_code(&entry.source).trim().lines().count() >= LEAST_LINES_OF_A_PROGRAM)
+        .find(|entry| count(&has, &entry.source) > count(&had, &entry.source))
+        .map(|entry| entry.line)
+}
+
 /// Tests the `index`-th runnable block of a draft.
 pub async fn test_block<R: CodeRunner>(
     runner: &R,
@@ -443,11 +499,9 @@ pub async fn test_block<R: CodeRunner>(
     retry_step: Duration,
 ) -> BlockOutcome {
     let language = language_of(&entry.source);
-    let (request, expected) = match run_request(entry.source.clone()) {
-        Ok(request) => {
-            let expected = expected_output(&request.code, entry.next_fence.as_ref());
-            (request, expected)
-        }
+    let expected = expected_output(main_code(&entry.source), entry.next_fence.as_ref());
+    let request = match run_request(entry.source.clone()) {
+        Ok(request) => request,
         Err(problem) => {
             return BlockOutcome {
                 block: index,
@@ -580,21 +634,14 @@ pub struct ProposalReport {
 /// Whether the code says what it should do, so that a clean exit is not the only thing checked. Tests count: the check
 /// runs them after the program.
 fn states_its_check(entry: &RunnableEntry) -> bool {
-    let (code, files) = match &entry.source {
-        RunnableSource::Block(block) => (block.code.as_str(), Vec::new()),
-        RunnableSource::Project(project) => (
-            "",
-            project
-                .files
-                .iter()
-                .map(|(_, content)| content.as_str())
-                .collect(),
-        ),
-    };
-    if expected_output(code, entry.next_fence.as_ref()).is_some() {
+    if expected_output(main_code(&entry.source), entry.next_fence.as_ref()).is_some() {
         return true;
     }
-    let sources: Vec<&str> = std::iter::once(code).chain(files).collect();
+    let sources: Vec<&str> = program(&entry.source)
+        .files
+        .into_iter()
+        .map(|(_, content)| content)
+        .collect();
     let holds = |needle: &str| sources.iter().any(|source| source.contains(needle));
     match Language::from_fence_token(&language_of(&entry.source)) {
         Some(Language::Rust) => ["assert!(", "assert_eq!(", "assert_ne!("]
@@ -613,18 +660,14 @@ fn states_its_check(entry: &RunnableEntry) -> bool {
 }
 
 /// What a test of the block would run and compare against; a fence that merely follows it is not part of that.
-fn tested_form(entry: &RunnableEntry) -> (&RunnableSource, Option<String>) {
-    let code = match &entry.source {
-        RunnableSource::Block(block) => block.code.as_str(),
-        RunnableSource::Project(_) => "",
-    };
+fn tested_form(entry: &RunnableEntry) -> (Program<'_>, Option<String>) {
     (
-        &entry.source,
-        expected_output(code, entry.next_fence.as_ref()),
+        program(&entry.source),
+        expected_output(main_code(&entry.source), entry.next_fence.as_ref()),
     )
 }
 
-/// The runnable blocks of `after` that are not in `before` as they stand.
+/// The runnable blocks of `after` whose program is not in `before` as it stands.
 pub fn written_demos<'a>(
     before: &[RunnableEntry],
     after: &'a [RunnableEntry],
@@ -668,8 +711,8 @@ pub async fn check_proposal<R: CodeRunner>(
     if adds_a_demo && written.iter().any(|entry| !states_its_check(entry)) {
         return refused(DemoProblem::Fails(
             "A runnable demo has to check itself: end it with `// Output:` comment lines (`# Output:` in Python and \
-             shell) or follow it with an ```output fence saying what it prints, or assert what it should do, in the \
-             program or in tests beside it."
+             shell), or put an ```output fence saying what it prints right after it (after the closing `:::` of a \
+             project, not among its files), or assert what it should do, in the program or in tests beside it."
                 .to_owned(),
         ));
     }
@@ -1111,6 +1154,56 @@ mod tests {
             })
         );
         assert!(compare_output(" 1", "1").is_some());
+    }
+
+    const FIVE_LINES: &str = "a = 1\nb = 2\nc = 3\nd = 4\nprint(a + b + c + d)";
+
+    fn as_a_block() -> String {
+        format!("```python run=\"true\"\n{FIVE_LINES}\n```")
+    }
+
+    fn as_a_project(rest: &str) -> String {
+        format!(
+            ":::codebase \"Adding\"\n```python filename=\"main.py\" run=\"true\"\n{FIVE_LINES}\n{rest}```\n:::"
+        )
+    }
+
+    #[tokio::test]
+    async fn a_program_put_into_a_project_as_it_stands_is_no_new_demo() {
+        let runner = Scripted::new(Vec::new());
+
+        let checked =
+            check_proposal(Some(&runner), &as_a_block(), &as_a_project(""), NO_WAIT).await;
+
+        assert_eq!((checked.ran, checked.problem), (0, None));
+    }
+
+    #[tokio::test]
+    async fn a_project_says_what_it_prints_at_the_end_of_the_file_it_starts_from() {
+        let runner = Scripted::new(vec![Ok(report("11\n", 0))]);
+
+        let checked =
+            check_proposal(Some(&runner), "", &as_a_project("# Output: 10\n"), NO_WAIT).await;
+
+        assert!(
+            matches!(&checked.problem, Some(DemoProblem::Fails(why)) if why.contains("11")),
+            "{checked:?}"
+        );
+    }
+
+    #[test]
+    fn a_program_that_a_change_puts_beside_itself_is_found_and_a_short_command_is_not() {
+        let (block, project) = (as_a_block(), as_a_project(""));
+        assert_eq!(
+            repeated_program(&block, &format!("{block}\n\n{project}")),
+            Some(1)
+        );
+        assert_eq!(repeated_program(&block, &project), None);
+        let command = "```bash\ncargo run\n```";
+        assert_eq!(
+            repeated_program(command, &format!("{command}\n\n{command}")),
+            None
+        );
     }
 
     #[tokio::test]

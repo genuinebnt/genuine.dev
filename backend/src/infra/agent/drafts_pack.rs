@@ -18,13 +18,12 @@ use uuid::Uuid;
 
 use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
-use super::docs_pack::{failed, invalid};
+use super::docs_pack::{failed, invalid, refuse_faults};
 use super::journal;
 use super::records::Request;
 use super::undo::Reversal;
 use super::writes::{made_note, send, take_back, with_note};
 use crate::app::ports::{ChangeNote, MadeChange};
-use crate::cpu;
 use crate::domain::metadata_registry::IMPORTED;
 use crate::domain::{Document, Kind, Slug};
 
@@ -481,13 +480,7 @@ async fn plan_start(
             "start with at most {MAX_BODY_CHARS} characters and add the rest section by section"
         )));
     }
-    let refused = cpu::in_place(|| render::proposal::problems("", &args.body));
-    if !refused.is_empty() {
-        return Err(invalid(format!(
-            "the text has what a proposal may not add: {}",
-            refused.join("; ")
-        )));
-    }
+    refuse_faults("", &args.body)?;
     let (status, _) = dispatch
         .get(format!("{DOCS}/{}", slug.as_str()))
         .await

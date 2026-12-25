@@ -5,8 +5,8 @@
 //! Split by concern: `settings` (provider/embedding config + reindex),
 //! `compose` (blocks, selection edits and plain-text tasks), `review`. This file
 //! holds what's shared — settings loading, rate limiting, input length caps,
-//! retrieval, and the directive-syntax reference every system prompt teaches
-//! the model. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
+//! retrieval; what a model is told and how its answer is judged is in
+//! `app::writing`. (The ⌘K and editor chats run as assistant turns: `api::agent`.)
 
 mod analytics;
 mod budget;
@@ -19,6 +19,8 @@ mod outcomes;
 mod post_brief;
 mod reply;
 mod review;
+#[cfg(test)]
+mod scripted;
 mod settings;
 mod split;
 mod start_post;
@@ -62,8 +64,9 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::api::ApiError;
+use crate::app::ports::{AiFile, AiMessage, AiRequest};
+use crate::app::writing;
 use crate::domain::AiSettings;
-use crate::domain::block_ops::outline;
 use crate::infra::ai;
 use crate::infra::ai_usage::{Call, CallKind};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -94,7 +97,6 @@ pub(in crate::api) fn check_ai_rate_limit(
 const MAX_DOCUMENT_LEN: usize = 100_000;
 /// An instruction is a task with its rules, and what was wrong with the last answer to it; not a second document.
 const MAX_INSTRUCTION_LEN: usize = 8_000;
-pub(super) const MAX_CONTEXT_LEN: usize = 20_000;
 
 pub(in crate::api) fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
     if value.chars().count() > max {
@@ -136,67 +138,6 @@ pub struct SourceRef {
 /// provider's input limit however long the request is.
 const MAX_SEARCH_QUERY_CHARS: usize = 1_000;
 
-/// The draft around a field task is only background ("do not repeat it back"), and the editor sends all of it.
-/// A long post (a 24-minute read is over 30,000 characters) used to be refused outright, which failed every
-/// title, summary, tag and tighten request on exactly the posts that need them most. What is kept is what
-/// those tasks read: the start (title, intro, voice), every heading of the part left out, and the end
-/// (where the conclusion is). No model call is needed to choose, so a free provider key is not spent on it.
-pub(in crate::api) fn fit_context(context: &str) -> std::borrow::Cow<'_, str> {
-    if context.chars().count() <= MAX_CONTEXT_LEN {
-        return context.into();
-    }
-    let head = leading_chars(context, CONTEXT_HEAD_CHARS);
-    let tail = trailing_chars(context, CONTEXT_TAIL_CHARS);
-    let line_at = |byte: usize| context[..byte].matches('\n').count() + 1;
-    let (cut_from, cut_to) = (line_at(head.len()), line_at(context.len() - tail.len()));
-    let (_, mut left_out) = outline(context);
-    left_out.retain(|section| section.line > cut_from && section.line <= cut_to);
-    let headings: String = left_out
-        .iter()
-        .map(|section| {
-            format!(
-                "{} {}\n",
-                "#".repeat(usize::from(section.level)),
-                section.title
-            )
-        })
-        .collect();
-    let headings = leading_chars(&headings, CONTEXT_OUTLINE_CHARS);
-    // The end begins inside a section whose heading was left out: unnamed, its words are taken for another section's.
-    let inside = left_out
-        .last()
-        .map(|section| format!(", inside “{}”", section.title))
-        .unwrap_or_default();
-    format!(
-        "{head}\n\n[… the middle of the draft is left out. Its headings:]\n{headings}\n[… the draft continues{inside}:]\n\n{tail}"
-    )
-    .into()
-}
-
-const CONTEXT_HEAD_CHARS: usize = 9_000;
-const CONTEXT_TAIL_CHARS: usize = 7_000;
-const CONTEXT_OUTLINE_CHARS: usize = 3_000;
-
-/// The end of `text`, at most `max` characters, cut on a character boundary.
-pub(in crate::api) fn trailing_chars(text: &str, max: usize) -> &str {
-    let total = text.chars().count();
-    if total <= max {
-        return text;
-    }
-    let start = text
-        .char_indices()
-        .nth(total - max)
-        .map_or(0, |(index, _)| index);
-    &text[start..]
-}
-
-/// The start of `text`, at most `max` characters, cut on a character boundary.
-pub(in crate::api) fn leading_chars(text: &str, max: usize) -> &str {
-    text.char_indices()
-        .nth(max)
-        .map_or(text, |(end, _)| &text[..end])
-}
-
 /// The longest one request may wait for the model. The site sits behind Cloudflare, which
 /// gives up on a silent request after 100 s and answers 524 with no body, so the editor could only
 /// say "took too long". Answering first, with a sentence that says what happened, keeps the cause visible.
@@ -218,8 +159,23 @@ pub(in crate::api) async fn within_budget<T>(
         })
 }
 
+/// One answer of the owner's model, for anything in the editor that asks it to write.
+async fn answer_with(
+    settings: &AiSettings,
+    messages: Vec<AiMessage>,
+    files: &[AiFile],
+    call: &Call,
+) -> Result<String, ApiError> {
+    let request = AiRequest {
+        messages,
+        max_tokens: writing::ANSWER_TOKENS,
+    };
+    let completed = ai::complete_with(settings, request, files.to_vec(), call).await?;
+    Ok(completed.text)
+}
+
 async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>) {
-    let query = leading_chars(query.trim(), MAX_SEARCH_QUERY_CHARS);
+    let query = writing::start_of(query.trim(), MAX_SEARCH_QUERY_CHARS);
     if query.is_empty() {
         return ("(no query to search against)".to_owned(), Vec::new());
     }
@@ -308,20 +264,6 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     (out, sources)
 }
 
-/// Shared across every AI system prompt (compose, review, the assistant) so directive syntax is taught once.
-/// It is generated from the render crate's catalogue, whose tests prove every example renders and every
-/// directive the renderer accepts has an entry, so it cannot drift from what the site understands.
-/// Built once: the order is fixed, which keeps a provider's prompt cache valid.
-fn directive_reference() -> &'static str {
-    static REFERENCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    REFERENCE.get_or_init(|| {
-        format!(
-            "\n\n{}",
-            render::catalogue::prompt_reference(render::catalogue::Scope::Content)
-        )
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -344,35 +286,6 @@ mod tests {
             )
             .is_err()
         );
-    }
-
-    #[test]
-    fn a_long_draft_keeps_its_start_its_headings_and_its_end_within_the_window() {
-        let long = format!(
-            "# Title\n\nintro\n\n{}\n\n## Hidden heading\n\n{}\n\n## Conclusion\n\nthe ending",
-            "word ".repeat(4_000),
-            "more ".repeat(6_000),
-        );
-        let fitted = fit_context(&long);
-        assert!(fitted.chars().count() <= MAX_CONTEXT_LEN);
-        assert!(fitted.starts_with("# Title"));
-        assert!(fitted.contains("## Hidden heading"));
-        assert!(fitted.contains("the draft continues, inside “Hidden heading”:"));
-        assert!(fitted.ends_with("the ending"));
-        assert_eq!(fit_context("short"), "short");
-    }
-
-    #[test]
-    fn trailing_chars_cuts_on_a_character_boundary() {
-        assert_eq!(trailing_chars("héllo wörld", 5), "wörld");
-        assert_eq!(trailing_chars("short", 80), "short");
-    }
-
-    #[test]
-    fn leading_chars_cuts_on_a_character_boundary() {
-        assert_eq!(leading_chars("héllo wörld", 5), "héllo");
-        assert_eq!(leading_chars("short", 80), "short");
-        assert_eq!(leading_chars("", 3), "");
     }
 
     #[tokio::test]

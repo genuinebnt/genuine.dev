@@ -1,12 +1,10 @@
-//! What every writing request says about the post it belongs to and about how the owner writes: the post's title, topic and
-//! promise, the measured voice the editor sends, and the owner's style sheet. One place, so a rewrite, a summary and a review
+//! What every writing request says about the post it belongs to: the post's title, topic and promise, and the measured voice the
+//! editor sends. One place, so a rewrite, a summary and a review
 //! are all told the same. Said even when "send only the selected block" is on: it holds nothing from the draft's body.
 
 use serde::Deserialize;
-use sqlx::PgPool;
 
-use crate::api::ApiError;
-use crate::infra::agent::style_sheet;
+use crate::app::writing;
 
 /// The most one line of the brief may add to a prompt.
 const LINE_CHARS: usize = 400;
@@ -51,18 +49,10 @@ impl PostBrief {
         .filter(|(_, value)| !value.trim().is_empty())
         .map(|(label, value)| {
             let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
-            format!("- {label}: {}\n", super::leading_chars(&value, LINE_CHARS))
+            format!("- {label}: {}\n", writing::start_of(&value, LINE_CHARS))
         })
         .collect()
     }
-}
-
-/// The owner's style sheet as the end of a system prompt; empty when none is written.
-pub async fn house_style(pool: &PgPool) -> Result<String, ApiError> {
-    let sheet = style_sheet::get(pool).await?;
-    Ok(style_sheet::with_notes(&sheet, None)
-        .map(|text| format!("\n\n{text}"))
-        .unwrap_or_default())
 }
 
 #[cfg(test)]

@@ -11,7 +11,7 @@ use agent_core::{CallId, RunId};
 use agent_ports::{BoxFuture, CancellationToken, Progress, ToolContext};
 use genuine_dev::api::AppState;
 use genuine_dev::api::auth::encode_jwt;
-use genuine_dev::app::ports::{AiRequest, Role};
+use genuine_dev::app::ports::{AiMessage, Role};
 use genuine_dev::error::AppError;
 use genuine_dev::infra::agent::admin_pack::AdminDispatch;
 use genuine_dev::infra::agent::drafting_pack;
@@ -49,16 +49,16 @@ fn plan() -> Value {
 impl Writer for Scripted {
     fn write<'a>(
         &'a self,
-        request: AiRequest,
+        messages: Vec<AiMessage>,
         heard: &'a (dyn Fn(&str) + Send + Sync),
     ) -> BoxFuture<'a, Result<String, AppError>> {
         Box::pin(async move {
-            let system = &request.messages[0];
+            let system = &messages[0];
             assert!(matches!(system.role, Role::System));
             self.asked
                 .lock()
                 .expect("lock")
-                .push(request.messages[1].content.clone());
+                .push(messages[1].content.clone());
             if system.content.starts_with("You plan") {
                 return Ok(plan().to_string());
             }
@@ -71,7 +71,7 @@ impl Writer for Scripted {
                 .nth(1)
                 .and_then(|rest| rest.split('`').next())
                 .expect("the section is named");
-            let backed = if request.messages[1].content.contains("Found on the web") {
+            let backed = if messages[1].content.contains("Found on the web") {
                 "\n\nThe [log comes first](https://example.org/wal), whatever [a page nobody opened](https://example.com/x) says."
             } else {
                 ""

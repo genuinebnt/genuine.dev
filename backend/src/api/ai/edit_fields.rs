@@ -4,12 +4,11 @@
 //! It is a proposal and nothing more: this writes nothing, and the form saves through its own Save. Which fields exist is
 //! decided by [`EditKind`], not by the request, so a secret cannot be sent or returned. The answer is structured (a JSON
 //! object of field values); each value is checked against the field's shape, and a value that fails is sent back to the
-//! model with the reason, up to [`MAX_ATTEMPTS`] times. What still fails is returned as `rejected`, never as a proposal.
+//! model with the reason ([`writing::rounds`]). What still fails is returned as `rejected`, never as a proposal.
 //! Admission, the privacy setting and the usage log are the ones `compose` uses.
 
 use std::collections::BTreeMap;
 use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -20,19 +19,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgPool;
 
-use super::{MAX_CONTEXT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len, load};
+use super::{
+    MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, answer_with, check_ai_rate_limit, check_max_len, load,
+};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::ports::AiMessage;
+use crate::app::writing::{self, Refused, SHOWN};
 use crate::domain::AiFeature;
 use crate::domain::field_edit::{EditKind, FieldSpec, check_current_values, normalise_proposal};
-use crate::infra::ai::{self, Completed};
 use crate::infra::ai_usage::{self, Call};
 use crate::infra::ratelimit::RateLimiter;
-
-/// One answer and up to two repairs.
-const MAX_ATTEMPTS: usize = 3;
-const MAX_TOKENS: u32 = 2048;
 
 const SYSTEM_PROMPT: &str = "You edit the text fields of one form in a technical blog's admin. The owner gives an \
     instruction; change only the fields it needs and leave every other field out of your answer. Keep the owner's voice \
@@ -95,7 +92,7 @@ pub async fn edit_fields(
         Duration::from_secs(60),
     )?;
     check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
-    check_max_len("context", &req.context, MAX_CONTEXT_LEN)?;
+    check_max_len("context", &req.context, MAX_DOCUMENT_LEN)?;
     if req.instruction.trim().is_empty() {
         return Err(ApiError::BadRequest("say what to change".to_owned()));
     }
@@ -111,20 +108,12 @@ pub async fn edit_fields(
     let first = opening_messages(req.kind, &current, req.instruction.trim(), context);
 
     // A field rewrite is the cheap kind of task.
-    let settings = Arc::new(settings.for_small_jobs());
+    let settings = settings.for_small_jobs();
     let label = format!("Edit {}", req.kind.noun());
     let call = Call::owners(&pool, AiFeature::Rewrite, &label);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
-        propose_rounds(req.kind, &current, first, MAX_ATTEMPTS, |messages| {
-            let settings = Arc::clone(&settings);
-            let call = call.clone();
-            Box::pin(async move {
-                let request = AiRequest {
-                    messages,
-                    max_tokens: MAX_TOKENS,
-                };
-                Ok(ai::complete(&settings, request, &call).await?)
-            })
+        propose_rounds(req.kind, &current, first, |messages| {
+            answer_with(&settings, messages, &[], &call)
         })
         .await
     })
@@ -166,23 +155,12 @@ fn opening_messages(
     if !context.trim().is_empty() {
         user.push_str(&format!(
             "\nBackground, for reference only; do not change it:\n---\n{}\n---\n",
-            super::fit_context(context).trim()
+            writing::fit_draft(context, SHOWN).trim()
         ));
     }
     user.push_str(&format!("\nInstruction: {instruction}\n"));
-    vec![
-        AiMessage {
-            role: Role::System,
-            content: SYSTEM_PROMPT.to_owned(),
-        },
-        AiMessage {
-            role: Role::User,
-            content: user,
-        },
-    ]
+    writing::asked(SYSTEM_PROMPT.to_owned(), user)
 }
-
-type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
 
 struct Outcome {
     proposals: Vec<Proposal>,
@@ -202,64 +180,60 @@ struct Reading {
     strays: Vec<String>,
 }
 
-/// Asks, reads the answer against the field rules, and asks again about the fields that broke one, until every field
-/// passes or the attempts run out. Separate from the handler so the loop can be tested with scripted answers.
-async fn propose_rounds(
+const ONLY_JSON: &str =
+    "Answer again with only the JSON object, holding the fields that were wrong, corrected.";
+
+/// Asks, reads the answer against the field rules, and asks again about the fields that broke one. Separate from the handler so
+/// the loop can be tested with scripted answers.
+async fn propose_rounds<Answer>(
     kind: EditKind,
     current: &BTreeMap<&'static str, String>,
-    mut messages: Vec<AiMessage>,
-    max_attempts: usize,
-    mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
-) -> Result<Outcome, ApiError> {
+    messages: Vec<AiMessage>,
+    ask: impl FnMut(Vec<AiMessage>) -> Answer,
+) -> Result<Outcome, ApiError>
+where
+    Answer: Future<Output = Result<String, ApiError>>,
+{
     let mut valid: BTreeMap<&'static str, String> = BTreeMap::new();
     let mut strays: Vec<String> = Vec::new();
     let mut attempts = 0;
     let mut unreadable = None;
     let mut broken = BTreeMap::new();
-    while attempts < max_attempts {
+    // What is still broken at the end is told to the owner field by field, so the last refusal itself has nothing to add.
+    let _ = writing::rounds(messages, ONLY_JSON, ask, |answer| {
         attempts += 1;
-        let completed = ask(messages.clone()).await?;
-        match read_answer(kind, current, &completed.text) {
-            Ok(reading) => {
-                valid.extend(reading.valid);
-                for stray in reading.strays {
-                    if !strays.contains(&stray) {
-                        strays.push(stray);
-                    }
-                }
-                broken = reading.broken;
-                for name in broken.keys() {
-                    valid.remove(name);
-                }
-                unreadable = None;
-            }
-            Err(problem) => unreadable = Some(problem),
-        }
-        let feedback = match (&unreadable, broken.is_empty()) {
-            (None, true) => break,
-            (Some(problem), _) => format!(
-                "That answer could not be read: {problem}. Answer again with only the JSON object."
-            ),
-            (None, false) => {
-                let list = broken
-                    .iter()
-                    .map(|(name, reason)| format!("- {name} {reason}"))
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                format!(
-                    "These fields break their rules:\n{list}\n\nAnswer again with only those fields, corrected, as the same JSON object."
-                )
+        let reading = match read_answer(kind, current, answer) {
+            Ok(reading) => reading,
+            Err(problem) => {
+                let why = format!("It could not be read: {problem}");
+                unreadable = Some(problem);
+                return Err(Refused::whole(why));
             }
         };
-        messages.push(AiMessage {
-            role: Role::Assistant,
-            content: completed.text,
-        });
-        messages.push(AiMessage {
-            role: Role::User,
-            content: feedback,
-        });
-    }
+        unreadable = None;
+        valid.extend(reading.valid);
+        for stray in reading.strays {
+            if !strays.contains(&stray) {
+                strays.push(stray);
+            }
+        }
+        broken = reading.broken;
+        for name in broken.keys() {
+            valid.remove(name);
+        }
+        if broken.is_empty() {
+            return Ok(());
+        }
+        let list = broken
+            .iter()
+            .map(|(name, reason)| format!("- {name} {reason}"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        Err(Refused::whole(format!(
+            "These fields break their rules:\n{list}"
+        )))
+    })
+    .await?;
 
     let mut rejected: Vec<Rejected> = broken
         .into_iter()
@@ -321,13 +295,11 @@ fn read_answer(
     current: &BTreeMap<&'static str, String>,
     text: &str,
 ) -> Result<Reading, String> {
-    let object = json_object(text).ok_or_else(|| "it holds no JSON object".to_owned())?;
-    let answer: Value =
-        serde_json::from_str(object).map_err(|err| format!("the JSON is invalid ({err})"))?;
+    let answer: Value = writing::object_in(text)?;
     let fields = answer
         .get("fields")
         .and_then(Value::as_object)
-        .ok_or_else(|| "it has no \"fields\" object".to_owned())?;
+        .ok_or_else(|| "it has no \"fields\" object.".to_owned())?;
     let mut reading = Reading::default();
     for (name, value) in fields {
         let Some(spec) = kind
@@ -383,37 +355,12 @@ fn value_text(spec: &FieldSpec, value: &Value) -> Result<String, String> {
     }
 }
 
-/// The outermost `{ … }` of an answer, so a stray sentence or a code fence around it does not matter.
-fn json_object(text: &str) -> Option<&str> {
-    let start = text.find('{')?;
-    let end = text.rfind('}')?;
-    (end > start).then(|| &text[start..=end])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::AiUsage;
-    use std::sync::Mutex;
-
-    type SeenPrompts = Arc<Mutex<Vec<Vec<AiMessage>>>>;
-
-    fn scripted(answers: Vec<&'static str>) -> (SeenPrompts, impl FnMut(Vec<AiMessage>) -> Asked) {
-        let seen = Arc::new(Mutex::new(Vec::new()));
-        let log = Arc::clone(&seen);
-        let mut answers = answers.into_iter();
-        let ask = move |messages: Vec<AiMessage>| -> Asked {
-            log.lock().unwrap().push(messages);
-            let text = answers.next().unwrap_or("").to_owned();
-            Box::pin(async move {
-                Ok(Completed {
-                    text,
-                    usage: AiUsage::default(),
-                })
-            })
-        };
-        (seen, ask)
-    }
+    use crate::api::ai::scripted::{SeenPrompts, scripted};
+    use crate::app::ports::Role;
+    use crate::app::writing::TRIES;
 
     fn series_form() -> BTreeMap<&'static str, String> {
         BTreeMap::from([
@@ -431,7 +378,7 @@ mod tests {
         let current = series_form();
         let first = opening_messages(EditKind::Series, &current, "shorten it", "");
         let (seen, ask) = scripted(answers);
-        let outcome = propose_rounds(EditKind::Series, &current, first, MAX_ATTEMPTS, ask)
+        let outcome = propose_rounds(EditKind::Series, &current, first, ask)
             .await
             .unwrap();
         (seen, outcome)
@@ -494,8 +441,8 @@ mod tests {
             r#"{"fields": {"completion": "never asked"}}"#,
         ])
         .await;
-        assert_eq!(outcome.attempts, MAX_ATTEMPTS);
-        assert_eq!(seen.lock().unwrap().len(), MAX_ATTEMPTS);
+        assert_eq!(outcome.attempts, TRIES);
+        assert_eq!(seen.lock().unwrap().len(), TRIES);
         assert!(outcome.proposals.is_empty());
         assert_eq!(outcome.rejected.len(), 1);
         assert_eq!(outcome.rejected[0].field, "completion");
@@ -553,7 +500,7 @@ mod tests {
         let current = BTreeMap::from([("tags", "rust".to_owned())]);
         let first = opening_messages(EditKind::Document, &current, "more tags", "");
         let (_, ask) = scripted(vec![r#"{"fields": {"tags": ["Rust", "Atomics"]}}"#]);
-        let outcome = propose_rounds(EditKind::Document, &current, first, MAX_ATTEMPTS, ask)
+        let outcome = propose_rounds(EditKind::Document, &current, first, ask)
             .await
             .unwrap();
         assert_eq!(outcome.proposals[0].after, "rust, atomics");
@@ -564,7 +511,7 @@ mod tests {
         let current = BTreeMap::from([("tags", "Rust, atomics".to_owned())]);
         let first = opening_messages(EditKind::Document, &current, "tidy", "");
         let (_, ask) = scripted(vec![r#"{"fields": {"tags": "rust, atomics"}}"#]);
-        let outcome = propose_rounds(EditKind::Document, &current, first, MAX_ATTEMPTS, ask)
+        let outcome = propose_rounds(EditKind::Document, &current, first, ask)
             .await
             .unwrap();
         assert!(outcome.proposals.is_empty());
