@@ -219,16 +219,6 @@ export const sendToolResult = (
   result: AgentResult,
 ) => answer(run, "tool_result", { call, ...result, outside: result.ok && result.outside });
 
-/** "This was wrong" on the answer of `run`, with what the owner says was wrong; `note` null takes the mark back. */
-export async function flagAnswer(run: string, note: string | null): Promise<void> {
-  const res = await ownerFetch(`/api/admin/agent/runs/${run}/flag`, {
-    method: note === null ? "DELETE" : "PUT",
-    headers,
-    body: note === null ? undefined : JSON.stringify({ note }),
-  });
-  if (!res.ok) throw await refusal(res);
-}
-
 /** Makes the scrubbed, content-addressed copy of a finished run and returns its hash; exporting again gives the same hash. */
 export async function exportRun(run: string): Promise<{ hash: string; steps: number }> {
   const res = await ownerFetch(`/api/admin/agent/runs/${run}/export`, { method: "POST", headers, cache: "no-store" });

@@ -80,7 +80,8 @@ cap every AI control says so and stops, and a paused run goes on once there is b
 
 | You see | Look at |
 |---|---|
-| A wrong answer | Open its progress line to see what it read. Press "This was wrong": the question is kept in Settings, AI, with "Ask it again". Three runs in a month that end the same way become a test case in Settings, AI. |
+| Answers too long, too plain, without drawings | Press the thumbs down and the reason, then "Do this from now on". The rule is a note on the Memory page. |
+| A wrong answer | Open its progress line to see what it read. Press the thumbs down, then "This was wrong": the question is kept in Settings, AI, with "Ask it again". Three runs in a month that end the same way become a test case in Settings, AI. |
 | An answer that went just right, or just wrong, and must not change unnoticed | Under the answer, press More, then "Save as a test". Settings, AI plays every saved run again with its recorded answers and today's rules, and says what goes another way. It costs nothing and changes nothing. |
 | To clear an error, a plan or a waiting change off the screen | Press the cross on it. Closing answers nothing and applies nothing. "Undo" brings it back for a few seconds; after that a plan or a waiting change stays as one line you can open, and a change is still in the waiting list. |
 | It says it is stopped or slow | The message names the cause and has a button for it. Settings, AI, Overview shows what is running and what was held back. |

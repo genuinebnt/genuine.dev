@@ -1,5 +1,5 @@
-//! Looking through the conversations by what is in them (board `ReplyRateSearch.html`): about a post, with a drawing, marked
-//! wrong, from last week. The store knows turns and words only, so what the site keeps beside them (files, the journal of
+//! Looking through the conversations by what is in them (board `ReplyRateSearch.html`): about a post, with a drawing, liked,
+//! from last week. The store knows turns and words only, so what the site keeps beside them (files, thumbs, the journal of
 //! changes, the parts of a series) is turned into the runs it belongs to here.
 
 use agent_core::RunId;
@@ -84,7 +84,7 @@ impl Has {
     }
 }
 
-/// What to look for. What is asked of a turn (`has`, `marked_wrong`, the times) must all hold of the same one.
+/// What to look for. What is asked of a turn (`has`, `liked`, `marked_wrong`, the times) must all hold of the same one.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Search {
     pub words: Option<String>,
@@ -92,6 +92,8 @@ pub struct Search {
     /// Started over any of these, or having changed any of them.
     pub about: Vec<Scope>,
     pub has: Vec<Has>,
+    /// Given a thumbs up.
+    pub liked: bool,
     pub marked_wrong: bool,
     /// Only those with something for the owner to answer.
     pub needs_you: bool,
@@ -107,9 +109,16 @@ impl Search {
         stores: &Stores,
         asking: &[Uuid],
     ) -> Result<ConversationFilter, AppError> {
-        let mut marks = Vec::with_capacity(self.has.len());
+        let mut marks = Vec::with_capacity(self.has.len() + 1);
         for has in &self.has {
             marks.push(has.mark(pool).await?);
+        }
+        if self.liked {
+            let runs = sqlx::query_scalar("select run_id from agent_answer_ratings where good");
+            marks.push(TurnMark {
+                runs: as_runs(runs.fetch_all(pool).await?),
+                answer: None,
+            });
         }
         let words = self.words.as_deref().map(str::trim);
         Ok(ConversationFilter {

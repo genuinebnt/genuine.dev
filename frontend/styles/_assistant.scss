@@ -1017,12 +1017,28 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
 .cz .send:not(:disabled):active { transform: scale(0.94); }
 @media (pointer: coarse) { .cz :is(.send, .cz-round) { width: 44px; height: 44px; border-radius: 12px; } }
 
-// Under a finished answer: "What was wrong?" and the pressed states of Pin and Marked wrong.
-.ag-cb .acts, .ag-tr .acts { flex-wrap: wrap; }
-.acts .k-btn.on, .acts .k-btn[aria-pressed="true"] { color: var(--vio); }
-.wrong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: k-up var(--dur) var(--ease) both; }
-.wrong input { flex: 1 1 220px; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); font: 400 13px var(--sans); color: var(--fg); outline: 0; }
-.wrong input:focus { border-color: var(--vio); }
+// Under a finished answer: the thumbs, and why (board ReplyRateSearch.html).
+.ag-tr .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.acts .k-btn.th { display: inline-grid; place-items: center; min-inline-size: 34px; padding: 0;
+  &.off svg { transform: rotate(180deg); }
+  &[aria-pressed="true"] { background: var(--vio-bg); color: var(--vio); path { fill: color-mix(in oklab, currentColor 30%, transparent); } }
+}
+.ag-why { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 13px 14px; border: 1px solid var(--line2); border-radius: 13px; background: var(--panel); font: 400 14px/1.5 var(--sans); animation: k-up var(--dur) var(--ease) both;
+  p { margin: 0; color: var(--mut); overflow-wrap: anywhere; } b { color: var(--fg); } .bad { color: var(--bad); }
+  // What a press adds comes into sight with all that is under it: a chat left just short of its end would move there with the next change.
+  > *, .rw { scroll-margin-block-end: 48px; }
+  .q { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .x { display: grid; place-items: center; inline-size: 28px; block-size: 28px; margin: -4px -6px -4px 0; border: 0; border-radius: 8px; background: none; color: var(--dim); cursor: pointer; &:hover { background: var(--raise); color: var(--fg); } }
+  .rs { display: flex; flex-wrap: wrap; gap: 7px;
+    button { block-size: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); font: 500 13.5px var(--sans); color: var(--mut); cursor: pointer;
+      &:hover { background: var(--raise); color: var(--fg); } &[aria-pressed="true"] { border-color: var(--vio); background: var(--vio-bg); color: var(--fg); } }
+  }
+  .rw { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; p { flex: 1 1 220px; } }
+  .own { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+  .fld { inline-size: 100%; block-size: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); font: 400 14px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
+  .rule { display: grid; gap: 10px; padding: 13px 14px; border: 1px solid color-mix(in oklab, var(--vio) 45%, var(--line2)); border-radius: 13px; background: var(--vio-bg); q { font: 600 15px/1.45 var(--sans); color: var(--fg); quotes: none; } small { font-size: 13.5px; color: var(--mut); } }
+}
+@media (pointer: coarse) { .ag-why { .rs button, .fld, .rw .k-btn { block-size: 44px; } .fld { font-size: 16px; } .x { inline-size: 44px; block-size: 44px; margin: -10px -12px -10px 0; } } :is(.ag-cb, .ag-tr) .acts .k-btn { block-size: 44px; min-inline-size: 44px; } }
 .exported { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); animation: k-up var(--dur) var(--ease) both; }
 .exported-line { margin: 0; max-inline-size: 100%; padding: 8px 10px; border-radius: 8px; background: var(--panel); font: 400 12px var(--mono); color: var(--fg); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: pre; }
 .exported-line::-webkit-scrollbar { display: none; }

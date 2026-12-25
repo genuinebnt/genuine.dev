@@ -184,7 +184,7 @@ pub async fn kept(pool: &PgPool) -> Result<Vec<Kept>, AppError> {
         "with size (kind, bytes) as (
              select kind, sum(pg_total_relation_size(name::regclass))::bigint
              from (values ('conversations', 'agent_threads'), ('conversations', 'agent_thread_turns'),
-                          ('conversations', 'agent_turn_vectors'),
+                          ('conversations', 'agent_turn_vectors'), ('conversations', 'agent_answer_ratings'),
                           ('files', 'agent_files'),
                           ('runs', 'agent_runs'), ('runs', 'agent_run_steps'), ('runs', 'agent_run_frames'),
                           ('runs', 'agent_artifacts'),

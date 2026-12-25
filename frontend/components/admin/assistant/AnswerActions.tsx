@@ -2,9 +2,8 @@
 
 import { apart } from "../../../lib/agent/blockAsk";
 import { useCopied } from "../../ui/useCopied";
-import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { saveRunAsTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
@@ -17,9 +16,10 @@ import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";
 import { repeatsOutsideWords } from "../../../lib/agent/threads";
 import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
-import { addMemory } from "../../../lib/agent/memory";
-import { Checkbox } from "../../ui/Checkbox";
+import { runAction } from "../../../lib/actions/registry";
+import { usePhone } from "../../../lib/phone";
 import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
+import { Thumbs, WhyRated } from "./AnswerRating";
 import { useAssistantThread } from "./AssistantProvider";
 import Compare from "./Compare";
 import type { Aim } from "./Composer";
@@ -30,24 +30,21 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 
 /**
  * What the owner can do with a finished answer (board 30), the same in the Assistant page and the floating pane: Copy it, ask again,
- * edit the question and resend, pin the conversation, or say "This was wrong". Asking again keeps what it replaces: "‹ 2 / 3 ›" goes
+ * edit the question and resend, or say what they thought of it with a thumb. Asking again keeps what it replaces: "‹ 2 / 3 ›" goes
  * between the ways the conversation went. More starts something from the answer: another way, a draft, an idea, a copy of the run for a post.
+ * In a panel and on a phone it also holds what would push the row onto a second line.
  */
-export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }: { turn: BotTurn; last: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void; /** The next message is about this answer. */ onReply: (reply: Reply) => void }) {
+export default function AnswerActions({ turn, last, narrow = false, onAskAgain, onAim, onReply }: { turn: BotTurn; last: boolean; /** Shown in a panel, where the whole row does not fit on one line. */ narrow?: boolean; /** Sends the question again in its own place. */ onAskAgain: (place: Place) => void; /** Points the message box at this turn, with the words to start from. */ onAim: (at: Aim, text?: string) => void; /** The next message is about this answer. */ onReply: (reply: Reply) => void }) {
   const router = useRouter();
-  const { thread, togglePin, markWrong, showVersion, busy } = useAssistantThread();
+  const { thread, togglePin, rate, whyRated, setWhyRated, showVersion, busy } = useAssistantThread();
+  const short = usePhone() || narrow;
   /** The chat the ways are laid side by side over, while they are. */
   const [compared, setCompared] = useState<Element | null>(null);
   const { copy, said } = useCopied();
-  const [asking, setAsking] = useState(false);
-  const [note, setNote] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
   const [exportFailed, setExportFailed] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const field = useRef<HTMLInputElement>(null);
-  const flagged = turn.view.flag !== undefined;
+  const row = useRef<HTMLDivElement>(null);
+  const { rating } = turn.view;
   const run = turn.view.runId;
   const versions = turn.versions ?? [];
   const at = run ? versions.indexOf(run) : -1;
@@ -69,7 +66,12 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
     }
   };
 
+  const editQuestion = () => {
+    if (run) onAim({ place: { insteadOf: run }, kind: "editing", said: "The question as it was is kept as another version" }, turn.prompt);
+  };
+
   const choices: AnswerChoice[] = [
+    ...(run && short ? [{ label: "Edit and resend", icon: "edit" as const, about: "keeps this version", run: editQuestion }] : []),
     ...(run && turn.view.status === "done" ? [{ label: "Reply to this answer", icon: "reply" as const, about: "or select a part of it", run: () => onReply({ run, quote: null }) }] : []),
     ...(run && !last ? [{ label: "Go on from here", icon: "right" as const, about: "keeps what followed", run: () => onAim({ place: { after: run }, kind: "branch", said: `Goes on after “${turn.prompt.split("\n")[0]}”` }) }] : []),
     {
@@ -96,6 +98,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
     },
     ...(run
       ? [
+          ...(thread ? [{ label: thread.pinned ? "Unpin this conversation" : "Pin this conversation", icon: "pin" as const, about: thread.pinned ? "it is first in History" : "comes first in History", run: togglePin }] : []),
           { label: "Pin to your home", icon: "pin" as const, about: "to ask it again", run: () => pinAnswer(run) },
           {
             label: "Export for a post",
@@ -117,25 +120,14 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
       : []),
   ];
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  useEffect(() => {
-    if (asking) field.current?.focus();
-  }, [asking]);
-
-  const sendFlag = async () => {
-    const said = note.trim();
-    markWrong(turn.id, said);
-    setAsking(false);
-    setFailed(false);
-    // A correction the owner asks to keep goes where every later run reads it, as their own note.
-    if (said && remember) await addMemory(`Correction: ${said}`, false).catch(() => setFailed(true));
-    setNote("");
-    setRemember(false);
+  const closeReasons = () => {
+    setWhyRated(null);
+    row.current?.querySelector<HTMLElement>('.th[aria-pressed="true"]')?.focus({ preventScroll: true });
   };
 
   return (
     <>
-      <div className="acts" role="group" aria-label="What to do with this answer">
+      <div className="acts" ref={row} role="group" aria-label="What to do with this answer">
         {versions.length > 1 && at >= 0 && (
           <span className="ver" role="group" aria-label="Versions of this question">
             <button type="button" aria-label="Earlier version" disabled={busy || at === 0} onClick={() => goTo(versions[at - 1])}>
@@ -163,28 +155,16 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
             <button className="k-btn xs ghost" type="button" disabled={busy} data-tip={last ? undefined : "Answers again here. What followed is kept"} onClick={() => onAskAgain({ insteadOf: run })}>
               Regenerate
             </button>
-            <button className="k-btn xs ghost" type="button" disabled={busy} onClick={() => onAim({ place: { insteadOf: run }, kind: "editing", said: "The question as it was is kept as another version" }, turn.prompt)}>
-              Edit and resend
-            </button>
+            {!short && (
+              <button className="k-btn xs ghost" type="button" disabled={busy} onClick={editQuestion}>
+                Edit and resend
+              </button>
+            )}
+            <Thumbs rating={rating} onPress={(good) => void runAction("chat.thumb", { run, good })} />
           </>
-        )}
-        {thread && (
-          <button className="k-btn xs ghost" type="button" aria-pressed={thread.pinned} onClick={togglePin}>
-            {thread.pinned ? "Pinned" : "Pin"}
-          </button>
-        )}
-        {flagged ? (
-          <button className="k-btn xs ghost on" type="button" aria-pressed="true" data-tip="Take the mark back" onClick={() => markWrong(turn.id, null)}>
-            Marked wrong
-          </button>
-        ) : (
-          <button className="k-btn xs ghost" type="button" aria-expanded={asking} onClick={() => setAsking(!asking)}>
-            This was wrong
-          </button>
         )}
         {compared && run && thread && createPortal(<Compare thread={thread.id} run={run} onClose={() => setCompared(null)} />, compared)}
         <AnswerMenu choices={choices} disabled={busy} />
-        {failed && <span className="ag-cnt">The note could not be kept.</span>}
         {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}
       </div>
       {exported !== null && (
@@ -196,21 +176,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
           </button>
         </div>
       )}
-      {asking && (
-        <form
-          className="wrong"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void sendFlag();
-          }}
-        >
-          <input {...fieldProps("text")} ref={field} aria-label="What was wrong" placeholder="What was wrong? (optional)" value={note} onChange={(event) => setNote(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setAsking(false)} />
-          {note.trim() && <Checkbox checked={remember} onChange={setRemember}>Remember this correction</Checkbox>}
-          <button className="k-btn xs go" type="submit">
-            Mark wrong
-          </button>
-        </form>
-      )}
+      {whyRated === turn.id && rating && <WhyRated key={String(rating.good)} rating={rating} onRate={(next) => rate(turn.id, next)} onClose={closeReasons} />}
     </>
   );
 }
