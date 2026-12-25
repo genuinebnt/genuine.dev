@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentRefused } from "../../../lib/agent/client";
 import type { Frame } from "../../../lib/agent/wire";
 import { tellNewTurn } from "../../../lib/agent/newTurns";
-import { useAssistant } from "./useAssistant";
+import { replyOf, useAssistant } from "./useAssistant";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("../../../lib/agent/estimate", () => ({ loadEstimate: () => Promise.reject(new Error("none")) }));
@@ -206,6 +206,20 @@ describe("the assistant's conversations", () => {
 
     expect(chat.turns.flatMap((item) => (item.role === "me" ? [item.text] : []))).toEqual(["one", "two, reworded"]);
     expect(startRun.mock.calls[0][0]).toMatchObject({ place: { insteadOf: "r2" } });
+  });
+
+  it("keeps what a message replied to with it, for asking it again", async () => {
+    const about = { run: "r1", quote: "an answer" };
+    getThread.mockImplementation((id: string) => Promise.resolve({ ...answered(id), turns_list: [...answered(id).turns_list, { run_id: "r2", prompt: "why?", answer: "so", status: "finished", created_at: "2026-12-22T10:01:00Z", reply_to: about }] }));
+    startRun.mockImplementation(() => new Promise(() => undefined));
+    await act(async () => void chat.openThread("kept"));
+    expect(replyOf(chat.turns, "r2")).toEqual(about);
+    expect(replyOf(chat.turns, "r1")).toBeUndefined();
+
+    await act(async () => void chat.send("why, again?", { reply: about }));
+
+    expect(startRun.mock.calls[0][0]).toMatchObject({ reply: about });
+    expect(chat.turns.at(-1)).toMatchObject({ prompt: "why, again?", reply: about });
   });
 });
 

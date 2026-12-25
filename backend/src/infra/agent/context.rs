@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use super::findings::{self, Finding};
 use super::given::{Given, GivenKind, LeftOut};
+use super::reply;
 use super::stores::Stores;
 use crate::app::ports::{AiMessage, AiRequest, Role, TextModel};
 use crate::error::AppError;
@@ -108,7 +109,7 @@ pub async fn assemble(
     let turns: Vec<Earlier> = answered[answered.len().saturating_sub(CONTEXT_TURNS)..]
         .iter()
         .map(|(turn, answer)| Earlier {
-            question: turn.asked.question.clone(),
+            question: reply::with_quote(&held, &turn.asked),
             answer: (*answer).to_owned(),
             findings: if left_out.has(GivenKind::Found) {
                 Vec::new()
@@ -234,7 +235,7 @@ pub async fn compact<M: TextModel>(
     let mut material = String::new();
     let mut covered = None;
     for (turn, answer) in older {
-        let question = &turn.asked.question;
+        let question = reply::with_quote(&held, &turn.asked);
         let said = format!(
             "Owner: {question}\nAssistant: {}\n\n",
             shortened(answer, CONTEXT_ANSWER_CHARS)

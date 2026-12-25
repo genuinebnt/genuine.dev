@@ -36,6 +36,10 @@ describe("transcriptMarkdown", () => {
     ]);
     expect(markdown).toBe("# Plan the series\n\n> Plan three parts\n> keep my voice\n\nHere is a plan.\n");
   });
+
+  it("puts what a question replied to inside its quote", () => {
+    expect(transcriptMarkdown("Plan", [{ role: "me", text: "With an example?", quote: "A queue\nis a line." }])).toBe("# Plan\n\n> > A queue\n> > is a line.\n>\n> With an example?\n");
+  });
 });
 
 describe("exportFileName", () => {

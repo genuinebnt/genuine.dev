@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AgentRefused, cancelRun, flagAnswer, followRun, forkRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered, type GoOnFrom } from "../../../lib/agent/client";
+import type { Reply } from "../../../lib/agent/reply";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
 import { hasSession } from "../../../lib/auth/session";
@@ -24,7 +25,7 @@ import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDet
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
+export type Turn = { id: number; role: "me"; text: string; at: number; files?: SentFile[]; reply?: Reply } | { id: number; role: "bot"; prompt: string; /** What that message replied to. */ reply?: Reply; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
 
 export type OpenThread = { id: string; title: string; pinned: boolean; /** What the owner took out of what the model is given here. */ leftOut: string[]; contextLimit: number };
 
@@ -56,6 +57,19 @@ export function filesOfSame(turns: Turn[], text: string, place?: Place): SentFil
   const same = place && "insteadOf" in place ? turns[answerAt(turns, place.insteadOf) - 1] : turns.findLast((turn) => turn.role === "me" && turn.text === text);
   return same?.role === "me" ? same.files : undefined;
 }
+
+/** What the message answered in `run` replied to: asked again or worded anew, it is still about that. */
+export function replyOf(turns: Turn[], run: string): Reply | undefined {
+  const answer = turns[answerAt(turns, run)];
+  return answer?.role === "bot" ? answer.reply : undefined;
+}
+
+/** The answer the chat is to go to. `from` is the quoted line that was pressed for it, in the chat that is meant; without it the chat that shows the conversation. */
+type Target = { run: string; from?: HTMLElement };
+/** The three places that show the conversation. */
+export type ChatRoom = "page" | "panel" | "editor";
+/** The way back to the message the owner jumped from, in the chat they did it in. */
+type WayBack = { room: ChatRoom; go: () => void };
 
 /** The chat's state: the turns so far, and the one run that may be going. */
 export function useAssistant() {
@@ -90,9 +104,11 @@ export function useAssistant() {
   /** The open conversation got a question elsewhere (⌘K, another tab) that is not on screen yet. */
   const [outdated, setOutdated] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  /** The answer the chat on screen is to go to, by its run; the chat takes it back once it is there. */
-  const [target, setTarget] = useState<string | null>(null);
+  /** The chat takes it back once it is there. */
+  const [target, setTarget] = useState<Target | null>(null);
   const reached = useCallback(() => setTarget(null), []);
+  const goToAnswer = useCallback((run: string, from: HTMLElement) => setTarget({ run, from }), []);
+  const [wayBack, setWayBack] = useState<WayBack | null>(null);
   /** The conversation left open before a reload is still being loaded; a message typed meanwhile waits for it. */
   const [restoring, setRestoringState] = useState(false);
   const restoringNow = useRef(false);
@@ -250,6 +266,7 @@ export function useAssistant() {
       smallModel: smallNext.current || undefined,
       files: message.files?.map((file) => file.id),
       place: message.place,
+      reply: message.reply,
     };
     smallNext.current = false;
     planNow.current = false;
@@ -259,7 +276,7 @@ export function useAssistant() {
 
   /** Puts the message and the answer to come on screen, and returns the answer's turn. */
   const show = useCallback(
-    ({ text, files, place }: Outgoing, view: RunView, { shown, planned }: { shown?: string; planned?: boolean } = {}): number => {
+    ({ text, files, place, reply }: Outgoing, view: RunView, { shown, planned }: { shown?: string; planned?: boolean } = {}): number => {
       const me = nextId.current++;
       const bot = nextId.current++;
       void loadEstimate()
@@ -267,8 +284,8 @@ export function useAssistant() {
         .catch(() => undefined);
       setTurns((all) => [
         ...upTo(all, place),
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), files: files?.length ? files : undefined },
-        { id: bot, role: "bot", prompt: text, view, at: Date.now(), planned: planned || undefined },
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), files: files?.length ? files : undefined, reply },
+        { id: bot, role: "bot", prompt: text, reply, view, at: Date.now(), planned: planned || undefined },
       ]);
       return bot;
     },
@@ -495,8 +512,8 @@ export function useAssistant() {
       const me = nextId.current++;
       const bot = nextId.current++;
       return [
-        { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at), files: stored.files?.length ? stored.files : undefined },
-        { id: bot, role: "bot", prompt: stored.prompt, view: viewFromStored(stored), at: Date.parse(stored.created_at), versions: stored.versions, given: stored.given },
+        { id: me, role: "me", text: stored.prompt, at: Date.parse(stored.created_at), files: stored.files?.length ? stored.files : undefined, reply: stored.reply_to ?? undefined },
+        { id: bot, role: "bot", prompt: stored.prompt, reply: stored.reply_to ?? undefined, view: viewFromStored(stored), at: Date.parse(stored.created_at), versions: stored.versions, given: stored.given },
       ];
     });
     setTurns(loaded);
@@ -520,7 +537,7 @@ export function useAssistant() {
       // The one on screen, handed over by the window that asked: its answer goes on here, and what it asks of a browser is done here.
       if (active.current && threadId.current === id) active.current.watching = false;
       else await load(id, false);
-      if (at) setTarget(at);
+      if (at) setTarget({ run: at });
     },
     [load],
   );
@@ -673,5 +690,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, target, reached, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, target, reached, goToAnswer, wayBack, setWayBack, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
 }

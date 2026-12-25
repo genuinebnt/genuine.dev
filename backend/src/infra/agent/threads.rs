@@ -7,7 +7,8 @@ use std::collections::{HashMap, HashSet};
 use agent_core::RunId;
 use agent_ports::stores::{
     Conversation, ConversationChange, ConversationFilter, ConversationId, Listed, NewTurn,
-    ProposalFilter, Shelf, Subject, Turn, TurnEnd, TurnState, newest_after, versions, way_to,
+    ProposalFilter, RepliesTo, Shelf, Subject, Turn, TurnEnd, TurnState, newest_after, versions,
+    way_to,
 };
 use serde::Serialize;
 use sqlx::PgPool;
@@ -17,6 +18,7 @@ use uuid::Uuid;
 use super::findings::TookIn;
 use super::given::Given;
 use super::memory_scope::Scope;
+use super::reply::Reply;
 use super::stores::Stores;
 use super::{files, thread_clear, waiting};
 use crate::error::AppError;
@@ -178,6 +180,8 @@ pub(super) fn days_ago(days: i32) -> u64 {
 pub struct TurnRow {
     pub run_id: Uuid,
     pub prompt: String,
+    /// The earlier answer the question is about.
+    pub reply_to: Option<Reply>,
     pub answer: Option<String>,
     pub status: TurnState,
     #[serde(with = "time::serde::rfc3339")]
@@ -432,24 +436,43 @@ pub async fn begin_turn(
     prompt: &str,
 ) -> Result<(), AppError> {
     let before = turn_before(stores, thread, Place::End).await?.flatten();
-    begin_turn_after(stores, thread, run, before, prompt, &[]).await
+    begin_turn_after(stores, thread, run, before, Asked::of(prompt)).await
 }
 
-/// Adds a turn after `before`, with what the model is given for it, and makes it the one the conversation ends at. Turns that
+/// What a new turn holds.
+#[derive(Debug, Clone, Default)]
+pub struct Asked<'a> {
+    pub prompt: &'a str,
+    pub replies_to: Option<RepliesTo>,
+    /// What the model is given besides the question.
+    pub given: &'a [Given],
+}
+
+impl<'a> Asked<'a> {
+    /// A question alone.
+    pub fn of(prompt: &'a str) -> Self {
+        Self {
+            prompt,
+            ..Self::default()
+        }
+    }
+}
+
+/// Adds a turn after `before`, and makes it the one the conversation ends at. Turns that
 /// already follow `before` stay, as another way the conversation went.
 pub async fn begin_turn_after(
     stores: &Stores,
     thread: Uuid,
     run: Uuid,
     before: Option<Uuid>,
-    prompt: &str,
-    given: &[Given],
+    asked: Asked<'_>,
 ) -> Result<(), AppError> {
     let turn = NewTurn {
         run: RunId(run),
         after: before.map(RunId),
-        question: prompt.to_owned(),
-        given: serde_json::to_value(given).unwrap_or_default(),
+        question: asked.prompt.to_owned(),
+        replies_to: asked.replies_to,
+        given: serde_json::to_value(asked.given).unwrap_or_default(),
     };
     Ok(stores
         .conversations
@@ -632,6 +655,7 @@ impl<'a> Shown<'a> {
         TurnRow {
             run_id: run.0,
             prompt: turn.asked.question.clone(),
+            reply_to: turn.asked.replies_to.clone().map(Reply::from),
             answer: turn.answer.clone(),
             status: turn.state,
             created_at: moment(turn.asked_at_ms),

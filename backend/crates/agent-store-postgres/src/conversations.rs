@@ -2,8 +2,8 @@ use agent_core::RunId;
 use agent_ports::BoxFuture;
 use agent_ports::stores::{
     About, Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
-    ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, Shelf, StoreFailed, Subject,
-    Summary, Turn, TurnEnd, TurnMark, TurnSearch, TurnState, Wanted,
+    ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, RepliesTo, Shelf, StoreFailed,
+    Subject, Summary, Turn, TurnEnd, TurnMark, TurnSearch, TurnState, Wanted,
 };
 use pgvector::Vector;
 use serde_json::{Value, json};
@@ -49,7 +49,7 @@ macro_rules! conversation_columns {
 /// The columns of a [`TurnRow`], of the turn `t`.
 macro_rules! turn_columns {
     () => {
-        "t.run_id, t.thread_id, t.after_run, t.prompt, t.given, t.status, t.answer, t.findings, t.outside_text, t.covers, \
+        "t.run_id, t.thread_id, t.after_run, t.prompt, t.reply_to, t.reply_quote, t.given, t.status, t.answer, t.findings, t.outside_text, t.covers, \
          case when t.flagged_at is not null then t.flag_note end as flag, \
          (extract(epoch from t.created_at) * 1000)::bigint as asked_at_ms"
     };
@@ -130,6 +130,8 @@ struct TurnRow {
     thread_id: Uuid,
     after_run: Option<Uuid>,
     prompt: String,
+    reply_to: Option<Uuid>,
+    reply_quote: Option<String>,
     given: Value,
     status: String,
     answer: Option<String>,
@@ -150,6 +152,10 @@ impl TryFrom<TurnRow> for Turn {
                 run: RunId(row.run_id),
                 after: row.after_run.map(RunId),
                 question: row.prompt,
+                replies_to: row.reply_to.map(|run| RepliesTo {
+                    run: RunId(run),
+                    words: row.reply_quote,
+                }),
                 given: row.given,
             },
             state: state(&row.status)?,
@@ -433,14 +439,21 @@ impl ConversationStore for PgConversations {
     fn begin(&self, id: ConversationId, turn: NewTurn) -> BoxFuture<'_, Result<(), StoreFailed>> {
         Box::pin(async move {
             let mut tx = self.pool.begin().await.map_err(failed)?;
+            let (reply_to, reply_quote) = turn
+                .replies_to
+                .map(|reply| (reply.run.0, reply.words))
+                .unzip();
             sqlx::query(
-                "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given) values ($1, $2, $3, $4, $5)",
+                "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given, reply_to, reply_quote) \
+                 values ($1, $2, $3, $4, $5, $6, $7)",
             )
             .bind(turn.run.0)
             .bind(id.0)
             .bind(turn.after.map(|run| run.0))
             .bind(turn.question)
             .bind(turn.given)
+            .bind(reply_to)
+            .bind(reply_quote.flatten())
             .execute(&mut *tx)
             .await
             .map_err(failed)?;

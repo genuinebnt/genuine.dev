@@ -15,6 +15,8 @@ pub enum GivenKind {
     Earlier,
     /// What tools returned while earlier answers were written.
     Found,
+    /// The earlier answer, or the words of one, that this message replies to.
+    Reply,
     /// Where the owner is and what they attached: sent by the browser with this message only, so it is not taken out here.
     Page,
     /// The files that went with the question and with the few before it. Earlier ones leave with `Earlier`.
@@ -28,6 +30,7 @@ impl GivenKind {
             Self::Memories => "memories",
             Self::Earlier => "earlier",
             Self::Found => "found",
+            Self::Reply => "reply",
             Self::Page => "page",
             Self::Files => "files",
         }

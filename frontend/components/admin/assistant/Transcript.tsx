@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, type ReactNode, type RefObject } from "react";
+import { Fragment, useRef, type ReactNode, type RefObject } from "react";
 import RichAnswer from "../../ai/RichAnswer";
 import WaitingCards from "./WaitingCards";
 import Changes from "./Changes";
@@ -16,8 +16,11 @@ import { SentWords } from "./PointedAt";
 import ProposalCard from "./ProposalCard";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
+import QuotedLine from "./QuotedLine";
+import ReplyToSelection from "./ReplyToSelection";
 import Speaker from "./Speaker";
 import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
+import type { Reply } from "../../../lib/agent/reply";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
 import Closable from "./Closable";
@@ -89,7 +92,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
         </div>
       )}
       {composer && view.text && view.status === "done" && (
-        <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} />
+        <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} onReply={(reply) => composer.current?.replyTo(reply)} />
       )}
       <WaitingCards
         calls={asked.map((item) => item.call)}
@@ -142,7 +145,8 @@ export default function Transcript({
   onResume: () => void;
   /** The owner chose to wait out a stalled run; without it a stall offers no such button. */
   onKeepWaiting?: () => void;
-  onRetry: (prompt: string) => void;
+  /** `reply` is what the message was about when it is sent again. */
+  onRetry: (prompt: string, reply?: Reply | null) => void;
   /** True when the answer reached the run. `words` are the owner's, when they edited the change first. */
   onDecide: (turn: number, call: string, approve: boolean, words?: string) => Promise<boolean>;
   onTryAgain: (turn: number, call: string) => void;
@@ -154,13 +158,14 @@ export default function Transcript({
   /** The message box under the conversation. With it each finished answer gets its row of actions (Copy, Regenerate, Pin…); they act on the shared assistant thread. */
   composer?: RefObject<ComposerHandle | null>;
   /** What this place can do about a failed turn besides sending it again. */
-  nextSteps?: (prompt: string) => Steps;
+  nextSteps?: (prompt: string, reply?: Reply | null) => Steps;
 }) {
   const lastBot = turns.findLast((turn) => turn.role === "bot");
   const drafting = useDraftingJobs(turns);
+  const chat = useRef<HTMLDivElement>(null);
   let runNumber = 0;
   return (
-    <div className="ag-tr">
+    <div className="ag-tr" ref={chat}>
       <PanelBanner turns={turns} onStop={onStop} />
       {turns.map((turn, at) => {
         if (turn.role === "me") {
@@ -170,11 +175,14 @@ export default function Transcript({
             <Fragment key={turn.id}>
               <Speaker role="me" />
               <SentWith files={turn.files} />
-              <div className={`msg me${state === "waiting" ? " wait" : ""}`}><SentWords text={turn.text} /></div>
+              <div className={`msg me${state === "waiting" ? " wait" : ""}`}>
+                {turn.reply && <QuotedLine reply={turn.reply} />}
+                <SentWords text={turn.text} />
+              </div>
             </Fragment>
           );
         }
-        if (isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={onStop} onAgain={() => onRetry(turn.prompt)} onResume={onResume} />;
+        if (isInLine(turn.view)) return <InLine key={turn.id} view={turn.view} prompt={turn.prompt} onCancel={onStop} onAgain={() => onRetry(turn.prompt, turn.reply ?? null)} onResume={onResume} />;
         runNumber += 1;
         return (
           <Bot
@@ -184,20 +192,21 @@ export default function Transcript({
             last={turn === lastBot}
             over={workedAfter(turns, turn)}
             composer={composer}
-            steps={{ retry: () => onRetry(turn.prompt), ask_again: () => onRetry(turn.prompt), stop: onStop, ...nextSteps?.(turn.prompt) }}
+            steps={{ retry: () => onRetry(turn.prompt, turn.reply ?? null), ask_again: () => onRetry(turn.prompt, turn.reply ?? null), stop: onStop, ...nextSteps?.(turn.prompt, turn.reply ?? null) }}
             aboutSelection={aboutSelection && turn === lastBot ? { fix: () => aboutSelection.fix(turn.view.text), source: aboutSelection.source } : undefined}
             onStop={onStop}
             onKeepWaiting={onKeepWaiting}
-            onRetry={() => onRetry(turn.prompt)}
+            onRetry={() => onRetry(turn.prompt, turn.reply ?? null)}
             onDecide={(call, approve, words) => onDecide(turn.id, call, approve, words)}
             onTryAgain={(call) => onTryAgain(turn.id, call)}
             onRunPlan={onRunPlan}
             onChanged={onChanged}
             // `onRetry` sends a prompt; a card's suggestion is one.
-            drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={onRetry} />)}
+            drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={(text) => onRetry(text)} />)}
           />
         );
       })}
+      {composer && <ReplyToSelection chat={chat} turns={turns} onReply={(reply) => composer.current?.replyTo(reply)} />}
     </div>
   );
 }

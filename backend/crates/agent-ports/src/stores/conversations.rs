@@ -66,6 +66,15 @@ impl TurnState {
     }
 }
 
+/// The earlier answer a question is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepliesTo {
+    /// The run that gave it.
+    pub run: RunId,
+    /// The words of it that are meant; none for all of it.
+    pub words: Option<String>,
+}
+
 /// A question to add to a conversation.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewTurn {
@@ -75,6 +84,8 @@ pub struct NewTurn {
     pub after: Option<RunId>,
     /// What was asked.
     pub question: String,
+    /// The answer it is about, when the person pointed at one.
+    pub replies_to: Option<RepliesTo>,
     /// What the model is given besides the question, as the host describes it.
     pub given: Value,
 }
@@ -525,6 +536,7 @@ mod tests {
                 run: run(n),
                 after: after.map(run),
                 question: format!("question {n}"),
+                replies_to: None,
                 given: Value::Null,
             },
             state: TurnState::Finished,

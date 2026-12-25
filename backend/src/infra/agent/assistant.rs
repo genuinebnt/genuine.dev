@@ -155,6 +155,8 @@ pub struct Opening<'a> {
     /// What the owner has in front of them (a draft in the editor, files they attached): background for this turn, never
     /// stored in the thread.
     pub open_work: Option<Background<'a>>,
+    /// The words of an earlier answer that the question is about.
+    pub reply_to: Option<Background<'a>>,
     /// The questions and answers of its thread so far.
     pub earlier: Carried,
     /// The question.
@@ -194,7 +196,14 @@ impl Opening<'_> {
             messages.push(text_from(Role::User, self.asker, question));
             messages.push(text_from(Role::Assistant, answered_from, answer));
         }
-        messages.push(question_with(self.asker, self.open_work, self.prompt));
+        messages.push(question_with(
+            self.asker,
+            [
+                self.open_work.map(|work| (OPEN_WORK, work)),
+                self.reply_to.map(|passage| (REPLY_TO, passage)),
+            ],
+            self.prompt,
+        ));
         messages
     }
 }
@@ -209,33 +218,42 @@ fn text_from(role: Role, provenance: Option<Provenance>, text: impl Into<String>
     }
 }
 
-/// The question as the model reads it: with what the owner has open ahead of it, when there is something. It stays in the
+const OPEN_WORK: &str = "The owner has this open in front of them right now (background for the question below; \"this draft\" means it; do not repeat it back):";
+const REPLY_TO: &str = "The question below replies to these words of an earlier answer of yours (it is about them; do not repeat them back):";
+
+/// The question as the model reads it: with what goes along with it ahead, each under its heading. It stays in the
 /// question's own message: every system message becomes part of the preamble (agent-model-rig), where a long thread's earlier
 /// answers would outweigh it, and "this draft" must mean the one that is open now.
 fn question_with(
     asker: Option<Provenance>,
-    open_work: Option<Background<'_>>,
+    along: [Option<(&str, Background<'_>)>; 2],
     prompt: &str,
 ) -> Message {
-    let Some(work) = open_work.filter(|work| !work.text.trim().is_empty()) else {
+    let mut parts = Vec::new();
+    let mut part = |text: String, provenance| parts.push(Part::Text { text, provenance });
+    // Closes what came before it in the same part as what follows.
+    let mut ahead = "";
+    for (heading, along) in along.into_iter().flatten() {
+        let text = along.text.trim();
+        if text.is_empty() {
+            continue;
+        }
+        let from = if along.outside_text {
+            Some(Provenance::Outside)
+        } else {
+            asker
+        };
+        part(format!("{ahead}{heading}\n---"), asker);
+        part(text.to_owned(), from);
+        ahead = "---\n\n";
+    }
+    if ahead.is_empty() {
         return text_from(Role::User, asker, prompt);
-    };
-    let part = |text: String, provenance| Part::Text { text, provenance };
-    let from = if work.outside_text {
-        Some(Provenance::Outside)
-    } else {
-        asker
-    };
+    }
+    part(format!("{ahead}Question: {prompt}"), asker);
     Message {
         role: Role::User,
-        parts: vec![
-            part(
-                "The owner has this open in front of them right now (background for the question below; \"this draft\" means it; do not repeat it back):\n---".to_owned(),
-                asker,
-            ),
-            part(work.text.trim().to_owned(), from),
-            part(format!("---\n\nQuestion: {prompt}"), asker),
-        ],
+        parts,
     }
 }
 
@@ -477,7 +495,8 @@ mod opening_tests {
     use super::*;
 
     fn question(open_work: Option<Background<'_>>, prompt: &str) -> Message {
-        question_with(Some(Provenance::Owner), open_work, prompt)
+        let open_work = open_work.map(|work| (OPEN_WORK, work));
+        question_with(Some(Provenance::Owner), [open_work, None], prompt)
     }
 
     fn words(message: &Message) -> String {
@@ -532,6 +551,36 @@ mod opening_tests {
         assert!(text.contains("---\n# Rust vectors\n\nbody\n---"));
         assert!(text.ends_with("Question: What is wrong with it?"));
         assert!(!asked.from_outside(), "the owner's own draft marks nothing");
+    }
+
+    #[test]
+    fn the_words_replied_to_come_after_what_is_open_each_with_its_own_mark() {
+        let draft = Background {
+            text: "the draft",
+            outside_text: false,
+        };
+        let passage = Background {
+            text: "the passage",
+            outside_text: true,
+        };
+
+        let asked = question_with(
+            Some(Provenance::Owner),
+            [Some((OPEN_WORK, draft)), Some((REPLY_TO, passage))],
+            "Why?",
+        );
+
+        let text = words(&asked);
+        let at = |needle: &str| text.find(needle).expect("in the message");
+        assert!(at("the draft") < at(REPLY_TO) && at(REPLY_TO) < at("the passage"));
+        assert!(text.ends_with("the passage\n---\n\nQuestion: Why?"));
+        assert!(asked.from_outside());
+        let own = question_with(
+            Some(Provenance::Owner),
+            [Some((OPEN_WORK, draft)), None],
+            "Why?",
+        );
+        assert!(!own.from_outside());
     }
 
     #[test]

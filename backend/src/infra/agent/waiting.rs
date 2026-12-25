@@ -9,6 +9,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::files::{self, FileRow};
+use super::reply::Reply;
 use super::stores::Stores;
 use super::threads;
 use crate::error::AppError;
@@ -29,6 +30,8 @@ pub struct WaitingMessage {
     /// The turn it goes after, or in the place of, when that is not the end of the conversation.
     pub after: Option<Uuid>,
     pub instead_of: Option<Uuid>,
+    /// The earlier answer it replies to, as it was sent.
+    pub reply_to: Option<Reply>,
     /// Why it could not be started.
     pub problem: Option<String>,
 }
@@ -97,6 +100,7 @@ pub async fn of_thread(pool: &PgPool, thread: Uuid) -> Result<Vec<WaitingMessage
             files: files::still_kept(pool, &ids_of(&request["files"])).await?,
             after: place("after"),
             instead_of: place("instead_of"),
+            reply_to: serde_json::from_value(request["reply_to"].clone()).unwrap_or_default(),
             problem,
         });
     }

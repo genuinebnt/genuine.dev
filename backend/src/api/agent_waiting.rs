@@ -25,6 +25,7 @@ use super::auth::AuthUser;
 use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::infra::agent::files;
+use crate::infra::agent::reply;
 use crate::infra::agent::run_requests::{self, Claim};
 use crate::infra::agent::stores::Stores;
 use crate::infra::agent::threads;
@@ -124,6 +125,11 @@ pub(super) async fn put_in_line(
         Some(thread) => {
             if !threads::exists(stores, thread).await?
                 || threads::turn_before(stores, thread, place).await?.is_none()
+            {
+                return Err(ApiError::NotFound);
+            }
+            if let Some(reply) = &start.reply_to
+                && reply::passage(stores, thread, reply).await?.is_none()
             {
                 return Err(ApiError::NotFound);
             }
