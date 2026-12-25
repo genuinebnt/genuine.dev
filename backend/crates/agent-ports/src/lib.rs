@@ -65,6 +65,9 @@ pub trait ChunkSink: Send {
         true
     }
 
+    /// From here on `model` answers. Said only by a port that chooses between models. The default ignores it.
+    fn answering(&mut self, _model: &str) {}
+
     /// Nothing is happening on purpose for about `ms` milliseconds, and `why`. The default ignores it.
     fn waiting(&mut self, _why: WaitReason, _ms: u64) {}
 

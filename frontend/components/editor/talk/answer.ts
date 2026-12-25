@@ -1,5 +1,5 @@
 import type { Node } from "@tiptap/pm/model";
-import { adminAiCompose, adminCheckProposal, type AiComposeReq } from "../../../lib/admin/client";
+import { adminAiCompose, adminCheckProposal, type AiComposeOut, type AiComposeReq, type AnswerBy } from "../../../lib/admin/client";
 import { askBlock, numbersNotSaid, type AskedPart, type BlockProposal, type Eyes } from "../../../lib/editor/askBlock";
 import { flowParts } from "../../../lib/editor/askFlow";
 import { isPicture } from "../../../lib/editor/askKinds";
@@ -19,12 +19,12 @@ import type { Renderer as MarkdownRenderer } from "../../../lib/editor/renderWas
 import { parseJsonObject, type SeeingAsk } from "../../../lib/editor/repairLoop";
 import { lintMermaid } from "../../../lib/editor/rustTypes";
 import { parseVersions, SUGGEST_INSTRUCTION } from "../../../lib/editor/suggest";
-import { soFar, type Talk, textAt, type Version } from "../../../lib/editor/talk";
+import { type Answer, byAll, soFar, type Talk, textAt, type Version } from "../../../lib/editor/talk";
 import { isCoded, isOfKind, offencesOf, writeKind } from "../../../lib/editor/writeKind";
 import { tryToy } from "../../../lib/toy/trial";
 import { pictureOf } from "../drawing/pictureOf";
 import { blocksAround, markdownBetween } from "../draftMarkdown";
-import type { AssistHandle } from "../extensions/bridge";
+import type { AssistHandle, ItemAsked } from "../extensions/bridge";
 import { sectionAround } from "../sectionAround";
 import type { Task } from "./task";
 
@@ -53,7 +53,8 @@ export type About = {
   say: (step: string) => void;
 };
 
-export type Answer = { said: string; versions: Version[]; /** Which of them to look at first. */ look?: number };
+/** What is asked about, with what is told of it to whoever picks the model. */
+type Asking = About & { item: ItemAsked };
 
 /** An answer that came back and cannot be used, in words for the author. */
 export class Unusable extends Error {}
@@ -71,11 +72,12 @@ const plainVersion = (markdown: string): Version => ({ markdown, notes: [], lost
 
 export async function answerTo(desk: Desk, about: About, task: Task): Promise<Answer> {
   const shown = textAt(about.talk, about.talk.at);
-  const answer = await write(desk, about, task, shown);
+  const told: AnswerBy[] = [];
+  const answer = { ...(await write(desk, about, task, shown, (by) => told.push(by))), by: byAll(told) };
   // One form for every version, so that the same text is the same version however it was written down.
   const versions = answer.versions.map((version) => ({ ...version, markdown: asDraft(desk, version.markdown) }));
   const isNew = (version: Version) => version.markdown !== shown;
-  if (versions.length > 0 && !versions.some(isNew)) return { said: answer.said || "I would leave it as it is. Nothing was changed.", versions: [] };
+  if (versions.length > 0 && !versions.some(isNew)) return { said: answer.said || "I would leave it as it is. Nothing was changed.", versions: [], by: answer.by };
   return { ...answer, versions };
 }
 
@@ -85,9 +87,10 @@ function asDraft({ renderer, parse }: Desk, markdown: string): string {
   return top ? renderer.serialize(top.create(null, blocks)).trim() : markdown.trim();
 }
 
-function write(desk: Desk, about: About, task: Task, shown: string): Promise<Answer> {
+function write(desk: Desk, on: About, task: Task, shown: string, told: ItemAsked["told"]): Promise<Answer> {
   const kind = shown ? kindOf(shown) : null;
   const other = task.to ? { to: task.to, bare: task.bare ?? false } : task.instruction || !shown ? null : kindAsked(task.asked, kind);
+  const about: Asking = { ...on, item: { kind: other?.to ?? (shown ? (kind ?? "text") : null), told } };
   if (task.language) return inLanguage(desk, about, task.language, shown);
   if (task.three) return threeVersions(desk, about, task, shown);
   if (other) return asKind(desk, about, task, shown, other);
@@ -111,14 +114,14 @@ function onlyThere(words: string): string {
 const goingOn = ({ talk, words }: About, line: string, isWhole: boolean) => [soFar(talk), line, words && isWhole ? onlyThere(words) : words ? `This is about “${words.slice(0, QUOTED_CHARS)}” in the text.` : ""].filter(Boolean).join("\n");
 
 const around = ({ renderer }: Desk, { doc, from, to }: About) => blocksAround(doc, renderer, from, to);
-const aroundText = (desk: Desk, about: About) => Object.values(around(desk, about)).join("\n");
+const aroundText = (desk: Desk, about: Asking) => Object.values(around(desk, about)).join("\n");
 
 const CHECKING: Record<Checking, string> = { diagram: "Checking that the diagram can be read", demo: "Running it in the sandbox", toy: "Trying it the way a reader would" };
 
 const checksOf = ({ renderer }: Desk, keptTo?: ProposalChecks["keptTo"]): ProposalChecks => ({ render: (text) => renderer.render(text).html, lint: lintMermaid, run: adminCheckProposal, tryToy, keptTo });
 
 /** Numbers in a version that neither the author nor the text around it has. In code a number is seldom a claim. */
-function madeUp(desk: Desk, about: About, line: string, markdown: string): string[] {
+function madeUp(desk: Desk, about: Asking, line: string, markdown: string): string[] {
   if (isCoded(markdown)) return [];
   const strange = strangeNumbers(markdown, [about.talk.yours, textAt(about.talk, about.talk.at), line, aroundText(desk, about)].join("\n"));
   return strange.length > 0 ? [`${quoted(strange)} ${strange.length > 1 ? "are" : "is"} not in the text around it. Check it.`] : [];
@@ -136,15 +139,22 @@ const lengths = (before: string, after: string, isProse: boolean) => (!before ? 
 
 // ── The ways to ask ──
 
+/** One answer of the composer; asked again, it goes without the kind. */
+async function composed({ item, signal }: Asking, request: AiComposeReq, isAgain = false): Promise<AiComposeOut> {
+  const answer = await adminAiCompose({ ...request, item: isAgain ? undefined : (item.kind ?? undefined) }, signal);
+  if (answer.by) item.told(answer.by);
+  return answer;
+}
+
 const NO_CHANGE = "Nothing was changed.";
 
-async function inWords(desk: Desk, about: About, task: Task, shown: string): Promise<Answer> {
+async function inWords(desk: Desk, about: Asking, task: Task, shown: string): Promise<Answer> {
   const instruction = `${goingOn(about, task.asked, false)}\nAnswer the author in one to four plain sentences. Do not write the text again. Leave out what you are not sure of.`;
-  return { said: await desk.assist.ask(instruction, shown, around(desk, about), about.signal), versions: [] };
+  return { said: await desk.assist.ask(instruction, shown, around(desk, about), about.signal, undefined, about.item), versions: [] };
 }
 
 /** Text, a table, a callout or something new, written whole and checked by the renderer. */
-async function whole(desk: Desk, about: About, task: Task, shown: string, written?: { markdown: string; said: string; kind: string }): Promise<Answer> {
+async function whole(desk: Desk, about: Asking, task: Task, shown: string, written?: { markdown: string; said: string; kind: string }): Promise<Answer> {
   const { renderer } = desk;
   const line = task.instruction ?? task.asked;
   // Running text needs no list of every block there is, unless the author speaks of one.
@@ -160,10 +170,10 @@ async function whole(desk: Desk, about: About, task: Task, shown: string, writte
   };
   const keptTo = (answer: string) => verdictProblem(renderer, answer) ?? task.keptTo?.(shown, answer) ?? null;
   const { answer } = await answerThatPasses(
-    usable(written ?? (await adminAiCompose(first, about.signal))),
+    usable(written ?? (await composed(about, first))),
     shown,
     checksOf(desk, keptTo),
-    async (previous) => usable(await adminAiCompose({ ...request, previous }, about.signal)),
+    async (previous) => usable(await composed(about, { ...request, previous }, true)),
     (step) => about.say(CHECKING[step]),
   );
 
@@ -189,11 +199,16 @@ const verdictProblem = (renderer: MarkdownRenderer, answer: string): string | nu
 };
 
 /** The item as another kind of block. */
-async function asKind(desk: Desk, about: About, task: Task, shown: string, { to, bare }: { to: string; bare: boolean }): Promise<Answer> {
+async function asKind(desk: Desk, about: Asking, task: Task, shown: string, { to, bare }: { to: string; bare: boolean }): Promise<Answer> {
   about.say(`Writing it as ${aNoun(to)}`);
   const question = task.instruction ?? task.asked;
   const request = { ...around(desk, about), ...desk.post(), text_only: true };
-  const ask = async (instruction: string, selection: string) => (await adminAiCompose({ ...request, instruction, selection }, about.signal)).markdown.trim();
+  let isAgain = false;
+  const ask = async (instruction: string, selection: string) => {
+    const answer = await composed(about, { ...request, instruction, selection }, isAgain);
+    isAgain = true;
+    return answer.markdown.trim();
+  };
   const written = await writeKind(ask, desk.renderer, { source: shown, to, question, bare }, () => about.signal.aborted);
   if (!written.ok) throw new Unusable(`It could not be written as ${aNoun(to)}: ${written.problems[0]}`);
   const answer = await whole(desk, about, task, shown, { markdown: written.block, said: `Here it is as ${aNoun(to)}.`, kind: to });
@@ -201,9 +216,9 @@ async function asKind(desk: Desk, about: About, task: Task, shown: string, { to,
   return { ...answer, versions: answer.versions.map((version) => ({ ...version, notes: [...missing, ...version.notes] })) };
 }
 
-async function threeVersions(desk: Desk, about: About, task: Task, shown: string): Promise<Answer> {
+async function threeVersions(desk: Desk, about: Asking, task: Task, shown: string): Promise<Answer> {
   const name = changedAs(desk.parse, shown);
-  const answer = await desk.assist.ask(goingOn(about, SUGGEST_INSTRUCTION, false), shown, around(desk, about), about.signal);
+  const answer = await desk.assist.ask(goingOn(about, SUGGEST_INSTRUCTION, false), shown, around(desk, about), about.signal, undefined, about.item);
   const parsed = parseVersions(answer, shown);
   if (!parsed) throw new Unusable("The assistant did not give three versions. Nothing was changed.");
   const read = name === CODE ? parsed.map((version) => inFence(shown, codeFromAnswer(version))) : parsed;
@@ -221,9 +236,9 @@ function inFence(block: string, code: string, language?: string): string {
   return [`${ticks}${language ?? opening.slice(fence.length)}`, code, ticks].join("\n");
 }
 
-async function inLanguage(desk: Desk, about: About, language: string, shown: string): Promise<Answer> {
+async function inLanguage(desk: Desk, about: Asking, language: string, shown: string): Promise<Answer> {
   about.say(`Writing it in ${language}`);
-  const code = codeFromAnswer(await desk.assist.ask(goingOn(about, convertInstruction(language), false), shown, around(desk, about), about.signal));
+  const code = codeFromAnswer(await desk.assist.ask(goingOn(about, convertInstruction(language), false), shown, around(desk, about), about.signal, undefined, about.item));
   if (!code) throw new Unusable("The answer had no code in it. Nothing was changed.");
   return { said: `The same in ${language}. Read it before you keep it: it was not run.`, versions: [plainVersion(inFence(shown, code, language.toLowerCase()))] };
 }
@@ -233,9 +248,9 @@ Answer with JSON only: {"answer": "", "alt": null, "caption": null}.
 "alt" is the text for somebody who cannot see the picture: one sentence, or two or three when a description is asked for, without "image of". "caption" is one short line on what the reader should notice. Set only what the author asks for and leave the other null; "answer" says in one sentence what you did, or answers their question.`;
 
 /** A picture has words of two kinds: the ones read out in its place and the ones under it. */
-async function aboutPicture(desk: Desk, about: About, task: Task, shown: string): Promise<Answer> {
+async function aboutPicture(desk: Desk, about: Asking, task: Task, shown: string): Promise<Answer> {
   const [picture, ...under] = desk.parse(shown);
-  const reply = await desk.assist.ask(`${PICTURE_TASK}\n${goingOn(about, `The author asks: ${task.instruction ?? task.asked}`, false)}`, shown, around(desk, about), about.signal);
+  const reply = await desk.assist.ask(`${PICTURE_TASK}\n${goingOn(about, `The author asks: ${task.instruction ?? task.asked}`, false)}`, shown, around(desk, about), about.signal, undefined, about.item);
   const read = parseJsonObject(reply) as { answer?: unknown; alt?: unknown; caption?: unknown } | null;
   if (!read) throw new Unusable(`The answer could not be read. Ask again, or in other words. ${NO_CHANGE}`);
   const line = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim().replace(/\s+/g, " ") : null);
@@ -261,7 +276,7 @@ function samePart(renderer: MarkdownRenderer, block: string, part: AskedPart | n
 }
 
 /** A drawing, a chart, code: the model answers with the changes, so each has a tick and the rest stays as it is. */
-async function byChanges(desk: Desk, about: About, task: Task, drawing: Drawing): Promise<Answer> {
+async function byChanges(desk: Desk, about: Asking, task: Task, drawing: Drawing): Promise<Answer> {
   const { renderer, assist } = desk;
   const { signal } = about;
   const nounFor = ({ name, source }: Drawing) => nounOf(kindOf(source) ?? name);
@@ -269,9 +284,10 @@ async function byChanges(desk: Desk, about: About, task: Task, drawing: Drawing)
   // An answer that was not announced goes back with what the check found.
   let isAnnounced = true;
   const ask: SeeingAsk = (instruction, text, pictures) => {
+    const item = isAnnounced ? about.item : { ...about.item, kind: null };
     if (!isAnnounced) about.say(`Putting right what the check of the ${nounFor(drawing)} found`);
     isAnnounced = false;
-    return assist.ask(instruction, text, section, signal, pictures);
+    return assist.ask(instruction, text, section, signal, pictures, item);
   };
   const say = (step: string) => {
     isAnnounced = true;

@@ -23,9 +23,10 @@ use render::Diagnostic;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
+use super::hands::{By, Hands};
 use super::post_brief::PostBrief;
 use super::{
-    MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, answer_with, check_ai_rate_limit, check_max_len, load,
+    MAX_DOCUMENT_LEN, MAX_INSTRUCTION_LEN, check_ai_rate_limit, check_max_len, load,
     retrieve_context,
 };
 use crate::api::ApiError;
@@ -34,7 +35,7 @@ use crate::app::ports::{AiFile, AiMessage, Role};
 use crate::app::writing::{self, Judged, Refused, SHOWN, rules};
 use crate::cpu;
 use crate::domain::attached_file::FileKind;
-use crate::domain::{AiFeature, AiSettings};
+use crate::domain::{AiFeature, AiSettings, SmallJob};
 use crate::infra::agent::style_sheet;
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, Call};
@@ -85,6 +86,10 @@ pub struct ComposeReq {
     /// Asks for one sentence to the author on what was done, returned as `said` and never as part of the Markdown.
     #[serde(default)]
     say: bool,
+    /// The kind of block that was asked about, or that it is to become, when the author asked about one item of the draft; `text` for
+    /// words. The light model may start on that, and the author's keeping or discarding it is what its work is judged by.
+    #[serde(default)]
+    item: Option<String>,
 }
 
 /// The most pictures one request carries.
@@ -153,6 +158,18 @@ pub struct ComposeOut {
     directives: Vec<String>,
     /// What the model says it did, when `say` asked for that and it answered.
     said: Option<String>,
+    /// Which model it is by, while the owner has the site choose.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    by: Option<By>,
+}
+
+/// What kind of small work a request is; none when the model of the owner's own work is to do it from the start, as for everything that
+/// was not asked about one item. An answer the editor's checks turned back was already tried.
+fn small_job_of(req: &ComposeReq) -> Option<SmallJob> {
+    if req.previous.is_some() {
+        return None;
+    }
+    writing::small_job(&req.selection, req.item.as_deref()?)
 }
 
 pub async fn compose(
@@ -203,13 +220,14 @@ pub async fn compose(
         first.extend(correction_of(previous));
     }
 
+    let hands = Hands::for_job(&pool, settings, small_job_of(&req), !pictures.is_empty()).await;
     if req.text_only {
-        return text_task(&pool, &settings, feature, &style, req, pictures).await;
+        return text_task(&pool, &hands, feature, &style, req, pictures).await;
     }
     let call = call_for(&pool, feature, &req.meta);
     let outcome = super::within_budget(super::REQUEST_BUDGET, async {
         compose_rounds(&req.selection, first, |messages| {
-            answer_with(&settings, messages, &pictures, &call)
+            hands.answer(messages, &pictures, &call)
         })
         .await
     })
@@ -230,6 +248,7 @@ pub async fn compose(
             .collect(),
         attempts: outcome.attempts,
         said: outcome.said,
+        by: hands.by(),
     }))
 }
 
@@ -250,7 +269,7 @@ const TEXT_TASK_PROMPT: &str = "You are a writing assistant inside a technical b
 /// One answer to a plain-text instruction. Shares compose's admission and usage log; skips retrieval and the renderer check, which only blocks need.
 async fn text_task(
     pool: &PgPool,
-    settings: &AiSettings,
+    hands: &Hands,
     feature: AiFeature,
     style: &str,
     req: ComposeReq,
@@ -261,7 +280,7 @@ async fn text_task(
     let messages = writing::asked(format!("{TEXT_TASK_PROMPT}{style}"), user);
     let answered = super::within_budget(
         super::REQUEST_BUDGET,
-        answer_with(settings, messages, &pictures, &call),
+        hands.answer(messages, &pictures, &call),
     )
     .await?;
     let (said, answer) = split_said(&answered);
@@ -271,6 +290,7 @@ async fn text_task(
         attempts: 1,
         directives: Vec::new(),
         said,
+        by: hands.by(),
     }))
 }
 
@@ -513,6 +533,25 @@ mod tests {
     use crate::api::ai::scripted::scripted;
     use crate::app::writing::TRIES;
 
+    #[test]
+    fn only_a_first_ask_about_one_item_is_small() {
+        let about = |item: Option<&str>| ComposeReq {
+            selection: "A sentence.".to_owned(),
+            item: item.map(str::to_owned),
+            ..ComposeReq::default()
+        };
+        assert_eq!(small_job_of(&about(Some("text"))), Some(SmallJob::Words));
+        assert_eq!(small_job_of(&about(None)), None);
+        let again = ComposeReq {
+            previous: Some(Previous {
+                markdown: String::new(),
+                problem: String::new(),
+            }),
+            ..about(Some("text"))
+        };
+        assert_eq!(small_job_of(&again), None);
+    }
+
     #[tokio::test]
     async fn a_picture_is_sent_only_when_it_is_one_and_the_model_reads_it() {
         let model = |name: &str| AiSettings::of(crate::domain::AiProviderKind::OpenAi, name);
@@ -642,6 +681,7 @@ mod tests {
     #[test]
     fn the_prompt_carries_the_draft_the_caret_context_and_the_request() {
         let req = ComposeReq {
+            item: None,
             instruction: "compare the two approaches".to_owned(),
             selection: String::new(),
             before: "The first approach is a mutex.".to_owned(),
@@ -694,6 +734,7 @@ mod tests {
     #[test]
     fn a_neighbour_longer_than_the_limit_is_cut_to_the_part_nearest_the_caret() {
         let req = with_near_neighbours(ComposeReq {
+            item: None,
             instruction: "x".to_owned(),
             selection: String::new(),
             before: format!("far{}near", "a".repeat(SHOWN)),
@@ -713,6 +754,7 @@ mod tests {
     #[test]
     fn selection_only_keeps_the_draft_out_of_the_prompt() {
         let req = ComposeReq {
+            item: None,
             instruction: "tighten".to_owned(),
             selection: "Keep this.".to_owned(),
             before: "secret above".to_owned(),
@@ -736,6 +778,7 @@ mod tests {
     #[test]
     fn a_text_task_sends_the_instruction_and_material_and_no_directive_rules() {
         let req = ComposeReq {
+            item: None,
             instruction: "Write alt text. Answer with the alt text only.".to_owned(),
             selection: "Image file: /u/cache.png".to_owned(),
             before: String::new(),
@@ -782,6 +825,7 @@ mod tests {
     #[test]
     fn a_selection_is_sent_as_the_thing_to_change() {
         let req = ComposeReq {
+            item: None,
             instruction: "turn into numbered steps".to_owned(),
             selection: "Install it. Then run it.".to_owned(),
             before: String::new(),

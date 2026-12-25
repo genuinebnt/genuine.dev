@@ -52,7 +52,10 @@ const textAnswer = ({ instruction, selection }) => {
   const sentences = selection.split(/(?<=[.!?])\s+/);
   const without = (n) => sentences.filter((_, index) => sentences.length === 1 || index !== n).join(" ").replace(/\bthe\b/, "one");
   const markdown = /different versions of this text/.test(instruction) ? JSON.stringify([0, 1, 2].map((n) => without(n % sentences.length))) : `${without(1)} That is all there is to it.`;
-  return { markdown, said: "I left out what the next paragraph says again.", diagnostics: [], attempts: 1 };
+  // Auto is on: the light model gives three versions, and the other one puts its next answer right.
+  const isFirst = markdown.startsWith("[");
+  const by = { model: isFirst ? "light-2.5-flash-preview" : "strong-5", job: isFirst ? "words" : null, started: isFirst ? null : "light-2.5-flash-preview" };
+  return { markdown, said: "I left out what the next paragraph says again.", diagnostics: [], attempts: 1, by };
 };
 
 /** Pastes text into the editor, as a real clipboard would. */
@@ -277,8 +280,13 @@ const named = (...names) => names.map((name) => ({ name, can: null }));
 const MODELS_OF_TWO = (gone) => ({
   "/api/admin/ai/settings": {
     provider: "anthropic", model: "strong-5", fast_provider: "gemini", fast_model: "light-2.5-flash-preview", base_url: null,
-    sharing: { readers_may_use_main: false, small_jobs: "readers" }, thinking: "normal", api_keys_masked: { anthropic: "sk-...a1b2", gemini: "sk-...c3d4" },
+    sharing: { readers_may_use_main: false, small_jobs: "readers", own_work: "auto" }, thinking: "normal", api_keys_masked: { anthropic: "sk-...a1b2", gemini: "sk-...c3d4" },
   },
+  "/api/admin/ai/jobs": [
+    { job: "chart", decided: 8, turned_down: 3, moved: true },
+    { job: "words", decided: 10, turned_down: 1, moved: false },
+    { job: "change", decided: 10, turned_down: 4, moved: true },
+  ],
   "/api/admin/ai/settings/models": {
     providers: [
       { provider: "anthropic", models: named("light-4", "strong-4", "strong-5", "strong-5-with-a-very-long-name-2026-12-01"), problem: null },
@@ -490,7 +498,7 @@ const WAY_RUNS = [
   ["Suggest an opening for the queue post", "**Start with the moment it breaks.**\n\nAt 9:02 every order went through. At 9:04 none did.\n\n```sql\nselect count(*) from orders where state = 'waiting' and created_at < now() - interval '2 minutes';\n```"],
   ["Suggest an opening for the queue post, and keep it calm", "**Start with the plain rule.**\n\nA queue is a promise to do something later. It holds as long as later keeps coming."],
   ["Suggest an opening for the queue post in one line", "A full queue is not a busy one."],
-].map(([prompt, answer], index) => ({ run_id: `way-${index}`, prompt, answer, status: "finished", created_at: `2026-12-23T09:5${index}:00Z`, versions: ["way-0", "way-1", "way-2"] }));
+].map(([prompt, answer], index) => ({ run_id: `way-${index}`, prompt, answer, status: "finished", created_at: `2026-12-23T09:5${index}:00Z`, versions: ["way-0", "way-1", "way-2"], models: ["light-2.5-flash-preview", "strong-5"] }));
 const THREE_WAYS = {
   "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
   "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
@@ -934,6 +942,14 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator("#ai-model-input").click();
       await p.locator(".k-menu .k-opt", { hasText: "light-3.1-flash" }).waitFor();
+    },
+  }),
+  admin("settings-ai-auto", "/admin/settings/ai?tab=models", {
+    widths: [DESKTOP, PHONE],
+    mock: MODELS_OF_TWO(false),
+    open: async (p) => {
+      await p.locator(".set-jobs li").first().waitFor();
+      await p.locator("#set-ai-own-work").scrollIntoViewIfNeeded();
     },
   }),
   admin("settings-ai-prices", "/admin/settings/ai?tab=models#set-ai-prices", {

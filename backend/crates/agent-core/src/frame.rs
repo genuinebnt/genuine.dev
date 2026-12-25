@@ -119,6 +119,11 @@ pub enum Frame {
         /// About how long, in milliseconds.
         ms: u64,
     },
+    /// From here on this model answers. Sent only when the host chooses between models by itself.
+    Answering {
+        /// The model's name, as the settings hold it.
+        model: String,
+    },
     /// The run ended or paused; `run.state` says which.
     Finished {
         /// The run as it stands.

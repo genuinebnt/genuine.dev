@@ -945,6 +945,12 @@ impl ChunkSink for FrameSink {
         });
     }
 
+    fn answering(&mut self, model: &str) {
+        self.shared.push(Frame::Answering {
+            model: model.to_owned(),
+        });
+    }
+
     fn waiting(&mut self, why: WaitReason, ms: u64) {
         let frame = Frame::Waiting { why, ms };
         self.keep(&frame);

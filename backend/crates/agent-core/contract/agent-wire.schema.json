@@ -1053,6 +1053,24 @@
           "type": "object"
         },
         {
+          "description": "From here on this model answers. Sent only when the host chooses between models by itself.",
+          "properties": {
+            "model": {
+              "description": "The model's name, as the settings hold it.",
+              "type": "string"
+            },
+            "t": {
+              "const": "answering",
+              "type": "string"
+            }
+          },
+          "required": [
+            "t",
+            "model"
+          ],
+          "type": "object"
+        },
+        {
           "description": "The run ended or paused; `run.state` says which.",
           "properties": {
             "run": {
@@ -2268,5 +2286,5 @@
     }
   },
   "title": "agent-wire",
-  "version": "0.13.0"
+  "version": "0.14.0"
 }

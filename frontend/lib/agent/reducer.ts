@@ -66,6 +66,8 @@ export type RunView = {
   partials?: Record<string, PartialCard>;
   /** What the checker is doing while a proposal is looked over, before its card appears. */
   checking?: string;
+  /** The models that answered, in turn, while the owner has the site choose. */
+  models?: string[];
   /** What the checker could not get fixed, by the id of the call whose card carries it. */
   checks?: Record<string, Finding[]>;
 };
@@ -231,6 +233,8 @@ export function reduce(view: RunView, action: Action): RunView {
       return { ...view, checks: { ...view.checks, [action.call]: action.findings } };
     case "waiting":
       return { ...view, waiting: { why: action.why, ms: action.ms } };
+    case "answering":
+      return view.models?.includes(action.model) ? view : { ...view, models: [...(view.models ?? []), action.model] };
     case "rated":
       return { ...view, rating: action.rating ?? undefined };
     case "steered":

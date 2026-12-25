@@ -81,7 +81,7 @@ export function useItemTalks({ editor, renderer, post, slug, addressOf, isFirstS
       try {
         const say = (step: string) => !signal.aborted && setStep(editor, id, step);
         const answer = await answerTo(desk, { doc: editor.state.doc, from: item.from, to: item.to, talk, part, words, signal, say }, task);
-        if (!signal.aborted) setTalk(editor, id, (now) => answered(now, turn, answer.said, answer.versions, answer.look));
+        if (!signal.aborted) setTalk(editor, id, (now) => answered(now, turn, answer));
       } catch (error) {
         if (signal.aborted) return;
         const why = error instanceof Unusable || error instanceof ProposalRefused ? error.message : failureWords(error, "The assistant could not answer");
@@ -185,7 +185,7 @@ export function useItemTalks({ editor, renderer, post, slug, addressOf, isFirstS
         if (!now) return;
         const id = crypto.randomUUID();
         settle(now.item.id);
-        setTalk(editor, now.item.id, (talk) => answered(asked(talk, { id, asked: "Mix them" }), id, "The sentences you picked, in your order.", [{ markdown, notes: [], lost: [] }]));
+        setTalk(editor, now.item.id, (talk) => answered(asked(talk, { id, asked: "Mix them" }), id, { said: "The sentences you picked, in your order.", versions: [{ markdown, notes: [], lost: [] }] }));
       },
       /** Puts the version looked at into the draft, or the author's own back into it. */
       keep: () => {
@@ -194,7 +194,7 @@ export function useItemTalks({ editor, renderer, post, slug, addressOf, isFirstS
         const { item, talk } = now;
         if (inPost(talk, item.now) === talk.at) return;
         if (!put(item.id, textAt(talk, talk.at))) return notify({ icon: "alert", tone: "var(--warn)", text: "It does not fit there", detail: "The draft changed since. Ask again." });
-        recordOutcome(countedAs(item.id), talk.at > 0 ? "accepted" : "rejected");
+        recordOutcome(countedAs(item.id), talk.at > 0 ? "accepted" : "rejected", talk.versions[(talk.at || (inPost(talk, item.now) ?? 0)) - 1]?.by);
         setTalk(editor, item.id, () => decided(talk, talk.at));
         setOpen(editor, { beside: null });
         settle(item.id, { said: talk.at > 0 ? `${versionName(talk.at)} is in your post.` : "Yours is back.", undo: { talk, text: item.now } });
@@ -204,7 +204,7 @@ export function useItemTalks({ editor, renderer, post, slug, addressOf, isFirstS
         const now = current();
         if (!now) return;
         const { item, talk } = now;
-        recordOutcome(countedAs(item.id), "rejected");
+        recordOutcome(countedAs(item.id), "rejected", talk.versions[talk.at - 1]?.by);
         if (item.adds && item.from === item.to) return forget(editor, item.id);
         setTalk(editor, item.id, () => decided(talk, inPost(talk, item.now) ?? 0));
         setOpen(editor, { beside: null });

@@ -346,7 +346,7 @@ describe("a question asked in the open conversation from elsewhere", () => {
     await act(() => chat.openThread("t1"));
     getThread.mockResolvedValue({ ...stored("t1"), turns_list: asked });
     followRun.mockImplementation(async (_run: string, onFrame: (frame: unknown) => void) => {
-      onFrame({ t: "started", run: "r2", contract: "0.13.0" });
+      onFrame({ t: "started", run: "r2", contract: "0.14.0" });
       onFrame({ t: "text", text: "Half an ans" });
       await new Promise(() => undefined);
     });
@@ -359,7 +359,7 @@ describe("a question asked in the open conversation from elsewhere", () => {
     let end: () => void = () => undefined;
     startRun.mockImplementation(async (request: { onThread: (id: string) => void }, onFrame: (frame: unknown) => void) => {
       request.onThread("t1");
-      onFrame({ t: "started", run: "r1", contract: "0.13.0" });
+      onFrame({ t: "started", run: "r1", contract: "0.14.0" });
       await new Promise<void>((resolve) => (end = resolve));
       onFrame({ t: "finished", run: { id: "r1", state: { state: "done" }, steps: 1, usage: {} } });
     });

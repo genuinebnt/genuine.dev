@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { answeredBy } from "../ai/answeredBy";
 import { say } from "./messages";
 import { asPartialCard, emptyView, isGoing, reduce, type Action, type RunView } from "./reducer";
 import type { Run, ToolCall } from "./wire";
@@ -272,5 +273,12 @@ describe("an answer that did not get through", () => {
 
   it("asks nothing more of a run that ended", () => {
     expect(reduce({ ...emptyView, status: "done" }, { t: "unanswered", item }).pending).toEqual([]);
+  });
+
+  it("names each model that answered once, in turn", () => {
+    const view = fold([{ t: "started", run: "r", contract: "0.14.0" }, { t: "answering", model: "light" }, { t: "text", text: "One. " }, { t: "answering", model: "strong" }, { t: "answering", model: "strong" }]);
+    expect(view.models).toEqual(["light", "strong"]);
+    expect(answeredBy(view.models ?? [])).toBe("light started, strong took over");
+    expect(answeredBy(["strong"])).toBe("Answered by strong");
   });
 });

@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import type { AnswerBy } from "../../../lib/admin/client";
 
 /** What NodeViews ask of the workspace around them; the workspace fills these in. */
 export type EditorBridge = {
@@ -16,6 +17,10 @@ export type EditorBridge = {
 /** The text on either side of what is asked about; `isSection` when it is the whole section, which a block cannot be judged without. */
 export type Around = { before: string; after: string; isSection?: boolean };
 
+/** One item of the draft as the thing asked about: what kind of block it is or is to become (none when that is open, or when an answer did not
+ * pass and is asked for again), and who hears which model answered. */
+export type ItemAsked = { kind: string | null; told: (by: AnswerBy) => void };
+
 export type AssistHandle = {
   /** Why nothing can be asked now (no model, budget spent), or `null`. */
   unavailable: string | null;
@@ -26,7 +31,7 @@ export type AssistHandle = {
   /** Lets the section go with a block from now on; rejects when that could not be saved. */
   showSection: () => Promise<void>;
   /** One plain-text answer for `instruction` about `text`, with the text `around` it for context and up to two `pictures` as base64; rejects when the model or the budget refuses. */
-  ask: (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[]) => Promise<string>;
+  ask: (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[], item?: ItemAsked) => Promise<string>;
   /** Says an ask failed, the way the rest of the editor does. */
   failed: (error: unknown) => void;
 };

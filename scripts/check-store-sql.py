@@ -51,6 +51,7 @@ ALLOWED = {
     ("memories", "infra/agent/memory_verdicts.rs"): "keeps a verdict only while both notes exist, in one statement",
     ("memories", "infra/content_backup/collections.rs"): BACKUP,
     ("memories", "infra/insights/assistant.rs"): REPORT,
+    ("usage", "infra/ai_job_votes.rs"): "a vote is written only for a run the light model did alone, in one statement",
     ("usage", "infra/ai_outcomes.rs"): REPORT,
     ("usage", "infra/ai_usage/log.rs"): REPORT,
     ("usage", "infra/ai_usage/report.rs"): REPORT,

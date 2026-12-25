@@ -886,6 +886,16 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
         "the Quality table of accepted rates per proposal kind; it judges the assistant's own work, so the owner reads it, not the assistant",
     ),
     (
+        "GET",
+        "/admin/ai/jobs",
+        "how often the owner turned the light model's work down, by kind of job; it judges the assistant's own work, so the owner reads it in Settings",
+    ),
+    (
+        "POST",
+        "/admin/ai/jobs/{job}/give-back",
+        "lets the light model start on a kind of job again; which model answers is the owner's to set",
+    ),
+    (
         "POST",
         "/admin/ai/start/facts",
         "sorts material pasted into the Start a post panel into facts, each with a quote found in it; it proposes to the panel the owner has open and writes nothing, and what is kept is a section the owner accepts",

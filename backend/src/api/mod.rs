@@ -340,6 +340,8 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/outcomes",
             get(ai::outcomes).post(ai::record_outcome),
         )
+        .route("/admin/ai/jobs", get(ai::jobs))
+        .route("/admin/ai/jobs/{job}/give-back", post(ai::give_back))
         .route("/admin/ai/availability", get(ai::availability))
         .route("/admin/ai/reply-draft", post(ai::draft_reply))
         .route("/admin/ai/test", post(ai::test_connection))

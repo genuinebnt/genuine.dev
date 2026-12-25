@@ -16,6 +16,7 @@ import { showToast } from "../../../lib/toast";
 import { exportRun, traceDirective } from "../../../lib/agent/client";
 import { repeatsOutsideWords } from "../../../lib/agent/threads";
 import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
+import { answeredBy } from "../../../lib/ai/answeredBy";
 import { runAction } from "../../../lib/actions/registry";
 import { usePhone } from "../../../lib/phone";
 import AnswerMenu, { type AnswerChoice } from "./AnswerMenu";
@@ -46,6 +47,7 @@ export default function AnswerActions({ turn, last, narrow = false, onAskAgain, 
   const row = useRef<HTMLDivElement>(null);
   const { rating } = turn.view;
   const run = turn.view.runId;
+  const by = answeredBy(turn.view.models ?? []);
   const versions = turn.versions ?? [];
   const at = run ? versions.indexOf(run) : -1;
 
@@ -165,6 +167,7 @@ export default function AnswerActions({ turn, last, narrow = false, onAskAgain, 
         )}
         {compared && run && thread && createPortal(<Compare thread={thread.id} run={run} onClose={() => setCompared(null)} />, compared)}
         <AnswerMenu choices={choices} disabled={busy} />
+        {by && <span className="ag-cnt">{by}</span>}
         {exportFailed && <span className="ag-cnt">The run could not be exported.</span>}
       </div>
       {exported !== null && (

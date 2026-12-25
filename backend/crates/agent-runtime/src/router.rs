@@ -206,10 +206,24 @@ fn worth_a_second_try(error: &ModelError) -> bool {
 
 /// Passes everything on and notes whether any text went out: a model that failed after speaking cannot be replaced
 /// without the client reading the answer twice. Also counts the calls made beyond the first.
-struct Spoken<'a> {
+pub(crate) struct Spoken<'a> {
     inner: &'a mut dyn ChunkSink,
     spoke: bool,
     again: u32,
+}
+
+impl<'a> Spoken<'a> {
+    pub(crate) fn over(inner: &'a mut dyn ChunkSink) -> Self {
+        Self {
+            inner,
+            spoke: false,
+            again: 0,
+        }
+    }
+
+    pub(crate) fn has_spoken(&self) -> bool {
+        self.spoke
+    }
 }
 
 impl ChunkSink for Spoken<'_> {
@@ -231,6 +245,10 @@ impl ChunkSink for Spoken<'_> {
         let allowed = self.inner.another_attempt();
         self.again += u32::from(allowed);
         allowed
+    }
+
+    fn answering(&mut self, model: &str) {
+        self.inner.answering(model);
     }
 
     fn waiting(&mut self, why: WaitReason, ms: u64) {
@@ -271,11 +289,7 @@ impl ModelPort for Chain {
         sink: &'a mut dyn ChunkSink,
     ) -> BoxFuture<'a, Result<ModelResponse, ModelError>> {
         Box::pin(async move {
-            let mut spoken = Spoken {
-                inner: sink,
-                spoke: false,
-                again: 0,
-            };
+            let mut spoken = Spoken::over(sink);
             let mut failed: Option<ModelError> = None;
             let mut waited = Duration::ZERO;
             loop {

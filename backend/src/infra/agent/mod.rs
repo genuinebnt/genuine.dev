@@ -8,6 +8,7 @@ pub mod artifacts;
 pub mod asm_pack;
 pub mod assistant;
 pub mod at_hand;
+mod auto_model;
 pub mod based_on;
 pub mod blocks_pack;
 pub mod browser_support;

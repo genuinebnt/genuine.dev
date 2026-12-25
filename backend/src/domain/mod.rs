@@ -77,6 +77,7 @@ pub mod site_notice;
 mod site_path;
 pub mod site_reading;
 mod slug;
+mod small_job;
 mod social;
 pub mod start_post;
 pub mod subscription;
@@ -106,7 +107,8 @@ pub use ai_models::{
 };
 pub(crate) use ai_settings::validate_base_url;
 pub use ai_settings::{
-    AiProviderKind, AiSettings, AiSettingsView, ModelSharing, ProviderKeys, SmallJobs, Thinking,
+    AiProviderKind, AiSettings, AiSettingsView, ModelSharing, OwnWork, ProviderKeys, SmallJobs,
+    Thinking,
 };
 pub use analytics::{
     Bucket, DepthCounts, MIN_REFERRER_VISITS, MIN_REREAD_VIEWS, ReadDepth, ReaderRange, Reread,
@@ -182,6 +184,7 @@ pub use site_layout::{PostRails, SiteLayout};
 pub use site_path::is_site_path;
 pub use site_reading::SiteReading;
 pub use slug::Slug;
+pub use small_job::{COUNTED, Score, SmallJob};
 pub use social::{SocialCard, SocialLayout};
 pub use tag_cleanup::{
     AliasState, DocumentTags, MAX_TAG_DESCRIPTION, TagNote, TagRewrite, TagState, TagUse,

@@ -10,13 +10,14 @@ import { countChanges, isChanged } from "@/lib/admin/settingsDraft";
 import { refreshAiGate } from "@/lib/ai/useAiGate";
 import { failureWords } from "@/lib/failureWords";
 import Segmented from "../../ui/Segmented";
+import JobScores from "./JobScores";
 import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
 import { SecretField } from "./controls";
 import { useSettingsDraft, useSettingsRead } from "./draft";
 import ErrorNote from "../../ui/ErrorNote";
 
-const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };
+const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers", own_work: "main" };
 
 const READERS_FALLBACK: { value: "wait" | "main"; label: string }[] = [
   { value: "wait", label: "Ask to try later" },
@@ -26,6 +27,11 @@ const READERS_FALLBACK: { value: "wait" | "main"; label: string }[] = [
 const SMALL_JOBS: { value: ModelSharing["small_jobs"]; label: string }[] = [
   { value: "readers", label: "Readers' model" },
   { value: "main", label: "Your model" },
+];
+
+const OWN_WORK: { value: ModelSharing["own_work"]; label: string }[] = [
+  { value: "main", label: "Your model" },
+  { value: "auto", label: "Auto" },
 ];
 
 const THINKING: { value: Thinking; label: string }[] = [
@@ -117,11 +123,11 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
     }
   }
 
-  const draft = { main, readers, readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, thinking, baseUrl: baseUrl.trim() };
+  const draft = { main, readers, readersMayUseMain: sharing.readers_may_use_main, smallJobs: sharing.small_jobs, ownWork: sharing.own_work, thinking, baseUrl: baseUrl.trim() };
   const picks = saved && savedPicks(saved);
   const savedDraft =
     saved && picks
-      ? { main: pickValue(picks.main), readers: pickValue(picks.readers), readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, thinking: saved.thinking, baseUrl: saved.base_url ?? "" }
+      ? { main: pickValue(picks.main), readers: pickValue(picks.readers), readersMayUseMain: saved.sharing.readers_may_use_main, smallJobs: saved.sharing.small_jobs, ownWork: saved.sharing.own_work, thinking: saved.thinking, baseUrl: saved.base_url ?? "" }
       : draft;
   const field = <K extends keyof typeof draft>(key: K, restore: () => void) => ({ changed: isChanged(savedDraft, draft, key), onReset: restore });
 
@@ -133,6 +139,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
     onDiscard: () => saved && show(saved),
   });
 
+  const hasTwo = mainPick !== null && readersPick !== null && main !== readers;
   const keys = saved?.api_keys_masked ?? {};
   const hasKey = AI_PROVIDERS.some(({ value }) => keys[value]);
   const picker = (id: string, label: string, value: string, setValue: (value: string) => void, gone: boolean, other: ModelPick | null, sameAsOther: string) => ({
@@ -237,6 +244,19 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
         >
           <Segmented label="Your small jobs" value={sharing.small_jobs} options={SMALL_JOBS} onChange={(small_jobs) => setSharing({ ...sharing, small_jobs })} color="var(--vio)" />
         </SettingField>
+        <SettingField
+          id="ai-own-work"
+          label="Who does your work"
+          help={
+            hasTwo
+              ? "Auto starts on the readers' model when you ask about one item in the editor, or in the chat. Your model still writes articles and anything with code, and takes over when the other one gets stuck. Each answer says which one it is by."
+              : "Auto shares your work between two models. Pick a separate model for readers first."
+          }
+          {...field("ownWork", () => setSharing({ ...sharing, own_work: savedDraft.ownWork }))}
+        >
+          <Segmented label="Who does your work" value={sharing.own_work} options={OWN_WORK} onChange={(own_work) => setSharing({ ...sharing, own_work })} color="var(--vio)" />
+        </SettingField>
+        {saved?.sharing.own_work === "auto" && hasTwo && <JobScores key={saved.fast_model} />}
         {saved && aiConnected(saved) && <ConnectionTest key={JSON.stringify(saved)} onCall={onCall} />}
       </section>
     </>
