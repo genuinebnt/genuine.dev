@@ -23,7 +23,7 @@ use crate::svg::figure;
 use crate::types::Diagnostic;
 
 pub use groups::GroupSpec;
-use layout::{CLOSE, COMPACT, Layout, Metrics, ROOMY, STACKED};
+use layout::{CLOSE, COMPACT, Layout, ROOMY, STACKED};
 pub use steps::{StepSpec, part_drawn_as};
 pub use verify::{Problem, Severity};
 
@@ -288,21 +288,20 @@ fn running_down(spec: &Spec) -> Spec {
     }
 }
 
-/// Top to bottom for a phone: closer together when that is too wide, and then boxes round boxes one under another.
+/// Top to bottom for a phone. Boxes round boxes take room of their own there, so when they make it too wide everything is drawn closer,
+/// and then one under another. Without them closer is only for what then fits: words crowd round the arrows, and one that still has to be
+/// moved sideways is clearer with room.
 fn narrowest_down(spec: &Spec) -> Layout {
     let down = running_down(spec);
     let mut narrowest = layout::layout(&down, &ROOMY);
-    let closer: &[&Metrics] = if spec.groups.is_empty() {
-        &[&CLOSE]
-    } else {
-        &[&CLOSE, &STACKED]
-    };
-    for metrics in closer {
+    for metrics in [&CLOSE, &STACKED] {
         if narrowest.width <= PHONE_WIDTH {
             break;
         }
         let closer = layout::layout(&down, metrics);
-        if closer.width < narrowest.width {
+        if closer.width < narrowest.width
+            && (!spec.groups.is_empty() || closer.width <= PHONE_WIDTH)
+        {
             narrowest = closer;
         }
     }
