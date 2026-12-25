@@ -1,8 +1,8 @@
-//! An answer that says a change was made when no tool was called to make one. A small model does this now and then after it
-//! has read up on a block: it writes "I have turned the section into steps" and stops, and the owner looks for a change that
-//! is not there. Or it gives the source of the block it was asked to put into a draft here in the chat. It also ends a longer
-//! piece of work with a list of what it did that holds more than it did. The words are read here; the run then asks the model
-//! once more (`agent_core::Pattern::UnmadeChange`).
+//! An answer that says a change was made when no tool made one. A small model does this now and then after it has read up on a
+//! block, or after its change was refused: it writes "I have turned the section into steps" and stops, and the owner looks for a
+//! change that is not there. Or it gives the source of the block it was asked to put into a draft here in the chat. It also ends
+//! a longer piece of work with a list of what it did that holds more than it did. The words are read here; the run then asks the
+//! model once more (`agent_core::Pattern::UnmadeChange`).
 
 use agent_core::{CallId, EffectClass, Message, Part, Registry, Role, ToolName};
 
@@ -108,8 +108,8 @@ fn gives_the_source_of_a_block(text: &str) -> bool {
 }
 
 /// Whether `text`, about to end the run, says a change was made that no tool of this turn made, or gives in the chat the source
-/// of a block for the document this turn has read. `messages` are the run's so far. A list of things put in may not be longer than the
-/// changes that went through: one the owner refused was not made.
+/// of a block for the document this turn has read. `messages` are the run's so far. A list of things put in may not be longer than
+/// the changes that went through: one the owner refused was not made.
 pub(crate) fn unmade_change(text: &str, messages: &[Message], registry: &Registry) -> bool {
     let changes_things = |tool: &ToolName| {
         registry
@@ -127,18 +127,18 @@ pub(crate) fn unmade_change(text: &str, messages: &[Message], registry: &Registr
             _ => None,
         })
         .collect();
-    if asked_for.is_empty() {
+    let made = parts()
+        .filter(|part| {
+            matches!(part, Part::ToolResult { call, is_error: false, .. } if asked_for.contains(&call))
+        })
+        .count();
+    if made == 0 {
         let read_a_document = parts().any(|part| {
             matches!(part, Part::ToolCall { call } if call.tool.as_str().starts_with("docs."))
         });
         return says_it_changed_something(text)
             || read_a_document && gives_the_source_of_a_block(text);
     }
-    let made = parts()
-        .filter(|part| {
-            matches!(part, Part::ToolResult { call, is_error: false, .. } if asked_for.contains(&call))
-        })
-        .count();
     listed_as_put_in(text) > made
 }
 

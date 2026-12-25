@@ -4,7 +4,7 @@
 - "Make it visual" asks again when an answer cannot be used, with what was wrong. Before, one bad answer ended it.
 - Editing a post's fields with AI works on a post longer than 20,000 characters, which it used to refuse: the middle is left out by its headings.
 - The assistant cannot make a new draft that holds a block that does not render. Adding to a draft already had this check.
-- The assistant is told when it wrote an asked-for block into the chat and not into the draft, and puts it there.
+- The assistant is told when it wrote an asked-for block into the chat and not into the draft, or says it made a change that was refused, and puts it right.
 - The check before a change is shown no longer refuses one part of a request for not holding the other parts.
 - The writing check waits when a key has given all it may in a minute, and does not count that as a failed job.
 - Replacing text in a draft is refused when it leaves a block that does not render, as every other way of changing one already was. A step past the end of its file got into a draft that way.
