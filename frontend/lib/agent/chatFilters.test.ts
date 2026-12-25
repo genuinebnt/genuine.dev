@@ -12,7 +12,7 @@ const offered = (query: string, chosen: ChatFilter[] = []) => filterOffers(query
 
 describe("filterOffers", () => {
   it("offers everything with an empty field, without what is chosen", () => {
-    expect(offered("", [drawing])).toEqual(["in:why-queues-stall", "in:caching-in-rust", "in:databases", "has:code", "has:file", "has:link", "has:change", "is:wrong", "is:waiting", "after:7d", "after:30d"]);
+    expect(offered("", [drawing])).toEqual(["in:why-queues-stall", "in:caching-in-rust", "in:databases", "has:code", "has:file", "has:link", "has:change", "is:liked", "is:wrong", "is:waiting", "after:7d", "after:30d"]);
   });
   it("finds a filter by a word of its name, also after other words", () => {
     expect(offered("dr")).toEqual(["has:drawing"]);

@@ -6,6 +6,7 @@ import { searchParams, type ChatSearch } from "./chatFilters";
 import type { SentFile } from "./files";
 import type { Given } from "./given";
 import type { RunView } from "./reducer";
+import type { Rating } from "./ratings";
 import type { Reply } from "./reply";
 import type { StoredWaiting } from "./waiting";
 
@@ -25,6 +26,8 @@ export type ThreadSummary = {
   hit_run?: string | null;
   /** That answer is marked wrong. */
   hit_wrong?: boolean;
+  /** That answer got a thumbs up. */
+  hit_liked?: boolean;
   /** How it stands right now. Only the list says it. */
   state?: ThreadState;
   /** The owner paused it. */
@@ -57,7 +60,7 @@ export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "do
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The posts it offered covers for, by slug. */ covers?: string[]; /** Its run changed something, so there are changes to list under the answer. */ changed?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[]; reply_to?: Reply | null };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; /** What the owner thought of the answer. */ rating?: Rating | null; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The posts it offered covers for, by slug. */ covers?: string[]; /** Its run changed something, so there are changes to list under the answer. */ changed?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[]; reply_to?: Reply | null };
 
 export type ThreadDetail = ThreadSummary & {
   /** The turns of the way the conversation now goes. */
@@ -205,6 +208,6 @@ export function viewFromStored(turn: StoredTurn): RunView {
     covers: turn.covers,
     // A turn the server still lists as running, in a thread being reopened, was cut off with the page.
     problem: turn.status === "failed" ? { id: "answer_unfinished" } : undefined,
-    flag: turn.flagged ? (turn.flag_note ?? "") : undefined,
+    rating: turn.rating ?? undefined,
   };
 }

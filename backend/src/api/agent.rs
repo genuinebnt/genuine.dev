@@ -29,13 +29,13 @@ use super::auth::AuthUser;
 use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::domain::AiFeature;
+use crate::infra::agent::answer_ratings::{self, Rating};
 use crate::infra::agent::assistant::{self, Audience, Background, Opening};
 use crate::infra::agent::based_on;
 use crate::infra::agent::chat_mode::ChatMode;
 use crate::infra::agent::context;
 use crate::infra::agent::dials::{self, Standing};
 use crate::infra::agent::domains::AgentDomains;
-use crate::infra::agent::eval_cases;
 use crate::infra::agent::files;
 use crate::infra::agent::findings::{self, TookIn};
 use crate::infra::agent::finished;
@@ -77,7 +77,9 @@ const MAX_PROMPT_CHARS: usize = 20_000;
 const START: &str = "/admin/agent/runs";
 const CANCEL: &str = "/admin/agent/runs/{id}/cancel";
 const PAUSE: &str = "/admin/agent/runs/{id}/pause";
-const FLAG: &str = "/admin/agent/runs/{id}/flag";
+const RATING: &str = "/admin/agent/runs/{id}/rating";
+const ANSWER_RULES: &str = "/admin/agent/answer-rules";
+const ANSWER_RULES_UNDO: &str = "/admin/agent/answer-rules/undo";
 const RESUME: &str = "/admin/agent/runs/{id}/resume";
 const SAY: &str = "/admin/agent/runs/{id}/say";
 const DECISION: &str = "/admin/agent/runs/{id}/decision";
@@ -172,7 +174,12 @@ pub fn routes() -> Router<AppState> {
         .route(PREFERENCE_CHANGES, get(preference_changes))
         .route(JOURNAL_RUNS, get(list_changed_runs))
         .route(EDITED, get(edited))
-        .route(FLAG, axum::routing::put(flag_answer).delete(unflag_answer))
+        .route(
+            RATING,
+            axum::routing::put(rate_answer).delete(unrate_answer),
+        )
+        .route(ANSWER_RULES, post(decide_answer_rule))
+        .route(ANSWER_RULES_UNDO, post(undo_answer_rule))
         .route(JOURNAL_UNDO, post(undo_change))
         .route(FINISHED, post(finished_draft))
         .route(INBOX, get(inbox))
@@ -926,7 +933,7 @@ pub struct ListQuery {
     /// `drawing`, `code`, `file`, `link`, `change`; all of them, in one turn.
     #[serde(default)]
     has: String,
-    /// `wrong`, `waiting`; both.
+    /// `liked`, `wrong`, `waiting`; all of them.
     #[serde(default)]
     is: String,
     /// Asked from this time on, in milliseconds since 1970: only the browser knows when the owner's day begins.
@@ -965,6 +972,7 @@ impl ListQuery {
         };
         for is in self.is.split(',').filter(|part| !part.is_empty()) {
             match is {
+                "liked" => search.liked = true,
                 "wrong" => search.marked_wrong = true,
                 "waiting" => search.needs_you = true,
                 _ => {
@@ -1912,46 +1920,86 @@ pub async fn cancel(
     delivered(hub.deliver(RunId(run), Inbound::Cancel))
 }
 
-/// What the owner said was wrong with an answer.
-#[derive(Deserialize)]
-pub struct FlagReq {
-    #[serde(default)]
-    note: String,
+/// What a rating came to: how the rule behind its reason stands, when there is one.
+#[derive(serde::Serialize)]
+pub struct Rated {
+    rule: Option<answer_ratings::Standing>,
 }
 
-/// "This was wrong": keeps the mark and the owner's words on the turn, so the conversation shows it after a reload, and
-/// proposes the question as a test case.
-pub async fn flag_answer(
+/// Keeps what the owner thought of an answer, in place of what they thought before.
+pub async fn rate_answer(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(stores): State<Stores>,
     Path(run): Path<Uuid>,
-    Json(req): Json<FlagReq>,
-) -> Result<StatusCode, ApiError> {
-    let found = threads::flag_wrong(&stores, run, Some(&req.note)).await?;
-    if found {
-        eval_cases::propose_said_wrong(&pool, run).await?;
+    Json(rating): Json<Rating>,
+) -> Result<Json<Rated>, ApiError> {
+    if !rating.holds_together() {
+        return Err(ApiError::BadRequest(
+            "that reason goes with the other thumb".to_owned(),
+        ));
     }
-    flagged(found)
+    if !answer_ratings::rate(&pool, &stores, run, &rating).await? {
+        return Err(ApiError::NotFound);
+    }
+    let rule = match rating.reason {
+        Some(reason) => answer_ratings::standing(&pool, &stores, reason).await?,
+        None => None,
+    };
+    Ok(Json(Rated { rule }))
 }
 
-/// Takes the mark back, and with it the test case nobody kept.
-pub async fn unflag_answer(
+/// Takes the thumb back.
+pub async fn unrate_answer(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(stores): State<Stores>,
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    eval_cases::withdraw_said_wrong(&pool, run).await?;
-    flagged(threads::flag_wrong(&stores, run, None).await?)
-}
-
-fn flagged(found: bool) -> Result<StatusCode, ApiError> {
-    if found {
+    if answer_ratings::take_back(&pool, &stores, run).await? {
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
     }
+}
+
+/// What the owner decides about the rule behind a reason.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RuleDecision {
+    Keep,
+    Refuse,
+}
+
+#[derive(Deserialize)]
+pub struct AnswerRuleReq {
+    reason: answer_ratings::Reason,
+    decision: RuleDecision,
+}
+
+/// Makes the rule behind a reason hold from now on, or turns it down for good.
+pub async fn decide_answer_rule(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
+    Json(req): Json<AnswerRuleReq>,
+) -> Result<Json<answer_ratings::Decided>, ApiError> {
+    let decided = match req.decision {
+        RuleDecision::Keep => answer_ratings::keep(&pool, &stores, req.reason).await?,
+        RuleDecision::Refuse => answer_ratings::refuse(&pool, &stores, req.reason).await?,
+    };
+    decided.map(Json).ok_or(ApiError::NotFound)
+}
+
+/// Takes that decision back.
+pub async fn undo_answer_rule(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(stores): State<Stores>,
+    Json(before): Json<Vec<answer_ratings::Before>>,
+) -> Result<StatusCode, ApiError> {
+    answer_ratings::undo(&pool, &stores, &before).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// The owner pressed Pause: what is running finishes, nothing new starts.
@@ -2898,6 +2946,10 @@ mod tests {
             (Method::POST, VOICE_READ),
             (Method::POST, MEMORY_CONFLICTS),
             (Method::POST, MEMORY_WORDING),
+            (Method::PUT, RATING),
+            (Method::DELETE, RATING),
+            (Method::POST, ANSWER_RULES),
+            (Method::POST, ANSWER_RULES_UNDO),
         ];
         posts
             .into_iter()

@@ -382,6 +382,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
                           {when(row.updated_at, now)}
                           {about && ` · ${about}`}
                           {row.hit_wrong && " · marked wrong"}
+                          {row.hit_liked && " · liked"}
                           {standing && (
                             <>
                               {" · "}

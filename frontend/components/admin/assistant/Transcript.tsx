@@ -97,7 +97,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
         </div>
       )}
       {composer && view.text && view.status === "done" && (
-        <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} onReply={(reply) => composer.current?.replyTo(reply)} />
+        <AnswerActions narrow turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} onReply={(reply) => composer.current?.replyTo(reply)} />
       )}
       <WaitingCards
         oneByOne={places.asked}

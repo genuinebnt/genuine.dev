@@ -1,3 +1,4 @@
+import type { Rating } from "./ratings";
 import { compose, type Composing } from "./composing";
 import type { Estimate } from "./estimate";
 import type { Asked } from "./finished/open";
@@ -55,8 +56,8 @@ export type RunView = {
   held?: boolean;
   /** The server speaks a newer contract than this page was built for. */
   contractMismatch?: boolean;
-  /** The owner marked the answer wrong, with what they said was wrong (empty when nothing). Absent when it stands. */
-  flag?: string;
+  /** What the owner thought of the answer. */
+  rating?: Rating;
   /** What the owner added while the run was going; the run takes each at its next step. */
   steered?: string[];
   /** What this agent's longer runs usually take and cost, once known; the run line shows it after ten seconds. */
@@ -122,7 +123,7 @@ export type Action =
   | { t: "in_line"; standing: Standing }
   /** The run never started: the server refused it, or could not be reached. */
   | { t: "refused"; problem: Problem }
-  | { t: "flagged"; note: string | null }
+  | { t: "rated"; rating: Rating | null }
   | { t: "steered"; text: string }
   | { t: "estimated"; estimate: Estimate | null }
   /** The owner chose to wait longer: a new view, so the silence is counted from now. */
@@ -230,8 +231,8 @@ export function reduce(view: RunView, action: Action): RunView {
       return { ...view, checks: { ...view.checks, [action.call]: action.findings } };
     case "waiting":
       return { ...view, waiting: { why: action.why, ms: action.ms } };
-    case "flagged":
-      return { ...view, flag: action.note ?? undefined };
+    case "rated":
+      return { ...view, rating: action.rating ?? undefined };
     case "steered":
       return { ...view, steered: [...(view.steered ?? []), action.text] };
     case "keep_waiting":
