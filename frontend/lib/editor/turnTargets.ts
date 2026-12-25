@@ -3,23 +3,24 @@
  * Lists and directives have more shapes than these; the Block tab's conversion field offers those.
  */
 import type { Node } from "@tiptap/pm/model";
+import { nameOfKind } from "./blockKinds";
 import { soleImage } from "./blocks";
 import { writtenFormula, type FindFormulas } from "./formulas";
 
 export type TurnTarget = "paragraph" | "h1" | "h2" | "h3" | "quote" | "code" | "bulletList" | "orderedList" | "taskList" | "aside" | "details";
 
 export const TURN_LABELS: Record<TurnTarget, string> = {
-  paragraph: "Paragraph",
+  paragraph: nameOfKind("prose"),
   h1: "Heading 1",
   h2: "Heading 2",
   h3: "Heading 3",
-  quote: "Quote",
-  code: "Code block",
-  bulletList: "Bulleted list",
-  orderedList: "Numbered list",
-  taskList: "Task list",
-  aside: "Aside",
-  details: "Toggle",
+  quote: nameOfKind("blockquote"),
+  code: nameOfKind("code"),
+  bulletList: nameOfKind("bullets"),
+  orderedList: nameOfKind("numbers"),
+  taskList: nameOfKind("tasks"),
+  aside: nameOfKind("aside"),
+  details: nameOfKind("details"),
 };
 
 const HEADINGS: TurnTarget[] = ["h1", "h2", "h3"];

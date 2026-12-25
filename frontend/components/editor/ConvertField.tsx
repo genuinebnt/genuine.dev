@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { Node } from "@tiptap/pm/model";
 import { runAction } from "../../lib/actions/registry";
+import { kindOf } from "../../lib/editor/blockKinds";
 import { soleImage } from "../../lib/editor/blocks";
-import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
+import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { moveInMenu } from "../ui/menuFocus";
 import LineIcon from "../ui/LineIcon";
 import type { MenuIconName } from "../ui/menuIcons";
@@ -14,8 +15,8 @@ import type { EditorSession } from "./useEditorSession";
 
 type Proposal = { to: Shape; markdown: string; note: string; delta: MeaningDelta };
 
-/** How a shape is marked in the menu: as its block is in the insert lists, which know two of them by another name. */
-const SHAPE_ICONS: Readonly<Record<string, MenuIconName>> = { ...BLOCK_ICONS, prose: "paragraph", "code-project": "folder" };
+/** How a shape is marked in the menu: as its block is in the insert lists, which know running text by another name. */
+const SHAPE_ICONS: Readonly<Record<string, MenuIconName>> = { ...BLOCK_ICONS, prose: "paragraph" };
 
 /** The Markdown of one top-level block: a directive's own source, or what the codec writes for a list. */
 export function blockSource(session: EditorSession, node: Node): string {
@@ -29,7 +30,7 @@ export function blockSource(session: EditorSession, node: Node): string {
 export function convertibleFrom(session: EditorSession, node: Node): Shape | null {
   if (soleImage(node)) return null;
   const source = blockSource(session, node);
-  const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
+  const from = kindOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   return from && (CONVERSION_MATRIX[from]?.length ?? 0) > 0 ? from : null;
 }
 
@@ -42,8 +43,9 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
   const { editor, composer, aiModel } = session;
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [unfitShown, setUnfitShown] = useState(false);
+  const [allShown, setAllShown] = useState(false);
   const source = blockSource(session, node);
-  const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
+  const from = kindOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   if (!editor || !from) return null;
 
   const conversions = CONVERSION_MATRIX[from] ?? [];
@@ -51,6 +53,8 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
   const fits = exact.filter((conversion) => convertShapeOnly(source, conversion.to) !== null);
   const unfit = exact.filter((conversion) => !fits.includes(conversion));
   const modelWritten = conversions.filter((conversion) => conversion.route === "model");
+
+  const unusual = modelWritten.filter(({ usual }) => !usual).length;
 
   const propose = (conversion: Conversion) => {
     const markdown = convertShapeOnly(source, conversion.to);
@@ -117,11 +121,16 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
           {aiModel && modelWritten.length > 0 && (
             <>
               {fits.length > 0 && <div className="mg">With the assistant</div>}
-              {modelWritten.map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
+              {modelWritten.filter(({ usual }) => usual || allShown).map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
             </>
           )}
           {unfitShown && unfit.map((conversion) => row(conversion, unsuited(conversion)))}
         </div>
+      )}
+      {aiModel && unusual > 0 && !allShown && (
+        <button type="button" className="ed-quiet" onClick={() => setAllShown(true)}>
+          {unusual} more kinds of block
+        </button>
       )}
       {unfit.length > 0 && !unfitShown && (
         <button type="button" className="ed-quiet" onClick={() => setUnfitShown(true)}>

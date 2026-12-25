@@ -9,6 +9,7 @@
  */
 
 import type { Node } from "@tiptap/pm/model";
+import { directiveKind, nameOfKind } from "./blockKinds";
 import registry from "./directives.generated.json";
 
 export type BlockDescription = {
@@ -22,7 +23,7 @@ export type BlockDescription = {
   detail: string;
 };
 
-/** How the registry offers and names a directive; a block built for one page has none and shows its own name. */
+/** How the registry offers a directive; a block built for one page is not offered. */
 function directiveMenu(name: string) {
   return registry.directives.find((entry) => entry.name === name)?.menu ?? undefined;
 }
@@ -40,6 +41,9 @@ export function soleImage(node: Node): Node | null {
 /** A caption as its image keeps it: one line, and nothing at all once it is emptied. */
 export const captionOf = (typed: string): string | null => typed.replace(/\s*\n\s*/g, " ") || null;
 
+/** The code and the kind of each list, by its node. */
+const LISTS: Record<string, readonly [code: string, kind: string]> = { bulletList: ["•", "bullets"], orderedList: ["1.", "numbers"], taskList: ["☐", "tasks"] };
+
 export function describeBlock(node: Node): BlockDescription {
   const attrs = node.attrs as Record<string, unknown>;
   const text = clip(node.textContent.trim());
@@ -53,28 +57,30 @@ export function describeBlock(node: Node): BlockDescription {
         const src = String(image.attrs.src ?? "");
         return { code: "IMG", name: "Image", label: clip(alt || src.split("/").pop() || "image"), detail: alt ? "" : "no alt" };
       }
-      return { code: "P", name: "Paragraph", label: text, detail: "" };
+      return { code: "P", name: nameOfKind("prose"), label: text, detail: "" };
     }
     case "blockquote":
-      return { code: '"', name: "Quote", label: text, detail: "" };
+      return { code: '"', name: nameOfKind("blockquote"), label: text, detail: "" };
     case "bulletList":
     case "orderedList":
-    case "taskList":
+    case "taskList": {
+      const [code, kind] = LISTS[node.type.name];
       return {
-        code: node.type.name === "taskList" ? "☐" : node.type.name === "orderedList" ? "1." : "•",
-        name: node.type.name === "taskList" ? "Task list" : "List",
+        code,
+        name: nameOfKind(kind),
         label: text,
         detail: `${node.childCount} items`,
       };
+    }
     case "codeBlock": {
       const language = String(attrs.language ?? "");
-      return { code: "</>", name: "Code", label: String(attrs.filename ?? "") || language || "code", detail: language };
+      return { code: "</>", name: nameOfKind("code"), label: String(attrs.filename ?? "") || language || "code", detail: language };
     }
     case "table": {
       const firstRow = node.firstChild;
       return {
         code: "TBL",
-        name: "Table",
+        name: nameOfKind("table"),
         label: clip(firstRow?.firstChild?.textContent.trim() || "table"),
         detail: `${firstRow?.childCount ?? 0}×${node.childCount}`,
       };
@@ -82,18 +88,18 @@ export function describeBlock(node: Node): BlockDescription {
     case "horizontalRule":
       return { code: "—", name: "Divider", label: "", detail: "" };
     case "callout":
-      return { code: "CO", name: "Callout", label: clip(String(attrs.title ?? "")) || text, detail: String(attrs.variant ?? "") };
+      return { code: "CO", name: nameOfKind("callout"), label: clip(String(attrs.title ?? "")) || text, detail: String(attrs.variant ?? "") };
     case "aside":
       return {
         code: "AS",
-        name: "Aside",
+        name: nameOfKind("aside"),
         label: [attrs.avatar, attrs.title].filter(Boolean).join(" · ") || text,
         detail: "",
       };
     case "directive": {
       const name = String(attrs.name ?? "");
-      const menu = directiveMenu(name);
-      return { code: menu?.code ?? name.slice(0, 3).toUpperCase(), name: menu?.title ?? name, label: menu?.title ?? name, detail: "" };
+      const called = nameOfKind(directiveKind(name, String(attrs.source ?? "")));
+      return { code: directiveMenu(name)?.code ?? name.slice(0, 3).toUpperCase(), name: called, label: called, detail: "" };
     }
     case "rawBlock":
       return { code: "RAW", name: "Raw block", label: clip(String(attrs.source ?? "").trim()), detail: "" };
@@ -171,7 +177,7 @@ const SIDE_BY_SIDE_ITEM: InsertItem = {
 };
 
 const CODE_ITEM: InsertItem = {
-  id: "code", label: "Code block", hint: "highlighted, with a file name", keywords: "snippet fence",
+  id: "code", label: nameOfKind("code"), hint: "highlighted, with a file name", keywords: "snippet fence",
   icon: "</>", group: "Media",
   insert: { kind: "markdown", source: '```rust filename="src/main.rs"\nfn main() {}\n```' },
 };
@@ -191,15 +197,15 @@ export const INSERT_ITEMS: InsertItem[] = [
 
 /** Plain Markdown blocks the slash menu also offers. */
 export const BASIC_BLOCKS: InsertItem[] = [
-  { id: "text", label: "Text", hint: "a plain paragraph", keywords: "paragraph plain", icon: "¶", group: "Blocks", insert: { kind: "markdown", source: "" } },
+  { id: "text", label: nameOfKind("prose"), hint: "plain sentences", keywords: "text plain", icon: "¶", group: "Blocks", insert: { kind: "markdown", source: "" } },
   { id: "h1", label: "Heading 1", hint: "a page title", keywords: "title h1 #", icon: "H1", group: "Blocks", insert: { kind: "markdown", source: "# Heading" } },
   { id: "h2", label: "Heading 2", hint: "a section", keywords: "section h2 ##", icon: "H2", group: "Blocks", insert: { kind: "markdown", source: "## Heading" } },
   { id: "h3", label: "Heading 3", hint: "a subsection", keywords: "subsection h3 ###", icon: "H3", group: "Blocks", insert: { kind: "markdown", source: "### Heading" } },
-  { id: "bullets", label: "Bulleted list", hint: "unordered items", keywords: "list ul unordered points", icon: "•", group: "Blocks", insert: { kind: "markdown", source: "- Item" } },
-  { id: "numbers", label: "Numbered list", hint: "ordered items", keywords: "list ol ordered", icon: "1.", group: "Blocks", insert: { kind: "markdown", source: "1. Item" } },
-  { id: "tasks", label: "Task list", hint: "items to tick off", keywords: "todo to-do checkbox checklist", icon: "☐", group: "Blocks", insert: { kind: "markdown", source: "- [ ] Item" } },
-  { id: "blockquote", label: "Quote", hint: "an indented quotation", keywords: "blockquote", icon: "❝", group: "Blocks", insert: { kind: "markdown", source: "> Quote" } },
-  { id: "table", label: "Table", hint: "rows and columns", keywords: "grid", icon: "▦", group: "Blocks", insert: { kind: "markdown", source: "| Column | Column |\n| --- | --- |\n| Cell | Cell |" } },
+  { id: "bullets", label: nameOfKind("bullets"), hint: "unordered items", keywords: "list ul unordered points", icon: "•", group: "Blocks", insert: { kind: "markdown", source: "- Item" } },
+  { id: "numbers", label: nameOfKind("numbers"), hint: "ordered items", keywords: "list ol ordered", icon: "1.", group: "Blocks", insert: { kind: "markdown", source: "1. Item" } },
+  { id: "tasks", label: nameOfKind("tasks"), hint: "items to tick off", keywords: "todo to-do checkbox checklist", icon: "☐", group: "Blocks", insert: { kind: "markdown", source: "- [ ] Item" } },
+  { id: "blockquote", label: nameOfKind("blockquote"), hint: "an indented quotation", keywords: "blockquote", icon: "❝", group: "Blocks", insert: { kind: "markdown", source: "> Quote" } },
+  { id: "table", label: nameOfKind("table"), hint: "rows and columns", keywords: "grid", icon: "▦", group: "Blocks", insert: { kind: "markdown", source: "| Column | Column |\n| --- | --- |\n| Cell | Cell |" } },
   { id: "divider", label: "Divider", hint: "a horizontal rule", keywords: "rule hr line separator", icon: "—", group: "Blocks", insert: { kind: "markdown", source: "---" } },
 ];
 

@@ -21,6 +21,8 @@ export const BLOCK_ICONS: Readonly<Record<string, MenuIconName>> = {
   "safe-svg": "shield",
   "step-by-step": "frames",
   mermaid: "hierarchy",
+  sequence: "changes",
+  states: "dot",
   "photo-drawing": "camera",
   chart: "chart",
   memory: "memory",

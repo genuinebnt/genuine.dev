@@ -5,7 +5,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { useMemo, useState } from "react";
 import type { AskedPart } from "../../../lib/editor/askBlock";
 import { flowParts, flowSuggestions } from "../../../lib/editor/askFlow";
-import { askNoun, askPrompt, isPicture, lineSuggestions, tappableParts, type Suggestion } from "../../../lib/editor/askKinds";
+import { askPrompt, isPicture, lineSuggestions, tappableParts, type Suggestion } from "../../../lib/editor/askKinds";
 import { looksLikeBoxes } from "../../../lib/editor/askSvg";
 import type { NumberedPart } from "../../../lib/editor/askChanges";
 import { isFlowchart } from "../../../lib/editor/drawingRecipe";
@@ -22,7 +22,7 @@ import { DrawingAskBox } from "./DrawingAskBox";
 import { FlowFigure } from "./FlowFigure";
 import { LinesFigure } from "./LinesFigure";
 import { useAskPlace } from "./useAskPlace";
-import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
+import { nounOfBlock, useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
 
 /**
  * A visual block shown as the site draws it, with its ask box under it: a `:::flow`, a `:::diagram` stored as a picture, or one written as
@@ -46,8 +46,11 @@ export function DrawingView({ node, selected, editor, getPos }: NodeViewProps) {
   const ask = useDrawingAsk({ editor, getPos, drawing, write: setAttributes });
   const { phase, preview } = ask;
   const proposed = preview && !(phase.name === "ready" && phase.before) ? preview : null;
-  const shown = proposed?.block ?? drawing.source;
-  const noun = askNoun(drawing.name);
+  /** The answer is another kind of block, which is drawn as what it is. */
+  const becomes = phase.name === "ready" ? phase.proposal.becomes : undefined;
+  const turned = becomes && proposed ? proposed.block : null;
+  const shown = (turned ? null : proposed?.block) ?? drawing.source;
+  const noun = nounOfBlock(drawing);
 
   const flow = useMemo(() => {
     if (drawing.name !== "flow") return null;
@@ -87,6 +90,8 @@ export function DrawingView({ node, selected, editor, getPos }: NodeViewProps) {
                 </div>
               ))}
             </div>
+          ) : turned ? (
+            <Rendered markdown={turned} interactive proposed />
           ) : flow ? (
             <FlowFigure markdown={shown} parts={flow.parts} picked={state.part} fresh={fresh} onPick={tap} />
           ) : cards && !state.open && phase.name === "idle" ? (
@@ -116,7 +121,7 @@ export function DrawingView({ node, selected, editor, getPos }: NodeViewProps) {
         )}
         {(state.open || phase.name !== "idle") && (
           <DrawingAskBox
-            ask={drawn ? settled : { ...settled, preview: null }}
+            ask={drawn || becomes ? settled : { ...settled, preview: null }}
             noun={noun}
             prompt={drawing.name === "flow" ? "Tap a box, or ask" : askPrompt(drawing.name)}
             suggestions={suggestions}
@@ -159,8 +164,8 @@ function recipeOffer({ name, source }: DrawingSource) {
     };
   if (name === "mermaid" && isFlowchart(source))
     return {
-      label: "Turn it into a drawing I can animate",
-      why: "Same boxes and arrows, and you compare both first",
+      label: "Turn it into boxes and arrows",
+      why: "To animate it, and you compare both first",
       explain: "Here it is as a list of boxes and arrows. Drawn this way it can play step by step, link to your words, and get its own layout on a phone.",
     };
   return null;

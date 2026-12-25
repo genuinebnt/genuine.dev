@@ -239,6 +239,7 @@
       "hint": "plain sentences",
       "is": "Plain sentences, in one paragraph or more.",
       "directive": null,
+      "written": "plain Markdown paragraphs",
       "called": [
         "text",
         "plain text",
@@ -254,6 +255,7 @@
       "hint": "points in no order",
       "is": "A list of points in no order.",
       "directive": null,
+      "written": "a Markdown list with `- ` before each item",
       "called": [
         "bullet list",
         "bullet points",
@@ -269,6 +271,7 @@
       "hint": "points in order",
       "is": "A list whose order matters, a line or two each.",
       "directive": null,
+      "written": "a Markdown list with `1. `, `2. ` before the items",
       "called": [
         "ordered list"
       ],
@@ -281,6 +284,7 @@
       "hint": "items to tick off",
       "is": "Things to do, each with a box to tick.",
       "directive": null,
+      "written": "a Markdown list with `- [ ] ` before each item",
       "called": [
         "checklist",
         "to-do list",
@@ -295,6 +299,7 @@
       "hint": "words set in from the side",
       "is": "Somebody's words set in from the side, with no source of its own.",
       "directive": null,
+      "written": "Markdown lines that start with `> `",
       "called": [
         "block quote",
         "blockquote"
@@ -308,6 +313,7 @@
       "hint": "one thing against another",
       "is": "A plain table of rows and columns.",
       "directive": null,
+      "written": "a Markdown table",
       "called": [
         "markdown table"
       ],
@@ -320,6 +326,7 @@
       "hint": "highlighted, with a file name",
       "is": "One listing of source code.",
       "directive": null,
+      "written": "a Markdown code fence that names its language",
       "called": [
         "code",
         "code fence"
@@ -333,6 +340,7 @@
       "hint": "who says what, in order",
       "is": "One still picture of messages: parts along the top, and arrows between them from first to last. Nothing in it plays.",
       "directive": "mermaid",
+      "written": "`:::mermaid` holding a `sequenceDiagram`",
       "called": [
         "message diagram"
       ],
@@ -345,6 +353,7 @@
       "hint": "a thing that changes state",
       "is": "One still picture of the states one thing can be in and what moves it from one to the next.",
       "directive": "mermaid",
+      "written": "`:::mermaid` holding a `stateDiagram-v2`",
       "called": [
         "state machine"
       ],
@@ -357,6 +366,7 @@
       "hint": "warning, info, tip, success, danger, note",
       "is": "A highlighted box with a title, tinted by a tone.",
       "directive": "callout",
+      "written": null,
       "called": [],
       "group": "Text",
       "target": true
@@ -367,6 +377,7 @@
       "hint": "avatar, name, a line in your voice",
       "is": "A short note in a character's voice, with an emoji avatar.",
       "directive": "aside",
+      "written": null,
       "called": [],
       "group": "Text",
       "target": true
@@ -377,6 +388,7 @@
       "hint": "a quote with its source",
       "is": "A pull quote with an attribution.",
       "directive": "quote",
+      "written": null,
       "called": [],
       "group": "Text",
       "target": true
@@ -387,7 +399,12 @@
       "hint": "collapsed until the reader opens it",
       "is": "A section collapsed until the reader opens it.",
       "directive": "details",
-      "called": [],
+      "written": null,
+      "called": [
+        "toggle",
+        "spoiler",
+        "collapsed section"
+      ],
       "group": "Text",
       "target": true
     },
@@ -397,6 +414,7 @@
       "hint": "a small label over a section",
       "is": "A small label above a group of blocks.",
       "directive": "section",
+      "written": null,
       "called": [],
       "group": "Text",
       "target": false
@@ -407,7 +425,14 @@
       "hint": "what connects to what",
       "is": "Boxes joined by arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
       "directive": "flow",
-      "called": [],
+      "written": null,
+      "called": [
+        "flow",
+        "flow diagram",
+        "flow chart",
+        "flowchart",
+        "box diagram"
+      ],
       "group": "Diagrams",
       "target": true
     },
@@ -417,8 +442,10 @@
       "hint": "an SVG drawn in the post's colours",
       "is": "A still picture drawn by hand as SVG, in the site's colours.",
       "directive": "diagram",
+      "written": null,
       "called": [
-        "svg"
+        "svg",
+        "still drawing"
       ],
       "group": "Diagrams",
       "target": true
@@ -429,6 +456,7 @@
       "hint": "an SVG from elsewhere, made safe",
       "is": "An SVG from elsewhere, with scripts, links and embedded content taken out.",
       "directive": "safe-svg",
+      "written": null,
       "called": [],
       "group": "Diagrams",
       "target": false
@@ -439,8 +467,17 @@
       "hint": "a drawing the reader plays",
       "is": "A drawing told in steps: one picture and one caption at a time, with Back, Next and Play.",
       "directive": "step-by-step",
+      "written": null,
       "called": [
-        "diagram-sequence"
+        "diagram-sequence",
+        "step by step diagram",
+        "step by step animation",
+        "stepped drawing",
+        "stepped diagram",
+        "drawing in steps",
+        "diagram in steps",
+        "drawing with steps",
+        "diagram with steps"
       ],
       "group": "Diagrams",
       "target": true
@@ -451,7 +488,10 @@
       "hint": "a picture from Mermaid text",
       "is": "One still picture drawn from Mermaid text: a sequence diagram, a state diagram or another kind Mermaid has.",
       "directive": "mermaid",
-      "called": [],
+      "written": null,
+      "called": [
+        "mermaid"
+      ],
       "group": "Diagrams",
       "target": true
     },
@@ -461,7 +501,12 @@
       "hint": "numbers side by side",
       "is": "A bar chart drawn from a table of numbers.",
       "directive": "chart",
-      "called": [],
+      "written": null,
+      "called": [
+        "bar chart",
+        "bar graph",
+        "graph"
+      ],
       "group": "Data",
       "target": true
     },
@@ -471,7 +516,11 @@
       "hint": "bytes, fields and padding",
       "is": "A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types.",
       "directive": "memory",
-      "called": [],
+      "written": null,
+      "called": [
+        "struct layout",
+        "byte layout"
+      ],
       "group": "Data",
       "target": true
     },
@@ -481,7 +530,11 @@
       "hint": "the reader changes a number",
       "is": "Sliders a reader moves, with dots, computed numbers and a verdict that follow from them.",
       "directive": "explore",
-      "called": [],
+      "written": null,
+      "called": [
+        "slider",
+        "interactive sliders"
+      ],
       "group": "Data",
       "target": true
     },
@@ -491,7 +544,11 @@
       "hint": "something to press and try",
       "is": "A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame.",
       "directive": "toy",
-      "called": [],
+      "written": null,
+      "called": [
+        "toy",
+        "interactive toy"
+      ],
       "group": "Data",
       "target": true
     },
@@ -501,7 +558,10 @@
       "hint": "a formula on its own line",
       "is": "A formula on a line of its own, in LaTeX.",
       "directive": "math",
-      "called": [],
+      "written": null,
+      "called": [
+        "formula"
+      ],
       "group": "Media",
       "target": true
     },
@@ -511,6 +571,7 @@
       "hint": "an assistant run readers can step through",
       "is": "A recorded run of the assistant that readers step through.",
       "directive": "trace",
+      "written": null,
       "called": [],
       "group": "Media",
       "target": false
@@ -521,7 +582,10 @@
       "hint": "files in tabs, or a few lines at a time",
       "is": "A small program as files in tabs, with an optional walkthrough.",
       "directive": "codebase",
-      "called": [],
+      "written": null,
+      "called": [
+        "code walkthrough"
+      ],
       "group": "Media",
       "target": true
     },
@@ -531,6 +595,7 @@
       "hint": "dates down a line",
       "is": "Dated entries down a vertical line, newest first.",
       "directive": "timeline",
+      "written": null,
       "called": [],
       "group": "Structure",
       "target": true
@@ -541,7 +606,10 @@
       "hint": "instructions a reader ticks off",
       "is": "Instructions in numbered steps, each with room for text, code and pictures. A reader ticks a number when it is done.",
       "directive": "steps",
-      "called": [],
+      "written": null,
+      "called": [
+        "instructions"
+      ],
       "group": "Structure",
       "target": true
     },
@@ -551,7 +619,10 @@
       "hint": "one version at a time",
       "is": "Versions of one thing, in tabs or side by side.",
       "directive": "tabs",
-      "called": [],
+      "written": null,
+      "called": [
+        "side by side"
+      ],
       "group": "Structure",
       "target": true
     },
@@ -561,6 +632,7 @@
       "hint": "a link with its title, or a YouTube video",
       "is": "One link as a card: its title, a line about it and its site. A YouTube video plays in it.",
       "directive": "link-card",
+      "written": null,
       "called": [],
       "group": "Media",
       "target": false
@@ -571,6 +643,7 @@
       "hint": "phases with their decisions",
       "is": "The numbered phases of a build, each opening to its decisions.",
       "directive": "accordion",
+      "written": null,
       "called": [],
       "group": "Structure",
       "target": true
@@ -581,6 +654,7 @@
       "hint": "what was decided and why",
       "is": "A grid of design decisions with the reason for each.",
       "directive": "signals",
+      "written": null,
       "called": [],
       "group": "Structure",
       "target": true
@@ -591,6 +665,7 @@
       "hint": "label and value pills",
       "is": "Small label and value pills.",
       "directive": "meta-pills",
+      "written": null,
       "called": [],
       "group": "Structure",
       "target": true
@@ -601,6 +676,7 @@
       "hint": "an icon, a title and a line each",
       "is": "A stack of cards, each with an icon, a title and a description.",
       "directive": "icon-cards",
+      "written": null,
       "called": [],
       "group": "Structure",
       "target": true
@@ -611,7 +687,11 @@
       "hint": "options against criteria",
       "is": "A table in a frame: options against criteria, or who talks to whom.",
       "directive": "matrix",
-      "called": [],
+      "written": null,
+      "called": [
+        "matrix",
+        "comparison table"
+      ],
       "group": "Data",
       "target": true
     },
@@ -621,6 +701,7 @@
       "hint": "components and what they do",
       "is": "A coverage grid of short item and description pairs.",
       "directive": "grid",
+      "written": null,
       "called": [],
       "group": "Data",
       "target": true
@@ -631,6 +712,7 @@
       "hint": "tools and their jobs",
       "is": "A grid of tools and the job each does.",
       "directive": "stack",
+      "written": null,
       "called": [],
       "group": "Data",
       "target": true
@@ -641,6 +723,7 @@
       "hint": "one card per service",
       "is": "A grid of cards, one per service or bounded context.",
       "directive": "cards",
+      "written": null,
       "called": [],
       "group": "Data",
       "target": true

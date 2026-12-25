@@ -10,14 +10,15 @@
  * dropped or added, so a card can show it before the author accepts.
  */
 
+import { BLOCK_KINDS, kindById, kindOf, nameOfKind, nounOf, type BlockKind } from "./blockKinds";
 import catalogue from "./catalogue.generated.json";
 import { closingLine } from "./cardWords";
 
-/** A shape's id in the catalogue (`bullets`, `stack`, `callout`, ...). */
+/** A kind of block by its id (`bullets`, `stack`, `callout`, ...). */
 export type Shape = string;
 
-/** What each shape is called in a menu. */
-export const SHAPE_LABEL: Record<Shape, string> = Object.fromEntries(catalogue.shapes.map((shape) => [shape.id, shape.label]));
+/** What each kind is called in a menu. */
+export const SHAPE_LABEL: Record<Shape, string> = Object.fromEntries(BLOCK_KINDS.map(({ id, label }) => [id, label]));
 
 /** How a conversion is done: `shape` is exact and needs no model; `model` is proposed by the composer. */
 export type ConversionRoute = "shape" | "model";
@@ -26,19 +27,33 @@ export type ConversionRoute = "shape" | "model";
 export interface Conversion {
   to: Shape;
   route: ConversionRoute;
-  /** What is lost or added, as a phrase for the card. Empty when nothing is. */
+  /** What is lost or added, as a phrase for the card; what the block is for, when there is nothing to say of the two together. */
   note: string;
+  /** Whether people often want it: an exact one, or one the catalogue has something to say about. */
+  usual: boolean;
+  /** Where the insert menu lists the kind it becomes. */
+  group: string;
 }
 
-/** The conversion matrix (C1), read from the catalogue: for each shape, every shape it can become and how. */
+const NOTED = new Map(catalogue.conversions.map(({ from, to, route, note }) => [`${from} ${to}`, { route: route as ConversionRoute, note }]));
+
+/** A Mermaid diagram of one kind is a Mermaid diagram already. */
+const isAlready = (from: BlockKind, to: BlockKind) => from.id === to.id || (to.id === to.directive && from.directive === to.id);
+
+/** The conversion matrix (C1): for each kind, every other kind it can become, the usual ones first. */
 export const CONVERSION_MATRIX: Record<Shape, Conversion[]> = Object.fromEntries(
-  catalogue.shapes.map((shape) => [
-    shape.id,
-    catalogue.conversions.filter((conversion) => conversion.from === shape.id).map((conversion): Conversion => ({ to: conversion.to, route: conversion.route as ConversionRoute, note: conversion.note })),
+  BLOCK_KINDS.map((from) => [
+    from.id,
+    BLOCK_KINDS.filter((to) => to.target && !isAlready(from, to))
+      .map((to): Conversion => {
+        const noted = NOTED.get(`${from.id} ${to.id}`);
+        return { to: to.id, route: noted?.route ?? "model", note: noted?.note ?? to.hint, usual: noted !== undefined, group: to.group };
+      })
+      .sort((a, b) => Number(b.usual) - Number(a.usual)),
   ]),
 );
 
-/** One label-and-text pair of a block, whatever shape it came in. */
+/** One label-and-text pair of a block, whatever kind it came in. */
 interface Row {
   label: string;
   text: string;
@@ -278,8 +293,14 @@ function writeProject(code: { language: string; code: string }): string | null {
   return `:::codebase "${path}"\n\`\`\`${code.language} filename="${path}"\n${code.code}\n\`\`\`\n:::`;
 }
 
+/** The table of a `:::matrix` that is nothing but one, or a table that stands by itself. */
+function readBareTable(source: string): string | null {
+  const text = source.trim().replace(/^:{3,}\s*matrix[ \t]*\n([\s\S]*?)\n:{3,}$/, "$1").trim();
+  return kindOf(text) === "table" && text.split("\n").every((line) => line.trim().startsWith("|")) ? text : null;
+}
+
 /** What a block's Markdown is, as far as this module can read it. */
-type Read = { shape: Shape; entries: Entries } | { shape: "numbers" | "steps"; steps: Step[] } | { shape: "code"; code: { language: string; code: string } } | { shape: "code-project"; project: { language: string; code: string } };
+type Read = { shape: Shape; entries: Entries } | { shape: "numbers" | "steps"; steps: Step[] } | { shape: "code"; code: { language: string; code: string } } | { shape: "codebase"; project: { language: string; code: string } };
 
 function read(source: string): Read | null {
   const entries = readEntries(source);
@@ -290,35 +311,32 @@ function read(source: string): Read | null {
   const steps = readStepBlock(lines);
   if (steps) return { shape: "steps", steps };
   const project = readSingleFileProject(source);
-  if (project) return { shape: "code-project", project };
+  if (project) return { shape: "codebase", project };
   const code = readCode(source);
   return code ? { shape: "code", code } : null;
 }
 
 /** `source` as `to`, or `null` when this block does not fit it (a missing label, a language with no file extension). */
-function write(found: Read, to: Shape): string | null {
+function write(source: string, to: Shape): string | null {
+  const table = to === "table" || to === "matrix" ? readBareTable(source) : null;
+  if (table) return to === "table" ? table : `:::matrix\n${table}\n:::`;
+  const found = read(source);
+  if (!found) return null;
   if ("entries" in found) return writeEntries(found.entries, to);
   if ("steps" in found) return to === "steps" ? writeStepBlock(found.steps) : to === "numbers" ? writeNumberedSteps(found.steps) : null;
-  if ("code" in found) return to === "code-project" ? writeProject(found.code) : null;
+  if ("code" in found) return to === "codebase" ? writeProject(found.code) : null;
   return to === "code" ? `\`\`\`${found.project.language}\n${found.project.code}\n\`\`\`` : null;
-}
-
-/** The shape a block of Markdown is in, when this module can read it. */
-export function shapeOf(source: string): Shape | null {
-  return read(source)?.shape ?? null;
 }
 
 /** The shapes this block can become without a model. */
 export function shapeOnlyTargets(source: string): Shape[] {
-  const found = read(source);
-  if (!found) return [];
-  return CONVERSION_MATRIX[found.shape].filter((conversion) => conversion.route === "shape" && write(found, conversion.to) !== null).map((conversion) => conversion.to);
+  const from = kindOf(source);
+  return from === null ? [] : CONVERSION_MATRIX[from].filter((conversion) => conversion.route === "shape" && write(source, conversion.to) !== null).map((conversion) => conversion.to);
 }
 
 /** `source` written as `to`, or `null` when that needs a model or this block does not fit the shape. */
 export function convertShapeOnly(source: string, to: Shape): string | null {
-  const found = read(source);
-  return found && shapeOnlyTargets(source).includes(to) ? write(found, to) : null;
+  return shapeOnlyTargets(source).includes(to) ? write(source, to) : null;
 }
 
 /** What a conversion changed in meaning: statements that went missing or appeared. */
@@ -385,8 +403,7 @@ export function keepEverySentenceInstruction(dropped: string[]): string {
   return `Keep every sentence of the original text. The last answer left out: ${dropped.map((sentence) => `“${sentence}”`).join(", ")}. Put each of them back in.`;
 }
 
-/** The instruction the composer gets for a conversion that needs wording: every word stays, only the shape changes. */
+/** What is asked of the model for a conversion that needs wording: every fact stays, only the kind of block changes. */
 export function conversionInstruction(from: Shape, to: Shape): string {
-  const target = to === "bullets" || to === "numbers" ? `a ${to === "bullets" ? "bulleted" : "numbered"} list` : `the :::${to} directive`;
-  return `Turn this ${SHAPE_LABEL[from].toLowerCase()} into ${target}. Keep every fact and every sentence of the text; add nothing it does not say, and choose any colour, icon or label only from what the text says.`;
+  return `Turn this ${nounOf(from)} into another kind of block: ${nameOfKind(to)}. ${kindById(to)?.is ?? ""} Keep every fact, name and number it has; add nothing it does not say, and choose any colour, icon or label only from what it says.`;
 }

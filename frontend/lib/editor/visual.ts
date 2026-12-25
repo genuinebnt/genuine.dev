@@ -10,7 +10,8 @@
 
 import type { AccessIssue } from "./renderWasm";
 import catalogue from "./catalogue.generated.json";
-import { meaningDelta, shapeOf, shapeOnlyTargets, type MeaningDelta } from "./convert";
+import { kindOf } from "./blockKinds";
+import { meaningDelta, shapeOnlyTargets, type MeaningDelta } from "./convert";
 
 /** One proposed layout, as the server returns it. */
 export interface Layout {
@@ -122,7 +123,7 @@ export function visualCandidates(blocks: string[]): Candidate[] {
   blocks.forEach((markdown, index) => {
     const source = markdown.trim();
     if (!source || /^(#|```|~~~|:::|\||!\[)/.test(source)) return;
-    const shape = shapeOf(source);
+    const shape = kindOf(source);
     if (shape === "bullets" || shape === "numbers") {
       const rows = source.split("\n").length;
       if (rows >= 3 && shapeOnlyTargets(source).includes("stack")) found.push({ index, markdown: source, reason: `a list of ${rows} pairs` });

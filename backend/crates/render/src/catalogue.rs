@@ -24,7 +24,7 @@ pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_a
 pub use ai_actions::{AiAction, ai_actions};
 pub use asked::{AskedBlock, asked_blocks, asked_guide};
 pub use conversions::{
-    ArgumentChoices, CHOICES, Conversion, Kind, PLAIN, Route, choice_problems, conversions, kinds,
+    ArgumentChoices, CHOICES, Conversion, Kind, Route, choice_problems, conversions, kinds,
     page_only_directives,
 };
 pub use evals::{DirectiveCase, eval_cases, judge};

@@ -81,8 +81,8 @@ describe("verdictOf", () => {
 
 describe("describeAttempt", () => {
   it("names the directives and how many tries it took", () => {
-    expect(describeAttempt(["callout"], 1)).toBe("Uses callout");
-    expect(describeAttempt(["callout", "tabs"], 2)).toBe("Uses callout and tabs · tried twice");
+    expect(describeAttempt(["callout"], 1)).toBe("Uses Callout");
+    expect(describeAttempt(["callout", "tabs"], 2)).toBe("Uses Callout and Tabs · tried twice");
     expect(describeAttempt(["a", "b", "c"], 3)).toBe("Uses a, b and c · tried 3 times");
     expect(describeAttempt([], 1)).toBe("Plain Markdown");
   });

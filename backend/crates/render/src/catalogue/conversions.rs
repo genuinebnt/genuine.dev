@@ -190,7 +190,7 @@ const NOT_WRITTEN: &[&str] = &["trace", "safe-svg", "section", "link-card"];
 
 /// A kind of block a post can hold, under the one id and the one name it has everywhere: the menus, the Ask box, what a block turns
 /// into and what the model is told.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Kind {
     pub id: &'static str,
     pub label: &'static str,
@@ -199,11 +199,59 @@ pub struct Kind {
     pub is: &'static str,
     /// The directive that writes it; `None` for what is plain Markdown.
     pub directive: Option<&'static str>,
+    /// How it is written in a post, when its directive does not say; `None` for a directive, whose syntax the registry has.
+    pub written: Option<&'static str>,
     /// Other names it is asked for by.
-    pub called: &'static [&'static str],
+    pub called: Vec<&'static str>,
     pub group: &'static str,
     /// Whether another block can become one.
     pub target: bool,
+}
+
+/// What people say for a block of the registry beside its name.
+const SPOKEN: &[(&str, &[&str])] = &[
+    ("details", &["toggle", "spoiler", "collapsed section"]),
+    (
+        "flow",
+        &[
+            "flow",
+            "flow diagram",
+            "flow chart",
+            "flowchart",
+            "box diagram",
+        ],
+    ),
+    ("diagram", &["still drawing"]),
+    (
+        "step-by-step",
+        &[
+            "step by step diagram",
+            "step by step animation",
+            "stepped drawing",
+            "stepped diagram",
+            "drawing in steps",
+            "diagram in steps",
+            "drawing with steps",
+            "diagram with steps",
+        ],
+    ),
+    ("mermaid", &["mermaid"]),
+    ("chart", &["bar chart", "bar graph", "graph"]),
+    ("memory", &["struct layout", "byte layout"]),
+    ("explore", &["slider", "interactive sliders"]),
+    ("toy", &["toy", "interactive toy"]),
+    ("math", &["formula"]),
+    ("codebase", &["code walkthrough"]),
+    ("steps", &["instructions"]),
+    ("matrix", &["matrix", "comparison table"]),
+    ("tabs", &["side by side"]),
+];
+
+fn spoken_names(directive: &str) -> &'static [&'static str] {
+    SPOKEN
+        .iter()
+        .find(|(name, _)| *name == directive)
+        .map_or(&[], |(_, names)| names)
 }
 
 /// Every kind of block: the plain ones, then the registry's, in the order a menu lists them.
@@ -214,7 +262,8 @@ pub fn kinds() -> Vec<Kind> {
         hint: kind.hint,
         is: kind.is,
         directive: kind.directive,
-        called: kind.called,
+        written: Some(kind.written),
+        called: kind.called.to_vec(),
         group: kind.group,
         target: true,
     });
@@ -229,7 +278,13 @@ pub fn kinds() -> Vec<Kind> {
                 hint: menu.hint,
                 is: spec.summary,
                 directive: Some(spec.name),
-                called: spec.aliases,
+                written: None,
+                called: spec
+                    .aliases
+                    .iter()
+                    .chain(spoken_names(spec.name))
+                    .copied()
+                    .collect(),
                 group: menu.group.name(),
                 target: !NOT_WRITTEN.contains(&spec.name),
             })
@@ -451,10 +506,15 @@ mod tests {
             let other = names.insert(words, kind.label);
             assert!(other.is_none(), "“{}” and {other:?}", kind.label);
         }
+        let mut said = HashSet::new();
         for kind in kinds() {
             for name in kind.called {
-                assert!(!ids.contains(name) || *name == kind.id, "{name} is a kind");
+                assert!(!ids.contains(name) || name == kind.id, "{name} is a kind");
+                assert!(said.insert(name), "two kinds are called {name}");
             }
+        }
+        for (directive, _) in SPOKEN {
+            assert!(ids.contains(directive), "{directive}");
         }
     }
 

@@ -88,7 +88,7 @@ const PICTURES: Record<string, ReactNode> = {
       <Line d="M22 34l12-12M32 34l12-12" />
     </>
   ),
-  sliders: (
+  explore: (
     <>
       <Line d="M10 18H90M10 40H90" tone="line" />
       <Line d="M10 18H58" tone="acc" />
@@ -97,12 +97,12 @@ const PICTURES: Record<string, ReactNode> = {
       <Dot at={[34, 40]} r={6} tone="vio" />
     </>
   ),
-  equation: (
+  math: (
     <text x="50" y="35" textAnchor="middle" fontSize="20" fontStyle="italic" fontFamily="Georgia, serif" fill="var(--fg)">
       L = λW
     </text>
   ),
-  code: (
+  codebase: (
     <>
       <Tint at={[8, 4, 84, 48]} tone="dim" />
       <Bar at={[16, 12, 30, 4]} tone="vio" />

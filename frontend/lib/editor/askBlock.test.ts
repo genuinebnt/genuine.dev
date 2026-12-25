@@ -7,10 +7,14 @@ const SOURCE = ':::chart "x"\nlock | time\nMutex | 410\nAtomic | 9\n:::';
 /** Stands in for the renderer: a chart needs at least one row, and every value has to be a number. */
 const renderer = {
   editFlow: vi.fn(),
+  blockMarkdown: vi.fn(({ directive, body }: { directive: string; body: string }) => ({ ok: `:::${directive}\n${body}\n:::` })),
+  compileStepped: vi.fn(),
+  compileChoreography: vi.fn(),
   proposalProblems: () => [],
   render: (block: string) => {
     const rows = block.split("\n").slice(2, -1);
     const wrong = rows.length === 0 ? ["no rows"] : rows.filter((row) => Number.isNaN(Number(row.split("|")[1])));
+    if (!block.startsWith(":::chart")) return { diagnostics: [], html: "" } as unknown as Rendered;
     return { diagnostics: wrong.map((message) => ({ line: 1, message })) } as unknown as Rendered;
   },
 };
@@ -38,6 +42,33 @@ describe("asking about a block written as lines", () => {
     if (!got.ok) throw new Error(got.problems.join());
     expect(numbersNotSaid("chart", got.proposal, "The sharded lock took 19 ms.")).toEqual([[], ["77"]]);
     expect(numbersNotSaid("code", got.proposal, "")).toEqual([[], []]);
+  });
+});
+
+describe("asking for another kind of block", () => {
+  const timeline = JSON.stringify({ args: {}, body: "Mutex | 410\nAtomic | 9\nlock | time" });
+  it("answers with the whole block as that kind, to keep or not", async () => {
+    const ask = vi.fn().mockResolvedValue(timeline);
+    const got = await askBlock(ask, renderer, { name: "chart", source: SOURCE }, "Turn it into a timeline", null, () => false, blind);
+    if (!got.ok) throw new Error(got.problems.join());
+    expect(got.proposal).toMatchObject({ answer: "Here it is as a timeline.", becomes: { kind: "timeline", missing: [] } });
+    expect(got.proposal.preview(new Set([0]))?.block).toMatch(/^:::timeline\n/);
+    expect(got.proposal.preview(new Set())).toBeNull();
+    expect(ask).toHaveBeenCalledOnce();
+  });
+
+  it("lets the model say so when the words name no kind, and then asks which", async () => {
+    const ask = vi.fn().mockResolvedValueOnce('{"another_kind": true}').mockResolvedValueOnce('{"to": "timeline"}').mockResolvedValue(timeline);
+    const got = await askBlock(ask, renderer, { name: "chart", source: SOURCE }, "Show when each one came out instead", null, () => false, blind);
+    expect(got).toMatchObject({ ok: true, proposal: { becomes: { kind: "timeline" } } });
+  });
+
+  it("changes the block after all when no other kind is meant", async () => {
+    const ask = vi.fn().mockResolvedValueOnce('{"another_kind": true}').mockResolvedValueOnce('{"to": null}').mockResolvedValue(answer({ words: "x", edits: [{ do: "set", line: 3, text: "Mutex | 400" }] }));
+    const got = await askBlock(ask, renderer, { name: "chart", source: SOURCE }, "Show it differently", null, () => false, blind);
+    expect(got).toMatchObject({ ok: true, proposal: { changes: [{ words: "x" }] } });
+    expect(ask.mock.calls[0][0]).toContain("another_kind");
+    expect(ask.mock.calls[2][0]).not.toContain("another_kind");
   });
 });
 

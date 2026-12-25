@@ -2,6 +2,7 @@
  * Where the blocks a message asked for (`blockAsk.ts`) stand in its answer: which of them are made already, in the text or as a
  * change that waits for the owner, and which are still to come (board `docs/redesign/ChatBlocks.html`, `.place`).
  */
+import { directiveKind } from "../editor/blockKinds";
 import { blockOf } from "./askedBlocks";
 import type { RunView } from "./reducer";
 import type { ToolCall } from "./wire";
@@ -11,16 +12,8 @@ const OPENS = /^\s*(:{3,})\s*([a-z][\w-]*)/;
 const CLOSES = /^\s*(:{3,})\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/;
 
-/** A Mermaid drawing and a boxes-and-arrows one are named for what they show. */
-function nameOf(directive: string, body: string): string | null {
-  if (directive === "mermaid") return /^\s*sequenceDiagram\b/m.test(body) ? "sequence" : /^\s*stateDiagram/m.test(body) ? "states" : "flow";
-  if (directive === "flow" && /^\s*@step\b/m.test(body)) return "step-by-step";
-  // Plain code; `/code` is a walkthrough, which is another directive.
-  if (directive === "code") return null;
-  // A table in its frame is still a table.
-  if (directive === "matrix") return "table";
-  return blockOf(directive)?.name ?? null;
-}
+/** The name a block is asked for with; `null` for one no message can ask for. */
+const nameOf = (directive: string, body: string): string | null => blockOf(directiveKind(directive, body))?.name ?? null;
 
 /** The finished blocks of a text, by the names they are asked for with. What stands inside another block is part of it. */
 export function blocksWritten(markdown: string): string[] {
@@ -68,7 +61,7 @@ function writtenBy({ tool, args }: Pick<ToolCall, "tool" | "args">): string {
     case "docs.insert_block":
       return `::::::${text(given.directive)}\n${text(given.body)}\n::::::`;
     case "docs.insert_diagram":
-      return `:::flow\n${Array.isArray(given.steps) && given.steps.length > 0 ? "@step\n" : ""}:::`;
+      return ":::flow\n:::";
     case "docs.append_text":
       return text(given.markdown);
     case "docs.replace_text":

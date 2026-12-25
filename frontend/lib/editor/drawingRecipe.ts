@@ -58,7 +58,7 @@ function oldDrawing(block: string): { as: string; text: string; words: string[] 
 }
 
 /** The SVG as the model needs it: what is drawn where, without the arrowheads, styles and comments. */
-function sketch(svg: string): string {
+export function sketch(svg: string): string {
   const bare = svg.replace(/<(defs|style)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ");
   if (bare.length <= SVG_LIMIT) return bare;
   return drawingFacts(bare, [...bare.matchAll(/<g\b[^>]*\bid="([^"]+)"/g)].map((match) => ({ id: match[1] })));

@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 
-use super::{ArgKind, DirectiveSpec, Kind, PLAIN, find, kinds};
+use super::{ArgKind, DirectiveSpec, Kind, find, kinds};
 
 /// A block as the message box offers it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -98,7 +98,6 @@ pub fn asked_blocks() -> Vec<AskedBlock> {
 }
 
 fn asked(kind: &Kind, styles: Vec<String>, drawn: bool) -> AskedBlock {
-    let plain = PLAIN.iter().find(|plain| plain.id == kind.id);
     let menu = find(kind.id).and_then(|spec| spec.menu);
     AskedBlock {
         name: kind.id,
@@ -110,7 +109,7 @@ fn asked(kind: &Kind, styles: Vec<String>, drawn: bool) -> AskedBlock {
         icon: menu.map_or("", |menu| menu.icon),
         tone: menu.and_then(|menu| menu.tone),
         drawn,
-        is: plain.map(|plain| plain.written),
+        is: kind.written,
     }
 }
 

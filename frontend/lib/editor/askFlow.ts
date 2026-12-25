@@ -1,4 +1,4 @@
-import { askedAgain, askUntilRight, CHANGES_NOTHING, parseJsonObject, type Ask } from "./repairLoop";
+import { ANOTHER_KIND, askedAgain, askUntilRight, CHANGES_NOTHING, MAY_BE_ANOTHER_KIND, parseJsonObject, saysAnotherKind, type Ask } from "./repairLoop";
 import { CLEARER_SUGGESTION, type Suggestion } from "./askKinds";
 import { fixable } from "./diagramSpec";
 import { describeEdit, labels } from "./flowEdits";
@@ -142,13 +142,14 @@ function readChanges(value: unknown): FlowEdit[] | null {
   return Array.isArray(value) && value.every((item) => item && typeof item === "object" && typeof (item as { do?: unknown }).do === "string") ? (value as FlowEdit[]) : null;
 }
 
-export type FlowAnswer = { ok: true; proposal: FlowProposal } | { ok: false; problems: string[] };
+export type FlowAnswer = { ok: true; proposal: FlowProposal } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean };
 
 /**
  * Asks `question` about the drawing in `block`. An edit that cannot be made, or that spoils the drawing, goes back to the model; what was
- * already wrong with the drawing does not. After the last round the edits that can be made are kept and the others left out.
+ * already wrong with the drawing does not. After the last round the edits that can be made are kept and the others left out. `mayTurn`
+ * lets the model say that the author wants another kind of block.
  */
-export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, question: string, part: FlowPart | null, abandoned: () => boolean = () => false): Promise<FlowAnswer> {
+export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, question: string, part: FlowPart | null, abandoned: () => boolean = () => false, mayTurn = false): Promise<FlowAnswer> {
   const now = renderer.editFlow(block);
   if ("error" in now) return { ok: false, problems: now.error };
   const before = now.ok.spec;
@@ -159,15 +160,16 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
     const made = renderer.editFlow(block, [edit]);
     return "ok" in made && "done" in made.ok.outcomes[0] && JSON.stringify(made.ok.spec) === asItIs;
   };
-  const first = `${INSTRUCTION}\n\n${pointedAt(part)}The author asks: ${question}`;
+  const first = `${INSTRUCTION}\n\n${pointedAt(part)}The author asks: ${question}${mayTurn ? `\n${MAY_BE_ANOTHER_KIND}` : ""}`;
 
-  const result = await askUntilRight<FlowProposal>(
+  const result = await askUntilRight<FlowProposal | typeof ANOTHER_KIND>(
     ask,
     first,
     askedAgain(first),
     block,
     (reply) => {
       const read = parseJsonObject(reply) as { answer?: unknown; changes?: unknown } | null;
+      if (mayTurn && saysAnotherKind(read)) return { value: ANOTHER_KIND, problems: [] };
       const edits = readChanges(read?.changes);
       if (!read || !edits) return { value: null, problems: ['the answer was not a JSON object with "answer" and "changes"'] };
       const answer = typeof read.answer === "string" ? read.answer.trim() : "";
@@ -193,7 +195,8 @@ export async function askFlow(ask: Ask, renderer: FlowRenderer, block: string, q
     },
     abandoned,
   );
-  return result.ok ? { ok: true, proposal: result.value } : result;
+  if (!result.ok) return result;
+  return result.value === ANOTHER_KIND ? { ok: false, problems: [], anotherKind: true } : { ok: true, proposal: result.value };
 }
 
 /** What a reader would see wrong in either layout. */
