@@ -12,8 +12,9 @@ import { runAction } from "../../lib/actions/registry";
 import type { ReviewReader } from "../../lib/admin/client";
 import { pageBackground } from "../../lib/agent/background";
 import type { Command } from "../../lib/agent/composer";
-import { restoreContext } from "../../lib/agent/context";
+import { contextOpen, restoreContext } from "../../lib/agent/context";
 import { DRAFT_CHIP } from "../../lib/agent/editorContext";
+import type { Reply } from "../../lib/agent/reply";
 import { caretKind, sectionAround } from "../../lib/editor/composeTargets";
 import { readinessOf } from "../../lib/editor/readiness";
 import { rememberStage, stageFor, STAGES, type Stage, type StageTool } from "../../lib/editor/stages";
@@ -147,6 +148,8 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
     };
   });
   const commands = useCallback(() => commandsNow.current(), []);
+  /** Sends a question again through the box, which reads the posts it names with `@`. */
+  const again = (prompt: string, reply?: Reply | null) => composer.current?.submit(prompt, undefined, reply);
 
   return (
     <div className="ed-ai" ref={tab}>
@@ -179,11 +182,11 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
           onStop={stop}
           onResume={resume}
           onKeepWaiting={keepWaiting}
-          onRetry={(prompt, reply) => void sendChat(prompt, prompt, reply)}
+          onRetry={again}
           nextSteps={(prompt, reply) => ({
             retry_small: () => {
               armSmallModel();
-              void sendChat(prompt, prompt, reply);
+              again(prompt, reply);
             },
             reword: () => composer.current?.setDraft(prompt),
             new_chat: newChat,
@@ -208,7 +211,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
 
       <div className="ed-ai-comp">
         <WayBack room="editor" />
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} commands={commands} globalKeys={false} disabled={!aiModel} />
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} open={contextOpen} commands={commands} globalKeys={false} disabled={!aiModel} />
         <span className="cap">
           The same conversation as the Assistant page
           {aiModel ? ` · ${aiModel}` : ""}
