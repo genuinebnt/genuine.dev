@@ -123,6 +123,7 @@ pub mod style_sheet;
 pub mod tags_pack;
 mod thinking;
 pub mod thread_clear;
+pub mod thread_search;
 pub mod threads;
 pub mod tool_usage;
 pub mod turn_search;

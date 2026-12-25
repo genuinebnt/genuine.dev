@@ -2,7 +2,7 @@
 
 import { useLeaveRef } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref } from "react";
+import { Fragment, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { readRecentSearches, rememberSearch } from "@/lib/search/recent";
 import { highlightParts, rankSuggestions, type Suggestion } from "@/lib/search/suggest";
@@ -20,6 +20,13 @@ export interface TypeaheadProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   items?: Suggestion[];
   /** Suggestions from the server, requested after a pause in typing and aborted when stale. */
   fetchSuggestions?: (query: string, signal: AbortSignal) => Promise<Suggestion[]>;
+  /**
+   * What the field offers besides text, listed first and with an empty field too. An empty field then opens on a press or an arrow
+   * key only, so one that is focused by itself, or was just cleared, does not cover what is under it.
+   */
+  offers?: Suggestion[];
+  /** Enter takes the first offer: what is typed can only mean one of them. */
+  offersLead?: boolean;
   /** Names this field's recent searches, shown when it is focused and empty. Omit for no history. */
   recentScope?: string;
   /** The list under the field shows the matches itself, so having nothing to suggest is not worth a popup over it. */
@@ -44,11 +51,14 @@ export function Typeahead({
   onSubmit,
   items = NO_ITEMS,
   fetchSuggestions,
+  offers,
+  offersLead = false,
   recentScope,
   listsMatches = false,
   limit = 8,
   type = "search",
   onFocus,
+  onClick,
   onKeyDown,
   ref,
   ...inputProps
@@ -59,17 +69,19 @@ export function Typeahead({
   const menuLeave = useLeaveRef(menuRef);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  const [picked, setActive] = useState(-1);
   const [recent, setRecent] = useState<string[]>([]);
 
   const typed = value.trim();
   const remote = useRemoteSuggestions(value, fetchSuggestions);
   const local = useMemo(() => rankSuggestions(items, value, limit), [items, value, limit]);
-  const listed = useMemo((): Suggestion[] => {
-    if (!typed) return recent.map((text) => ({ value: text, detail: "recent" }));
+  const texts = useMemo((): Suggestion[] => {
+    if (!typed) return recent.map((text) => (offers ? { value: text, group: "Recent" } : { value: text, detail: "recent" }));
     const seen = new Set(local.map((s) => s.value.toLowerCase()));
     return [...local, ...remote.items.filter((s) => !seen.has(s.value.toLowerCase()))].slice(0, limit);
-  }, [typed, recent, local, remote.items, limit]);
+  }, [typed, recent, offers, local, remote.items, limit]);
+  const listed = useMemo(() => (offers ? [...offers, ...texts] : texts), [offers, texts]);
+  const active = picked < 0 && offersLead && offers?.length ? 0 : picked;
   const hasSource = items.length > 0 || fetchSuggestions !== undefined;
   const noMatches = !listsMatches && typed !== "" && hasSource && !remote.pending && listed.length === 0;
   const visible = open && (listed.length > 0 || noMatches || (remote.pending && typed !== ""));
@@ -79,16 +91,17 @@ export function Typeahead({
     setActive(-1);
     if (returnFocus) inputRef.current?.focus();
   };
-  const placement = useFloatingPlacement({ open: visible, triggerRef: inputRef, menuRef, onClose: close, minWidth: 240, measureKey: listed.length });
+  const placement = useFloatingPlacement({ open: visible, triggerRef: inputRef, menuRef, onClose: close, minWidth: offers ? 320 : 240, measureKey: listed.length });
 
   useEffect(() => {
     if (visible && active >= 0) menuRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [visible, active]);
 
   const accept = (suggestion: Suggestion, submit: boolean) => {
-    onChange(suggestion.value);
     setOpen(false);
     setActive(-1);
+    if (suggestion.take) return suggestion.take();
+    onChange(suggestion.value);
     if (!submit) return;
     if (recentScope) rememberSearch(suggestion.value, recentScope);
     onSubmit?.(suggestion.value);
@@ -139,12 +152,16 @@ export function Typeahead({
         onChange={(event) => {
           onChange(event.target.value);
           setActive(-1);
-          setOpen(true);
+          setOpen(!offers || event.target.value !== "");
         }}
         onFocus={(event) => {
           onFocus?.(event);
           if (recentScope) setRecent(readRecentSearches(recentScope));
-          setOpen(true);
+          if (!offers) setOpen(true);
+        }}
+        onClick={(event) => {
+          onClick?.(event);
+          if (offers) setOpen(true);
         }}
         onKeyDown={handleKeyDown}
       />
@@ -159,21 +176,27 @@ export function Typeahead({
           >
             <div id={listboxId} role="listbox" aria-label={`${inputProps["aria-label"]} suggestions`}>
               {listed.map((suggestion, index) => (
-                <div
-                  key={suggestion.value}
-                  id={`${listId}-${index}`}
-                  data-index={index}
-                  role="option"
-                  aria-selected={index === active}
-                  className={`k-opt${index === active ? " on" : ""}`}
-                  onMouseMove={() => active !== index && setActive(index)}
-                  onClick={() => accept(suggestion, true)}
-                >
-                  <span>
-                    {highlightParts(suggestion.label ?? suggestion.value, value).map((part, at) => (part.hit ? <mark key={at}>{part.text}</mark> : part.text))}
-                  </span>
-                  {suggestion.detail && <small>{suggestion.detail}</small>}
-                </div>
+                <Fragment key={`${suggestion.group ?? ""} ${suggestion.value}`}>
+                  {suggestion.group && suggestion.group !== listed[index - 1]?.group && (
+                    <p className="k-opt-g" role="presentation">
+                      {suggestion.group}
+                    </p>
+                  )}
+                  <div
+                    id={`${listId}-${index}`}
+                    data-index={index}
+                    role="option"
+                    aria-selected={index === active}
+                    className={`k-opt${index === active ? " on" : ""}`}
+                    onMouseMove={() => active !== index && setActive(index)}
+                    onClick={() => accept(suggestion, true)}
+                  >
+                    <span>
+                      {highlightParts(suggestion.label ?? suggestion.value, value).map((part, at) => (part.hit ? <mark key={at}>{part.text}</mark> : part.text))}
+                    </span>
+                    {suggestion.detail && <small>{suggestion.detail}</small>}
+                  </div>
+                </Fragment>
               ))}
               {noMatches && <div className="k-opt none">No suggestions for “{typed}”</div>}
               {remote.pending && listed.length === 0 && <div className="k-opt none">Searching…</div>}

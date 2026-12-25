@@ -343,6 +343,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   .ag-hl { position: static; flex: 1; min-height: 0; width: auto; border: 0; box-shadow: none; }
   .ag-hl .top { padding-inline: 6px; input, .new { height: 44px; } }
   .ag-hl .tabs { padding-inline: 6px; button { height: 44px; padding-inline: 12px; font-size: 12.5px; } }
+  .ag-hl .flt { padding-inline: 6px; li { height: 44px; font-size: 14px; } small { font-size: 14px; } button { width: 40px; height: 40px; } }
   .ag-hl .undo { margin-inline: 6px; padding-block: 0; button { min-height: 44px; padding-inline: 8px; } }
   .ag-hl :is(h5, .row .open small) { font-size: 11px; }
   .ag-hl .row .open b span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -374,26 +375,34 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .hd .hbtn.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}
 .ag-cb .hd .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 // Placed over the grid rows under the header, so it follows the header whatever height that wraps to.
-.ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:grid;grid-template-rows:auto auto auto minmax(0,1fr);border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
+.ag-hl{position:absolute;grid-area:2 / 1 / 4 / 2;inset-inline-start:0;top:0;bottom:0;z-index:5;width:min(340px,100%);display:flex;flex-direction:column;border-inline-end:1px solid var(--line2);background:var(--panel);box-shadow:12px 0 30px -22px var(--shadow)}
 .ag-cb.bare .ag-hl{grid-row:1 / -1;width:100%;border-inline-end:0;box-shadow:none}
 .ag-hl .top{display:flex;gap:8px;padding:10px 10px 6px;> :not(.new){flex:1;min-width:0}}
 .ag-hl .top input{width:100%;min-width:0;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);font:400 13px var(--sans);color:var(--fg);outline:0}
 .ag-hl .top input:focus{border-color:var(--vio)}
 .ag-hl .new{flex:none;height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--vio);color:var(--on-acc);font:600 12px var(--sans);cursor:pointer}
 .ag-hl .new:disabled{opacity:.45;cursor:not-allowed}
-.ag-hl .tabs{display:flex;gap:4px;padding:0 10px 6px}
+.ag-hl .flt{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:2px 10px 8px;list-style:none;max-height:40%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.ag-hl .flt::-webkit-scrollbar{display:none}
+.ag-hl .flt li{display:flex;align-items:center;gap:4px;height:28px;max-width:100%;padding-inline:9px 2px;border-radius:7px;background:var(--vio-bg);font-size:12.5px;font-weight:600;color:var(--fg)}
+.ag-hl .flt small{font-size:12.5px;font-weight:500;color:var(--mut)}
+.ag-hl .flt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-hl .flt button{flex:none;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mut);cursor:pointer}
+.ag-hl .flt button:hover{background:var(--raise);color:var(--fg)}
+.ag-hl .tabs{flex:none;display:flex;justify-content:space-between;gap:4px;padding:0 10px 6px;[role=tablist]{display:flex;gap:4px}}
 .ag-hl .tabs button{height:24px;padding:0 10px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-hl .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
 .ag-hl .undo{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;margin:0 10px 6px;padding:6px 10px;border-radius:8px;background:var(--raise);font-size:12px;color:var(--mut);animation:k-up var(--dur) var(--ease) both}
 .ag-hl .undo i{position:absolute;inset:auto 0 0 0;height:2px;background:var(--vio);transform-origin:left;animation:ag-drain linear forwards}
 .ag-hl .undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-hl .undo button{border:0;background:transparent;font:600 12px var(--sans);color:var(--vio);cursor:pointer}
-.ag-hl .rows{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 6px 10px}
+.ag-hl .rows{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 6px 10px}
 .ag-hl .rows::-webkit-scrollbar{display:none}
 .ag-hl h5{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;margin:0;padding:10px 8px 4px;background:var(--panel);font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .ag-hl h5 span{font-weight:500;letter-spacing:0}
 .ag-hl .none.keep{margin:8px 8px 0;font-size:11.5px}
 .ag-hl .none{margin:18px 10px;font-size:12.5px;line-height:1.55;color:var(--dim)}
+.ag-hl div.none{display:grid;justify-items:start;gap:10px;font-size:13px;color:var(--mut);p{margin:0;overflow-wrap:anywhere}}
 .ag-hl .row{position:relative;display:flex;align-items:flex-start;border-radius:8px;transition:background var(--dur-fast) var(--ease);animation:k-up var(--dur) var(--ease) both;animation-delay:calc(var(--i,0) * var(--stagger))}
 .ag-hl .row:hover,.ag-hl .row.cur{background:var(--raise)}
 .ag-hl .row .open{flex:1;min-width:0;display:grid;gap:1px;padding:7px 8px;border:0;background:transparent;text-align:start;cursor:pointer;color:var(--mut)}
@@ -753,6 +762,10 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 @keyframes ag-ring { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
 
 .ag-cb .fd { overflow-anchor: none; }
+// The answer a conversation was opened at, lit until the script takes the mark away. With motion off it goes at once instead of fading.
+@keyframes ag-lit { from, 55% { background: var(--vio-bg); box-shadow: 0 0 0 8px var(--vio-bg); } to { background: transparent; box-shadow: 0 0 0 8px transparent; } }
+[data-run][data-lit] { border-radius: 8px; background: var(--vio-bg); box-shadow: 0 0 0 8px var(--vio-bg); animation: ag-lit 2.4s var(--ease); } /* motion: a mark that stays long enough to be found */
+[data-run]:focus { outline: none; }
 .ag-cb .col > :is(.me, .bot, .day) { animation: k-up var(--dur) var(--ease) both; }
 .ag-cb .wel > *, .ag-cb .sug button, .ag-cb .rec { animation: k-up var(--dur-slow) var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * var(--stagger)); }
 .ag-cb .wel > :nth-child(2) { --i: 1; }

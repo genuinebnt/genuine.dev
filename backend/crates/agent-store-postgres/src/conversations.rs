@@ -1,12 +1,12 @@
 use agent_core::RunId;
 use agent_ports::BoxFuture;
 use agent_ports::stores::{
-    Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
+    About, Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
     ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, Shelf, StoreFailed, Subject,
-    Summary, Turn, TurnEnd, TurnSearch, TurnState, Wanted,
+    Summary, Turn, TurnEnd, TurnMark, TurnSearch, TurnState, Wanted,
 };
 use pgvector::Vector;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -106,6 +106,7 @@ struct ListedRow {
     newest: Option<String>,
     preview: String,
     hit: Option<String>,
+    hit_run: Option<Uuid>,
 }
 
 impl TryFrom<ListedRow> for Listed {
@@ -118,6 +119,7 @@ impl TryFrom<ListedRow> for Listed {
             newest: row.newest.as_deref().map(state).transpose()?,
             preview: row.preview,
             hit: row.hit,
+            hit_run: row.hit_run.map(RunId),
         })
     }
 }
@@ -159,6 +161,26 @@ impl TryFrom<TurnRow> for Turn {
             asked_at_ms: u64::try_from(row.asked_at_ms).map_err(failed)?,
         })
     }
+}
+
+/// What each mark is known by, as the list's query reads it.
+fn marks(marks: &[TurnMark]) -> Value {
+    marks
+        .iter()
+        .map(|mark| json!({ "runs": ids(&mark.runs), "answer": mark.answer }))
+        .collect()
+}
+
+fn subjects(about: &About) -> Value {
+    about
+        .subjects
+        .iter()
+        .map(|subject| json!({ "kind": subject.kind, "reference": subject.reference }))
+        .collect()
+}
+
+fn since_1970(ms: Option<u64>) -> Result<Option<i64>, StoreFailed> {
+    ms.map(i64::try_from).transpose().map_err(failed)
 }
 
 fn state(text: &str) -> Result<TurnState, StoreFailed> {
@@ -247,7 +269,8 @@ impl ConversationStore for PgConversations {
                 .only
                 .as_ref()
                 .map(|only| only.iter().map(|id| id.0).collect());
-            // The preview starts with the turn and the hit 50 characters before the match; both are 200 characters on one line.
+            let looked_for = filter.text.is_some() || !filter.turn.is_empty();
+            // The preview starts with the turn and the hit 50 characters before the words; both are 200 characters on one line.
             let rows: Vec<ListedRow> = sqlx::query_as(concat!(
                 "select ",
                 conversation_columns!(),
@@ -257,20 +280,35 @@ impl ConversationStore for PgConversations {
                  coalesce((select left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200) \
                            from agent_thread_turns u where u.thread_id = h.id or u.run_id = h.tip_run \
                            order by u.created_at desc, u.run_id desc limit 1), '') as preview, \
-                 (select regexp_replace(substring(v.txt from greatest(position(lower($3::text) in lower(v.txt)) - 50, 1) for 200), \
-                                        '\\s+', ' ', 'g') \
-                  from agent_thread_turns u, lateral (values (u.answer), (u.prompt)) v(txt) \
-                  where u.thread_id = h.id and position(lower($3::text) in lower(v.txt)) > 0 \
-                  order by u.created_at desc, u.run_id desc limit 1) as hit \
-                 from agent_threads h \
+                 m.hit, m.run_id as hit_run \
+                 from agent_threads h left join lateral ( \
+                     select u.run_id, coalesce( \
+                         (select regexp_replace(substring(v.txt from greatest(position(lower($3::text) in lower(v.txt)) - 50, 1) for 200), \
+                                                '\\s+', ' ', 'g') \
+                          from (values (1, u.answer), (2, u.prompt)) v(place, txt) \
+                          where position(lower($3::text) in lower(v.txt)) > 0 order by v.place limit 1), \
+                         left(regexp_replace(coalesce(nullif(u.answer, ''), u.prompt), '\\s+', ' ', 'g'), 200)) as hit \
+                     from agent_thread_turns u \
+                     where $6 and u.thread_id = h.id \
+                       and ($2::text is null or u.prompt ilike $2 or u.answer ilike $2 or ($7 and h.title ilike $2)) \
+                       and (not $8 or u.flagged_at is not null) \
+                       and ($9::bigint is null or (extract(epoch from u.created_at) * 1000)::bigint >= $9) \
+                       and ($10::bigint is null or (extract(epoch from u.created_at) * 1000)::bigint < $10) \
+                       and not exists ( \
+                           select 1 from jsonb_array_elements($11::jsonb) k \
+                           where not coalesce(k -> 'runs' ? u.run_id::text or u.answer ~ (k ->> 'answer'), false)) \
+                     order by u.run_id in (select w.run_id from agent_turns_to(h.tip_run) w) desc, u.created_at desc, u.run_id desc \
+                     limit 1) m on true \
                  where case $1::text \
                          when 'deleted' then h.deleted_at is not null \
                          when 'archived' then h.archived_at is not null and h.deleted_at is null \
                          else h.archived_at is null and h.deleted_at is null end \
-                   and ($2::text is null or h.title ilike $2 or exists ( \
-                         select 1 from agent_thread_turns u \
-                         where u.thread_id = h.id and (u.prompt ilike $2 or u.answer ilike $2))) \
+                   and (not $6 or m.run_id is not null or (not $7 and h.title ilike $2)) \
                    and ($4::uuid[] is null or h.id = any($4)) \
+                   and ($12::jsonb is null \
+                        or exists (select 1 from jsonb_array_elements($12) s \
+                                   where s ->> 'kind' = h.about_scope and s ->> 'reference' = h.about_ref) \
+                        or exists (select 1 from agent_thread_turns u where u.thread_id = h.id and u.run_id = any($13))) \
                  order by h.pinned desc, h.updated_at desc limit $5"
             ))
             .bind(shelf)
@@ -278,6 +316,14 @@ impl ConversationStore for PgConversations {
             .bind(&filter.text)
             .bind(only)
             .bind(filter.limit.map(i64::from))
+            .bind(looked_for)
+            .bind(!filter.turn.is_empty())
+            .bind(filter.turn.marked_wrong)
+            .bind(since_1970(filter.turn.asked_from_ms)?)
+            .bind(since_1970(filter.turn.asked_before_ms)?)
+            .bind(marks(&filter.turn.marks))
+            .bind(filter.about.as_ref().map(subjects))
+            .bind(filter.about.as_ref().map(|about| ids(&about.runs)))
             .fetch_all(&self.pool)
             .await
             .map_err(failed)?;

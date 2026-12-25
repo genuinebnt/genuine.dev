@@ -2,6 +2,7 @@ import { ownerFetch } from "../auth/session";
 import { DAY_MS } from "../dates";
 import { plural } from "../plural";
 import { AgentRefused, refusal } from "./client";
+import { searchParams, type ChatSearch } from "./chatFilters";
 import type { SentFile } from "./files";
 import type { Given } from "./given";
 import type { RunView } from "./reducer";
@@ -17,8 +18,12 @@ export type ThreadSummary = {
   updated_at: string;
   /** The start of the last answer (or question), one line of plain markdown. */
   preview: string;
-  /** The words around the search match, when something was searched and the match is not only in the title. */
+  /** The words around the search match, or the start of the answer that has what was asked for; none when only the title matched. */
   hit: string | null;
+  /** The answer the hit is from, to open the conversation at. */
+  hit_run?: string | null;
+  /** That answer is marked wrong. */
+  hit_wrong?: boolean;
   /** How it stands right now. Only the list says it. */
   state?: ThreadState;
   /** The owner paused it. */
@@ -70,9 +75,8 @@ async function check(res: Response): Promise<Response> {
   throw new AgentRefused(res.status, res.status === 401 ? "Sign in again to use the assistant." : "The conversations couldn't be loaded. Try again in a moment.");
 }
 
-export async function listThreads(query: string, view: ThreadView, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  const params = new URLSearchParams();
-  if (query.trim()) params.set("q", query.trim());
+export async function listThreads(search: ChatSearch | null, view: ThreadView, signal?: AbortSignal): Promise<ThreadSummary[]> {
+  const params = new URLSearchParams(search ? searchParams(search, new Date()) : {});
   if (view === "archived") params.set("archived", "true");
   if (view === "deleted") params.set("deleted", "true");
   const res = await check(await ownerFetch(`/api/admin/agent/threads?${params}`, { headers, cache: "no-store", signal }));

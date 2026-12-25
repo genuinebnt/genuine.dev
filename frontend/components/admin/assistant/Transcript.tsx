@@ -67,7 +67,7 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
       )}
       {view.status === "streaming" && <PartialCard cards={view.partials} />}
       {view.text && (
-        <div className="msg ai">
+        <div className="msg ai" data-run={view.runId}>
           <RichAnswer text={view.text} streaming={view.status === "streaming"} />
         </div>
       )}
