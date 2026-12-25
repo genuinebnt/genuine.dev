@@ -1,7 +1,7 @@
 import { Schema } from "@tiptap/pm/model";
 import { describe, expect, it } from "vitest";
-import { fencedCode, linePart, lineOf, withAdded } from "./askCode";
-import { blockBody, editLines } from "./askLines";
+import { fencedCode, linePart, lineOf } from "./askCode";
+import { blockBody } from "./askLines";
 
 const schema = new Schema({
   nodes: { doc: { content: "codeBlock+" }, codeBlock: { content: "text*", attrs: { language: { default: null }, filename: { default: null } } }, text: {} },
@@ -25,12 +25,5 @@ describe("a code block that is asked about", () => {
     expect(lineOf("line-3", 3)).toBe(3);
     expect(lineOf("line-3", 2)).toBeNull();
     expect(lineOf(null, 2)).toBeNull();
-  });
-
-  it("marks what a proposal wrote by its place in the code", () => {
-    const block = fencedCode(code("a\nb", { language: "rust" }));
-    const edited = editLines(block, [{ words: "", edits: [{ do: "after", line: 2, text: "x\ny" }] }]);
-    if ("error" in edited) throw new Error(edited.error);
-    expect(withAdded(edited.ok.block, new Set(edited.ok.fresh))).toBe('```rust ins="2,3"\na\nx\ny\nb\n```');
   });
 });

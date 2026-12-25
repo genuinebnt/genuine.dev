@@ -5,19 +5,18 @@ import { Selection } from "@tiptap/pm/state";
 import { runAction } from "../../lib/actions/registry";
 import { blockRunOf, blocksLabel, countOf, type BlockRun } from "../../lib/editor/blockRange";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
-import { useAssistantOn } from "../../lib/agent/available";
-import { askAboutSelection } from "./askAbout";
+import { openAt } from "./extensions/itemTalks";
+import { focusField, isMouse } from "./talk/focusField";
 import type { EditorSession } from "./useEditorSession";
 import LineIcon from "@/components/ui/LineIcon";
 
-/** Asks the assistant about every block of the run, or `null` when there is nothing to ask or no one to ask. */
-export function useAskAboutRun(session: EditorSession, run: BlockRun | null): (() => void) | null {
-  const assistantOn = useAssistantOn();
-  const { editor, aiModel } = session;
-  if (!editor || !run || !assistantOn || !aiModel) return null;
-  const range = { from: run.from, to: run.to };
-  if (quoteOf(editor.state.doc, range.from, range.to).trim() === "") return null;
-  return () => askAboutSelection(session, "text", range, "");
+/** Opens the small chat about every block of the run together, or `null` when there is nothing to ask or no one to ask. */
+function askAboutRun({ editor, aiModel, talks }: EditorSession, run: BlockRun | null): (() => void) | null {
+  if (!editor || !run || !aiModel || quoteOf(editor.state.doc, run.from, run.to).trim() === "") return null;
+  return () => {
+    talks.open({ mode: "replace", from: run.from, to: run.to });
+    if (isMouse()) focusField(editor);
+  };
 }
 
 /**
@@ -26,10 +25,14 @@ export function useAskAboutRun(session: EditorSession, run: BlockRun | null): ((
  */
 export function BlockRunBar({ session }: { session: EditorSession }) {
   const { editor } = session;
-  const state = useEditorState({ editor, selector: ({ editor: e }) => (e ? { run: blockRunOf(e.state.selection), count: e.state.doc.childCount } : null) });
-  const run = state?.run ?? null;
-  const ask = useAskAboutRun(session, run);
-  if (!editor || !state || !run) return null;
+  const state = useEditorState({ editor, selector: ({ editor: e }) => {
+    const run = blockRunOf(e.state.selection);
+    return { run, count: e.state.doc.childCount, asking: openAt(e.state, run?.from) !== null };
+  } });
+  const { run, count, asking } = state;
+  // While the blocks are asked about, their box has everything to do with them.
+  if (!run || asking) return null;
+  const ask = askAboutRun(session, run);
   const clear = () => editor.commands.command(({ tr }) => (tr.setSelection(Selection.near(tr.selection.$from)), true));
 
   return (
@@ -47,7 +50,7 @@ export function BlockRunBar({ session }: { session: EditorSession }) {
         <button type="button" className="k-btn xs" aria-label="Move up" data-tip="Move up" disabled={run.first === 0} onClick={() => void runAction("editor.moveBlock", { direction: "up" })}>
           <LineIcon name="up" size={12} />
         </button>
-        <button type="button" className="k-btn xs" aria-label="Move down" data-tip="Move down" disabled={run.last === state.count - 1} onClick={() => void runAction("editor.moveBlock", { direction: "down" })}>
+        <button type="button" className="k-btn xs" aria-label="Move down" data-tip="Move down" disabled={run.last === count - 1} onClick={() => void runAction("editor.moveBlock", { direction: "down" })}>
           <LineIcon name="down" size={12} />
         </button>
         <button type="button" className="k-btn xs" onClick={() => void runAction("editor.duplicateBlock")}>

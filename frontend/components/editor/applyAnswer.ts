@@ -3,7 +3,7 @@ import type { Node } from "@tiptap/pm/model";
 import { runAction } from "../../lib/actions/registry";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { withPurposes, type PurposeLine } from "../../lib/editor/purposes";
-import type { ComposeTarget } from "./useComposer";
+import type { ComposeTarget } from "./draftMarkdown";
 
 /** The whole top-level blocks `target` touches. */
 export function blockSpan(doc: Node, target: ComposeTarget): [number, number] {

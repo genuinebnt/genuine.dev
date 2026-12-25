@@ -18,16 +18,15 @@ import { BlockRunBar } from "./BlockRunBar";
 import { CodeWindow } from "./CodeWindow";
 import { useBlockMenu } from "./useBlockMenu";
 import { CaseCards } from "./CaseCard";
-import { ComposeCard } from "./ComposeCard";
+import { openAt as openTalkAt } from "./extensions/itemTalks";
+import { ItemTalks } from "./talk/ItemTalks";
 import { PickUpCard } from "./PickUpCard";
 import { PromiseBar, StartEntry, StartSectionCard, StartStrip } from "./startPost/StartPost";
 import { VisualCard } from "./VisualCard";
 import { RewriteCards } from "./RewriteCards";
 import { WaitingLines } from "./WaitingLines";
 import { SelectionTooltip } from "./SelectionTooltip";
-import { SuggestCard } from "./SuggestCard";
 import { TableHandles } from "./TableHandles";
-import { ImageAssistCard } from "./ImageAssistCard";
 import { KeyHint } from "../KeyHint";
 import { continueWriting, draftTags } from "./aiTasks";
 import { fieldId } from "../../lib/editor/documentSettings";
@@ -53,7 +52,8 @@ function blockAt(session: EditorSession, target: EventTarget | null, column: HTM
   if (!view || !(target instanceof Element)) return null;
   let element: Element | null = target;
   while (element && element.parentElement !== view.dom) element = element.parentElement;
-  if (!element) return null;
+  // An item's small chat stands between two blocks and is neither of them.
+  if (!element || element.matches("[data-talk]")) return null;
   const { doc } = view.state;
   let inside: number;
   try {
@@ -196,6 +196,8 @@ export function Canvas({ session }: { session: EditorSession }) {
   const title = useRef<HTMLTextAreaElement>(null);
   const dek = useRef<HTMLTextAreaElement>(null);
   const [hovered, setHovered] = useState<Hovered | null>(null);
+  // The frame of an item's open box runs where its handle would stand.
+  const isAsked = useEditorState({ editor, selector: ({ editor: e }) => openTalkAt(e.state, hovered?.pos) !== null });
 
   // The gutter holds a place in the document; an edit can move that block or take it away.
   useEffect(() => {
@@ -213,6 +215,7 @@ export function Canvas({ session }: { session: EditorSession }) {
   const onMove = (event: React.MouseEvent) => {
     // The handle stays on the block whose menu is open.
     if (!column || menu || (event.target as Element).closest?.(".ed-gut")) return;
+    if ((event.target as Element).closest?.("[data-talk]")) return setHovered(null);
     const block = blockAt(session, event.target, column);
     if (block && (block.index !== hovered?.index || block.top !== hovered?.top)) setHovered(block);
   };
@@ -308,7 +311,7 @@ export function Canvas({ session }: { session: EditorSession }) {
         <PromiseBar session={session} />
         <StartEntry session={session} />
         <div className="px ed-px" ref={setColumn} style={{ position: "relative" }} onKeyDown={onBodyKey} onMouseMove={onMove} onMouseLeave={() => !menu && setHovered(null)} onContextMenu={onContextMenu}>
-          {hovered && (
+          {hovered && !isAsked && (
             <div className="ed-gut" style={{ top: hovered.top, left: -60 }}>
               <button type="button" aria-label="Add a block below" data-tip="Add a block below" onClick={addBelow}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -329,11 +332,9 @@ export function Canvas({ session }: { session: EditorSession }) {
               <SelectionTooltip session={session} column={column} />
             </>
           )}
-          <ComposeCard session={session} column={column} />
+          <ItemTalks session={session} />
           <StartSectionCard session={session} column={column} />
           <VisualCard session={session} column={column} />
-          <SuggestCard session={session} column={column} />
-          <ImageAssistCard session={session} column={column} />
           <RewriteCards session={session} />
           <CaseCards editor={editor} />
           <WaitingLines session={session} />

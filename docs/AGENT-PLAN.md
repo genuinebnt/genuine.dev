@@ -2968,6 +2968,8 @@ Asked by the owner on 2026-12-21: several workers, different models by task diff
 
 Asked by the owner on 2026-12-22: how Ask AI should work on `:::` blocks such as diagrams, Mermaid and SVG. Board: `redesign/AskDrawing.html`, approved the same day ("Build all four, in order"). Every change stays a proposal until it is kept.
 
+Since 2026-12-25 the box under a drawing is the one every item of a post has (ADR 2026-12-25-asking-about-an-item-stays-with-the-item, board `redesign/AskOnItem.html`): each answer is a version, and the field improves it.
+
 **70.1 Drawings keep their recipe, and tap a part to ask**
 - [x] `:::flow`: a drawing stored as its boxes and arrows, with a layout for a wide column and one for a phone; written by "Add a diagram for it" and `docs.insert_diagram`
 - [x] Small edits to a recipe, each accepted or refused on its own (`render::diagram::edit`, WASM `edit_flow`)

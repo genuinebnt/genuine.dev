@@ -1,0 +1,124 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// The small chat under an item of the draft (board AskOnItem.html). The item keeps its place and its width; the frame round it and its box
+// is drawn outside of both, `--lead` being how far above the box the item starts.
+.ed-ws .it-slot { font: 400 15px/1.5 var(--sans); color: var(--fg); text-align: start; white-space: normal; user-select: text; }
+.ed-ws .it-away { display: none !important; } // Its own view may set a display of its own.
+.ed-ws .it {
+  --out: 18px;
+  position: relative; container: talk / inline-size; margin-block: 14px 30px;
+  :is(p, ul) { margin: 0; padding: 0; font: inherit; color: inherit; }
+}
+.ed-ws .it-frame {
+  position: absolute; z-index: 0; inset-inline: calc(-1 * var(--out)); inset-block: calc(-1 * var(--lead) - 14px) 0; pointer-events: none;
+  border: 1px solid color-mix(in oklab, var(--vio) 55%, var(--line)); border-radius: 14px;
+}
+.ed-ws .it-see {
+  margin-block-end: 14px;
+  > .px > :first-child { margin-block-start: 0; }
+  > .px > :last-child { margin-block-end: 0; }
+}
+.ed-ws .it-none, .ed-ws .it-alt { color: var(--dim); font-size: 14.5px; }
+.ed-ws .it-alt { margin-block-start: 8px; }
+.ed-ws .it-text {
+  ins { text-decoration: none; color: var(--grn); background: var(--grn-bg); border-radius: 4px; box-shadow: 0 0 0 2px var(--grn-bg); }
+  del { color: var(--dim); text-decoration-color: var(--bad); }
+}
+
+// ── what waits at an item whose box is closed ──
+.ed-ws .it-mark {
+  display: inline-flex; align-items: center; gap: 9px; min-block-size: 36px; margin-block: 0 22px; padding-inline: 13px; border-radius: 9px; background: var(--vio-bg); color: var(--vio); font: 600 14px var(--sans);
+  @include lit { background: color-mix(in oklab, var(--vio) 24%, transparent); }
+  .dot { flex: none; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--vio); animation: it-pulse calc(1s * var(--motion-scale)) infinite alternate; } /* motion: shows the answer is being written */
+}
+.ed-ws .it-wait {
+  flex: none; display: inline-flex; align-items: center; gap: 8px; block-size: 34px; padding-inline: 12px; border-radius: 9px; background: var(--vio-bg); color: var(--vio); font: 600 13.5px var(--sans); white-space: nowrap;
+  @include lit { background: color-mix(in oklab, var(--vio) 24%, transparent); }
+}
+
+// ── the box ──
+.ed-ws .it-box {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-inline: calc(1px - var(--out)); padding: 12px 16px 16px; border-block-start: 1px solid var(--line2); border-radius: 0 0 13px 13px; background: var(--panel);
+  outline: none; scroll-margin-block: 16px; animation: k-pop-in var(--dur) var(--ease) both;
+  .bh { display: flex; align-items: center; gap: 9px; min-block-size: 32px; font-size: 14px; font-weight: 600; > svg { flex: none; color: var(--vio); } > span { flex: 1; min-inline-size: 0; } }
+  .x { display: grid; place-items: center; inline-size: 32px; block-size: 32px; margin-inline-end: -6px; border-radius: 8px; color: var(--dim); @include lit { background: var(--raise); color: var(--fg); } }
+  .talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .me { justify-self: end; max-inline-size: 88%; padding: 8px 13px; border-radius: 13px 13px 4px 13px; background: var(--raise); overflow-wrap: anywhere; small { display: block; font-size: 13px; color: var(--vio); } }
+  .ai { max-inline-size: 62ch; color: var(--mut); overflow-wrap: anywhere; }
+  .now { display: flex; align-items: center; gap: 10px; color: var(--mut); }
+  .early { justify-self: start; min-block-size: 32px; font-size: 14px; font-weight: 600; color: var(--dim); @include lit { color: var(--fg); } }
+  .vers { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .note { font-size: 14.5px; color: var(--mut); }
+  .ticks {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
+    .k-check { min-block-size: 40px; padding: 4px 8px; gap: 12px; border-radius: 10px; font: inherit; color: var(--fg); &:hover:not(:disabled) { background: var(--raise); } }
+    .k-check[aria-checked="true"] .k-box { background: var(--grn); border-color: var(--grn); }
+    small { display: block; font-size: 13px; color: var(--dim); &.warn { color: var(--warn); } }
+  }
+  .lost { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--mut); > span { flex: 1; min-inline-size: 0; } }
+  .done { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14.5px; color: var(--mut); .k-btn { color: var(--acc); } }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .k-btn { min-block-size: 38px; padding-inline: 15px; border-radius: 9px; font: 600 14px var(--sans); &.ghost { padding-inline: 8px; } &.xs { min-block-size: 32px; } &[aria-pressed="true"] { background: var(--raise); border-color: var(--mut); } }
+  .k-btn.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+  .mix {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+    .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; > b { flex: none; inline-size: 18px; color: var(--dim); } }
+    .k-chip { block-size: auto; min-block-size: 34px; padding: 6px 11px; border-radius: 9px; font: 400 14px/1.4 var(--sans); white-space: normal; text-align: start; &.on { border-color: var(--vio); background: var(--vio-bg); color: var(--fg); } }
+  }
+}
+.ed-ws .it .seg {
+  display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-inline-size: 100%; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); overflow-x: auto; scrollbar-width: none;
+  button { block-size: 32px; min-inline-size: 38px; padding-inline: 12px; border-radius: 7px; font: 600 13.5px var(--sans); color: var(--mut); text-align: center; white-space: nowrap; }
+  button[aria-pressed="true"] { background: var(--raise); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+}
+
+// ── the field and what is worth asking ──
+.ed-ws .it-in {
+  display: flex; align-items: center; gap: 8px; min-block-size: 48px; padding: 4px; padding-inline-start: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  &:focus-within { border-color: var(--vio); }
+  &:has(.tok) { padding-inline-start: 8px; }
+  input { flex: 1; min-inline-size: 60px; block-size: 38px; border: 0; background: none; outline: 0; font: 400 16px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); opacity: 1; } }
+  .go { flex: none; display: grid; place-items: center; inline-size: 38px; block-size: 38px; border-radius: 9px; background: var(--vio); color: var(--on-acc); &:disabled { opacity: 0.45; } }
+  .tok {
+    --c: var(--vio);
+    flex: none; display: inline-flex; align-items: center; gap: 6px; max-inline-size: min(220px, 45%); min-block-size: 30px; padding-inline: 9px; border-radius: 8px; background: color-mix(in oklab, var(--c) 16%, transparent); color: var(--c); font: 600 13px var(--mono); white-space: nowrap;
+    span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+    svg { flex: none; }
+  }
+}
+.ed-ws .it-sugs {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  .sug {
+    display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-block-size: 36px; padding: 6px 13px; border-radius: 9px; background: var(--vio-bg); color: var(--fg); font: 500 14px/1.35 var(--sans); text-align: start; transition: background var(--dur-fast);
+    small { font-size: 13px; font-weight: 400; color: var(--mut); }
+    @include lit { background: color-mix(in oklab, var(--vio) 24%, transparent); }
+    &.all { background: none; color: var(--vio); }
+  }
+}
+
+// ── two versions, each with its own choice: words side by side, drawings and code under each other ──
+.ed-ws .it .pair {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+  .side { display: grid; grid-template: auto 1fr / minmax(0, 1fr); gap: 10px; }
+  .seg { justify-self: start; }
+  .see { container: drawing / inline-size; min-inline-size: 0; padding: 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); overflow-wrap: anywhere; > .px > :first-child { margin-block-start: 0; } > .px > :last-child { margin-block-end: 0; } }
+}
+@container talk (min-width: 520px) { .ed-ws .it .pair.w { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@media (max-width: 560px), (pointer: coarse) {
+  .ed-ws .it-mark, .ed-ws .it-wait { min-block-size: 44px; }
+  .ed-ws .it-box {
+    :is(.k-btn, .early, .ticks .k-check, .k-chip), .k-btn.xs { min-block-size: 44px; }
+    .x { inline-size: 44px; block-size: 44px; margin-inline-end: -10px; }
+  }
+  .ed-ws .it .seg button { block-size: 44px; min-inline-size: 44px; padding-inline: 8px; }
+  .ed-ws .it-in { .go { inline-size: 44px; block-size: 44px; } input { block-size: 44px; } .tok { min-block-size: 44px; } }
+  .ed-ws .it-sugs .sug { min-block-size: 44px; }
+}
+@media (max-width: 560px) {
+  .ed-ws .it { --out: 12px; }
+  .ed-ws .it-box { padding: 8px 14px 14px; .vers .seg { display: grid; inline-size: 100%; } .acts .go { flex: 1; } }
+}
+@keyframes it-pulse { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .it-box, .ed-ws .it-mark .dot { animation: none; } }

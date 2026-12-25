@@ -10,10 +10,12 @@ import { isRunnableLanguage } from "../../lib/runCode";
 import { cardsOf, CardWords } from "./CardWords";
 import { Rendered } from "./Rendered";
 import { ExpandButton } from "./ExpandIcon";
-import { isDrawing } from "./extensions/drawingAsk";
+import { isDrawing } from "../../lib/editor/isDrawing";
 import { openSourceAt } from "./extensions/sourceView";
 import { DrawingView } from "./drawing/DrawingView";
-import { useCodeAsk } from "./drawing/useCodeAsk";
+import { lineOf, linePart } from "../../lib/editor/askCode";
+import { isMouse } from "./talk/focusField";
+import { useAskPart } from "./talk/useAskPart";
 import { useCaseFix } from "./useCaseFix";
 import { SourceBox } from "./SourceBox";
 import { useSetAttributes } from "./useSetAttributes";
@@ -161,14 +163,14 @@ export function ImageView({ node, editor, getPos, selected }: NodeViewProps) {
 /** A fenced code block: file name, language, highlighted lines and line numbers in its header. */
 export function CodeBlockView({ node, editor, getPos }: NodeViewProps) {
   const setAttributes = useSetAttributes(getPos);
-  const { line: asked, tapLine, proposal: asWritten, box } = useCodeAsk({ node, editor, getPos });
-  const fixed = useCaseFix({ node, editor, getPos });
-  const proposal = asWritten ?? fixed;
+  const { part, tap } = useAskPart(editor, getPos);
+  const proposal = useCaseFix({ node, editor, getPos });
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlight = String(node.attrs.highlight ?? "");
   const lineNumbers = node.attrs.lineNumbers !== false;
   const lit = useMemo(() => parseLineRanges(highlight), [highlight]);
   const lines = Math.max(1, node.textContent.split("\n").length);
+  const asked = lineOf(part, lines);
 
   return (
     <NodeViewWrapper as="figure" className={`cb${lineNumbers ? "" : " nolines"}${node.attrs.wrap ? " wrap" : ""}`}>
@@ -219,14 +221,14 @@ export function CodeBlockView({ node, editor, getPos }: NodeViewProps) {
       </div>
       <div className="cb-body" style={proposal ? { display: "none" } : undefined}>
         {lineNumbers && (
-          // Hidden from screen readers, as numbers say nothing there: the bar's Ask list has the line the cursor is on.
+          // Hidden from screen readers, as numbers say nothing there: the code's own box takes a line by its number.
           <div className="cb-gutter" contentEditable={false} aria-hidden="true">
             {Array.from({ length: lines }, (_, index) => (
               <span
                 key={index}
                 className={[lit.has(index + 1) && "lit", asked === index + 1 && "on"].filter(Boolean).join(" ") || undefined}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => tapLine(index + 1)}
+                onClick={() => tap(linePart(index + 1), isMouse())}
               >
                 {index + 1}
               </span>
@@ -239,7 +241,6 @@ export function CodeBlockView({ node, editor, getPos }: NodeViewProps) {
         </pre>
       </div>
       {proposal}
-      {box}
     </NodeViewWrapper>
   );
 }

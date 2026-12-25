@@ -11,7 +11,7 @@ import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { lintMermaid } from "../../lib/editor/rustTypes";
 import { diagramHint, hasFigure, invalidReason, layoutReport, remember, visualCandidates, withoutRemembered, type LayoutReport } from "../../lib/editor/visual";
 import { applyAnswer } from "./applyAnswer";
-import { markdownBetween } from "./useComposer";
+import { markdownBetween } from "./draftMarkdown";
 import { outlineOf } from "./useVisual";
 import type { MenuIconName } from "../ui/menuIcons";
 

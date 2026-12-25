@@ -19,7 +19,8 @@ import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
 import { canvasRoom, DEFAULT_WIDTHS, isExpanded, MIN_CANVAS_PX, parseWidths, resized, RIGHT_EXPANDED, rightThatFitsBesideLeft, widestRight, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { insertTargetAt } from "../../lib/editor/composeTargets";
-import { continueWriting, fixSentence, requestRewrite, runCheckAction } from "./aiTasks";
+import { continueWriting, fixSentence, runCheckAction } from "./aiTasks";
+import { rewriteTask } from "./talk/itemTasks";
 import { openPhotoDrawing, runCodeTool } from "./runTool";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
@@ -138,7 +139,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   useKeptRewrites(session);
   useEffect(() => {
     // The grammar extension is built before the session, so it reads this from its storage.
-    if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => void fixSentence(session, range, message).catch(session.aiFailed);
+    if (session.editor) session.editor.storage.grammar.fixSentence = (range, message) => fixSentence(session, range, message);
   }, [session]);
   const { editor, layout, dispatchLayout, fields, sendChat, toasts, dismissToast } = session;
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -253,16 +254,16 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   );
   const onCheckAction = (check: Check) => void runAction("editor.doCheck", { check });
 
-  /** Writes the block the owner described: the composer shows it as a card, checked, and inserts it on Accept. */
+  /** Writes the block the owner described: it is a version in a box where it would go, until it is kept. */
   const describeBlock = (description: string) => {
     setOverlay(null);
     if (!editor) return;
-    void session.composer.run(description, insertTargetAt(editor.state.doc, editor.state.selection.from));
+    session.talks.ask({ asked: description, instruction: description, countedAs: "Write a block" }, insertTargetAt(editor.state.doc, editor.state.selection.from));
   };
   const onAi = (action: AiAction) => {
     if (!editor) return;
     const { from, to } = editor.state.selection;
-    void requestRewrite(session, action, from, to).catch(session.aiFailed);
+    session.talks.ask(rewriteTask(action), { mode: "replace", from, to });
   };
   const publishNow = () => void runAction("editor.publish", { mode: "now" });
   const [findSeed, setFindSeed] = useState<string | null>(null);

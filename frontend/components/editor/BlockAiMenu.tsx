@@ -3,16 +3,17 @@
 import { fieldProps } from "@/lib/fieldKinds";
 import type { Node as ProseNode } from "@tiptap/pm/model";
 import { useRef, useState } from "react";
-import { blockAiActions, blockAnswerProblem, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
+import { blockAiActions, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
+import { blockTask } from "./talk/itemTasks";
 import LineIcon from "../ui/LineIcon";
 import { moveInMenu } from "../ui/menuFocus";
 import type { EditorSession } from "./useEditorSession";
 
 /**
  * The block's own AI menu in the Block tab (board A5, N14): what the registry says this directive can have done to it, on the
- * block itself and not only on a text selection. Every rewrite comes back as a diff against the block, checked by the linter
+ * block itself and not only on a text selection. Every rewrite is a version in the block's own box, checked by the linter
  * before it shows; Explain opens the assistant panel with the block attached.
  */
 export function BlockAiMenu({ session, pos, node }: { session: EditorSession; pos: number; node: ProseNode }) {
@@ -27,7 +28,7 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
   const range = { from: pos, to: pos + node.nodeSize };
 
   const rewrite = (action: BlockAiAction, said: string) => {
-    void session.composer.run(blockInstruction(name, action, said), { mode: "replace", ...range }, { keepsWords: true, keptTo: (original, answer) => blockAnswerProblem(action, original, answer) });
+    session.talks.ask(blockTask(name, action, said.trim()), { mode: "replace", ...range });
     setAsking(null);
     setLine("");
   };

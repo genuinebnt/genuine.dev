@@ -6,7 +6,7 @@
  * the editor keeps no second copy. This module is the other half: it reads a block's Markdown into
  * label-and-text pairs and writes it back as another shape. Conversions the catalogue marks `shape` are
  * exact and run here with no model; the ones it marks `model` must choose wording or structure and go
- * through the composer. `meaningDelta` is the check both routes share: it lists every sentence a conversion
+ * through the item's small chat. `meaningDelta` is the check both routes share: it lists every sentence a conversion
  * dropped or added, so a card can show it before the author accepts.
  */
 
@@ -20,7 +20,7 @@ export type Shape = string;
 /** What each kind is called in a menu. */
 export const SHAPE_LABEL: Record<Shape, string> = Object.fromEntries(BLOCK_KINDS.map(({ id, label }) => [id, label]));
 
-/** How a conversion is done: `shape` is exact and needs no model; `model` is proposed by the composer. */
+/** How a conversion is done: `shape` is exact and needs no model; `model` is written by the assistant. */
 export type ConversionRoute = "shape" | "model";
 
 /** One entry of the matrix: where it can go, and what the author gives up. */
@@ -398,7 +398,7 @@ export function keepSentence(markdown: string, sentence: string): string {
   return `${lines.join("\n")}\n\n${sentence}`;
 }
 
-/** What to tell the composer when the author wants a result again with nothing dropped. */
+/** What to tell the assistant when the author wants a result again with nothing dropped. */
 export function keepEverySentenceInstruction(dropped: string[]): string {
   return `Keep every sentence of the original text. The last answer left out: ${dropped.map((sentence) => `“${sentence}”`).join(", ")}. Put each of them back in.`;
 }

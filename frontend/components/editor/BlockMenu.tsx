@@ -2,18 +2,16 @@
 
 import { NodeSelection } from "@tiptap/pm/state";
 import { runAction } from "../../lib/actions/registry";
-import { useAssistantOn } from "../../lib/agent/available";
 import { blockRunOf, blocksLabel, countOf, holdsBlock } from "../../lib/editor/blockRange";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
-import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
-import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
 import { hasBlockSettings } from "./BlockSettings";
 import { convertibleFrom } from "./ConvertField";
 import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
 import { TURN_MARKS, TYPED_MARKS } from "./turnMarks";
+import { focusField, isMouse } from "./talk/focusField";
 import { canStandAbreast, putSideBySide, turnBlock } from "./turnBlock";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -26,15 +24,12 @@ export type BlockMenuAt = {
   fromBar?: boolean;
 };
 
-const ASK_KINDS: Record<string, SelectionKind> = { codeBlock: "code", table: "table", callout: "directive", aside: "directive", directive: "directive", rawBlock: "directive" };
-
 /**
  * The menu of one block, opened from its drag handle, by right-clicking it or from "⋯" on its bar (board "Editor": "Drag or
- * open block menu"). Turn into, move, duplicate, delete, ask the assistant, and the way to the block's settings.
+ * open block menu"). Turn into, move, duplicate, delete, ask about it, and the way to the block's settings.
  */
 export function BlockMenu({ session, at, onClose }: { session: EditorSession; at: BlockMenuAt; onClose: () => void }) {
-  const { editor, renderer, aiModel } = session;
-  const assistantOn = useAssistantOn();
+  const { editor, renderer, aiModel, talks } = session;
   const phone = usePhoneEditor();
   const node = editor?.state.doc.nodeAt(at.pos);
   if (!editor || !node) return null;
@@ -48,7 +43,7 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
   const shapes = !at.fromBar && !run;
   const targets = shapes ? turnTargets(node) : [];
   const convertible = shapes && convertibleFrom(session, node) !== null;
-  const canAsk = !at.fromBar && assistantOn && Boolean(aiModel) && quoteOf(editor.state.doc, range.from, range.to).trim() !== "";
+  const canAsk = !at.fromBar && Boolean(aiModel) && (node.type.name === "image" || quoteOf(editor.state.doc, range.from, range.to).trim() !== "");
   // A phone has a sheet for the settings alone; the panel also says what the block is and what it can become.
   const hasSettings = !run && (!phone || hasBlockSettings(node));
 
@@ -58,6 +53,10 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
     if (run) editor.view.focus();
     else editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, at.pos)));
     act();
+  };
+  const ask = () => {
+    talks.open({ mode: "replace", ...range });
+    if (isMouse()) focusField(editor);
   };
   const settings = () => void runAction("editor.openPanel", { panel: "block" });
 
@@ -97,8 +96,8 @@ export function BlockMenu({ session, at, onClose }: { session: EditorSession; at
       </MenuRow>
       <MenuDivider />
       {canAsk && (
-        <MenuRow icon="star" onClick={choose(() => askAboutSelection(session, (!run && ASK_KINDS[node.type.name]) || "text", range, ""))}>
-          Ask the assistant
+        <MenuRow icon="star" onClick={choose(ask)}>
+          Ask about {run ? "these" : "this"}
         </MenuRow>
       )}
       {hasSettings && (

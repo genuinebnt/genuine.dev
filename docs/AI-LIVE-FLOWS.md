@@ -49,7 +49,7 @@ Nothing here runs in CI: it spends provider money. Record what was run in the PR
 - [x] Inbox: a change left waiting is listed and Accept applies it (2026-12-20)
 - [x] Assistant page: copy a post into a draft, turn an idea into a draft, start a series from a template; Allow, Undo (draft removed, idea back on the lane), Redo (2026-12-20)
 - [x] Review: a misspelt directive name comes back with its fix, no model call (2026-12-20)
-- [x] Selection tooltip: Shorten (a word-level diff, then Tweak and Reject), Ask and Make block (both end in the block composer card)
+- [x] Selection tooltip: Shorten (a word-level diff, then Tweak and Reject), Ask and Make block (both end in the small chat under the item, since 2026-12-25)
 - [x] Slash menu: `/ai <sentence>` ends in the composer card
 - [x] Assistant page: a short question, then a 9,000-character paste
 - [x] Floating panel

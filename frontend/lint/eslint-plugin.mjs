@@ -51,7 +51,7 @@ const usePlural = {
 
 /** What a chain or a command may do outside an action: move the cursor, and open, close or colour something. None of it changes the text. */
 const KEEPS_TEXT = new Set(
-  `focus blur run setMeta setTextSelection setNodeSelection scrollIntoView closeSource closeDrawingAsk askDrawing openCodeWindow closeCases tryCases dropPastedLink askPastedLink askLink
+  `focus blur run setMeta setTextSelection setNodeSelection scrollIntoView closeSource openCodeWindow closeCases tryCases dropPastedLink askPastedLink askLink
   showFound showSpoken setDiffLayout stopAsking putRewrites removeRewrites rejectRewrite restoreRewrite dismissSuggestion showGhost dismissGhost`.split(/\s+/),
 );
 const MOVES_ONLY = new Set(["setSelection", "setMeta", "scrollIntoView", "doc", "selection"]);

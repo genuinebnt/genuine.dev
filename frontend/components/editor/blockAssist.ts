@@ -1,24 +1,15 @@
 import { Fragment, type Node as ProseNode } from "@tiptap/pm/model";
 import { runAction } from "../../lib/actions/registry";
-import { CAPTION_INSTRUCTION, isIdentity, sortOrder, type SortDirection } from "../../lib/editor/blockActions";
-import { blockRangeAt, insertTargetAt } from "../../lib/editor/composeTargets";
+import { isIdentity, sortOrder, type SortDirection } from "../../lib/editor/blockActions";
+import { blockRangeAt } from "../../lib/editor/composeTargets";
 import { runnableIndex } from "../../lib/editor/selectionActions";
 import { lastFailure } from "../../lib/runnerReport";
 import { planDirectiveFix, repairInstruction } from "../../lib/editor/directiveFix";
 import { plural } from "../../lib/plural";
-import { imageContext } from "./aiTasks";
 import { blockSource } from "./ConvertField";
 import type { EditorSession } from "./useEditorSession";
 
 /** What the tooltip's non-text actions do to an image, a table or a directive block (S5 to S7). */
-
-/** A caption goes in after the image, as an italic line the composer's card shows before anything is written. */
-export function captionImage(session: EditorSession, pos: number): void {
-  const { editor } = session;
-  const image = editor?.state.doc.nodeAt(pos);
-  if (!editor || !image) return;
-  void session.composer.run(`${CAPTION_INSTRUCTION}\n\n${imageContext(editor.state.doc, pos)}`, insertTargetAt(editor.state.doc, pos + image.nodeSize));
-}
 
 /** The header row's words, which name the columns in the Sort menu; the first row stands in for a table with no header. */
 export function tableColumns(table: ProseNode): string[] {
@@ -50,7 +41,7 @@ export function setVariant(session: EditorSession, pos: number, variant: string)
 
 /**
  * Fixes the problems the linter reports in the directive block at `pos`: rules first, one undo step; what rules cannot
- * settle goes to the assistant, whose card shows the repair and checks it with the same linter before Accept.
+ * settle is asked in the block's own box, where the repair is a version checked with the same linter.
  */
 export function fixDirectiveArguments(session: EditorSession, pos: number): void {
   const { editor, renderer, notify } = session;
@@ -68,7 +59,7 @@ export function fixDirectiveArguments(session: EditorSession, pos: number): void
   }
   if (plan.kind === "assist") {
     const after = editor.state.doc.nodeAt(pos);
-    void session.composer.run(repairInstruction(plan.problems), { mode: "replace", from: pos, to: pos + (after?.nodeSize ?? node.nodeSize) });
+    session.talks.ask({ asked: "Fix its arguments", instruction: repairInstruction(plan.problems), countedAs: "Write a block" }, { mode: "replace", from: pos, to: pos + (after?.nodeSize ?? node.nodeSize) });
   }
 }
 

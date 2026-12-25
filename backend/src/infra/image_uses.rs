@@ -50,6 +50,9 @@ pub async fn uses_of(pool: &PgPool, url: &str) -> Result<Vec<ImageUse>, AppError
          select distinct d.title, 'words you set aside', d.slug from document_cuttings c join documents d on d.id = c.document_id
              where d.id not in (select id from now) and position($1 in c.body_markdown) > 0
          union all
+         select distinct d.title, 'a version Ask wrote', d.slug from document_item_talks t join documents d on d.id = t.document_id
+             where d.id not in (select id from now) and position($1 in t.talk::text) > 0
+         union all
          select distinct d.title, 'only in older versions', d.slug from document_revisions r join documents d on d.id = r.document_id
              where d.id not in (select id from now) and (r.cover_image = $1 or position($1 in r.body_markdown) > 0)
          union all

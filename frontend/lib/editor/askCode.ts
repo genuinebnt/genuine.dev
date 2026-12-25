@@ -26,12 +26,6 @@ export function lineOf(id: string | null, lines: number): number | null {
   return line >= 1 && line <= lines ? line : null;
 }
 
-/** `block` with the lines a proposal wrote marked as added; `fresh` are lines of the Markdown. */
-export function withAdded(block: string, fresh: ReadonlySet<string | number>): string {
-  const added = [...fresh].map((line) => Number(line) - OPENING).filter((line) => line >= 1);
-  return added.length === 0 ? block : block.replace("\n", ` ins="${added.join(",")}"\n`);
-}
-
 /** The block with the lines that go and the lines that come in their place, each marked. */
 export function withChange(node: Node, code: string): string {
   const lines = diffLines(node.textContent, code);

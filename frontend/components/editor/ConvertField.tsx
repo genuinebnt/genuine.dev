@@ -48,11 +48,11 @@ const missingFor = (conversion: Conversion) => conversion.note.split("; ").find(
 
 /**
  * What a list or a list-like block can become (board "Editor assistant tools", "convert and make it visual"). Exact
- * conversions need no model and are previewed before they are applied; the ones that must choose wording go to the
- * composer, whose card checks the answer.
+ * conversions need no model and are previewed before they are applied; the ones that must choose wording are
+ * asked in the block's own box, where the answer is a version.
  */
 export function useConversions(session: EditorSession, pos: number, node: Node) {
-  const { editor, composer, aiModel } = session;
+  const { editor, talks, aiModel } = session;
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [unfitShown, setUnfitShown] = useState(false);
   const [allShown, setAllShown] = useState(false);
@@ -79,7 +79,7 @@ export function useConversions(session: EditorSession, pos: number, node: Node) 
       if (markdown) setProposal({ to: conversion.to, markdown, note: changeIn(conversion), delta: meaningDelta(source, markdown) });
     },
     ask: (conversion: Conversion) => {
-      if (from) void composer.run(conversionInstruction(from, conversion.to), { mode: "replace", ...range }, { keepsWords: true, block: conversion.to });
+      if (from) talks.ask({ asked: `Turn it into ${SHAPE_LABEL[conversion.to].toLowerCase()}`, instruction: conversionInstruction(from, conversion.to), to: conversion.to, keepsWords: true, countedAs: "Turn into" }, { mode: "replace", ...range });
     },
     accept: () => {
       if (proposal) runAction("editor.putIn", { ...range, markdown: proposal.markdown });

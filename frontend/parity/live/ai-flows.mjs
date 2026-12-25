@@ -162,26 +162,27 @@ await step("selection tooltip: Shorten", async () => {
   await owner.getByRole("button", { name: "Reject" }).click();
   await owner.waitForSelector(".ag-bk", { state: "detached", timeout: 5_000 });
 });
-await step("selection tooltip: Ask", async () => {
+/** Selects the first paragraph and opens the small chat about it from the bar over the words. */
+const askAboutParagraph = async (line) => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
   await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
   await paragraph().click({ clickCount: 3 });
   await owner.locator(".ag-sel").getByRole("button", { name: /Ask/ }).first().click();
-  await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Make this plainer.");
+  await owner.locator(".it-in input").fill(line);
   await owner.keyboard.press("Enter");
-  await owner.waitForSelector(".ag-bk", { timeout: 60_000 });
-  // A suggestion left unanswered is still there when the draft is opened again.
-  await owner.getByRole("button", { name: "Reject" }).click();
+};
+await step("selection tooltip: Ask, then improve the answer", async () => {
+  await askAboutParagraph("Make this plainer.");
+  await owner.getByRole("button", { name: "Keep version 1" }).waitFor({ timeout: 60_000 });
+  await owner.locator(".it-in input").fill("Shorter, and keep the first sentence.");
+  await owner.keyboard.press("Enter");
+  await owner.getByRole("button", { name: "Keep version 2" }).waitFor({ timeout: 60_000 });
+  await owner.getByRole("button", { name: "Discard" }).click();
 });
-await step("selection tooltip: Ask a question, answered in the panel and never in place of the text", async () => {
-  await owner.goto(`${BASE}/admin/edit/${SLUG}`);
-  await owner.waitForSelector(".ProseMirror", { timeout: 60_000 });
-  await paragraph().click({ clickCount: 3 });
-  await owner.locator(".ag-sel").getByRole("button", { name: /Ask/ }).first().click();
-  await owner.locator(".ag-tip input, .ag-tip textarea").first().fill("Is this accurate? Answer briefly.");
-  await owner.keyboard.press("Enter");
-  await owner.locator(".ag-dk-main").getByRole("button", { name: "Suggest a fix as a diff" }).waitFor({ timeout: 120_000 });
-  if (await owner.locator(".ag-bk").count()) throw new Error("the answer was offered in place of the text");
+await step("selection tooltip: Ask a question, answered in words and never in place of the text", async () => {
+  await askAboutParagraph("Is this accurate? Answer briefly.");
+  await owner.locator(".it-box p.ai").last().waitFor({ timeout: 120_000 });
+  if (await owner.getByRole("button", { name: /^Keep version/ }).count()) throw new Error("the answer was offered in place of the text");
 });
 
 await step("slash: /ai <sentence>", async () => {
@@ -193,7 +194,7 @@ await step("slash: /ai <sentence>", async () => {
   await owner.keyboard.type("/ai a warning callout that fsync is not free", { delay: 20 });
   await owner.waitForTimeout(800);
   await owner.keyboard.press("Enter");
-  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+  await owner.locator(".it-box").getByRole("button", { name: /^Keep version/ }).waitFor({ timeout: 60_000 });
 });
 await step("selection tooltip: Make block", async () => {
   await owner.goto(`${BASE}/admin/edit/${SLUG}`);
@@ -202,7 +203,7 @@ await step("selection tooltip: Make block", async () => {
   await owner.locator(".ag-sel").getByRole("button", { name: "More" }).click();
   await owner.locator(".ag-sel").getByRole("menuitem", { name: /Make block/ }).click();
   await owner.locator('.ag-sel .ag-menu [role="menuitem"]').first().click();
-  await owner.waitForSelector(".ed-aicard", { timeout: 60_000 });
+  await owner.locator(".it-box").getByRole("button", { name: /^Keep version/ }).waitFor({ timeout: 60_000 });
 });
 
 await step("assistant page: short question", async () => {

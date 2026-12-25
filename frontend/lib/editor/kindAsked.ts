@@ -31,3 +31,6 @@ export function kindAsked(question: string, from: string | null): KindAsked | nu
   if (written) return { to: written.id, bare: turn !== null ? rest === "" : plain(question.replace(WRITTEN, " ")).trim() === "" };
   return named && named.kind.id !== from ? { to: named.kind.id, bare: rest === "" } : null;
 }
+
+/** Whether a request speaks of any kind of block, so that the model has to know how each is written. */
+export const namesAKind = (question: string): boolean => question.includes(":::") || NAMES.some(({ name }) => plain(question).includes(name));

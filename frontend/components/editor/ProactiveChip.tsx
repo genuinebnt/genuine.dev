@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { requestRewrite } from "./aiTasks";
+import { rewriteTask } from "./talk/itemTasks";
 import { useProactiveChip, type ProactiveSelection } from "./useProactiveChip";
 import type { EditorSession } from "./useEditorSession";
 import CloseIcon from "../ui/CloseIcon";
@@ -33,7 +33,7 @@ export function ProactiveChip({ session, column, selection, ready }: { session: 
   if (!action) return null;
   const accept = () => {
     dismiss();
-    void requestRewrite(session, action, from, to).catch(session.aiFailed);
+    session.talks.ask(rewriteTask(action), { mode: "replace", from, to });
   };
   const style = { position: "absolute", zIndex: 6, top: place?.top ?? 0, left: place?.left ?? 0, visibility: place ? "visible" : "hidden" } as CSSProperties;
   return (

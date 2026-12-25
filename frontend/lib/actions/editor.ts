@@ -10,6 +10,7 @@ import type { Check } from "../editor/checks";
 import { findMatches, replaceMatches } from "../editor/find";
 import { onItsOwnLine } from "../editor/formulas";
 import { acceptAllRewrites } from "../../components/editor/extensions/aiSuggestion";
+import { openBlock } from "../../components/editor/extensions/itemTalks";
 import { writeCode } from "../editor/blockCode";
 import { moveDefinition } from "../editor/assumedTerms";
 import { applyFinding, sectionStart, type ReviewItem } from "../editor/review";
@@ -390,12 +391,12 @@ const openCode: EditorAction<{ pos: number; window?: boolean }> = {
   run: ({ editor }, { pos, window: large }) => ((large ? editor.commands.openCodeWindow(pos) : editor.commands.openSource(pos)) ? done() : refused("That block has no code to open.")),
 };
 
-const askDrawing: EditorAction<{ pos: number }> = {
-  id: "editor.askDrawing",
+const askBlock: EditorAction<{ pos: number }> = {
+  id: "editor.askBlock",
   tier: "T0",
   input: schema({ pos: { type: "integer" } }, ["pos"]),
   enabled: visual,
-  run: ({ editor }, { pos }) => (editor.commands.askDrawing(pos) ? done() : refused("That block is not a drawing.")),
+  run: ({ editor }, { pos }) => (openBlock(editor, pos) ? done() : refused("There is no block there.")),
 };
 
 const readPage: EditorAction<None> = {
@@ -945,7 +946,7 @@ const EDITOR_ACTIONS = {
   openInsertMenu,
   openMedia,
   openCode,
-  askDrawing,
+  askBlock,
   readPage,
   setTypewriter,
   setGrammar,

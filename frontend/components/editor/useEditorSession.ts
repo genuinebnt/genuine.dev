@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useRouter } from "next/navigation";
 import { createDocument } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
-import { useEditor } from "@tiptap/react";
+import { useEditor, useEditorState } from "@tiptap/react";
 import {
   adminAiCompose,
   adminChangeLifecycle,
@@ -34,7 +34,8 @@ import { pageAt } from "../../lib/editor/clipboard";
 import { SITE_URL } from "../../lib/site";
 import { postBrief } from "../../lib/editor/postBrief";
 import { withResult, type AiResult, type AiResultRequest } from "./aiResults";
-import { useComposer } from "./useComposer";
+import { useItemTalks } from "./talk/useItemTalks";
+import { openTalk } from "./extensions/itemTalks";
 import { useVisual } from "./useVisual";
 import { useSplit } from "./useSplit";
 import { useFieldUndo } from "./useFieldUndo";
@@ -45,8 +46,6 @@ import { useSavedElsewhere } from "./useSavedElsewhere";
 import { differsFrom, fieldsInCopy, localCopy } from "../../lib/editor/localCopy";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { useSessionGuard } from "../admin/session/useSessionGuard";
-import { useSuggest } from "./useSuggest";
-import { useImageAssist } from "./useImageAssist";
 import { useAssistantThread } from "../admin/assistant/AssistantProvider";
 import { currentAttached, useAttached } from "../../lib/agent/attached";
 import { contextOpen, pageContext, provideContext, refreshContext, restoreContext } from "../../lib/agent/context";
@@ -953,7 +952,16 @@ export function useEditorSession(initial: EditDoc) {
     setAiResults((results) => withResult(results, request, Date.now()));
     dispatchLayout({ type: "openRight", tab: "ai" });
   }, [dispatchLayout]);
-  const composer = useComposer({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
+  const addressOf = useCallback(() => savedSlug.current, []);
+  const talks = useItemTalks({
+    editor,
+    renderer,
+    post: () => ({ document: markdown(), meta: postBrief(fieldsRef.current) }),
+    slug: initial.slug,
+    addressOf,
+    isFirstSave: !initial.slug && historyVersion === 1,
+    notify,
+  });
   const visual = useVisual({ editor, renderer, fields: () => fieldsRef.current, notify, aiFailed });
   const visualPass = useVisualPass({ editor, renderer, fields: () => fieldsRef.current, markdown, notify, aiFailed });
   const split = useSplit({ editor, renderer, fields: () => fieldsRef.current, holdsForeignWords, notify, aiFailed });
@@ -969,13 +977,12 @@ export function useEditorSession(initial: EditDoc) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startOpen]);
   const startPost = useStartPost({ tab, editor, renderer, fields: () => fieldsRef.current, markdown, aiReady: aiModel !== null, notify, onActiveChange: setStartOpen });
-  const suggest = useSuggest({ editor, renderer, ask, aiFailed, notify });
-  const imageAssist = useImageAssist({ editor, ask, aiFailed });
-  const cardWorking = [composer, visual, suggest, imageAssist].some(({ state }) => state.phase === "working");
-  // Their cards sit on the page, under the block they are about.
+  const askedItem = useEditorState({ editor, selector: ({ editor: e }) => openTalk(e.state)?.id ?? null });
+  const isDrawingIt = visual.state.phase === "working";
+  // What is asked about and its answer stand on the page, under the block they are about.
   useEffect(() => {
-    if (cardWorking) showPage();
-  }, [cardWorking, showPage]);
+    if (isDrawingIt || askedItem) showPage();
+  }, [isDrawingIt, askedItem, showPage]);
   // The draft and the selected words are what the editor hands the assistant, shown as chips wherever the thread is.
   const attached = useAttached();
   useEffect(() => {
@@ -1186,7 +1193,7 @@ export function useEditorSession(initial: EditDoc) {
     createStub,
     ask,
     askWithPictures,
-    composer,
+    talks,
     aiResults,
     setAiResults,
     openResult,
@@ -1197,8 +1204,6 @@ export function useEditorSession(initial: EditDoc) {
     startOpen,
     pageAsked,
     setPageAsked,
-    suggest,
-    imageAssist,
     aiFailed,
     assistant,
     sendChat,

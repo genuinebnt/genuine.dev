@@ -89,6 +89,9 @@ pub struct ComposeReq {
     /// and nowhere else. Ask `GET /admin/ai/availability` first whether the model reads pictures.
     #[serde(default)]
     pictures: Vec<String>,
+    /// Asks for one sentence to the author on what was done, returned as `said` and never as part of the Markdown.
+    #[serde(default)]
+    say: bool,
 }
 
 /// The most pictures one request carries.
@@ -155,6 +158,8 @@ pub struct ComposeOut {
     attempts: usize,
     /// The catalogue directives the answer uses, so the card can name them.
     directives: Vec<String>,
+    /// What the model says it did, when `say` asked for that and it answered.
+    said: Option<String>,
 }
 
 pub async fn compose(
@@ -234,6 +239,7 @@ pub async fn compose(
         markdown: outcome.markdown,
         diagnostics: outcome.diagnostics,
         attempts: outcome.attempts,
+        said: outcome.said,
     }))
 }
 
@@ -282,11 +288,13 @@ async fn text_task(
         Ok(ai::complete_with(settings, request, pictures, &call).await?)
     })
     .await?;
+    let (said, answer) = split_said(&completed.text);
     Ok(Json(ComposeOut {
-        markdown: completed.text.trim().to_owned(),
+        markdown: answer.trim().to_owned(),
         diagnostics: Vec::new(),
         attempts: 1,
         directives: Vec::new(),
+        said,
     }))
 }
 
@@ -323,7 +331,29 @@ fn text_task_prompt(req: &ComposeReq) -> String {
     if !req.selection.trim().is_empty() {
         user.push_str(&format!("\nMaterial:\n{}\n", req.selection.trim()));
     }
+    if req.say {
+        user.push_str(SAY_FIRST);
+    }
     user
+}
+
+const SAID: &str = "SAID:";
+const SAY_FIRST: &str = "\nBefore the answer itself write one line that starts with `SAID:` and tells the author in one plain sentence \
+    of at most 25 words what you did, and what you left alone when they asked for that. It is not part of the answer. Then an empty \
+    line, then the answer.\n";
+
+/// The sentence to the author that an answer opens with, when it has one, and the answer without it.
+fn split_said(answer: &str) -> (Option<String>, &str) {
+    let opening = answer.trim_start();
+    let (first, rest) = opening.split_once('\n').unwrap_or((opening, ""));
+    let bare = first.trim_start_matches(['*', '`', '_']);
+    match bare.strip_prefix(SAID) {
+        Some(said) => {
+            let said = said.trim_start_matches(['*', '`', '_']).trim();
+            ((!said.is_empty()).then(|| said.to_owned()), rest)
+        }
+        None => (None, answer),
+    }
 }
 
 /// The system and user messages a request for a block opens with.
@@ -449,6 +479,9 @@ fn user_prompt(req: &ComposeReq) -> String {
             req.instruction.trim()
         ));
     }
+    if req.say {
+        out.push_str(SAY_FIRST);
+    }
     out
 }
 
@@ -546,6 +579,8 @@ pub(super) struct Outcome {
     /// What the last answer would still add that a proposal may not; such an answer is never handed to the editor.
     pub(super) refused: Vec<String>,
     pub(super) attempts: usize,
+    /// The sentence to the author: a correction is asked for without one, so it is the last that was given.
+    said: Option<String>,
 }
 
 pub(super) type Asked = Pin<Box<dyn Future<Output = Result<Completed, ApiError>> + Send>>;
@@ -560,12 +595,15 @@ pub(super) async fn compose_rounds(
     mut ask: impl FnMut(Vec<AiMessage>) -> Asked,
 ) -> Result<Outcome, ApiError> {
     let mut attempts = 0;
+    let mut said = None;
     loop {
         attempts += 1;
         let completed = ask(messages.clone()).await?;
         // What a rule can put right (a misspelt name, a fence that never closes) costs no second model call.
+        let (now_said, body) = split_said(&completed.text);
+        said = now_said.or(said);
         let (markdown, diagnostics, refused) = cpu::in_place(|| {
-            let answer = unwrap_answer(&completed.text);
+            let answer = unwrap_answer(body);
             let markdown = render::lint::mend_directives(&answer, None).markdown;
             let diagnostics = problems(&markdown);
             let refused = render::proposal::problems(replaced, &markdown);
@@ -577,6 +615,7 @@ pub(super) async fn compose_rounds(
                 diagnostics,
                 refused,
                 attempts,
+                said,
             });
         }
         let list = diagnostics
@@ -737,6 +776,22 @@ mod tests {
         assert_eq!(outcome.markdown, "Plain text is fine.");
     }
 
+    #[tokio::test]
+    async fn the_sentence_to_the_author_is_kept_out_of_the_markdown_and_outlives_a_correction() {
+        let (_, ask) = scripted(vec![
+            "SAID: It is a warning now.\n\n```markdown\n:::tip-box tip \"Cache\"\nWarm it first.\n:::\n```",
+            ":::callout tip \"Cache\"\nWarm it first.\n:::",
+        ]);
+        let outcome = compose_rounds("", opening(), 3, ask).await.unwrap();
+        assert_eq!(outcome.said.as_deref(), Some("It is a warning now."));
+        assert!(outcome.markdown.starts_with(":::callout"));
+        assert_eq!(
+            split_said("SAID: Done.\n\nOne.\n\nTwo.").1.trim(),
+            "One.\n\nTwo."
+        );
+        assert_eq!(split_said("He SAID: no.").1, "He SAID: no.");
+    }
+
     #[test]
     fn an_answer_wrapped_in_a_markdown_fence_is_unwrapped_but_a_code_fence_is_kept() {
         assert_eq!(
@@ -776,6 +831,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         };
         let prompt = user_prompt(&req);
         for expected in [
@@ -806,6 +862,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         };
         let prompt = user_prompt(&req);
         assert!(prompt.contains("- Big") && prompt.contains("near the caret"));
@@ -825,6 +882,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         });
         assert!(req.before.ends_with("near") && !req.before.contains("far"));
         assert!(req.after.starts_with("near") && !req.after.contains("far"));
@@ -846,6 +904,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         };
         let prompt = user_prompt(&without_the_draft(req, true));
         assert!(prompt.contains("Keep this.") && prompt.contains("Title: Locks"));
@@ -865,6 +924,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         };
         let open = text_task_prompt(&req);
         assert!(open.contains("# Caches") && open.contains("Material:\nImage file: /u/cache.png"));
@@ -910,6 +970,7 @@ mod tests {
             with_section: false,
             previous: None,
             pictures: Vec::new(),
+            say: false,
         };
         let prompt = user_prompt(&req);
         assert!(
