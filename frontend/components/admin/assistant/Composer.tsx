@@ -3,33 +3,26 @@
 import { areaProps } from "@/lib/fieldKinds";
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { onOutsidePress } from "../../../lib/outsidePress";
-import { adminGet, adminList } from "../../../lib/admin/client";
 import {
   MODES,
   applyChoice,
-  attachedChars,
-  contextFor,
   filterCommands,
-  filterPosts,
-  mentionedSlugs,
   meterText,
   overBudget,
-  postAttachment,
   triggerAt,
   triggerKey,
   type Command,
-  type PostAttachment,
-  type PostChoice,
   type Trigger,
 } from "../../../lib/agent/composer";
 import type { Background, OpenPage } from "../../../lib/agent/context";
+import { partKind } from "../../../lib/agent/askedBlocks";
+import { choicesOf, matching, withPointed, withoutPointer, type Pointed } from "../../../lib/agent/pointAt";
 import { downloadConversation } from "../../../lib/agent/exportChat";
 import { ACCEPT, unreadWarning } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
 import { reportAsking } from "../../../lib/agent/typing";
 import { useAiGate } from "../../../lib/ai/useAiGate";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
-import { holdsImportedWords } from "../../../lib/imported";
 import { failureWords } from "../../../lib/failureWords";
 import { replyLine, type Reply } from "../../../lib/agent/reply";
 import { KeyHint } from "../../KeyHint";
@@ -39,9 +32,12 @@ import type { ChatSurface } from "../../../lib/actions/chat";
 import { runAction } from "../../../lib/actions/registry";
 import { useAssistantThread } from "./AssistantProvider";
 import Closable from "./Closable";
+import ComposerMenu, { type BoxMenu, type MenuRow } from "./ComposerMenu";
 import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
 import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
+import { Marked, PointCard } from "./PointedAt";
+import { PartGone, usePoints } from "./usePoints";
 import { useAppCommands } from "./useAppCommands";
 import { useAttachedFiles } from "./useAttachedFiles";
 import { useConversationDeeds } from "./useConversationDeeds";
@@ -49,7 +45,6 @@ import { filesOfSame, replyOf } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import { useStamped } from "./useStamped";
 import VoiceBar from "./VoiceBar";
-import CloseIcon from "../../ui/CloseIcon";
 
 const DRAFT_KEY = "genuine:assistant.draft";
 const MAX_HEIGHT = 200;
@@ -94,21 +89,21 @@ type Props = {
 
 /**
  * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
- * posts attached to a message, `@` for a post and `/` for a command, a message queued behind a run, and the meter of what is attached.
+ * what a message points at with `@`, `/` for a command, a message queued behind a run, and the meter of what goes along.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
   const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin, setHistoryOpen } = useAssistantThread();
   const deeds = useConversationDeeds();
   const box = useRef<HTMLTextAreaElement>(null);
+  /** The same words behind the box, which marks what they point at. */
+  const mirror = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
-  const [attachedPosts, setAttachedPosts] = useState<PostAttachment[]>([]);
   const [aim, setAim] = useState<Aim | null>(null);
   const [reply, setReply] = useState<Reply | undefined>(undefined);
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  const [posts, setPosts] = useState<PostChoice[] | null>(null);
   const [notice, setNotice] = useStamped<string>();
   const [over, setOver] = useState(false);
   const { files, uploading, add: addFiles, remove: removeFile, release: releaseFiles, putBack } = useAttachedFiles(setNotice);
@@ -152,47 +147,72 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     return found && triggerKey(found) !== dismissed ? found : null;
   }, [draft, caret, dismissed]);
 
-  /** Your posts, read the first time `@` is typed or sent, and kept for the rest of the visit. */
-  const listPosts = useCallback(async (): Promise<PostChoice[]> => {
-    if (posts) return posts;
-    const listed = (await adminList()).map(({ slug, title, status, kind }) => ({ slug, title, status, kind }));
-    setPosts(listed);
-    return listed;
-  }, [posts]);
-  useEffect(() => {
-    if (trigger?.kind === "mention") listPosts().catch(() => setNotice("Your posts could not be listed. Try @ again in a moment."));
-  }, [trigger?.kind, listPosts, setNotice]);
+  const mentioning = trigger?.kind === "mention" ? trigger : null;
+  const hash = mentioning?.query.indexOf("#") ?? -1;
+  const inside = mentioning && hash >= 0 ? mentioning.query.slice(0, hash) : null;
+  const partQuery = mentioning && hash >= 0 ? mentioning.query.slice(hash + 1) : "";
+  const noPosts = useCallback(() => setNotice("Your posts could not be listed. Try @ again in a moment."), [setNotice]);
+  const points = usePoints(draft, { listing: mentioning !== null, inside, onError: noPosts });
+
+  const finishChoice = useCallback((replacement: string, at: Trigger) => {
+    const next = applyChoice(draft, at, replacement);
+    setDraft(next.text);
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(next.caret, next.caret);
+      setCaret(next.caret);
+    });
+  }, [draft]);
 
   const { chat, app } = useAppCommands(trigger?.kind === "command");
-  const menu = useMemo<{ kind: "mention"; items: PostChoice[] } | { kind: "command"; items: Command[] } | null>(() => !trigger
-    ? null
-    : trigger.kind === "mention"
-      ? { kind: "mention", items: filterPosts(posts ?? [], trigger.query) }
-      : { kind: "command", items: filterCommands(trigger.query, commands?.(), chat, app) }, [trigger, posts, commands, chat, app]);
-  const menuSize = menu?.items.length ?? 0;
+  const openSlug = open?.()?.document;
+  const menu = useMemo((): BoxMenu | null => {
+    if (!trigger) return null;
+    const put = (words: string) => () => finishChoice(words, trigger);
+    if (trigger.kind === "command") {
+      const choose = (command: Command) => () => {
+        finishChoice(command.does === "call" ? "" : (command.text ?? ""), trigger);
+        if (command.does === "call") command.run();
+        else if (command.does === "mode") setMode(command.mode);
+      };
+      const rows = filterCommands(trigger.query, commands?.(), chat, app).map((command): MenuRow => ({ key: command.name, title: `/${command.name}`, about: command.hint, typed: true, choose: choose(command) }));
+      return rows.length > 0 ? { title: "Commands", rows } : null;
+    }
+    const { lists, posts } = points;
+    if (!lists) return { title: "Posts and series", rows: [], none: "Reading your posts…" };
+    if (inside === null) {
+      const rows = matching(choicesOf(lists.posts, lists.series, openSlug), trigger.query, ({ ref }) => ref).map((one): MenuRow => ({
+        key: one.ref,
+        title: one.title,
+        about: one.about,
+        inside: one.series ? undefined : { said: "its parts", open: put(`@${one.ref}#`) },
+        choose: put(`@${one.ref} `),
+      }));
+      return { title: "Posts and series", rows, none: `No post or series matches “${trigger.query}”.` };
+    }
+    const post = posts[inside];
+    const listed = lists.posts.find(({ slug }) => slug === inside);
+    if (!listed) return { title: "Posts and series", rows: [], none: `No post matches “${inside}”.` };
+    const title = `Inside “${listed.title}”`;
+    if (!post) return { title, rows: [], none: "Reading its parts…" };
+    const parts = matching(post.parts, partQuery, ({ id }) => id, Infinity).map((part): MenuRow => ({ key: part.id, title: part.title || partKind(part.kind), about: partKind(part.kind), picture: part.kind, choose: put(`@${inside}#${part.id} `) }));
+    const whole: MenuRow = { key: "", title: "All of it", about: post.title, choose: put(`@${inside} `) };
+    return { title, rows: partQuery ? parts : [whole, ...parts], none: `Nothing in it matches “${partQuery}”.` };
+  }, [trigger, points, inside, partQuery, openSlug, commands, chat, app, finishChoice, setMode]);
+  const menuSize = menu?.rows.length ?? 0;
   const around = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!trigger) return;
     return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => setDismissed(triggerKey(trigger)));
   }, [trigger]);
   useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
-  // The arrow keys can walk past the menu's edge; the chosen one stays in view.
-  const list = useRef<HTMLDivElement>(null);
   const listId = useId();
-  useEffect(() => {
-    list.current?.querySelector("[aria-selected=true]")?.scrollIntoView({ block: "nearest" });
-  }, [choice, menu]);
 
-  const chars = attachedChars(attachedPosts);
+  const chars = points.shown.reduce((sum, one) => sum + one.chars, 0);
   const full = overBudget(chars);
 
-  /** `current` with the post `slug` added, read as it is saved now. */
-  const withPost = useCallback(async (current: PostAttachment[], slug: string): Promise<PostAttachment[]> => {
-    if (current.some((item) => item.id === `post:${slug}`)) return current;
-    const doc = await adminGet(slug);
-    return [...current, postAttachment(slug, doc.title, doc.status, doc.body_markdown, holdsImportedWords(doc))];
-  }, []);
-
+  /** What the message points at is being read: a second press of Enter sends nothing. */
+  const reading = useRef(false);
   const dispatch = useCallback(
     (message: Outgoing) => {
       void send(message.text, message);
@@ -206,7 +226,6 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     (messages: Outgoing[]) => {
       if (messages.length === 0) return;
       setDraft((typed) => [...messages.map((message) => message.text), typed].filter((text) => text.trim()).join("\n\n"));
-      setAttachedPosts(messages.flatMap((message) => message.posts ?? []));
       putBack(messages.flatMap((message) => message.files ?? []));
       setReply(messages.find((message) => message.reply)?.reply);
     },
@@ -218,34 +237,46 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       const text = typed.trim() || (files.length > 0 ? WORDLESS : "");
       if (!text) return;
       if (uploading) return setNotice("A file is still on its way up. Send when it is in.");
+      if (reading.current) return;
       setNotice(null);
-      let carried = attachedPosts;
+      let pointed: Pointed[];
+      reading.current = true;
       try {
-        for (const slug of await mentionedSlugs(text, listPosts)) carried = await withPost(carried, slug);
-      } catch {
-        setNotice("A post you mentioned could not be read. Send again, or remove the mention.");
+        pointed = await points.read(text);
+      } catch (error) {
+        if (!(error instanceof PartGone)) return setNotice("What you point at could not be read. Send again, or take the @ out.");
+        const { pointer, post } = error;
+        setNotice(`“${pointer.part}” is not in “${post.title}” any more. Pick another part of it, or take the # off for all of it.`);
+        // The menu opens on what is there now, in place of what is gone.
+        if (box.current?.value.trim() !== text) return;
+        const at = box.current.value.indexOf(`@${pointer.ref}`) + pointer.ref.indexOf("#") + 2;
+        box.current.focus();
+        box.current.setSelectionRange(at, at);
+        setDismissed(null);
+        setCaret(at);
         return;
+      } finally {
+        reading.current = false;
       }
       const released = releaseFiles();
       // A reworded question had its files in the box, so having none there means they were taken out.
-      const message: Outgoing = { text, context: contextFor(carried, background?.()), posts: carried, files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, reply: about ?? undefined, open: open?.() };
+      const message: Outgoing = { text, context: withPointed(pointed, background?.()), files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, reply: about ?? undefined, open: open?.() };
       // A question sent again from the conversation leaves what is being typed alone, and what that replies to.
       setDraft((kept) => (kept.trim() === typed.trim() ? "" : kept));
       setReply((kept) => (kept === about ? undefined : kept));
       setAim(null);
-      setAttachedPosts([]);
       if (!busy && !restoring) {
         dispatch(message);
         return;
       }
-      // Words go into the run that is going; files and what a message replies to cannot, so one that carries some waits for the run to end instead.
-      if (!restoring && how === "steer" && carried.length === 0 && !message.files?.length && !message.reply && (await steer(message.text))) return;
+      // Words go into the run that is going; files, what is pointed at and what a message replies to cannot, so a message with some waits for the run to end instead.
+      if (!restoring && how === "steer" && pointed.length === 0 && !message.files?.length && !message.reply && (await steer(message.text))) return;
       await queue(message).catch((error: unknown) => {
         setNotice(failureWords(error, "Your message could not be queued. Send it again."));
         putMessagesBack([message]);
       });
     },
-    [aim, reply, attachedPosts, files.length, uploading, releaseFiles, withPost, background, open, busy, restoring, dispatch, listPosts, putMessagesBack, steer, queue, setNotice],
+    [aim, reply, files.length, uploading, releaseFiles, points, background, open, busy, restoring, dispatch, putMessagesBack, steer, queue, setNotice],
   );
 
   useImperativeHandle(handle, () => ({
@@ -389,29 +420,6 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     return () => window.removeEventListener("keydown", onKey, true);
   }, [busy, halt, menu, globalKeys]);
 
-  const finishChoice = (replacement: string, nextTrigger: Trigger) => {
-    const next = applyChoice(draft, nextTrigger, replacement);
-    setDraft(next.text);
-    requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(next.caret, next.caret);
-      setCaret(next.caret);
-    });
-  };
-
-  const choosePost = (post: PostChoice) => {
-    if (!trigger) return;
-    finishChoice(`@${post.slug} `, trigger);
-  };
-
-  const chooseCommand = (command: Command) => {
-    if (!trigger) return;
-    if (command.does === "insert") return finishChoice(command.text, trigger);
-    finishChoice(command.does === "mode" ? (command.text ?? "") : "", trigger);
-    if (command.does === "call") command.run();
-    else setMode(command.mode);
-  };
-
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (menu && menuSize > 0) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -421,8 +429,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       }
       if (event.key === "Enter" || event.key === "Tab") {
         event.preventDefault();
-        if (menu.kind === "mention") choosePost(menu.items[choice]);
-        else chooseCommand(menu.items[choice]);
+        menu.rows[choice]?.choose();
+        return;
+      }
+      const into = menu.rows[choice]?.inside;
+      if (event.key === "ArrowRight" && into) {
+        event.preventDefault();
+        into.open();
         return;
       }
     }
@@ -501,24 +514,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
     >
-      {menu && menuSize > 0 && (
-        <div ref={list} id={listId} className="cz-menu" role="listbox" aria-label={menu.kind === "mention" ? "Posts" : "Commands"}>
-          {menu.kind === "mention"
-            ? menu.items.map((post, index) => (
-                <button key={post.slug} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseMove={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => choosePost(post)}>
-                  <b>{post.title}</b>
-                  <small>{post.status}</small>
-                </button>
-              ))
-            : menu.items.map((command, index) => (
-                <button key={command.name} id={`${listId}-${index}`} type="button" role="option" aria-selected={index === choice} className={index === choice ? "on" : ""} onMouseMove={() => setChoice(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseCommand(command)}>
-                  <b>/{command.name}</b>
-                  <small>{command.hint}</small>
-                </button>
-              ))}
-        </div>
-      )}
-      {menu && menuSize === 0 && menu.kind === "mention" && posts && <div className="cz-menu none">No post matches “{trigger?.query}”.</div>}
+      {menu && <ComposerMenu id={listId} menu={menu} choice={choice} onChoice={setChoice} />}
       {queued.map((message, at) => (
         <div className="att" role="status" key={message.key}>
           <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
@@ -555,7 +551,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           </button>
         </div>
       )}
-      {(files.length > 0 || attachedPosts.length > 0) && (
+      {(files.length > 0 || points.shown.length > 0) && (
         <div className="atch">
           {files.map((file) =>
             // Put back from a question or the queue: this page never opened it, so there is no preview of its own.
@@ -565,43 +561,44 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
               <FileCard key={file.key} file={{ name: file.name, media_type: file.type, bytes: file.bytes }} picture={file.picture} sent={file.sent} onRemove={() => removeFile(file.key)} />
             ),
           )}
-          {attachedPosts.map((post) => (
-            <span className="chip post" key={post.id}>
-              <span className="nm">@{post.slug}</span>
-              <button type="button" aria-label={`Remove ${post.slug}`} onClick={() => setAttachedPosts((all) => all.filter((other) => other.id !== post.id))}>
-                <CloseIcon size={14} />
-              </button>
-            </span>
+          {points.shown.map((shown) => (
+            <PointCard key={shown.pointer.ref} shown={shown} onRemove={() => setDraft(withoutPointer(draft, shown.pointer))} />
           ))}
         </div>
       )}
       {unread && <p className="cz-say warn">{unread}</p>}
       <div className="wr">
-        <textarea
-          {...areaProps("chat")}
-          ref={box}
-          aria-label="Message"
-          aria-autocomplete="list"
-          aria-controls={menuSize > 0 ? listId : undefined}
-          aria-activedescendant={menuSize > 0 ? `${listId}-${choice}` : undefined}
-          autoFocus={autoFocus}
-          disabled={disabled}
-          placeholder={variant === "page" ? `${placeholder}. @ for a post, / for a command` : "Ask, or say what to change"}
-          value={draft}
-          onChange={(event) => {
-            reportAsking();
-            setDraft(event.target.value);
-            setCaret(event.target.selectionStart);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyDown={onKeyDown}
-          onPaste={(event) => {
-            const pasted = [...event.clipboardData.files];
-            if (pasted.length === 0) return;
-            event.preventDefault();
-            void addFiles(pasted);
-          }}
-        />
+        <div className="cz-box">
+          <div ref={mirror} className="mir" aria-hidden="true">
+            <Marked text={draft} pointers={points.known} />{"\u200b"}
+          </div>
+          <textarea
+            {...areaProps("chat")}
+            ref={box}
+            aria-label="Message"
+            aria-autocomplete="list"
+            aria-controls={menuSize > 0 ? listId : undefined}
+            aria-activedescendant={menuSize > 0 ? `${listId}-${choice}` : undefined}
+            autoFocus={autoFocus}
+            disabled={disabled}
+            placeholder={variant === "page" ? `${placeholder}. @ to point at something, / for a command` : "Ask, or say what to change"}
+            value={draft}
+            onChange={(event) => {
+              reportAsking();
+              setDraft(event.target.value);
+              setCaret(event.target.selectionStart);
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            onKeyDown={onKeyDown}
+            onScroll={(event) => mirror.current?.scrollTo({ top: event.currentTarget.scrollTop })}
+            onPaste={(event) => {
+              const pasted = [...event.clipboardData.files];
+              if (pasted.length === 0) return;
+              event.preventDefault();
+              void addFiles(pasted);
+            }}
+          />
+        </div>
         {variant === "phone" && !speaking && speakOrSend}
       </div>
       {notice && (
@@ -636,7 +633,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
               <Icon name="clip" />
             )}
           </button>
-          <button type="button" className="k-btn xs ghost" aria-label="Mention a post" data-tip="Mention a post" onClick={() => {
+          <button type="button" className="k-btn xs ghost" aria-label="Point at something" data-tip="Point at a post, a series, a section or a drawing" onClick={() => {
             setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
             box.current?.focus();
             requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
@@ -661,7 +658,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             Plan first
           </button>
           {chars > 0 && (
-            <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what is attached is cut." : "What is attached, against what the assistant keeps of one message."}>
+            <span className={`meter${full ? " full" : ""}`} data-tip={full ? "More than the assistant keeps: the middle of what goes along is cut." : "What you point at, against what the assistant keeps of one message."}>
               {meterText(chars)}
             </span>
           )}

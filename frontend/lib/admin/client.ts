@@ -13,6 +13,7 @@ import type { DraftParagraph, LookupAnswer, LookupItem, Suggestions } from "../r
 import type { HealthAnswer } from "../referenceHealth";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
+import type { PostParts } from "../agent/pointAt";
 import type {
   AdminItem,
   AdminNotification,
@@ -130,6 +131,10 @@ export const adminList = async (): Promise<AdminItem[]> =>
 
 export const adminGet = async (slug: string): Promise<EditDoc> =>
   (await authed(`/api/admin/docs/${slug}`)).json();
+
+/** The post as it is written on, taken apart into what a message to the assistant can point at. */
+export const adminParts = async (slug: string): Promise<PostParts> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/parts`)).json();
 
 /**
  * Saves a document. `version` is the state the editor loaded (`EditDoc.version`, or the last save's):

@@ -6,7 +6,6 @@
 import { ownerFetch } from "../auth/session";
 import { plural } from "../plural";
 import { AgentRefused, refusal, startBody, type StartRequest } from "./client";
-import type { PostAttachment } from "./composer";
 import type { Background, OpenPage } from "./context";
 import type { SentFile } from "./files";
 import type { Reply } from "./reply";
@@ -15,7 +14,7 @@ import { takeLines } from "./stream";
 /** Where a message goes in its conversation when that is not the end: after a turn, or as another version of one. */
 export type Place = { after: string } | { insteadOf: string };
 
-export type Outgoing = { text: string; context?: Background; posts?: PostAttachment[]; files?: SentFile[]; place?: Place; /** The part of an earlier answer it is about. */ reply?: Reply; /** The post or series on screen. */ open?: OpenPage };
+export type Outgoing = { text: string; context?: Background; files?: SentFile[]; place?: Place; /** The part of an earlier answer it is about. */ reply?: Reply; /** The post or series on screen. */ open?: OpenPage };
 
 /** A waiting message as the server keeps it with its conversation. */
 export type StoredWaiting = { /** The run it starts when its turn comes. */ run: string; text: string; files: SentFile[]; after: string | null; instead_of: string | null; reply_to?: Reply | null; problem: string | null };

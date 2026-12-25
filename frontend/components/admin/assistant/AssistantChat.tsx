@@ -7,6 +7,7 @@ import { useAssistantThread } from "./AssistantProvider";
 import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { SentWith } from "./FileCard";
+import { SentWords } from "./PointedAt";
 import { Spark } from "./icons";
 import { useRecentThreads } from "./useRecentThreads";
 import History from "./History";
@@ -309,8 +310,8 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                     {turn.role === "me" ? (
                       <div className={state === "waiting" ? "me wait" : "me"}>
                         {turn.reply && <QuotedLine reply={turn.reply} />}
-                        <SentWith files={turn.files} posts={turn.posts} />
-                        {turn.text}
+                        <SentWith files={turn.files} />
+                        <SentWords text={turn.text} />
                       </div>
                     ) : (
                       <Bot
