@@ -3,10 +3,25 @@
 // Loading placeholders: the Skeletons board (docs/redesign/Skeletons.dc.html) and folio.css `.sk`.
 .k-sk {
   display: block; height: 12px; border-radius: 7px;
-  @include waiting(var(--inset), color-mix(in oklab, var(--acc) 14%, var(--inset)));
+  // On a dark page the inset ground is as dark as the panel around it.
+  @include waiting(light-dark(var(--inset), color-mix(in oklab, var(--fg) 7%, var(--panel))), color-mix(in oklab, var(--acc) 14%, var(--inset)));
 }
 @keyframes waiting { from { transform: translateX(-84%); } to { transform: translateX(84%); } }
 @media (prefers-reduced-motion: reduce) { .k-sk::after { animation: none; } }
+// In place of a list or a panel's figures. An answer that is there at once never shows it: a flash of grey is worse than none.
+.k-wait { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; animation: k-fade-in var(--dur-fast) 120ms both; }
+.ly-page > .k-wait { margin-block-start: 16px; }
+// The email's own colours, not the page's: a dark mail client stands on a light page too.
+.set-wait { padding: 24px; .k-sk { background: color-mix(in oklab, var(--cl-fg) 10%, var(--cl-bg)); } }
+// A picture that cannot be loaded (`lib/unreadPictures.ts`): a crossed-out picture in the middle of its own place, whatever that measures. The
+// drawing has no size of its own, so the picture keeps the shape it was given.
+img[data-unread] {
+  content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cg transform='translate(-12 -12)' fill='none' stroke='%238b919c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.5h10A2.5 2.5 0 0 1 20.5 7v10M18 19.5H6A2.5 2.5 0 0 1 3.5 17V7c0-.7.3-1.3.7-1.8M3.5 16l4.5-4.5 5 5M3 3l18 18'/%3E%3C/g%3E%3C/svg%3E%3C/svg%3E");
+  background: var(--inset);
+}
+.px img[data-unread] { inline-size: 100%; block-size: 160px; pointer-events: none; }
+// On a phone the columns beside the main one are chips or a sheet, so nothing is drawn for them.
+@media (max-width: 900px) { .k-wait-lay > :is(.ly-lp, .ly-rp) { display: none; } }
 // A post's loading column: the same place as the article, with air between the lines.
 .post-frame[aria-busy] .post-main { display: flex; flex-direction: column; gap: 14px; align-self: start; }
 // The line over a clicked title: the series is known, its part is on the way.

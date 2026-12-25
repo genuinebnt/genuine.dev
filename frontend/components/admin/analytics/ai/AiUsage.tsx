@@ -17,6 +17,7 @@ import AiLog, { WENT } from "./AiLog";
 import AiOverview from "./AiOverview";
 import { useUsageReport, useUsageView } from "./useAiUsage";
 import { FestivalLayer } from "../../../FestivalLayer";
+import { ColumnsWaiting } from "@/components/ui/Skeleton";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
 const VIEWS: Record<UsageView["view"], string> = { overview: "Overview", log: "Log" };
@@ -89,6 +90,7 @@ export default function AiUsage() {
           }
         />
         {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {!data && !failed && <ColumnsWaiting of="the figures" right />}
         {data && !data.connected && (
           <section className="ly-pn aiu-none">
             <EmptyState

@@ -15,6 +15,7 @@ import { loadRailFacts, NO_FACTS } from "../../../lib/admin/settingsFacts";
 import { PHONE_QUERY } from "../../../lib/phone";
 import { sectionsMatching, SETTINGS_GROUPS, SETTINGS_SECTIONS, type SettingsSection } from "../../../lib/admin/settingsSections";
 import { FestivalLayer } from "../../FestivalLayer";
+import { PanelsWaiting } from "../../ui/Skeleton";
 
 export type SettingsTile = { label: string; value: ReactNode; small?: ReactNode; hot?: boolean; color?: string };
 
@@ -27,16 +28,20 @@ export default function SettingsFrame({
   section,
   tiles = [],
   aside,
+  waiting: pageWaits = false,
   children,
 }: {
   section: SettingsSection;
   tiles?: SettingsTile[];
   aside?: ReactNode;
+  /** What the page itself has asked for is not there yet; its panels report their own (`useSettingsRead`). */
+  waiting?: boolean;
   children: ReactNode;
 }) {
   const [facts, setFacts] = useState(NO_FACTS);
   const [query, setQuery] = useState("");
-  const { changes, saving, error, unread, unsaved, saveAll, discardAll, readAgain } = useDraftSummary();
+  const { changes, saving, error, unread, waiting: panelsWait, unsaved, saveAll, discardAll, readAgain } = useDraftSummary();
+  const waiting = !unread && (pageWaits || panelsWait);
   useUnsavedGuard(unsaved);
   useArriveAtSetting();
   const right = useRailHeight<HTMLElement>();
@@ -81,12 +86,12 @@ export default function SettingsFrame({
             {tiles.map((tile) => (
               <div
                 key={tile.label}
-                className={`ly-tl${tile.hot ? " hot" : ""}`}
+                className={`ly-tl${tile.hot && !waiting ? " hot" : ""}`}
                 style={tile.color ? ({ "--c": tile.color } as CSSProperties) : undefined}
               >
                 <em>{tile.label}</em>
-                <strong>{tile.value}</strong>
-                {tile.small && <small>{tile.small}</small>}
+                <strong>{waiting ? "–" : tile.value}</strong>
+                {tile.small && <small>{waiting ? "\u00a0" : tile.small}</small>}
               </div>
             ))}
           </div>
@@ -148,8 +153,13 @@ export default function SettingsFrame({
             </section>
           </div>
         )}
-        {/* Hidden, not taken away: the panels are what reads the settings again. */}
-        <div className="ly-cp" data-panel-main={!unread || undefined} hidden={unread !== null}>
+        {waiting && (
+          <div className="ly-cp" data-panel-main>
+            <PanelsWaiting of="these settings" />
+          </div>
+        )}
+        {/* Hidden, not taken away: the panels are what reads the settings. */}
+        <div className="ly-cp" data-panel-main={(!unread && !waiting) || undefined} hidden={unread !== null || waiting}>
           <InsightBanner section={section} />
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}

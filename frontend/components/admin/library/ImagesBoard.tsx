@@ -41,6 +41,7 @@ import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 import { choicesOf, usePageList } from "@/lib/actions/lists";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "../../ui/Skeleton";
 
 /** Where the page stacks its columns: the details open in a sheet instead of under a long grid. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -85,11 +86,11 @@ export default function ImagesBoard() {
   // The first image is open beside the grid until another is picked; on a phone nothing opens by itself.
   const open = found.find((asset) => asset.url === picked) ?? (phone ? undefined : found[0]);
 
-  const all = assets ?? [];
+  const count = (of: (all: MediaAsset[]) => number) => (assets ? ` ${of(assets)}` : "");
   const uses = [
-    { value: "all" as const, label: `All ${all.length}` },
-    { value: "used" as const, label: `Used ${all.length - unused.length}` },
-    { value: "unused" as const, label: `Not used ${unused.length}` },
+    { value: "all" as const, label: `All${count((all) => all.length)}` },
+    { value: "used" as const, label: `Used${count((all) => all.length - unused.length)}` },
+    { value: "unused" as const, label: `Not used${count(() => unused.length)}` },
   ];
   usePageList(
     assets && {
@@ -196,10 +197,12 @@ export default function ImagesBoard() {
                   }}
                 />
               </div>
-              {assets?.length === 0 ? (
+              {assets === null ? (
+                <RowsWaiting of="the images" height={96} />
+              ) : assets.length === 0 ? (
                 <EmptyState title="No images yet" query="images" text="Pictures you upload here or in the editor are kept in this library." />
               ) : (
-                <div className="ad-med" aria-busy={assets === null}>
+                <div className="ad-med">
                   {found.slice(0, shown).map((asset) => (
                     <button key={asset.url} {...changed(asset.url)} type="button" className={`ad-im${asset === open ? " on" : ""}`} aria-pressed={asset === open} onClick={() => setPicked(asset.url)}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -267,9 +270,7 @@ function ImageDetails({ asset, busy, onDiscard }: { asset: MediaAsset; busy: boo
       <img src={asset.url} alt="" />
       <h6 className="k-lab">{Array.isArray(uses) && uses.length > 0 ? `Used in ${plural(uses.length, "place")}` : "Used in"}</h6>
       {uses === null ? (
-        <p className="k-help" aria-busy="true">
-          Looking…
-        </p>
+        <RowsWaiting of="where it is used" count={2} height={14} />
       ) : uses === "unread" ? (
         <ErrorNote>Where it is used could not be read.</ErrorNote>
       ) : uses.length === 0 ? (

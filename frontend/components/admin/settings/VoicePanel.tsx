@@ -8,6 +8,7 @@ import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
 import ErrorNote from "../../ui/ErrorNote";
 import LineIcon from "../../ui/LineIcon";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** More posts than this is a slow read for little gain; the newest ones are the voice the author has now. */
 const MAX_POSTS = 24;
@@ -101,7 +102,7 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
         </div>
         {choosing && (
           <div className="set-posts">
-            {posts === null && !error && <span className="k-help">Loading your published posts…</span>}
+            {posts === null && !error && <RowsWaiting of="your published posts" count={2} height={26} />}
             {posts?.length === 0 && <span className="k-help">No published posts yet to measure.</span>}
             <div className="k-chips" role="group" aria-label="Posts to measure">
               {posts?.map((post) => (

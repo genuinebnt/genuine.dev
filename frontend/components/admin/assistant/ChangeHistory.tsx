@@ -15,6 +15,7 @@ import { Checkbox } from "../../ui/Checkbox";
 import RefreshButton from "../../ui/RefreshButton";
 import { ChangeLine, nameOf } from "./Changes";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const nameOfRun = (item: ChangedRun) => item.question ?? (item.routine ? `Routine “${item.routine}”` : "Outside a conversation");
 
@@ -146,7 +147,7 @@ export default function ChangeHistory() {
           {failed}
         </ErrorNote>
       )}
-      {runs === null && !failed && <p className="ag-cnt">Loading…</p>}
+      {runs === null && !failed && <RowsWaiting of="the changes" count={4} height={56} />}
       {runs?.length === 0 && <p className="ag-cnt">Nothing yet. When the assistant changes something, it shows here with Undo.</p>}
       {days.map((day) => {
         const open = day.runs.filter((item) => undoable(changes[item.run]).length > 0).map((item) => item.run);

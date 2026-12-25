@@ -6,6 +6,7 @@ import { useLoadError } from "../../../hooks/useLoadError";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { backupsRow, boardRows, fetchHealthBoard, healthHref, loudRows, type HealthBoard } from "../../../lib/admin/siteHealth";
 import LoadError from "../LoadError";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const TONE = { error: "e", warning: "w", info: "i" } as const;
 
@@ -39,7 +40,7 @@ export default function SiteHealthCard() {
       <Link className="at-inline" href={healthHref()}>
         Open the site health board →
       </Link>
-      {!board && !loadError && <p className="k-cap">Checking the site…</p>}
+      {!board && !loadError && <RowsWaiting of="the site’s checks" height={24} />}
       {!board && loadError && <LoadError title="The site health list could not be loaded" reason={loadError} onRetry={load} />}
       {board && (
         <>

@@ -143,6 +143,8 @@ export function useEditorSession(initial: EditDoc) {
   }, []);
   const [layout, dispatchLayoutState] = useReducer(layoutReducer, DEFAULT_LAYOUT);
   const [docs, setDocs] = useState<AdminItem[]>([]);
+  /** Whether `docs` is the server's answer yet, so an empty list is not taken for an empty site. */
+  const [docsRead, setDocsRead] = useState<"waiting" | "read" | "unread">("waiting");
   const [partTexts, setPartTexts] = useState<PartText[]>([]);
   const [glossary, setGlossary] = useState<{ term: string; definition: string }[]>([]);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
@@ -402,6 +404,7 @@ export function useEditorSession(initial: EditDoc) {
     try {
       const all = await adminList();
       setDocs(all);
+      setDocsRead("read");
       renderer.setLinkTargets(
         all.flatMap((doc) => {
           const href = publicDocPath(doc);
@@ -410,7 +413,8 @@ export function useEditorSession(initial: EditDoc) {
       );
       scheduleRender(markdown);
     } catch {
-      // The Library list is a convenience here (file tree, slug checks); the editor works without it.
+      // The Library list is a convenience here (file tree, slug checks); the editor works without it, and keeps the last one it had.
+      setDocsRead((before) => (before === "read" ? before : "unread"));
     }
   }, [renderer, scheduleRender, markdown]);
 
@@ -1135,6 +1139,7 @@ export function useEditorSession(initial: EditDoc) {
     markdown,
     readBody,
     docs,
+    docsRead,
     refreshDocs,
     claimVerdicts,
     setClaimVerdicts,

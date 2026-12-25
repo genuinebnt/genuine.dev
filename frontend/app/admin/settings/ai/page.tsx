@@ -96,7 +96,6 @@ export default function AiSettingsPage() {
   const onCount = features?.features.filter((f) => f.on).length ?? 0;
   const total = features?.features.length ?? 0;
   const cap = (features?.monthly_cap_cents ?? 0) / 100;
-  const spent = usage?.month_spend_usd ?? 0;
   const aiOn = connected && onCount > 0;
 
   return (
@@ -115,7 +114,7 @@ export default function AiSettingsPage() {
           hot: aiOn,
           color: "var(--vio)",
         },
-        { label: "This month", value: formatCost(spent), small: `of ${formatCost(cap)} cap` },
+        { label: "This month", value: usage ? formatCost(usage.month_spend_usd) : "–", small: `of ${formatCost(cap)} cap` },
       ]}
     >
       <SettingsTabs
@@ -126,7 +125,7 @@ export default function AiSettingsPage() {
             label: "Overview",
             panel: (
               <>
-                {features && <BudgetPanel features={features} spent={spent} onChange={setFeatures} />}
+                {features && <BudgetPanel features={features} spent={usage?.month_spend_usd ?? null} onChange={setFeatures} />}
                 <TestCasesPanel />
               </>
             ),
@@ -516,12 +515,12 @@ function FeaturesPanel({ title, readers, features, onChange }: { title: string; 
   );
 }
 
-function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; /** Dollars since the month began. */ spent: number; onChange: (next: AiFeaturesView) => void }) {
+function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; /** Dollars since the month began; `null` until they are counted. */ spent: number | null; onChange: (next: AiFeaturesView) => void }) {
   const { save, error } = useFeatureSaver(onChange);
   const [cap, setCap] = useState(String(features.monthly_cap_cents / 100));
   const capCents = Math.round(Number(cap) * 100);
   const savedCap = features.monthly_cap_cents / 100;
-  const usedPercent = savedCap > 0 ? Math.min(100, Math.round((spent / savedCap) * 100)) : 100;
+  const usedPercent = savedCap > 0 ? Math.min(100, Math.round(((spent ?? 0) / savedCap) * 100)) : 100;
   const capValid = cap.trim() !== "" && Number.isFinite(capCents) && capCents >= 0 && capCents <= 100_000;
 
   function commitCap() {
@@ -546,7 +545,7 @@ function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; 
         <span>Budget and privacy</span>
       </h5>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <Meter label={`${formatCost(spent)} of ${formatCost(savedCap)} this month`} value={`${usedPercent}%`} fraction={usedPercent / 100} color="var(--vio)" />
+      <Meter label={`${spent === null ? "–" : formatCost(spent)} of ${formatCost(savedCap)} this month`} value={spent === null ? "–" : `${usedPercent}%`} fraction={usedPercent / 100} color="var(--vio)" />
       <p className="set-note">
         What used it, and every request, is in <Link href="/admin/analytics/ai">Analytics → AI</Link>.
       </p>

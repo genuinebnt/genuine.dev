@@ -28,6 +28,7 @@ import CloseIcon from "../ui/CloseIcon";
 import { BlockIcon } from "./BlockIcon";
 import LineIcon from "../ui/LineIcon";
 import ErrorNote from "../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
@@ -348,9 +349,9 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         </>
       ) : (
         <>
-          <Typeahead listsMatches className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
+          <Typeahead listsMatches className="k-inp" placeholder={assets ? `Search ${assets.length} files…` : "Search files…"} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
           {assets === null ? (
-            <p className="cap">Loading…</p>
+            <RowsWaiting of="the images" height={72} />
           ) : unread ? (
             <ErrorNote>
               Couldn&apos;t load the library.{" "}

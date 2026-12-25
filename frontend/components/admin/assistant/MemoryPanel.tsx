@@ -32,6 +32,7 @@ import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** The post opened last in the editor, which is what "This post" means here; none when it is gone. */
 function useLastPost() {
@@ -470,7 +471,7 @@ export default function MemoryPanel() {
       )}
 
       <ul className="list">
-        {rows === null && !failed && <li className="none">Loading…</li>}
+        {rows === null && !failed && <li className="none"><RowsWaiting of="what is remembered" count={4} height={14} /></li>}
         {rows && rows.length > 0 && shown.length === 0 && <li className="none">Nothing in this view. Try All.</li>}
         {rows?.length === 0 && (
           <li className="none">{query ? `Nothing matches “${query}”.` : trashed ? "The trash is empty." : "Nothing remembered yet. Ask the assistant to remember something, or add a note above."}</li>
@@ -501,7 +502,7 @@ export default function MemoryPanel() {
             {item.origin && <p className="why">{item.origin}</p>}
             {why?.id === item.id && (
               <ul className="why">
-                {why.rows === null && <li>Looking…</li>}
+                {why.rows === null && <li><RowsWaiting of="where it was used" count={2} height={12} /></li>}
                 {why.rows?.length === 0 && <li>No record of a question: it was recalled before records were kept, or they were cleared after 90 days.</li>}
                 {why.rows?.map((row) => (
                   <li key={row.run_id}>

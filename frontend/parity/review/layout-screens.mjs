@@ -54,6 +54,12 @@ const paste = (p, text) =>
     clipboardData.setData("text/plain", pasted);
     dom.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   }, text);
+/** Opens the page again with every answer of `paths` held back, so it stays the way it looks while it waits. */
+const heldBack = (...paths) => async (p) => {
+  for (const path of paths) await p.route(path, () => undefined);
+  await p.reload({ waitUntil: "domcontentloaded" });
+  await p.locator(".k-wait").first().waitFor();
+};
 const LINKED_BLOCKS = `:::tabs side-by-side
 :::tab "Before"
 \`\`\`rust
@@ -1245,6 +1251,21 @@ export const SCREENS = [
       await p.route("**/api/home-layout", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong on the server. Try again in a moment." } }));
       await p.reload();
       await p.getByText("These settings could not be loaded").waitFor();
+    },
+  }),
+  admin("waiting-library", "/admin", { open: heldBack("**/api/admin/docs") }),
+  admin("waiting-calendar", "/admin/calendar", { widths: [DESKTOP, PHONE], open: heldBack("**/api/admin/docs") }),
+  admin("waiting-analytics", "/admin/analytics", { open: heldBack("**/api/admin/analytics/**") }),
+  admin("waiting-settings", "/admin/settings/home", { widths: [DESKTOP, PHONE], open: heldBack("**/api/home-layout") }),
+  admin("waiting-newsletter", "/admin/settings/newsletter", { widths: [DESKTOP, PHONE], open: heldBack("**/api/admin/newsletter/**", "**/api/admin/subscribers*") }),
+  admin("pictures-unread", "/admin/images", {
+    widths: [DESKTOP, PHONE],
+    open: async (p) => {
+      const picture = (n) => ({ url: `/api/media/gone-${n}.png`, original_name: `diagram-${n}.png`, byte_size: 41_000, unused: n % 2 === 0, created_at: "2026-12-01T10:00:00Z", places: n % 2 });
+      await p.route("**/api/admin/media", (route) => route.fulfill({ json: [1, 2, 3, 4].map(picture) }));
+      await p.route("**/api/media/gone-*", (route) => route.fulfill({ status: 404, body: "" }));
+      await p.reload();
+      await p.locator(".ad-med img[data-unread]").first().waitFor();
     },
   }),
   admin("search-failed", "/", {

@@ -76,8 +76,9 @@ export default function LibraryRail({
   shelves,
   collection,
 }: {
-  rows: LibraryRow[];
-  series: SeriesRecord[];
+  /** `null` until they have been read: the rail then says where each row leads, and no count. */
+  rows: LibraryRow[] | null;
+  series: SeriesRecord[] | null;
   shelves: Shelves;
   collection: Collection | "trash";
 }) {
@@ -93,7 +94,7 @@ export default function LibraryRail({
           placeholder="Find a document…"
           value=""
           onChange={(slug) => router.push(`/admin/edit/${slug}`)}
-          options={rows.map((r) => ({ value: r.slug, label: r.title || r.slug, detail: r.kind }))}
+          options={(rows ?? []).map((r) => ({ value: r.slug, label: r.title || r.slug, detail: r.kind }))}
         />
       </div>
       <div className="rail-list">
@@ -104,10 +105,10 @@ export default function LibraryRail({
         </div>
         {COLLECTION_ORDER.map((id, i) => {
           const def = COLLECTIONS[id];
-          const own = inCollection(rows, id);
-          const counts = statusCounts(id, own, series).filter((c) => c.count > 0);
+          const own = rows && inCollection(rows, id);
+          const counts = own && series ? statusCounts(id, own, series).filter((c) => c.count > 0) : [];
           // Series counts series, not the posts in them.
-          const count = id === "series" ? series.length : own.length;
+          const count = id === "series" ? series?.length : own?.length;
           return (
             <Link
               key={id}
@@ -118,9 +119,9 @@ export default function LibraryRail({
             >
               <span className="rail-top">
                 <span className="rail-t">{def.label}</span>
-                <span className="rail-m">{count}</span>
+                <span className="rail-m">{count ?? "–"}</span>
               </span>
-              <span className="rail-why">{describe(id, own)}</span>
+              <span className="rail-why">{own ? describe(id, own) : def.why || "\u00a0"}</span>
               {counts.length > 0 && (
                 <span className="rail-split">
                   {counts.map(({ count, word, color }) => (
@@ -142,7 +143,7 @@ export default function LibraryRail({
             <Link key={href} href={href} className={`rail-row${on ? " on" : ""}`} aria-current={on ? "page" : undefined} style={{ "--c": color, "--i": COLLECTION_ORDER.length + i } as CSSProperties}>
               <span className="rail-top">
                 <span className="rail-t">{label}</span>
-                <span className="rail-m">{count ?? ""}</span>
+                <span className="rail-m">{count ?? "–"}</span>
               </span>
               <span className="rail-why">{why}</span>
             </Link>

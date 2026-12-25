@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { adminReach, barShares, rowsFor, type Reach, type ReachTab } from "../../../lib/admin/reach";
 import { Typeahead } from "../../ui/Typeahead";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const TABS: { id: ReachTab; label: string }[] = [
   { id: "reads", label: "Readable" },
@@ -82,7 +83,7 @@ export default function ReachPanel() {
               <span>{tab === "reads" ? "What it returns" : tab === "planned" ? "What it will do" : "Why it is left out"}</span>
               <span />
             </div>
-            {!reach && <p className="rc-none">Loading…</p>}
+            {!reach && <div className="rc-none"><RowsWaiting of="the list" count={6} height={14} /></div>}
             {reach && rows.length === 0 && <p className="rc-none">{query ? `Nothing matches “${query}”.` : "Nothing here."}</p>}
             {rows.map((row) => (
               <div className="rc-r" key={row.key}>

@@ -15,6 +15,7 @@ import { useLayer } from "../../../hooks/useLayer";
 import { CountBars, VisitorsChart } from "./charts";
 import EmptyState from "../../ui/EmptyState";
 import { formatDay, formatTime } from "../../../lib/dates";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const DEPTH_LABELS: Record<number, string> = {
   0: "Left at the top",
@@ -66,7 +67,7 @@ export default function PostPerformancePanel({
         <span className="ax-note">{range}</span>
       </h5>
       {failed && <EmptyState failed title="Couldn’t load this post" text="Try again in a moment." />}
-      {!failed && !data && <p className="k-help" role="status">Loading…</p>}
+      {!failed && !data && <RowsWaiting of="this post’s figures" count={3} height={48} />}
       {data && (
         <>
           <div className="ax-post-actions">

@@ -76,6 +76,7 @@ import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 import LineIcon from "../../ui/LineIcon";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "../../ui/Skeleton";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -428,16 +429,49 @@ export default function PublishingCalendar() {
     setReveal(false);
   }, [reveal, settled]);
 
+  const head = (
+    <div className="c-title">
+      <div>
+        <div className="ly-crumb">
+          <span>Library</span>
+          <i>/</i>
+          <span>Calendar</span>
+        </div>
+        <h1 className="c-h1">
+          Publishing <em className="rgb">calendar.</em>
+        </h1>
+      </div>
+      <div className="c-title-links">
+        <FeedPanel />
+        <Link className="c-link" href="/admin">
+          Library →
+        </Link>
+      </div>
+    </div>
+  );
   if (items === null && loadError) {
     return (
       <div className="c-page">
         <div className="c-wrap">
+          {head}
           <LoadError title="The calendar could not be loaded" reason={loadError} onRetry={load} />
         </div>
       </div>
     );
   }
-  if (items === null) return <div className="c-page" aria-busy="true" />;
+  if (items === null) {
+    return (
+      <div className="c-page" aria-busy="true">
+        <div className="c-wrap">
+          {head}
+          <RowsWaiting count={1} height={72} />
+          <div className="c-grid">
+            <RowsWaiting of="the calendar" count={5} height={96} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const monthStart = new Date(month.year, month.month, 1);
   const monthEnd = new Date(month.year, month.month + 1, 1);
@@ -502,24 +536,7 @@ export default function PublishingCalendar() {
   return (
     <div className="c-page">
       <div className="c-wrap">
-        <div className="c-title">
-          <div>
-            <div className="ly-crumb">
-              <span>Library</span>
-              <i>/</i>
-              <span>Calendar</span>
-            </div>
-            <h1 className="c-h1">
-              Publishing <em className="rgb">calendar.</em>
-            </h1>
-          </div>
-          <div className="c-title-links">
-            <FeedPanel />
-            <Link className="c-link" href="/admin">
-              Library →
-            </Link>
-          </div>
-        </div>
+        {head}
 
         <PageContextOf
           id="calendar"

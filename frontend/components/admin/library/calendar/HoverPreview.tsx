@@ -12,6 +12,7 @@ import { CoverArt } from "../../../cover/CoverArt";
 import { useBeside } from "../../../../hooks/useBeside";
 import { placeAside } from "../../../../lib/placement";
 import { SHORT_DATE } from "./constants";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** How long the pointer rests on a post before its preview opens. */
 export const PREVIEW_DELAY_MS = 400;
@@ -55,7 +56,7 @@ export default function HoverPreview({ target, doc, reach }: { target: PreviewTa
             {missing.length ? `⚠ Needs ${missing.map((item) => item.label.toLowerCase()).join(", ")}` : "✓ Passes the checks"}
           </span>
         ) : (
-          <span className="c-pv-k">Checking…</span>
+          <RowsWaiting of="its checks" count={2} height={10} />
         ))}
       {row.status === "published" && (
         <span className="c-pv-k">{reach === undefined ? "Counting reads…" : reach === null ? "No reads yet" : `${reach.toLocaleString("en-GB")} reads in 30 days`}</span>

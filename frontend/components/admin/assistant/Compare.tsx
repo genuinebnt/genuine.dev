@@ -16,6 +16,7 @@ import { SentWith } from "./FileCard";
 import { SentWords } from "./PointedAt";
 import { useDifferences } from "./useDifferences";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const timeOf = (way: Way) => formatTime(way.turns[0].created_at, { local: true });
 
@@ -122,7 +123,7 @@ export default function Compare({ thread, run, onClose }: { thread: string; run:
             </button>
           </ErrorNote>
         )}
-        {!ways && !failed && <p className="ag-cnt">Loading…</p>}
+        {!ways && !failed && <RowsWaiting of="both versions" height={56} />}
         {ways && (
           <>
             {sameBefore > 0 && (

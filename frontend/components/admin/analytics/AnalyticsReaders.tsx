@@ -51,6 +51,7 @@ import RollingNumber from "../../ui/RollingNumber";
 import EmptyState from "../../ui/EmptyState";
 import { formatDay, formatTime, twoDigits } from "../../../lib/dates";
 import { FestivalLayer } from "../../FestivalLayer";
+import { ColumnsWaiting } from "@/components/ui/Skeleton";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -131,6 +132,7 @@ export default function AnalyticsReaders() {
       <div className="ly-page">
         <AnalyticsHead view="readers" />
         {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {!data && !failed && <ColumnsWaiting of="the figures" right />}
         {data && !data.has_views && <BeforeTraffic data={data} />}
         {data?.has_views && (
           <div className="ly-lay">

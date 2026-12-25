@@ -82,6 +82,7 @@ import { holdsImportedWords } from "../../../lib/imported";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { choicesOf, usePageList } from "@/lib/actions/lists";
 import ErrorNote from "../../ui/ErrorNote";
+import { ColumnsWaiting, RowsWaiting } from "../../ui/Skeleton";
 
 const PAGE_SIZE = 10;
 
@@ -324,13 +325,38 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       </div>
     );
   }
-  if (items === null) return <div className="ly-page" aria-busy="true" />;
+  const def = COLLECTIONS[collection];
+  const title = (
+    <div className="ly-ttl">
+      <div className="ly-crumb">
+        <span>Admin</span>
+        <i>/</i>
+        <span>{collection === "everything" ? "Library" : def.label}</span>
+      </div>
+      <h1 className="ly-h1">
+        The <em className="rgb">library.</em>
+      </h1>
+    </div>
+  );
+  if (items === null) {
+    return (
+      <div className="ly-page">
+        {phone ? (
+          <RowsWaiting of="the library" count={7} height={72} />
+        ) : (
+          <>
+            <div className="ly-head">{title}</div>
+            <ColumnsWaiting of="the library" rail={<LibraryRail rows={null} series={null} shelves={shelves} collection={collection} />} />
+          </>
+        )}
+      </div>
+    );
+  }
   if (items.length === 0) return <LibraryFirstRun />;
 
   const tiles = libraryTiles(items, now);
   const trend = views ? trendPercent(views.views_30d, views.views_previous_30d) : null;
   const selection = [...selected];
-  const def = COLLECTIONS[collection];
   const device = phone ? "phone" : "desktop";
   const narrowed = status !== "all" || query.trim() !== "" || since !== "";
   const shows = (card: HomeCard) => showsCard(home, device, card);
@@ -372,16 +398,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     <PullToRefresh onRefresh={load}>
     <div className="ly-page">
       <div className="ly-head">
-        <div className="ly-ttl">
-          <div className="ly-crumb">
-            <span>Admin</span>
-            <i>/</i>
-            <span>{collection === "everything" ? "Library" : def.label}</span>
-          </div>
-          <h1 className="ly-h1">
-            The <em className="rgb">library.</em>
-          </h1>
-        </div>
+        {title}
         {shows("numbers") && <div className="ly-tiles">
           <div className="ly-tl">
             <em>Published</em>

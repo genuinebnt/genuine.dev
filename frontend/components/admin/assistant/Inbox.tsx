@@ -24,6 +24,7 @@ import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { failureWords } from "../../../lib/failureWords";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -142,7 +143,7 @@ export default function Inbox() {
         {!deckOn && <AnswerAll calls={together} onAnswer={async (call, approve) => (await answer(call.row, approve), true)} />}
         {accepted.length > 0 && <Changes runs={accepted} live />}
         <ul className="list" aria-label="Suggestions" hidden={deckOn && current.length > 1}>
-          {items === null && !failed && <li className="none">Loading…</li>}
+          {items === null && !failed && <li className="none"><RowsWaiting of="the suggestions" count={4} height={14} /></li>}
           {items?.length === 0 && <li className="none">Nothing is waiting for you. When the assistant suggests a change, it shows here until you answer it.</li>}
           {rows.map((row) => (
             <li key={row.call} {...changed(row.proposal ? String(row.args.slug) : null)} className={[open === row.call ? "on" : "", row.out_of_date ? "stale" : ""].filter(Boolean).join(" ")}>

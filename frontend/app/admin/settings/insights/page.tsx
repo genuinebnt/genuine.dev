@@ -74,11 +74,11 @@ export default function InsightsSettingsPage() {
     </SettingField>
   );
   return (
-    <SettingsFrame section="insights">
+    <SettingsFrame section="insights" waiting={!checks && !error}>
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Checks</span>
-          <span className="wri-cap">{checks ? `${checks.length} checks · ${on} on` : error ? "" : "Loading"}</span>
+          <span className="wri-cap">{checks ? `${checks.length} checks · ${on} on` : ""}</span>
         </h5>
         {!checks && error && <LoadError title="The checks could not be loaded" reason={error} onRetry={load} />}
         {phone ? (

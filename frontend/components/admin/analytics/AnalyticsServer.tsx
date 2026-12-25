@@ -26,6 +26,7 @@ import { formatDateTime } from "../../../lib/dates";
 import { usePhone } from "../../../lib/phone";
 import { useStepPick } from "./liveHooks";
 import { FestivalLayer } from "../../FestivalLayer";
+import { ColumnsWaiting } from "@/components/ui/Skeleton";
 
 /** The live log says "every 15 s"; the whole view refreshes with it. */
 const REFRESH_MS = 15_000;
@@ -109,6 +110,7 @@ export default function AnalyticsServer() {
       {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
       {/* The records do not come from the sampler, so they still show when its figures do not. */}
       {failed && !data && <Records />}
+      {!data && !failed && <ColumnsWaiting of="the figures" right />}
       {data && (
         <div className="ly-lay">
           <aside className="ly-lp" data-panel="left">

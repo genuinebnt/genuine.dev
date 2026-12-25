@@ -7,6 +7,7 @@ import { sentDetail, sentTitle } from "../../../lib/admin/sentNewsletters";
 import EmptyState from "../../ui/EmptyState";
 import LoadError from "../LoadError";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** Settings → Newsletter → Sent: the newest newsletters, how many got each, and how many did not. */
 export default function SentPanel() {
@@ -28,7 +29,7 @@ export default function SentPanel() {
         <span>Sent</span>
       </h5>
       {!sent ? (
-        loadError && <LoadError title="The sent emails could not be loaded" reason={loadError} onRetry={load} />
+        loadError ? <LoadError title="The sent emails could not be loaded" reason={loadError} onRetry={load} /> : <RowsWaiting of="the sent emails" height={44} />
       ) : sent.length === 0 ? (
         <EmptyState title="Nothing sent yet" query="emails" text="Each post or digest that goes out is listed here with how many readers got it." />
       ) : (

@@ -103,8 +103,8 @@ export type Controls = { canDeploy: boolean; canRollBack: boolean; route: "agent
 
 /** What the buttons may do, and the one sentence that says why they are off. */
 export function controlsFor(overview: DeployOverview | null): Controls {
-  const off = (reason: string): Controls => ({ canDeploy: false, canRollBack: false, route: null, reason });
-  if (!overview) return off("Loading…");
+  const off = (reason: string | null): Controls => ({ canDeploy: false, canRollBack: false, route: null, reason });
+  if (!overview) return off(null);
   const { agent, state } = overview;
   if (agent.status === "ready" && state) {
     if (state.busy) return off("A deploy is running.");

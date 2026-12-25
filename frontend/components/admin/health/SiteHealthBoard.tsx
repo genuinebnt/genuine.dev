@@ -32,6 +32,7 @@ import EmptyState from "../../ui/EmptyState";
 import RefusedNote from "../../ui/RefusedNote";
 import { Select } from "../../ui/Select";
 import ErrorNote from "../../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** What the owner did to one finding: ignored it, or took it off the ignore list. */
 type IgnoreChange = { check: Check; slug: string; ignore: boolean };
@@ -159,7 +160,7 @@ export default function SiteHealthBoard() {
         </div>
       </div>
 
-      {!board && !problem && <p className="k-help">Checking the site…</p>}
+      {!board && !problem && <RowsWaiting of="the site’s checks" count={4} height={56} />}
       {board && shown.length === 0 && !shownBackups && (
         <EmptyState
           title="Nothing needs care"

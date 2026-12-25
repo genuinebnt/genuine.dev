@@ -19,6 +19,7 @@ import EmptyState from "../../ui/EmptyState";
 import { Typeahead } from "../../ui/Typeahead";
 import LoadError from "../LoadError";
 import Segmented from "../../ui/Segmented";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const COLUMNS = { "--cols": "minmax(0,1.4fr) minmax(0,1.2fr) 70px 110px 80px" } as CSSProperties;
 /** Long enough that a typed address is one question to the server, not one per letter. */
@@ -121,7 +122,7 @@ export default function SubscribersPanel({ onCounted }: { onCounted: (confirmed:
         </button>
       </div>
       {!page ? (
-        loadError && <LoadError title="The list could not be loaded" reason={loadError} onRetry={() => void load()} />
+        loadError ? <LoadError title="The list could not be loaded" reason={loadError} onRetry={() => void load()} /> : <RowsWaiting of="the subscribers" height={44} />
       ) : page.subscribers.length === 0 ? (
         everyone === 0 ? (
           <EmptyState title="Nobody has signed up yet" query="subscribers" text="Readers who subscribe or follow a series appear here." />

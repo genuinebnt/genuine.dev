@@ -28,6 +28,7 @@ import { formatDay, getTimeSettings } from "../../../../lib/dates";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { plural } from "../../../../lib/plural";
 import ErrorNote from "../../../../components/ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
@@ -93,7 +94,8 @@ function DigestPanel({
 }
 
 /** Sends the shown email to the owner; a new `template` starts it again from "Not tested". */
-function SendTest({ template, sendsTo }: { template: EmailTemplate; sendsTo: string | undefined }) {
+function SendTest({ template, preview }: { template: EmailTemplate; preview: EmailPreview | null }) {
+  const sendsTo = preview?.test_to ?? undefined;
   const [sentTo, setSentTo] = useState<string | null>(null);
   const run = useCallback(async () => {
     setSentTo((await adminSendTestEmail(template)).sent_to);
@@ -103,7 +105,7 @@ function SendTest({ template, sendsTo }: { template: EmailTemplate; sendsTo: str
     <SettingField
       id="newsletter-test"
       label="Send a test"
-      help={sentTo ? `Sent to ${sentTo}.` : sendsTo ? `Sends this email to ${sendsTo}.` : "Set MAIL_FROM on the server to send a test."}
+      help={sentTo ? `Sent to ${sentTo}.` : sendsTo ? `Sends this email to ${sendsTo}.` : preview ? "Set MAIL_FROM on the server to send a test." : "Sends this email to you."}
     >
       {sendsTo && <TestAction state={state} onTest={start} label="Send test to me" />}
     </SettingField>
@@ -182,13 +184,18 @@ export default function NewsletterSettingsPage() {
           <LoadError title="The digest settings could not be loaded" reason={digestUnread} onRetry={loadDigest} />
         </section>
       )}
+      {!digest && !digestUnread && (
+        <section className="ly-pn set-pn set-lead">
+          <RowsWaiting of="the digest settings" count={2} />
+        </section>
+      )}
       {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
       <DigestNotePanel goesOut={digest?.enabled ? sendTime(digest.next_send) : null} onSaved={() => setNoteSaves((count) => count + 1)} />
       <section className="ly-pn set-pn set-lead" aria-label="Test email">
         <h5 className="ly-pnh">
           <span>Test email</span>
         </h5>
-        <SendTest key={template} template={template} sendsTo={preview?.test_to ?? undefined} />
+        <SendTest key={template} template={template} preview={preview} />
       </section>
       {error ? (
         <ErrorNote>{error}</ErrorNote>
@@ -223,6 +230,11 @@ function MailClient({ scheme, sender, preview }: { scheme: "lt" | "dk"; sender: 
         </span>
         <small>now</small>
       </div>
+      {!preview && (
+        <div className="set-wait">
+          <RowsWaiting of={scheme === "lt" ? "the email" : undefined} count={5} height={18} />
+        </div>
+      )}
       {preview && (
         <iframe
           title={`${preview.subject}, ${scheme === "lt" ? "light" : "dark"}`}

@@ -28,6 +28,7 @@ import { relativeTime } from "../../../../lib/library";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import ErrorNote from "../../../../components/ui/ErrorNote";
 import LoadError from "../../../../components/admin/LoadError";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const MODES: { value: PublishMode; label: string }[] = [
   { value: "articles-and-code", label: "Articles and code" },
@@ -90,8 +91,9 @@ export default function PublishSettingsPage() {
           hot: Boolean(saved?.repo) && !failing,
           color: failing ? "var(--bad)" : "var(--grn)",
         },
-        { label: "Files in repo", value: preview ? preview.filter((e) => e.state !== "removed").length : "–", small: `${changes} to sync` },
+        { label: "Files in repo", value: preview ? preview.filter((e) => e.state !== "removed").length : "–", small: preview ? `${changes} to sync` : undefined },
       ]}
+      waiting={!saved && !loadError}
       aside={saved && <HistoryAside runs={runs} />}
     >
       {saved && <RepositoryPanel key={JSON.stringify(saved)} saved={saved} onChanged={refresh} />}
@@ -240,7 +242,7 @@ function ConnectionTest() {
 function PreviewTree({ entries, error, configured }: { entries: PublishPreviewEntry[] | null; error: string | null; configured: boolean }) {
   if (!configured) return <EmptyState title="No repository yet" text="Set a repository above to see what would be published." />;
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!entries) return <p className="k-help">Loading…</p>;
+  if (!entries) return <RowsWaiting of="the files" count={5} height={14} />;
   if (entries.length === 0) return <EmptyState title="No published posts yet" query="posts WHERE status = 'published'" text="Posts appear here once they are published." />;
   return (
     <div className="pub-tree" role="list" aria-label="Files in the repository">

@@ -21,6 +21,7 @@ import type { TermSuggestion } from "@/lib/admin/termSuggestions";
 import ErrorNote from "../../../components/ui/ErrorNote";
 import LoadError from "../../../components/admin/LoadError";
 import { failureWords } from "../../../lib/failureWords";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
@@ -171,7 +172,7 @@ export default function AdminGlossaryPage() {
       <SuggestedTerms refreshKey={answered} onDefined={load} onEdit={reword} />
 
       {terms === null ? (
-        loadError ? <LoadError title="The terms could not be loaded" reason={loadError} onRetry={() => void load()} /> : <p className="k-help">Loading…</p>
+        loadError ? <LoadError title="The terms could not be loaded" reason={loadError} onRetry={() => void load()} /> : <RowsWaiting of="the terms" count={5} height={56} />
       ) : terms.length === 0 ? (
         <EmptyState
           title="No terms yet"
