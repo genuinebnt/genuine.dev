@@ -990,7 +990,7 @@
   .sp { flex: 1; }
   .hd-ib { font-size: 18px; text-decoration: none; }
   // Beside a count of what is ready there is room for the dot alone; its colour says whether the draft is saved.
-  .it-wait ~ span.cap { flex: none; inline-size: 1.3ch; overflow: hidden; white-space: nowrap; }
+  .it-wait ~ .cap .tx { display: none; }
 }
 .ed-ws .ed-mtool {
   // No gaps, so that Undo at the end stays on a 390px screen.

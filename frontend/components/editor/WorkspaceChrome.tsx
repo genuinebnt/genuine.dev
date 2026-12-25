@@ -244,7 +244,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         </button>
       ) : (
         <span className="cap" style={{ color: savedColour }}>
-          ● {saved}
+          ● <span className="tx">{saved}</span>
         </span>
       )}
       {reason && trouble && (
