@@ -46,6 +46,7 @@
   .talk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .me { justify-self: end; max-inline-size: 88%; padding: 8px 13px; border-radius: 13px 13px 4px 13px; background: var(--raise); overflow-wrap: anywhere; small { display: block; font-size: 13px; color: var(--vio); } }
   .ai { max-inline-size: 62ch; color: var(--mut); overflow-wrap: anywhere; }
+  .by { font: 500 11px/1.4 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
   .now { display: flex; align-items: center; gap: 10px; color: var(--mut); }
   .early { justify-self: start; min-block-size: 32px; font-size: 14px; font-weight: 600; color: var(--dim); @include lit { color: var(--fg); } }
   .vers { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

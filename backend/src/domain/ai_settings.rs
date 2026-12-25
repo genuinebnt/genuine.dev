@@ -62,6 +62,17 @@ pub enum SmallJobs {
     Main,
 }
 
+/// Which model does the owner's own work in the editor and the chat.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum OwnWork {
+    /// The model named for it, always.
+    #[default]
+    Main,
+    /// The readers' lighter model for small jobs, and the other one for the rest.
+    Auto,
+}
+
 /// How hard the owner's model thinks in the assistant's work. Thinking is paid for like writing, and takes time.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -82,6 +93,7 @@ pub struct ModelSharing {
     /// Readers are answered by the owner's model while their own is unavailable, instead of being asked to try later.
     pub readers_may_use_main: bool,
     pub small_jobs: SmallJobs,
+    pub own_work: OwnWork,
 }
 
 /// The owner's API keys, at most one for each provider. A blank key counts as none.
@@ -221,6 +233,13 @@ impl AiSettings {
             SmallJobs::Readers => self.fast_route(),
             SmallJobs::Main => self,
         }
+    }
+
+    /// These settings with the model that takes small jobs of the owner's work off the main one: the readers', when the owner chose
+    /// Auto and the two are not the same.
+    pub fn light_model(&self) -> Option<Self> {
+        let light = self.clone().fast_route();
+        (self.sharing.own_work == OwnWork::Auto && !light.same_model(self)).then_some(light)
     }
 
     /// These settings with the model swapped for the fast one, when there is one, and with its usual thinking.
@@ -385,6 +404,18 @@ mod tests {
         assert_eq!(settings.clone().for_small_jobs().model, "light");
         settings.sharing.small_jobs = SmallJobs::Main;
         assert_eq!(settings.for_small_jobs().model, "strong");
+    }
+
+    #[test]
+    fn a_light_model_is_named_only_under_auto_and_when_it_is_another_one() {
+        let mut settings = AiSettings::default_unconfigured();
+        settings.model = "strong".to_owned();
+        settings.fast_model = Some("light".to_owned());
+        assert!(settings.light_model().is_none());
+        settings.sharing.own_work = OwnWork::Auto;
+        assert_eq!(settings.light_model().expect("a light one").model, "light");
+        settings.fast_model = None;
+        assert!(settings.light_model().is_none());
     }
 
     #[test]

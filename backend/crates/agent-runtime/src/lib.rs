@@ -27,6 +27,7 @@ pub mod panel;
 pub mod router;
 pub mod shelf;
 pub mod stall;
+pub mod starts_small;
 pub mod switches;
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -1409,13 +1410,19 @@ fn denied(reason: DenyReason) -> serde_json::Value {
     told
 }
 
+const UNMADE_CHANGE: &str = "Your answer was empty, or it gives the source of a block here in the chat, where it is not in the document, \
+    or it says more was changed than your tools changed: only a call that came back with its result made a change. Call the tool that \
+    makes the missing change now, or write the answer again and name only what was changed. If you meant a change of an earlier turn, or \
+    there is nothing to change, say so plainly.";
+
+/// Whether these are the words a run is asked again with after it claimed a change that was not made.
+fn tells_of_an_unmade_change(text: &str) -> bool {
+    text == UNMADE_CHANGE
+}
+
 fn nudge_text(nudge: &Nudge) -> String {
     if nudge.pattern == agent_core::Pattern::UnmadeChange {
-        return "Your answer was empty, or it gives the source of a block here in the chat, where it is not in the document, or it says \
-                more was changed than your tools changed: only a call that came back with its result made a change. Call the tool \
-                that makes the missing change now, or write the answer again and name only what was changed. If you meant a change \
-                of an earlier turn, or there is nothing to change, say so plainly."
-            .to_owned();
+        return UNMADE_CHANGE.to_owned();
     }
     format!(
         "You seem to be going in circles ({:?}). Try a different approach, or finish with what you have.",
@@ -1469,6 +1476,10 @@ impl ChunkSink for Watched<'_> {
             self.again.fetch_add(1, Ordering::Relaxed);
         }
         allowed
+    }
+
+    fn answering(&mut self, model: &str) {
+        self.inner.answering(model);
     }
 
     fn waiting(&mut self, why: WaitReason, ms: u64) {

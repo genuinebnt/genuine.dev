@@ -260,8 +260,13 @@ AT_ONCE=4 …                             # four at a time, for a key that allow
 In CI it is the job "Writing check on a real model". It runs when a change touches the assistant, on the key saved as the secret
 `WRITING_CHECK_KEY`. The model stands in `ci.yml`; the variables `WRITING_CHECK_PROVIDER` and `WRITING_CHECK_MODEL` choose another.
 Without a key, or when the provider does not answer, it says so and holds nothing up. The key should have a monthly cap at its
-provider: a round costs about $1.50. Use a strong model there: a light one does seven or eight of the ten, and which ones differs
-from run to run, so it would stop changes that are right. Run it by hand on a light one to find what the site can make easier.
+provider: a round costs about $1.50. Use a strong model there: a light one does seven of
+the ten, and fails the same three each time (a program moved into another section, a program as a walkthrough, a whole article), so it
+would stop changes that are right. Run it by hand on a light one to find what the site can make easier.
+
+Those seven cost about $0.13 on the light model against $0.85 on the strong one, which is what the choice "Auto" in Settings > AI uses
+(ADR 2026-12-25-light-model-for-small-work). To try the two as Auto splits the work, name the light one as well with `AI_LIGHT_MODEL`,
+`AI_LIGHT_PROVIDER` and `AI_LIGHT_KEY`; the result says which model did each job. **Not run yet: it needs a key for each model.**
 
 | Fault the first runs found (2026-12-25, light model) | What was behind it | Now |
 |---|---|---|

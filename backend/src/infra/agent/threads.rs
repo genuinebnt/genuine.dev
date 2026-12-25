@@ -2,7 +2,7 @@
 //! They are kept by the assistant's conversation store (`Stores::conversations`); what the owner sees beside them (files, changes,
 //! proposals and messages that wait) is added here.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use agent_core::RunId;
 use agent_ports::stores::{
@@ -23,6 +23,7 @@ use super::reply::Reply;
 use super::stores::Stores;
 use super::{files, thread_clear, waiting};
 use crate::error::AppError;
+use crate::infra::{ai, ai_job_votes};
 
 /// A thread as the history list shows it.
 #[derive(Debug, Serialize)]
@@ -204,6 +205,8 @@ pub struct TurnRow {
     pub given: Vec<Given>,
     /// The files that went with the question.
     pub files: Vec<files::FileRow>,
+    /// The models that answered, in turn, when the owner has the site choose; empty otherwise.
+    pub models: Vec<String>,
 }
 
 /// Where a new turn goes in its conversation.
@@ -640,6 +643,7 @@ struct Shown<'a> {
     files: HashMap<Uuid, Vec<files::FileRow>>,
     changed: HashSet<Uuid>,
     ratings: HashMap<Uuid, Rating>,
+    models: BTreeMap<Uuid, Vec<String>>,
 }
 
 impl<'a> Shown<'a> {
@@ -656,6 +660,10 @@ impl<'a> Shown<'a> {
             ratings: answer_ratings::of_runs(pool, &runs).await?,
             files: files::of_thread(pool, thread).await?,
             changed: changed.into_iter().collect(),
+            models: match ai::load_settings(pool).await?.light_model() {
+                Some(_) => ai_job_votes::models_of_runs(pool, &runs).await?,
+                None => BTreeMap::new(),
+            },
         })
     }
 
@@ -678,6 +686,7 @@ impl<'a> Shown<'a> {
                 .collect(),
             given: serde_json::from_value(turn.asked.given.clone()).unwrap_or_default(),
             files: self.files.get(&run.0).cloned().unwrap_or_default(),
+            models: self.models.get(&run.0).cloned().unwrap_or_default(),
         }
     }
 }

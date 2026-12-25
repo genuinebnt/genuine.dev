@@ -436,7 +436,8 @@ stop with reason `stagnation`, with the repeated pattern shown. Thresholds are s
 handle and a short summary, never its transcript. Depth 1 in v1 (a sub-agent cannot spawn). Concurrency limited (§22).
 Routing is deterministic: the entry point knows the task (alt text, tags, summary → small; open conversation → main;
 "design this" → largest only on the owner's press). Escalate one tier when the verifier fails twice. A fallback model per
-role handles provider outages. No LLM router in v1: it adds cost and a failure mode for choices we already know.
+role handles provider outages. No LLM router in v1: it adds cost and a failure mode for choices we already know. Since 2026-12-25
+the owner can have the light model start their chat and small asks, with one move up (ADR 2026-12-25-light-model-for-small-work).
 
 - [x] P4 Child run type, budget slicing, handle return, depth limit (2026-12-20, ADR-163; depth one is the helper's roster having no `research.ask`)
 - *Listed once, in §69: the routing table and the escalation rule, built.*

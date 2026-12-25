@@ -3,7 +3,7 @@
  * `backend/crates/agent-core/contract/agent-wire.schema.json`; `wire.test.ts` fails when the contract and this file disagree.
  */
 
-export const CONTRACT_VERSION = "0.13.0";
+export const CONTRACT_VERSION = "0.14.0";
 
 /** Why a run is waiting before it goes on. */
 export type WaitReason = "retrying" | "rate_limited" | "circuit_open";
@@ -52,11 +52,12 @@ export type Frame =
   | { t: "checking"; call: string }
   | { t: "checked"; call: string; findings: Finding[] }
   | { t: "waiting"; why: WaitReason; ms: number }
+  | { t: "answering"; model: string }
   | { t: "finished"; run: Run }
   | { t: "failed"; message: string };
 
 /** Every value the contract allows for a frame's `t`, an effect's `effect` and a run state's `state`. */
-export const FRAME_KINDS = ["started", "text", "composing", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "checked", "waiting", "finished", "failed"] as const;
+export const FRAME_KINDS = ["started", "text", "composing", "effect", "progress", "partial", "heartbeat", "tool_done", "checking", "checked", "waiting", "answering", "finished", "failed"] as const;
 export const EFFECT_KINDS = [
   "call_model",
   "run_tool",

@@ -17,6 +17,7 @@ import { quoted } from "../../../lib/editor/madeUp";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 import { runningTextAround } from "../../../lib/editor/runningTextAround";
 import { mixText, sentencesOf, togglePick, type Pick as Picked } from "../../../lib/editor/suggest";
+import { answeredBy } from "../../../lib/ai/answeredBy";
 import { inPost, isUndone, isWriting, textAt, versionName, type Ticks, type Turn } from "../../../lib/editor/talk";
 import { Working } from "../../admin/assistant/Progress";
 import { Checkbox } from "../../ui/Checkbox";
@@ -261,6 +262,7 @@ function Frame({ session, item, slot }: { session: EditorSession; item: Item; sl
 
 function Line({ turn, step, isLast, session, id }: { turn: Turn; step?: string; isLast: boolean; session: EditorSession; id: string }) {
   const { talks } = session;
+  const by = turn.by && answeredBy([...(turn.by.started ? [turn.by.started] : []), turn.by.model]);
   return (
     <>
       <div className="me">
@@ -290,6 +292,7 @@ function Line({ turn, step, isLast, session, id }: { turn: Turn; step?: string; 
           </p>
         )
       )}
+      {by && <small className="by">{by}</small>}
     </>
   );
 }

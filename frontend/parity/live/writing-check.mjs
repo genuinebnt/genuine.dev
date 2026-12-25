@@ -3,7 +3,8 @@
 //   API=http://localhost:3001 PASSPHRASE=... node frontend/parity/live/writing-check.mjs
 // ONLY="chart|question" runs the jobs whose name holds one of the words. REPORT=<file> writes the result as Markdown, KEEP=1
 // leaves the drafts. AI_KEY with AI_PROVIDER and AI_MODEL are put into those settings first, with AI_CAP_CENTS (300) as the most
-// the check may spend: for a database made for it, never for the site's own. AT_ONCE=4 does four jobs at a time, for a key that
+// the check may spend: for a database made for it, never for the site's own. AI_LIGHT_MODEL, with AI_LIGHT_PROVIDER and AI_LIGHT_KEY
+// when it is another provider's, tries the two models as Settings > AI > Auto splits the work. AT_ONCE=4 does four jobs at a time, for a key that
 // allows it. A job that fails is tried once more: a model does not answer the same way twice. Exit code 1 when a job failed both
 // times, 2 when the check could not run or the provider stopped answering.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -48,8 +49,11 @@ const call = async (method, path, body) => {
 
 if (process.env.AI_KEY) {
   const provider = process.env.AI_PROVIDER;
+  const light = process.env.AI_LIGHT_MODEL ?? null;
+  const lightProvider = light && (process.env.AI_LIGHT_PROVIDER ?? provider);
+  const keys = { ...(process.env.AI_LIGHT_KEY && { [lightProvider]: process.env.AI_LIGHT_KEY }), [provider]: process.env.AI_KEY };
   const features = await call("GET", "ai/features");
-  await call("PUT", "ai/settings", { provider, api_keys: { [provider]: process.env.AI_KEY }, model: process.env.AI_MODEL, thinking: "normal" });
+  await call("PUT", "ai/settings", { provider, api_keys: keys, model: process.env.AI_MODEL, fast_provider: lightProvider, fast_model: light, thinking: "normal", sharing: { own_work: light ? "auto" : "main" } });
   await call("PUT", "ai/features", { ...features, monthly_cap_cents: Number(process.env.AI_CAP_CENTS ?? 300), selection_only: false, features: features.features.map((one) => ({ ...one, on: true })) });
 }
 const refused = await call("POST", "ai/test", {}).then(() => null, (error) => error.message);
@@ -70,7 +74,7 @@ const beside = (slug, post) =>
 /** Asks the assistant beside the open post and says yes to every card, as an owner who agrees with everything. */
 async function runAssistant(slug, post, prompt) {
   const response = await send("POST", "agent/runs", { prompt, thread: null, mode: "edit", context: beside(slug, post), context_outside: false, open: { document: slug } });
-  const seen = { answer: "", tools: [], run: null, failed: null, waited: 0 };
+  const seen = { answer: "", tools: [], models: [], run: null, failed: null, waited: 0 };
   let id = null;
   let buffer = "";
   const reply = (action, body) => send("POST", `agent/runs/${id}/${action}`, body);
@@ -81,6 +85,7 @@ async function runAssistant(slug, post, prompt) {
       const frame = JSON.parse(line);
       if (frame.t === "started") id = frame.run;
       if (frame.t === "text") seen.answer += frame.text;
+      if (frame.t === "answering") seen.models.push(frame.model);
       if (frame.t === "waiting") seen.waited += frame.ms;
       if (frame.t === "finished") seen.run = frame.run;
       if (frame.t === "failed") seen.failed = frame.message;
@@ -140,7 +145,7 @@ async function attempt(job, number) {
     const after = await readPost(slug);
     if (seen.run?.state.state === "failed" && PROVIDER_FAULTS.includes(seen.run.state.class)) return { unanswered: true };
     const problems = [...ended(seen), ...job.judge({ before, after, answer: seen.answer }), ...(await brokenBlocks(after.body))].filter(Boolean);
-    return { problems, seconds: took(), steps: seen.run?.steps, dollars: (seen.run?.usage.cost_micros ?? 0) / 1e6, tools: seen.tools, answer: seen.answer };
+    return { problems, seconds: took(), steps: seen.run?.steps, dollars: (seen.run?.usage.cost_micros ?? 0) / 1e6, models: seen.models, tools: seen.tools, answer: seen.answer };
   } catch (error) {
     if (/ answered 429: /.test(error.message)) return { unanswered: true };
     return { problems: [String(error.message)], seconds: took() };
@@ -161,7 +166,7 @@ async function answered(job, number) {
   process.exit(2);
 }
 
-const told = ({ seconds, steps, dollars }) => [`${seconds} s`, steps && `${steps} steps`, dollars && `$${dollars.toFixed(3)}`].filter(Boolean).join(", ");
+const told = ({ seconds, steps, dollars, models = [] }) => [`${seconds} s`, steps && `${steps} steps`, dollars && `$${dollars.toFixed(3)}`, models.join(", then ")].filter(Boolean).join(", ");
 
 const wanted = process.env.ONLY?.split("|") ?? [""];
 const jobs = JOBS.filter((one) => wanted.some((words) => one.name.includes(words)));

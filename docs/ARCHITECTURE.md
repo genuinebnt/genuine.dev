@@ -145,6 +145,22 @@ flowchart LR
 
 The assistant's tools use `rules` and `judge`: its own run is what asks again, by giving a refused call back to the model.
 
+Which model that is, while the owner has picked Auto (ADR 2026-12-25-light-model-for-small-work):
+
+```mermaid
+flowchart LR
+    item[Ask on one item] --> kind{small_job: what kind is it?}
+    kind -- a program, long --> strong[the owner's model]
+    kind -- words, table, chart, drawing, block --> hands[api/ai/hands]
+    hands -- two answers --> light[the readers' lighter model]
+    hands -- refused twice, slow, failed --> strong
+    chat[a chat answer] --> starts[agent-runtime: starts_small]
+    starts -- each step until it moves --> light
+    starts -- once: code, an article, refused twice, claimed, failed --> strong
+    votes[(ai_job_votes)] -- a kind turned down 3 times in 10 --> kind & starts
+    owner[keep, discard, allow, refuse, thumbs] --> votes
+```
+
 ---
 
 ## 3. Key request flows
@@ -272,6 +288,7 @@ erDiagram
     users ||--o{ agent_specs : "every version of an agent the owner changed, as TOML with its hash; no foreign key"
     users ||--o{ connector_approvals : "an outside tool the owner allowed, bound to the hash of its schema: a changed one asks again; no foreign key"
     users ||--o{ ai_outcomes : "one row per suggestion taken or turned down, by kind, for how often each helps; no foreign key"
+    users ||--o{ ai_job_votes : "one row per thing the light model did alone and the owner kept or turned down, by kind of job; holds no words; no foreign key"
     users ||--o{ grammar_dictionary : "a word the spelling check leaves alone; no foreign key"
     users ||--o{ grammar_disabled_rules : "a grammar rule the owner switched off; no foreign key"
     screen_runs ||--o{ screen_findings : "one row per cause a check of the screens found, with the first and last run that saw it; no foreign key"

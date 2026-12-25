@@ -1,5 +1,5 @@
 import { hasSession } from "../auth";
-import { authed } from "./client";
+import { authed, type AnswerBy } from "./client";
 
 export type Outcome = "accepted" | "rejected";
 
@@ -7,9 +7,11 @@ export type Outcome = "accepted" | "rejected";
  * Writes down what the owner did with a proposal, for the Quality table (plan §47, board A10). Fire and forget: a decision
  * must never wait on, or fail because of, the bookkeeping.
  */
-export function recordOutcome(kind: string, outcome: Outcome): void {
+export function recordOutcome(kind: string, outcome: Outcome, by?: AnswerBy): void {
   if (!hasSession()) return;
-  authed("/api/admin/ai/outcomes", { method: "POST", body: JSON.stringify({ kind, outcome }) }).catch(() => undefined);
+  // Only what the light model did alone is counted for or against it.
+  const light = by?.job ? { by: { job: by.job, model: by.model } } : {};
+  authed("/api/admin/ai/outcomes", { method: "POST", body: JSON.stringify({ kind, outcome, ...light }) }).catch(() => undefined);
 }
 
 export interface KindOutcomes {

@@ -14,6 +14,7 @@ mod compose;
 mod directive_evals;
 mod edit_fields;
 mod extra_models;
+mod hands;
 mod images;
 mod outcomes;
 mod post_brief;
@@ -38,7 +39,7 @@ pub use images::{
     accept as accept_image, generate as generate_images, get_settings as get_image_settings,
     put_settings as put_image_settings,
 };
-pub use outcomes::{record as record_outcome, summary as outcomes};
+pub use outcomes::{give_back, jobs, record as record_outcome, summary as outcomes};
 pub use reply::draft as draft_reply;
 pub use review::{review, sections as review_sections};
 pub use settings::{

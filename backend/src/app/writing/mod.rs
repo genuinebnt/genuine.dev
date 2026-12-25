@@ -5,6 +5,7 @@
 //! blog ([`rules`]), how much of a draft it is shown ([`shown`]), what is wrong with an answer ([`judge`]) and how it is asked
 //! again ([`rounds()`]) is here once, so what is learned from one of them holds for all.
 
+mod job;
 mod json;
 mod judge;
 mod rounds;
@@ -12,6 +13,7 @@ pub mod rules;
 mod shown;
 mod tidy;
 
+pub use job::{holds_program, is_program, small_job};
 pub use json::{array_in, object_in};
 pub use judge::{Fault, Faults, Judged, faults, judge, unwrapped, without_broken_blocks};
 pub use rounds::{ANSWER_TOKENS, Refused, TRIES, asked, rounds};

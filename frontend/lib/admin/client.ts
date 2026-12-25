@@ -262,7 +262,26 @@ export type AiProviderKind = "anthropic" | "openai" | "gemini" | "openrouter" | 
 export interface ModelSharing {
   readers_may_use_main: boolean;
   small_jobs: "readers" | "main";
+  /** Which model does the owner's own work: `auto` has the readers' lighter one do small jobs and the other one the rest. */
+  own_work: "main" | "auto";
 }
+
+/** The kinds of work the light model may be given. */
+export type SmallJob = "words" | "table" | "chart" | "drawing" | "block" | "question" | "change";
+
+/** How the light model does at one kind of job, by what the owner made of its newest work. */
+export interface JobScore {
+  job: SmallJob;
+  decided: number;
+  turned_down: number;
+  /** Whether the job goes to the owner's own model for it. */
+  moved: boolean;
+}
+
+export const adminJobScores = async (): Promise<JobScore[]> => (await authed("/api/admin/ai/jobs")).json();
+
+/** The light model starts on this kind of job again, and its count begins anew. */
+export const adminGiveJobBack = (job: SmallJob) => authed(`/api/admin/ai/jobs/${job}/give-back`, { method: "POST" });
 
 /** How hard the owner's model thinks in the assistant's work; `auto` is high while a post is written or changed. */
 export type Thinking = "low" | "normal" | "high" | "auto";
@@ -498,6 +517,17 @@ export interface AiComposeReq {
   pictures?: string[];
   /** An earlier answer the editor's own checks turned back, to be corrected. */
   previous?: { markdown: string; problem: string };
+  /** The kind of block that was asked about, or that it is to become, when the author asked about one item; `text` for words. */
+  item?: string;
+}
+
+/** Which model wrote an answer, told while the owner has the site choose. */
+export interface AnswerBy {
+  model: string;
+  /** The kind of job, when the light model did all of it: keeping or discarding the answer counts for or against it. */
+  job: SmallJob | null;
+  /** The light model, when it began and the other one took over. */
+  started: string | null;
 }
 
 export interface AiComposeOut {
@@ -507,6 +537,7 @@ export interface AiComposeOut {
   attempts: number;
   directives: string[];
   said?: string | null;
+  by?: AnswerBy;
 }
 
 export async function adminAiCompose(req: AiComposeReq, signal?: AbortSignal): Promise<AiComposeOut> {

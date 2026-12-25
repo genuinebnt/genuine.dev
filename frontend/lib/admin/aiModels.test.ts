@@ -7,7 +7,7 @@ const view = (change: Partial<AiSettingsView> = {}): AiSettingsView => ({
   model: "strong",
   fast_provider: null,
   fast_model: null,
-  sharing: { readers_may_use_main: false, small_jobs: "readers" },
+  sharing: { readers_may_use_main: false, small_jobs: "readers", own_work: "main" },
   thinking: "normal",
   api_keys_masked: { anthropic: "sk-...1234" },
   base_url: null,

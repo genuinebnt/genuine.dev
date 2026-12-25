@@ -143,6 +143,7 @@ fn guest_event(frame: &Frame) -> Option<Value> {
         | Frame::Partial { .. }
         | Frame::Heartbeat { .. }
         | Frame::Waiting { .. }
+        | Frame::Answering { .. }
         | Frame::Checking { .. }
         | Frame::Checked { .. }
         | Frame::Composing { .. }

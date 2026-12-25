@@ -14,19 +14,22 @@ use agent_runtime::hidden_text::HiddenText;
 use agent_runtime::hooks::{Audit, Hooks, Scrubber, TracingAudit};
 use agent_runtime::key_shapes::KeyShapes;
 use agent_runtime::limit::Limited;
-use agent_runtime::router::Escalating;
+use agent_runtime::router::{Chain, Escalating};
+use agent_runtime::starts_small::{Small, StartsSmall};
 use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::GroupedRunStore;
 use sqlx::PgPool;
 
+use super::auto_model;
 use super::context::Carried;
 use super::domains::Roster;
 use super::figure_look::{Figures, Shown};
 use super::governor::Governor;
 use super::quota;
-use crate::domain::{AiFeature, AiSettings, ModelSharing, SmallJobs};
+use crate::domain::{AiFeature, AiSettings, ModelSharing, SmallJob, SmallJobs};
 use crate::error::AppError;
 use crate::infra::ai::every_key;
+use crate::infra::ai_job_votes;
 use crate::infra::ai_usage::{self, Call};
 
 /// Verbs no tool name may start with: the app never gives the assistant these (docs/AGENT-COMPANION.md §8).
@@ -131,8 +134,12 @@ impl Admission for HostAdmission {
 }
 
 /// The runtime type the app drives.
-pub type AssistantRuntime =
-    Runtime<Limited<Escalating>, Arc<GroupedRunStore>, HostAdmission, MonotonicClock>;
+pub type AssistantRuntime = Runtime<
+    Limited<StartsSmall<Chain, Escalating>>,
+    Arc<GroupedRunStore>,
+    HostAdmission,
+    MonotonicClock,
+>;
 
 /// Everything one run needs.
 pub struct Assistant {
@@ -329,6 +336,27 @@ fn one_route(models: &agent_runtime::router::Models, only: &str) -> Result<Strin
     Ok(only.to_owned())
 }
 
+/// The light model that starts the owner's answers, when they picked that and it has not lost questions, which every answer begins as.
+async fn light_model(
+    pool: &PgPool,
+    settings: &AiSettings,
+    models: &agent_runtime::router::Models,
+) -> Option<Small<Chain>> {
+    let light = settings
+        .light_model()
+        .filter(|_| small_is_separate(models))?;
+    let lost = ai_job_votes::lost(pool, settings).await;
+    if lost.contains(&SmallJob::Question) {
+        return None;
+    }
+    Some(Small {
+        model: models.chain(SMALL_ROUTE, &[]).ok()?,
+        name: light.model,
+        usual_name: settings.model.clone(),
+        is_large: auto_model::large_work(&lost),
+    })
+}
+
 /// Builds the assistant for `audience` from its roster (what the contracts give that audience) and the provider settings.
 /// Its runs are of `class`, and share `governor`'s limit on model calls and its view of whether the owner is typing. What it
 /// asks the model is written down for `call`.
@@ -362,6 +390,11 @@ pub async fn assemble(
         Audience::Guest => readers_fallback(&models, &route.fallback, settings.sharing),
         Audience::Admin | Audience::Researcher => route.fallback.clone(),
     };
+    let is_the_owners_chat = audience == Audience::Admin
+        && class == Class::Interactive
+        && roster.agent.name == audience.agent_name()
+        && roster.only_route.is_none()
+        && !chosen.models.contains_key(&roster.agent.name);
     let (primary, fallback) = match roster.only_route {
         Some(only) => (one_route(&models, only)?, Vec::new()),
         None => super::route_choice::effective(
@@ -397,7 +430,15 @@ pub async fn assemble(
     } else {
         None
     };
-    let model = Escalating::new(usual, stronger, ESCALATE_AFTER_REJECTIONS);
+    let small = if is_the_owners_chat && !routes_off.contains(SMALL_ROUTE) {
+        light_model(pool, settings, &models).await
+    } else {
+        None
+    };
+    let model = StartsSmall::new(
+        Escalating::new(usual, stronger, ESCALATE_AFTER_REJECTIONS),
+        small,
+    );
     let checker = match audience {
         Audience::Admin => {
             let critics = super::models_from_settings(

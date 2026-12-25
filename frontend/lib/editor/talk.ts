@@ -1,3 +1,4 @@
+import type { AnswerBy } from "../admin/client";
 import type { KeptChanges } from "./askBlock";
 import type { Comparison } from "./clearer";
 
@@ -23,6 +24,8 @@ export type Version = {
   notes: string[];
   /** Sentences it leaves out although they were to stay. */
   lost: string[];
+  /** Which model wrote it, where the site chose. */
+  by?: AnswerBy;
 };
 
 export type Turn = {
@@ -32,6 +35,8 @@ export type Turn = {
   about?: string;
   said: string;
   state: "writing" | "answered" | "stopped" | "failed";
+  /** Which model answered, where the site chose. */
+  by?: AnswerBy;
 };
 
 export type Talk = {
@@ -75,10 +80,21 @@ export const asked = (talk: Talk, turn: Pick<Turn, "id" | "asked" | "about">): T
 
 const withTurn = (talk: Talk, id: string, change: Partial<Turn>): Talk => ({ ...talk, turns: talk.turns.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)) });
 
+/** What came back for one line: words, versions of the item, which of them to look at first, and which model it is by. */
+export type Answer = { said: string; versions: Version[]; look?: number; by?: AnswerBy };
+
+/** Who wrote an answer that took several asks. Only one the light model did all of is its own. */
+export function byAll(told: AnswerBy[]): AnswerBy | undefined {
+  const strong = told.findLast(({ job }) => job === null);
+  if (!strong) return told.at(-1);
+  const light = told.find(({ job }) => job !== null)?.model ?? told.find(({ started }) => started !== null)?.started;
+  return { ...strong, started: light ?? null };
+}
+
 /** The answer to a line, with the versions it made. The one numbered `look` among them is looked at next. */
-export function answered(talk: Talk, id: string, said: string, versions: Version[], look = 0): Talk {
-  const next = withTurn(talk, id, { said, state: "answered" });
-  return versions.length === 0 ? next : { ...next, versions: [...talk.versions, ...versions], at: talk.versions.length + 1 + look, waits: true };
+export function answered(talk: Talk, id: string, { said, versions, look = 0, by }: Answer): Talk {
+  const next = withTurn(talk, id, { said, state: "answered", ...(by && { by }) });
+  return versions.length === 0 ? next : { ...next, versions: [...talk.versions, ...versions.map((version) => ({ ...version, ...(by && { by }) }))], at: talk.versions.length + 1 + look, waits: true };
 }
 
 export const ended = (talk: Talk, id: string, state: "stopped" | "failed", said: string): Talk => withTurn(talk, id, { state, said });
@@ -136,15 +152,20 @@ function readTicks(value: unknown): Ticks | undefined {
   return { name: value.name, base: value.base, changes, about: value.about as Ticks["about"], ...(value.toList === true && { toList: true }), on, notSaid: changes.map((_, index) => words(notSaid[index])) };
 }
 
+function readBy(value: unknown): { by?: AnswerBy } {
+  if (!isRecord(value) || typeof value.model !== "string") return {};
+  return { by: { model: value.model, job: typeof value.job === "string" ? (value.job as AnswerBy["job"]) : null, started: typeof value.started === "string" ? value.started : null } };
+}
+
 function readVersion(value: unknown): Version | null {
   if (!isRecord(value) || typeof value.markdown !== "string") return null;
-  return { markdown: value.markdown, ticks: readTicks(value.ticks), compared: isRecord(value.compared) ? (value.compared as Comparison) : undefined, notes: words(value.notes), lost: words(value.lost) };
+  return { markdown: value.markdown, ticks: readTicks(value.ticks), compared: isRecord(value.compared) ? (value.compared as Comparison) : undefined, notes: words(value.notes), lost: words(value.lost), ...readBy(value.by) };
 }
 
 function readTurn(value: unknown): Turn | null {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.asked !== "string") return null;
   const about = typeof value.about === "string" ? { about: value.about } : {};
-  const line = { id: value.id, asked: value.asked, ...about };
+  const line = { id: value.id, asked: value.asked, ...about, ...readBy(value.by) };
   // Nobody is writing it any more once the page it was asked from is gone.
   if (value.state === "answered" || value.state === "failed" || value.state === "stopped") return { ...line, said: typeof value.said === "string" ? value.said : "", state: value.state };
   return { ...line, said: "The page was closed before this was answered. Ask it again.", state: "stopped" };

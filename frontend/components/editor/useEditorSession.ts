@@ -28,7 +28,7 @@ import type { ClaimVerdict } from "../../lib/editor/claimVerdicts";
 import type { Comparison } from "../../lib/editor/contradictions";
 import { catchUpWithCursor } from "../../lib/editor/cursor";
 import type { AdminItem, EditDoc, RevisionSource } from "../../lib/admin/types";
-import type { Around } from "./extensions/bridge";
+import type { Around, ItemAsked } from "./extensions/bridge";
 import { refreshAiGate, useAiGate } from "../../lib/ai/useAiGate";
 import { pageAt } from "../../lib/editor/clipboard";
 import { SITE_URL } from "../../lib/site";
@@ -913,12 +913,12 @@ export function useEditorSession(initial: EditDoc) {
   /** Said once per document: with the privacy setting on, a summary or a title is written from the few words sent with it. */
   const toldPrivate = useRef(false);
   const ask = useCallback(
-    async (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[]): Promise<string> => {
+    async (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[], item?: ItemAsked): Promise<string> => {
       if (!around && aiGate.selectionOnly && !toldPrivate.current) {
         toldPrivate.current = true;
         notify({ icon: "star", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
       }
-      const { markdown: answer } = await adminAiCompose({
+      const { markdown: answer, by } = await adminAiCompose({
         instruction,
         selection: text,
         before: around?.before ?? "",
@@ -929,7 +929,9 @@ export function useEditorSession(initial: EditDoc) {
         with_section: around?.isSection ?? false,
         text_only: true,
         pictures,
+        item: item?.kind ?? undefined,
       }, signal);
+      if (by) item?.told(by);
       return answer.trim();
     },
     [markdown, aiGate.selectionOnly, notify],

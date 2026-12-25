@@ -358,6 +358,17 @@
 // A Test: its status label sits left of the button.
 .set-test { display: inline-flex; align-items: center; min-width: 0; }
 
+// The kinds of job that moved to the owner's own model, each with the way back (board AutoModel).
+.set-jobs {
+  display: grid; gap: 8px; padding-block-end: 12px;
+  .set-note { margin: 0; }
+  ul { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line2); border-radius: 10px; }
+  li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; font-size: 13px; & + li { border-block-start: 1px solid var(--line2); } }
+  li > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+  b { font-weight: 600; color: var(--fg); }
+  span { font: 500 11.5px var(--mono); color: var(--dim); }
+}
+
 // A list of things in Settings (M221): filter, sort, select, inline edit, and the shared empty state.
 .set-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .set-list-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

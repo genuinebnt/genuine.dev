@@ -64,6 +64,7 @@ use crate::infra::agent::{
 };
 use crate::infra::ai::model::MeteredModel;
 use crate::infra::ai::model_list;
+use crate::infra::ai_job_votes::{self, Say};
 use crate::infra::ai_usage::{self, Call, CallKind};
 use crate::infra::insights::owner_clock;
 use crate::infra::ratelimit::RateLimiter;
@@ -1924,6 +1925,18 @@ pub async fn cancel(
     delivered(hub.deliver(RunId(run), Inbound::Cancel))
 }
 
+/// Counts what the owner said of an answer for or against the light model. The answer to them does not wait on it: a score that is
+/// one short changes little.
+async fn count_for_light_model(pool: &PgPool, run: Uuid, say: Say) {
+    let counted = async {
+        let settings = crate::infra::ai::load_settings(pool).await?;
+        ai_job_votes::vote_on_run(pool, &settings, run, say).await
+    };
+    if let Err(error) = counted.await {
+        tracing::warn!(%error, "what the owner said of an answer was not counted");
+    }
+}
+
 /// What a rating came to: how the rule behind its reason stands, when there is one.
 #[derive(serde::Serialize)]
 pub struct Rated {
@@ -1946,6 +1959,7 @@ pub async fn rate_answer(
     if !answer_ratings::rate(&pool, &stores, run, &rating).await? {
         return Err(ApiError::NotFound);
     }
+    count_for_light_model(&pool, run, Say::Whole(rating.good)).await;
     let rule = match rating.reason {
         Some(reason) => answer_ratings::standing(&pool, &stores, reason).await?,
         None => None,
@@ -1961,6 +1975,7 @@ pub async fn unrate_answer(
     Path(run): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     if answer_ratings::take_back(&pool, &stores, run).await? {
+        ai_job_votes::take_back(&pool, run).await?;
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError::NotFound)
@@ -2081,6 +2096,7 @@ const MAX_FINDING_CHARS: usize = 1_000;
 /// The owner answered a request for permission.
 pub async fn decision(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     State(hub): State<Hub>,
     Path(run): Path<Uuid>,
     Json(req): Json<DecisionReq>,
@@ -2115,14 +2131,16 @@ pub async fn decision(
         }
         None => None,
     };
-    delivered(hub.deliver(
+    let decided = delivered(hub.deliver(
         RunId(run),
         Inbound::OwnerDecision {
             call,
             approve: req.approve,
             edited,
         },
-    ))
+    ))?;
+    count_for_light_model(&pool, run, Say::OneChange(req.approve)).await;
+    Ok(decided)
 }
 
 #[derive(Deserialize)]
