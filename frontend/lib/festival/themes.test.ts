@@ -73,9 +73,9 @@ const partOf = (kind: PartKind, index: number): Part => ({
   rows: [60, 180, 300].map((y, i) => ({ y, read: i < 2 })),
   room: { x: 200, w: 400, floor: 150, tall: 140, free: 400 },
   row: { x: 0, w: 620, after: index },
-  roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
+  margin: null, roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
 });
-const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, margins: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], sides: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], page: "home", reading: false, home: true, overScene: true, clear: () => "margin" };
+const AIR: Air = { w: 1440, h: 900, ends: 900, left: 120, right: 120, margins: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], sides: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], page: "home", reading: false, home: true, overScene: true, clear: () => "margin" };
 const FOOTER = { w: 1440, field: { x: 900, y: 80, w: 400, h: 60, r: 10 }, bars: [{ x: 200, y: 260, w: 12, h: 40, r: 2 }], ground: 300, isLow: false };
 /** The parts that an option of some theme is about. */
 const WITH_OPTIONS = ["card", "rule", "avatar", "lost", "parts"] as const satisfies PartKind[];

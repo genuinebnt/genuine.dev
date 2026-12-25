@@ -1,4 +1,14 @@
+import { DAY_MS } from "../dates";
 import { TAU, type Pen } from "./look";
+
+/** A new moon, and the days from one to the next. */
+const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
+const MONTH = 29.530588;
+/** The phase the moon outside has at `now`, right within half a day: from 0, new, to 1, full, and on to 2. */
+export function phaseOn(now: Date): number {
+  const months = (now.getTime() - NEW_MOON) / DAY_MS / MONTH;
+  return (months - Math.floor(months)) * 2;
+}
 
 /** The moon at a phase: 0 is new, 1 full and 2 new again. */
 export const phase = (g: Pen, x: number, y: number, R: number, p: number, lit: string, dark: string) => {

@@ -19,6 +19,7 @@ export function marketDistrict(town: Town): District {
   const wood = (k = 1) => c(pick([136, 88, 58], [150, 98, 70]), 0.9 * k, 0.56 * k);
   const plaster = (seed: number) => c(pick([[236, 218, 190], [220, 196, 172], [214, 210, 196], [230, 200, 176]][seed % 4], [[120, 92, 88], [104, 84, 92], [92, 88, 100], [118, 88, 80]][seed % 4]), 0.95, 0.62);
   const tiles = c(pick([84, 98, 116], [72, 92, 118]), 0.95, 0.6);
+  const steel = c(ink.steel, 0.95, 0.56);
   const COVERS: readonly Rgb[] = [ink.red, ink.sign, ink.cyan, ink.cloth, ink.green, ink.violet, ink.rust];
 
   /** A round lantern of paper that hangs from y. */
@@ -148,16 +149,46 @@ export function marketDistrict(town: Town): District {
       lantern(g, x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u), s, (i + count) % 3 ? PAPER : ink.sign);
     }
   };
+  /** What people have made of the feet of its pillars. */
+  const feet: ((g: Pen, x: number) => void)[] = [
+    (g, x) => {
+      // Somebody has lost something, and it could be anywhere.
+      box(g, x - 5, -21, 9.6, 15, c(ink.cloth, 0.98, 0.76));
+      const word = (says: string, y: number, size: number, tint: string) => pens.label(g, says, x - 0.2, y, size, tint, "800 {} ui-sans-serif, system-ui, sans-serif");
+      word("LOST", -18.8, 3.2, "rgb(190,44,36)");
+      form(g, `M${x - 1.8} -16.6L${x - 1.8} -11.2L${x - 0.5} -12.4L${x + 0.5} -10.4L${x + 1.4} -10.8L${x + 0.4} -12.8L${x + 2} -13Z`, "rgb(28,34,51)", 0);
+      word("pointer", -9.3, 1.9, "rgb(28,34,51)");
+      word("last seen: NULL", -7.3, 1.15, "rgb(28,34,51)");
+      for (const [dx, dy, tint] of [[-5.4, -29, ink.sign], [0.4, -28, ink.cyan]] as const) (box(g, x + dx, dy, 4.4, 5.6, c(tint, 0.94, 0.62)), box(g, x + dx + 0.7, dy + 1.4, 3, 0.4, shine([20, 24, 40], 0.5)), box(g, x + dx + 0.7, dy + 2.6, 2.2, 0.4, shine([20, 24, 40], 0.5)));
+    },
+    (g, x) => {
+      // Papered with everything that people have to say, one bill over the other.
+      for (const [i, [dx, dy]] of [[-5, -17], [-1.6, -18.4], [1.8, -16.6], [-4.4, -11.8], [-0.6, -12.6], [2.2, -11]].entries()) {
+        box(g, x + dx, dy, 3.8, 5.2, c([ink.cloth, ink.sign, ink.cloth, ink.red, ink.cloth, ink.cyan][i], 0.94, 0.62));
+        for (const v of [1.2, 2.3, 3.4]) box(g, x + dx + 0.6, dy + v, 2.6, 0.4, shine([20, 24, 40], 0.5));
+      }
+    },
+    (g, x) => {
+      // Somebody planted a creeper when it was built, and it is half way up. The letterbox was there first.
+      const leaf = [c(ink.green, 0.78, 0.5), c(ink.green, 0.6, 0.36)];
+      const q = seeded(14);
+      draw(g, `M${x - 4} 0C${x - 7} -14 ${x + 4} -22 ${x - 2} -36C${x - 6} -46 ${x + 3} -52 ${x} -62M${x + 3} 0C${x + 7} -10 ${x - 1} -20 ${x + 4} -32`, 0.7, c(ink.rust, 0.7, 0.4));
+      for (let i = 0; i < 44; i++) {
+        const v = q() ** 1.4;
+        disc(g, x + Math.sin(v * 11) * 4 * (1 - v * 0.4) + (q() - 0.5) * 7 * (1 - v * 0.6), -1 - v * 61, 0.9 + q() * 1.1, leaf[i % 2], 0, 0.8 + q() * 0.7);
+      }
+      for (const [dx, dy] of [[-3, -20], [2, -31], [-1, -44], [3, -9]]) disc(g, x + dx, dy, 0.8, c([240, 130, 170], 0.95, 0.8), 0);
+      plate(g, x - 3.4, -14, 7, 8, 0.8, c(ink.red, 0.92, 0.7), 0.45);
+      box(g, x - 2.2, -11.6, 4.6, 0.9, c(ink.line, 0.9, 0.12));
+      box(g, x - 1.6, -9.4, 3.4, 1.8, c(ink.cloth, 0.95, 0.7));
+    },
+  ];
   const motorway = (g: Pen, from: number) => {
     const { y, deep, every, first } = ROAD;
     for (let x = first - Math.ceil((first - from) / every) * every; x < RIGHT; x += every) {
       form(g, `M${x - 7} 0L${x - 6} ${y + 16}L${x - 22} ${y + deep}L${x + 22} ${y + deep}L${x + 6} ${y + 16}L${x + 7} 0Z`, c(ink.steel, 0.62, 0.3), 0.5);
       box(g, x + 1.6, y + 14, 4.6, -y - 14, shine([10, 14, 26], light ? 0.1 : 0.3));
-      // Its foot is papered with everything that people have to say, one bill over the other.
-      for (const [i, [dx, dy]] of [[-5, -17], [-1.6, -18.4], [1.8, -16.6], [-4.4, -11.8], [-0.6, -12.6], [2.2, -11]].entries()) {
-        box(g, x + dx, dy, 3.8, 5.2, c([ink.cloth, ink.sign, ink.cloth, ink.red, ink.cloth, ink.cyan][i], 0.94, 0.62));
-        for (const v of [1.2, 2.3, 3.4]) box(g, x + dx + 0.6, dy + v, 2.6, 0.4, shine([20, 24, 40], 0.5));
-      }
+      feet[(((x - first) / every) % 3 + 3) % 3](g, x);
     }
     box(g, from, y, RIGHT - from, deep, c(ink.steel, 0.8, 0.36));
     box(g, from, y + deep, RIGHT - from, 1.4, shine([10, 14, 26], light ? 0.3 : 0.6));
@@ -194,7 +225,8 @@ export function marketDistrict(town: Town): District {
         books(pen, 4, -8.6, w - 8, 4, 8);
       });
       for (const [x, w, tint] of [[-118, 38, ink.violet], [-152, 34, ink.sign], [-218, 40, ink.red], [-306, 36, ink.green], [-420, 40, ink.cyan], [-500, 36, ink.violet], [-590, 40, ink.red], [-690, 36, ink.sign], [-780, 40, ink.green]] as const) if (x > from) small(x, w, tint, (pen, wide) => books(pen, 2, -8.6, wide - 4, 6, x));
-      for (const [x, coat, s, hat, near] of [[53, ink.violet, -10, "straw", 1], [96, ink.rust, -10, undefined, 0.9], [100, ink.cyan, 6.4, undefined, 0.2], [140, ink.sign, -10, "cap", 0.8], [188, ink.cloth, 9.6, "straw", 0.6], [160, ink.red, 10, undefined, 0.2], [-96, ink.green, -10, undefined, 0.8], [-130, ink.red, 9.6, "bun", 0.7], [-200, ink.cyan, 10, undefined, 0.3]] as const) if (x > from) somebody(g, x, 0, s, { coat, legs: ink.steel, hat }, { near, step: 0.3 });
+      for (const [x, coat, s, hat, near] of [[53, ink.violet, -10, "straw", 1], [96, ink.rust, -10, undefined, 0.9], [100, ink.cyan, 6.4, undefined, 0.2], [140, ink.sign, -10, "cap", 0.8], [188, ink.cloth, 9.6, "straw", 0.6], [157, ink.red, 10, undefined, 0.2], [-96, ink.green, -10, undefined, 0.8], [-130, ink.red, 9.6, "bun", 0.7], [-200, ink.cyan, 10, undefined, 0.3]] as const) if (x > from) somebody(g, x, 0, s, { coat, legs: ink.steel, hat }, { near, step: 0.3 });
+      people.traveller(g, 61.4, 0, -10.4, { near: 0.9, far: 0.7 }, [-8, 0]);
       strand(g, ALLEY.right + 4, -37, 104, -42, 5, 4, SMALL);
       strand(g, 116, -42, RIGHT, -40, 5, 4, SMALL);
       for (let x = -86; x > from - 90; x -= 190) (strand(g, x, -42, x - 88, -38, 5, 4, SMALL), strand(g, x - 88, -38, x - 178, -42, 5, 4, SMALL));
@@ -202,12 +234,31 @@ export function marketDistrict(town: Town): District {
     },
     moves: (g, t, from) => {
       const turn = t / 60;
-      const q = seeded(3);
-      for (let i = 0; i < 11; i++) {
+      // Two lanes over each other, and on each everybody keeps the same distance.
+      for (let i = 0; i < 12; i++) {
         const way = i % 2 ? 1 : -1;
-        const u = (((q() + turn * (2 + (i % 3)) * way) % 1) + 1) % 1;
-        traffic.car(g, from + u * (RIGHT - from), ROAD.y - (way > 0 ? 2.6 : 3.4), 9 + q() * 3, way as 1 | -1, COVERS[i % 7]);
+        const u = (((i + (i % 5) * 0.12) / 12 + turn * (way > 0 ? 2 : 3) * way) % 1 + 1) % 1;
+        traffic.car(g, from + u * (RIGHT - from), ROAD.y - (way > 0 ? 2.6 : 8), (way > 0 ? 11 : 9) + (i % 3), way, COVERS[i % 7]);
       }
+      // A tram that hangs from the road, because there was no room left for it on the ground.
+      const tram = ((turn * 1.5 + 0.7) % 1) * (RIGHT - from + 120) + from - 100;
+      g.save();
+      g.beginPath();
+      let clear = from;
+      for (let p = ROAD.first - Math.ceil((ROAD.first - from) / ROAD.every) * ROAD.every; p < RIGHT + ROAD.every; p += ROAD.every) (g.rect(clear, -84, p - 6.6 - clear, 40), g.rect(clear + 9, -89, p - 6.6 - clear - 18, 5.2), (clear = p + 6.6));
+      g.clip();
+      for (let i = 0; i < 2; i++) {
+        const x0 = tram + i * 37;
+        for (const dx of [6, 29]) (box(g, x0 + dx - 1, -89, 2, 5, c(ink.line, 0.8, 0.4)), box(g, x0 + dx - 3, -86.4, 6, 1.4, steel));
+        if (!light) glow(g, x0 + 18, -78, 26, ink.lamp, 0.3);
+        plate(g, x0, -84.4, 35.6, 12.6, 3, c(ink.green, 0.8, 0.56), 0.5);
+        box(g, x0 + 0.6, -76.4, 34.4, 2.2, c(ink.cloth, 0.95, 0.72));
+        for (let k = 0; k < 5; k++) {
+          plate(g, x0 + 2.4 + k * 6.4, -82.4, 5, 4.8, 0.6, light ? "#ffe9b8" : "#ffdca0", 0.3);
+          if ((k * 3 + i) % 4) (disc(g, x0 + 4.8 + k * 6.4, -79.8, 1, c([90, 60, 50], 0.9), 0), box(g, x0 + 3.6 + k * 6.4, -79, 2.5, 1.3, c(COVERS[(k + i * 2) % 7], 0.9, 0.8)));
+        }
+      }
+      g.restore();
       // Somebody with a load of books on a bicycle.
       const u = (turn * 1.5 + 0.62) % 1;
       const x = 250 - u * 520;
@@ -222,8 +273,8 @@ export function marketDistrict(town: Town): District {
         somebody(g, 1.6, -2.4, -14, { coat: ink.sign, legs: ink.steel, hat: "straw" }, { near: 0.9, lean: 0.06, step: Math.sin(wheel) * 0.4 });
       });
       // Somebody lets a lantern go, and it is seen all over the city.
-      const paper = afar.adrift(turn, 0.08, [146, -14], [206, -114]);
-      somebody(g, 142, 0, 9.6, { coat: ink.violet, legs: ink.steel, hat: "bun" }, { near: 2.4, far: 2.2 });
+      const paper = afar.adrift(turn, 0.08, [170, -14], [179, -114]);
+      somebody(g, 167, 0, 9.6, { coat: ink.violet, legs: ink.steel, hat: "bun" }, { near: 2.4, far: 2.2 });
       g.globalAlpha = paper.seen;
       afar.lantern(g, paper.x, paper.y, 1);
       g.globalAlpha = 1;
@@ -283,6 +334,23 @@ export function marketDistrict(town: Town): District {
       for (const x of [-16, 0, 16]) draw(g, `M${x}-5L${x + 1}-6.6`, 0.8, c(ink.green, 0.9, 0.7));
     },
   ];
+  /** A crane, folded from a page that somebody had finished with. */
+  const crane = (g: Pen, turn: number) => {
+    const page = c([255, 252, 242], 0.98, 0.86);
+    const flap = Math.sin(turn * TAU * 24) * 2;
+    form(g, `M-1-1L-9 ${(-7 - flap).toFixed(1)}L3-2Z`, c(ink.steel, 0.3, 0.6), 0.45);
+    form(g, "M-4 1L-11-2.6L-3-1.6L4-1L10-6.4L8.4-3.6L4.6 2.4L0 4.6Z", page, 0.5);
+    form(g, `M-1-1L4 ${(-10 - flap).toFixed(1)}L5-.4L1 2Z`, page, 0.5);
+    draw(g, "M-2 .2L3 .8M-1.4 1.6L2.4 2.2", 0.4, shine(pick([40, 44, 66], [30, 34, 56]), 0.6));
+    form(g, "M10-6.4L8.4-3.6L12-4.2Z", c(ink.red, 0.92, 0.8), 0.35);
+  };
+  const parasol = (g: Pen) => {
+    draw(g, "M0-6L0 8", 1, wood());
+    form(g, "M-10-1C-7-8.4 7-8.4 10-1C7-2.4 5-2.4 3.4-1.2C1.4-2.4-1.4-2.4-3.4-1.2C-5-2.4-7-2.4-10-1Z", c(PAPER, 0.92, 0.8), 0.5);
+    draw(g, "M0-6.8L-3.4-1.2M0-6.8L3.4-1.2M0-6.8L-7-2M0-6.8L7-2", 0.35);
+    for (const [x, y] of [[-4.6, -3.4], [0.2, -4], [4.8, -3.2]]) disc(g, x, y, 0.9, c(ink.cloth, 0.98, 0.9), 0);
+    disc(g, 0, -7, 0.9, c(ink.sign, 0.95, 0.84), 0.3);
+  };
   return {
     beside,
     onPage: {
@@ -299,12 +367,17 @@ export function marketDistrict(town: Town): District {
           draw(g, "M-2.6-13q1.6-1.4 0-3M2-13q1.6-1.4 0-3", 0.7, light ? "rgba(120,130,150,.6)" : "rgba(220,226,240,.5)");
         } else for (const [n, [dx, w]] of [[-8, 16], [-6.6, 14], [-7.4, 15], [-5, 11]].entries()) plate(g, dx, -3.4 * (n + 1), w, 3.2, 0.5, c(COVERS[(n * 2) % 7], 0.86, 0.72), 0.45);
       }),
-      drifts: (i, size) => ({
+      // A lantern on its way up. On its way down a page that somebody folded, or a parasol for one very small person.
+      drifts: (i, size) => i % 3 === 0 ? {
         half: 11,
         sway: 8,
         rises: true,
         draw: (g, turn) => lantern(g, 0, -6, 1.05 + size * 0.2, i % 2 ? PAPER : ink.sign, Math.sin(turn * TAU * 4 + i) * 0.12, 8.4),
-      }),
+      } : {
+        half: 12,
+        sway: 9,
+        draw: (g, turn) => at(g, 0, 0, 0.9 + size * 0.24, () => (i % 3 === 1 ? crane : parasol)(g, turn), Math.sin(turn * TAU * 4 + i) * 0.16),
+      },
     },
   };
 }

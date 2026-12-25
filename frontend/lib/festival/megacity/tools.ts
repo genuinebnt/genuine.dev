@@ -69,6 +69,17 @@ export function megaTools(town: Town, small: ReturnType<typeof smallCity>, cat: 
       for (let y = 4; y < h - 2; y += 4) box(g, x + 1.8, -y - 1.6, 2 + ((x + y) % 4), 1, beam(TINTS[tint], 0.9));
     }
     runner(g, 46, -1.6, 19, 0.6);
+    // A stall with nothing for sale but answers.
+    at(g, 29, -1.6, 1, () => {
+      plate(g, -6, -11, 12, 11, 0.8, c(ink.steel, 0.86, 0.4), 0.45);
+      box(g, -4.6, -8, 9.2, 3.8, light ? "#fff0c8" : "#ffd894");
+      homes.person(g, 0.4, -3, 5.2, ink.violet);
+      box(g, -6.8, -4.6, 13.6, 1.3, c(ink.cloth, 0.96, 0.72));
+      for (let i = 0; i < 5; i++) form(g, `M${-7 + i * 2.8}-11L${-4.2 + i * 2.8}-11L${-4.2 + i * 2.8}-9.2Q${-5.6 + i * 2.8}-7.8 ${-7 + i * 2.8}-9.2Z`, c(i % 2 ? ink.cloth : ink.cyan, 0.92, 0.76), 0.25);
+      if (!light) glow(g, 0, -17, 11, ink.cyan, 0.4);
+      form(g, "M-5-21.4L5-21.4Q6.4-21.4 6.4-20L6.4-15.8Q6.4-14.4 5-14.4L1.4-14.4L-.8-12L-1.2-14.4L-5-14.4Q-6.4-14.4-6.4-15.8L-6.4-20Q-6.4-21.4-5-21.4Z", light ? c(ink.cyan, 0.9) : `rgb(${ink.cyan})`, 0.45);
+      for (const dx of [-3, 0, 3]) disc(g, dx, -17.9, 0.85, light ? "#fff" : "rgb(12,30,40)", 0);
+    });
   };
   /** The star with light going round it, on two ways that cross. */
   const working = (g: Pen, t: number) => {

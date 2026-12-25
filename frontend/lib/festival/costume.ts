@@ -72,6 +72,8 @@ export type Part = {
   room: Room | null;
   /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
   row: { x: number; w: number; after: number } | null;
+  /** For a phone's bar at the foot of the window, which the page scrolls away under: how wide the page's margin beside its words is. */
+  margin: number | null;
   /** How much is free over it: up to the box above it, or over the header to the edge of the window. */
   roomOver: () => number;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
@@ -114,6 +116,8 @@ export type Strip = { from: number; to: number };
 export type Air = {
   w: number;
   h: number;
+  /** Where what comes down a margin has to be gone: a phone's bar at the foot of the window has something standing on it there. */
+  ends: number;
   /** The width of the page's own margins. */
   left: number;
   right: number;

@@ -31,7 +31,7 @@ export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   /** Drawn for an avatar 34 wide. */
   avatar: (g: Pen) => void;
   /** The line's own length is 0 to `w`, along y 0. The ground under it is already cleared. */
-  rule: (g: Pen, w: number, rand: Rand, index: number) => void;
+  rule: (g: Pen, w: number, rand: Rand, index: number, page: SitePage) => void;
   ring: (g: Pen, radius: number, share: number) => void;
   tools: (g: Pen, radius: number) => void;
   /** `right` turns a place on the scene's sheet into one from the footer's right end. The ground is y 0. */
@@ -100,10 +100,15 @@ const inList =
 export function onBar(small: Small, low: Low, half = BAR.half, least = ROOM.least) {
   const onCard = inList(small, low, half, least);
   return (part: Part): Drawing | null => {
-    const { kind, box, index, roomOver } = part;
+    const { kind, box, index, margin, roomOver } = part;
     if (kind === "card") return onCard(part);
     const area = edge(box, BAR.tall + 1, 9);
     const fromEnd = (inset: number) => (index % 2 ? box.r + inset : box.w - box.r - inset - 4);
+    if (margin) {
+      // The page goes by behind it, so it stands in the margin, where no words come.
+      const size = Math.min(1, (margin + 4) / (2 * half));
+      return { area, still: (g) => (g.translate(box.w - margin / 2 - 1, 0), g.scale(size, size), small(g, 0, part)) };
+    }
     if (roomOver() < BAR.tall) return { area, still: (g) => low(g, fromEnd(LOW.half), index, part.page) };
     const x = standingRoom(part, fromEnd(half), half, BAR.tall);
     return x === null ? null : { area, still: (g) => small(g, x, part) };
@@ -164,13 +169,13 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
         parts.avatar(g);
       }),
     mark: iconOnMark(parts.icon),
-    rule: ({ box, index }) => ({
+    rule: ({ box, index, page }) => ({
       area: around(box, 18),
       still: (g) => {
         g.translate(0, box.h / 2);
         g.fillStyle = ground;
         g.fillRect(0, -2, box.w, 4);
-        parts.rule(g, box.w, seeded(index * 29 + 6), index);
+        parts.rule(g, box.w, seeded(index * 29 + 6), index, page);
       },
     }),
     ring: (part) => fromMiddle(part, 10, (g, { w }) => parts.ring(g, w / 2, part.share)),

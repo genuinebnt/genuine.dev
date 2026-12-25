@@ -14,6 +14,9 @@ const ARM = -104;
 /** The roof of the bridge people have moved into already. */
 const LIVED = -56;
 
+/** The left tower was built like everything here, one age on top of the other: how far each of them goes up. */
+const AGES = { brick: -17, concrete: -37, glass: -75 };
+
 /** Changelog: the building site, three hundred metres up. Every version is another bridge between the towers, and the newest is one piece short. */
 export function siteDistrict(town: Town): District {
   const { look, light, ink, pick, c, box, shine, people, pens, afar, homes, traffic } = town;
@@ -152,6 +155,105 @@ export function siteDistrict(town: Town): District {
     bridge(g, -674, -520, -20, 1, 5, 0.56, 27);
   };
 
+  /** What a tower looks like that nobody ever took down to build it again: the oldest part carries all the others. */
+  const grown = (g: Pen) => {
+    const [x1, x2] = [-292, LEFT.front];
+    const { brick, concrete: poured, glass } = AGES;
+    const q = seeded(19);
+    // On top it is still only steel, with floors and no walls.
+    const far = pick(0.5, 0.7);
+    box(g, x1 + 62, -126, 13, 126 + glass, c(pick([190, 192, 198], [70, 78, 96]), 0.8, 0.5));
+    for (let y = glass - 10.4; y > -130; y -= 10.4) {
+      box(g, x1, y, x2 - x1, 1.5, concrete);
+      box(g, x1, y + 1.5, x2 - x1, 1.2, shine([20, 28, 50], pick(0.22, 0.4)));
+      for (let x = x1 + 8, i = 0; x < x2 - 8; x += 14, i++) {
+        const kind = q();
+        if (kind < 0.2) {
+          form(g, `M${x} ${y + 1.6}L${x + 13} ${y + 1.6}L${x + 13} ${y + 9}Q${x + 9} ${y + 7.6} ${x + 6} ${y + 9}T${x} ${y + 8.8}Z`, c(pick([84, 140, 196], [58, 98, 150]), 0.86, 0.6), 0);
+          draw(g, `M${x + 3} ${y + 2}L${x + 3.6} ${y + 8}M${x + 8} ${y + 2}L${x + 7.4} ${y + 7.6}`, 0.3, shine(ink.line, 0.3));
+        } else if (kind < 0.4) draw(g, `M${x} ${y + 10.4}L${x + 13} ${y + 1.5}M${x} ${y + 1.5}L${x + 13} ${y + 10.4}`, 0.7, beamDark);
+        else if (kind < 0.56) lamp(g, x + 6.6, y + 3.2, 0.9, [255, 232, 186], light ? 0 : 1, 12);
+        else if (kind < 0.66) homes.person(g, x + 6, y + 10.4, 6.4, [ink.sign, ink.red, ink.cyan][i % 3], i % 2 ? 1.4 : 0);
+        else if (kind < 0.76) (box(g, x + 3, y + 7.4, 6, 3, c(ink.rust, 0.8, 0.5)), box(g, x + 4.4, y + 5.4, 4, 2, c(ink.rust, 0.7, 0.42)));
+      }
+    }
+    for (let x = x1 + 7; x < x2; x += 14) box(g, x, -126, 1.4, 126 + glass, beam);
+    box(g, x2 - 1.4, -126, 1.4, 126 + glass, beam);
+    // Then the glass that everybody wanted thirty years ago.
+    g.save();
+    g.beginPath();
+    g.rect(x1, glass, x2 - x1, poured - glass);
+    g.clip();
+    afar.front(g, { x: x1, w: x2 - x1, top: -126, foot: 2, seed: 31 });
+    g.restore();
+    // Before that everything was poured, had round corners and teal balconies.
+    const wall = c(pick([214, 206, 194], [122, 118, 124]), 0.95, 0.48);
+    box(g, x1, poured, x2 - x1, brick - poured, wall);
+    for (let r = 0; r < 3; r++) {
+      const y = poured + 1.4 + r * 6.6;
+      box(g, x1, y + 5.4, x2 - x1, 0.5, shine([30, 34, 50], pick(0.16, 0.3)));
+      for (let x = x1 + 4, i = 0; x < x2 - 8; x += 9.7, i++) {
+        const isOn = isLit(i * 7 + r * 3) && q() < 0.7;
+        plate(g, x, y, 6.6, 4.2, 1.5, isOn ? shine(light ? [255, 222, 150] : q() < 0.8 ? ink.lamp : [255, 176, 112], light ? 0.95 : 0.86) : pick(shine([110, 150, 176], 0.7), shine([10, 16, 28], 0.7)), 0.3);
+        box(g, x + 3.1, y, 0.4, 4.2, wall);
+        if ((i + r) % 3 === 0) (plate(g, x - 1, y + 2.6, 8.6, 2.9, 0.9, c(pick([70, 160, 158], [58, 132, 136]), 0.9, 0.62), 0.3), box(g, x + 1, y + 1.2, 1.4, 1.5, c(ink.green, 0.8, 0.5)));
+      }
+    }
+    // And at the bottom are the bricks it began with.
+    const [clay, mortar] = [c(pick([176, 104, 80], [104, 58, 52]), 0.96, 0.8), shine(pick([255, 236, 216], [20, 12, 14]), pick(0.22, 0.4))];
+    box(g, x1, brick, x2 - x1, 20, clay);
+    for (let y = brick + 1.4; y < 3; y += 1.5) box(g, x1, y, x2 - x1, 0.28, mortar);
+    for (let i = 0; i < 90; i++) box(g, x1 + q() * 154, brick + 0.4 + Math.floor(q() * 13) * 1.5, 2.2, 1, c(pick([150, 80, 60], [82, 44, 42]), 0.9, 0.7));
+    const arch = (x: number, y: number, w: number, h: number) => `M${x} ${y}L${x} ${y - h + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w} ${y - h + w / 2}L${x + w} ${y}Z`;
+    for (let r = 0; r < 2; r++) for (let x = x1 + 5, i = 0; x < x2 - 6; x += 10.6, i++) {
+      if (r && i === 12) continue;
+      const y = brick + 8.6 + r * 9.6;
+      form(g, arch(x - 0.7, y + 0.5, 5.8, 7.4), c(pick([232, 214, 194], [140, 108, 98]), 0.94, 0.56), 0);
+      form(g, arch(x, y, 4.4, 6.2), isLit(i * 5 + r) && q() < 0.62 ? shine(light ? [255, 222, 150] : ink.lamp, 0.92) : pick("rgb(92,104,122)", "rgb(22,24,34)"), 0);
+      draw(g, `M${x + 2.2} ${y}L${x + 2.2} ${y - 6}M${x} ${y - 3.2}L${x + 4.4} ${y - 3.2}`, 0.35, c(ink.cloth, 0.9, 0.36));
+    }
+    // The stair on the outside, for when the lift is broken, which it always was.
+    const iron = c(ink.line, 0.8, 0.14);
+    for (const [i, y] of [poured + 6.4, poured + 13, brick - 0.2, brick + 9.2].entries()) {
+      box(g, -232, y, 26, 0.8, iron);
+      draw(g, `M-232 ${y - 2.6}L-206 ${y - 2.6}` + Array.from({ length: 9 }, (_, k) => `M${-232 + k * 3.25} ${y}l0-2.6`).join(""), 0.3, iron);
+      const [a, b] = i % 2 ? [-228, -210] : [-210, -228];
+      draw(g, `M${a} ${y}L${b} ${y + (i < 2 ? 6.6 : 9.4)}`, 1.1, iron);
+    }
+    // Somebody still lives behind the first door.
+    const door = x1 + 5 + 12 * 10.6;
+    form(g, arch(door - 1.2, 2, 7.4, 10), c(pick([232, 214, 194], [140, 108, 98]), 0.94, 0.56), 0);
+    form(g, arch(door, 2, 5, 8.6), c(ink.cyan, 0.8, 0.5), 0.35);
+    lamp(g, door + 8, -6.4, 0.9, ink.lamp, light ? 0 : 1, 10);
+    // Each of them juts out a little over the one below it.
+    for (const y of [brick, poured, glass]) {
+      box(g, x1, y - 0.9, x2 - x1 + 0.6, 1.8, c(ink.cloth, 0.98, 0.56));
+      box(g, x1, y + 0.9, x2 - x1, 1.5, shine([16, 22, 44], pick(0.24, 0.4)));
+    }
+    // The side it turns to the street is of the same ages.
+    const { front, back } = LEFT;
+    const slant = (y: number) => y + (EYE - y) * 0.16;
+    for (const [top, foot, tint, k] of [[-126, glass, [112, 104, 110], 0.62], [glass, poured, ink.steel, pick(0.78, 1.3)], [poured, brick, pick([190, 182, 172], [122, 118, 124]), 0.9], [brick, 3, pick([150, 86, 68], [116, 62, 54]), 1.1]] as const) {
+      g.save();
+      g.beginPath();
+      for (const [x, y] of [[front, top], [back, slant(top)], [back, slant(foot)], [front, foot]]) g.lineTo(x, y);
+      g.clip();
+      afar.flank(g, front, back, -126, 4, EYE, tint, k * (top === -126 ? far : 1));
+      g.restore();
+    }
+  };
+  /** Two who clean the sign, and are ready for tomorrow. */
+  const cradle = (g: Pen) => {
+    draw(g, "M-163-86L-163-59M-141-86L-141-59", 0.4);
+    somebody(g, -158.6, -58.6, 8.6, { coat: ink.sign, ...HELMET }, { near: 2, far: 1.9 });
+    plate(g, -157.6, -71.2, 5.6, 6, 0.5, c(pick([250, 246, 236], [214, 218, 226]), 0.97, 0.9), 0.35);
+    label(g, "1", -154.8, -68.1, 4.8, "rgb(52,140,84)", WORDS);
+    somebody(g, -146, -58.6, -8.4, { coat: ink.cyan, ...HELMET }, { near: 1.3 });
+    plate(g, -151.4, -65.4, 1.7, 3, 0.4, c(ink.red, 0.9, 0.8), 0.25);
+    box(g, -165, -58.8, 26, 1.5, yellow);
+    draw(g, "M-165-62.6L-139-62.6M-165-62.6L-165-58M-152-62.6L-152-58M-139-62.6L-139-58", 0.45, yellow);
+  };
+
   const beside: District["beside"] = {
     view: (g, from) => {
       afar.sky(g, from, RIGHT, ink.glare);
@@ -170,36 +272,43 @@ export function siteDistrict(town: Town): District {
       if (from < -240) older(g, from);
 
       // The towers themselves run out of the picture at both ends.
-      afar.front(g, { x: -292, w: 156, top: -126, foot: 2, seed: 31 });
-      afar.flank(g, LEFT.front, LEFT.back, -126, 2, EYE, ink.steel, pick(0.78, 1.3));
+      grown(g);
       afar.front(g, { x: RIGHT_TOWER.front, w: 60, top: -126, foot: 2, seed: 37, tint: pick([128, 146, 172], ink.steel) });
       afar.flank(g, RIGHT_TOWER.front, RIGHT_TOWER.back, -126, 2, EYE, ink.steel, pick(1.2, 1.3));
-      plate(g, -184, -86, 44, 17, 1, c(pick([250, 246, 236], [210, 214, 224]), 0.97, 0.8), 0.5);
-      label(g, "DAYS WITHOUT A BUG", -162, -81.4, 3.7, "#1c2233", WORDS);
-      label(g, "0", -162, -74.4, 9, "rgb(196,48,40)", WORDS);
+      cradle(g);
+      plate(g, -166.6, -92, 29, 19, 1, c(pick([250, 246, 236], [210, 214, 224]), 0.97, 0.8), 0.5);
+      label(g, "DAYS WITHOUT", -152, -88.6, 3.5, "#1c2233", WORDS);
+      label(g, "A BUG", -152, -84.6, 3.5, "#1c2233", WORDS);
+      label(g, "0", -152, -78, 9, "rgb(196,48,40)", WORDS);
 
       lived(g, -120, 170, LIVED);
       name(g, "v3", -116, LIVED + 7.4, 1);
       worklight(g, from);
       for (const [x, s] of [[-102, 1.15], [-93, 0.8], [140, 1.2], [149, 0.9]] as const) tree(g, x, LIVED, s);
-      homes.washing(g, -84, LIVED - 9, 26, 9, seeded(6));
+      plans(g, -84, LIVED - 9, 26);
       draw(g, `M-84 ${LIVED}l0-9M-58 ${LIVED}l0-9`, 0.5);
       digger(g, -30, LIVED, 0.52);
       pipes(g, 92, LIVED, 0.5);
-      pipes(g, 104, LIVED, 0.5);
+      pipes(g, 111, LIVED, 0.5);
       fence(g, 18, 62, 0.55);
-      for (const [x, s, coat, near] of [[-50, 7.4, ink.sign, 1.1], [70, 7.4, ink.sign, 1], [77.6, -7.4, ink.red, 0.8], [-108, 7, ink.violet, 0.2], [126, -7, ink.cyan, 0.4], [6, -7.4, ink.sign, 1.5]] as const) somebody(g, x, LIVED, s, { coat, ...HELMET }, { near });
+      for (const [x, s, coat, near] of [[-50, 7.4, ink.sign, 1.1], [70, 7.4, ink.sign, 1], [77.6, -7.4, ink.red, 0.8], [-108, 7, ink.violet, 0.2], [128, -7, ink.cyan, 0.4], [6, -7.4, ink.sign, 1.5]] as const) somebody(g, x, LIVED, s, { coat, ...HELMET }, { near });
       form(g, `M71.4 ${LIVED - 8}L76 ${LIVED - 8.6}L76.2 ${LIVED - 5.6}L71.8 ${LIVED - 5}Z`, c(ink.cloth, 0.97, 0.86), 0.3);
 
       truss(g, -120, GAP.from, NEWEST);
       truss(g, GAP.to, 170, NEWEST);
       name(g, "v4", -115, NEWEST + 4.8, 1, true);
       // Lunch is on the end of it, with their feet over the city.
-      for (const [i, x] of [-44, -36.6, -30, -22.4, -16, -9].entries()) somebody(g, x, NEWEST + 3.2, i % 2 ? -7.6 : 7.6, { coat: [ink.sign, ink.cyan, ink.rust, ink.red, ink.sign, ink.green][i], ...HELMET }, { sits: true, near: i === 2 ? 1.3 : 0.8, far: 0.5 });
+      for (const [i, x] of [-44, -36.6, -30, -22.4, -16, -9].entries()) {
+        const pose = { sits: true, near: i === 2 ? 1.3 : 0.8, far: 0.5 };
+        if (i === 4) people.traveller(g, x, NEWEST + 3.2, 7.6, pose, [13, -12]);
+        else somebody(g, x, NEWEST + 3.2, i % 2 ? -7.6 : 7.6, { coat: [ink.sign, ink.cyan, ink.rust, ink.red, ink.sign, ink.green][i], ...HELMET }, pose);
+      }
       somebody(g, GAP.from - 6, NEWEST, 7.6, { coat: ink.rust, ...HELMET, hat: "visor" }, { near: 0.9, far: 0.8, lean: 0.06 });
       somebody(g, GAP.to + 5, NEWEST, -7.6, { coat: ink.sign, ...HELMET }, { near: 1.4, far: 1.1 });
       somebody(g, 112, NEWEST, 7.4, { coat: ink.cyan, ...HELMET }, { near: 0.5, step: 0.8 });
       crane(g, 178, -40, ARM, 170);
+      form(g, "M171-40L186-40L186-31.6Z", c(ink.steel, 0.94, 0.5), 0.5);
+      box(g, 169.4, -41, 17, 1.8, yellow);
     },
     moves: (g, t, from) => {
       const turn = t / 60;
@@ -250,6 +359,16 @@ export function siteDistrict(town: Town): District {
     draw(g, "M8-10L20-22", 1, c(ink.steel, 0.9, 0.6));
     form(g, "M31-16L38-15L37-6C33-6 30-9 31-16Z", c(ink.steel, 0.9, 0.5), 0.5);
   });
+  /** The plans of the next one, hung up to dry. */
+  const plans = (g: Pen, x: number, y: number, w: number) => {
+    draw(g, `M${x} ${y}Q${x + w / 2} ${y + 1.6} ${x + w} ${y}`, 0.35);
+    for (const [i, u] of [1.6, 8, 13.4, 19].entries()) {
+      const wide = [5.4, 4.4, 4.6, 5.6][i];
+      box(g, x + u, y + 0.7, wide, 4.6 - (i % 2) * 0.8, c(pick([42, 98, 160], [60, 116, 184]), 0.94, 0.84));
+      draw(g, [`M${x + u + 1} ${y + 3.8}l0-2l1.4-.8l1.4 .8l0 2Z`, `M${x + u + 0.8} ${y + 2.8}l2.6 0m-1.3-1.2l0 2.2`, `M${x + u + 1} ${y + 3.4}l1-1.8l1 1.4l.8-1`, `M${x + u + 0.8} ${y + 3.6}l3.8-1.8m-3.8 0l3.8 1.8`][i], 0.35, "rgba(255,255,255,.9)");
+      for (const v of [0.5, wide - 0.9]) box(g, x + u + v, y + 0.2, 0.5, 1.1, yellow);
+    }
+  };
   const pipes = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
     for (const [dx, dy] of [[-9, -4], [0, -4], [9, -4], [-4.5, -11.6], [4.5, -11.6], [0, -19]]) (disc(g, dx, dy, 4.3, concrete, 0.6), disc(g, dx, dy, 2.7, c(ink.line, 0.72, 0.12), 0.4));
   });

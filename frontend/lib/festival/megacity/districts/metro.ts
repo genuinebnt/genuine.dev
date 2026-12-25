@@ -83,12 +83,61 @@ export function metroDistrict(town: Town): District {
     plate(g, -3.4, -7, 6.8, 13, 0.7, pick("rgb(206,58,46)", "rgb(168,52,46)"), 0.4);
     for (const v of [-4.6, -1.8, 1]) for (const u of [-2.4, 0.3]) box(g, u, v, 2.1, 2.2, pick("rgb(196,220,230)", "rgb(70,92,112)"));
   }, 0.24);
+  const BONE = pick("rgb(246,236,216)", "rgb(176,166,160)");
+  /** What programs were made of when the floppy was still the future. */
+  const punched = (g: Pen, x: number, y: number) => at(g, x, y, 1, () => {
+    form(g, "M-7-3L-5.6-4.4L7-4.4L7 4.2L-7 4.2Z", pick("rgb(240,220,172)", "rgb(186,166,126)"), 0.4);
+    const q = seeded(3);
+    for (let u = -5.4; u < 6; u += 1.5) for (let v = -2.8; v < 3.6; v += 1.5) if (q() < 0.4) box(g, u, v, 0.7, 1.1, pick("rgb(96,70,60)", "rgb(40,32,40)"));
+  }, -0.16);
+  /** Somebody large, who lived here first. */
+  const jaw = (g: Pen, x: number, y: number) => at(g, x, y, 1, () => {
+    form(g, "M-13-4C-12-8-7-8-4-6L10-3.4C12-3 12-1.6 10-1.4L-4-1.4C-6 1.6-12 1.6-13-4Z", BONE, 0.45);
+    disc(g, -8, -4, 1.7, pick("rgb(120,92,86)", "rgb(34,28,40)"), 0.3);
+    disc(g, 6, -3, 0.5, pick("rgb(120,92,86)", "rgb(34,28,40)"), 0);
+    form(g, "M-9 3.4L9 1.6C11 1.8 11 3.4 9 3.8L-6 6C-9 6-10 4.6-9 3.4Z", BONE, 0.45);
+    for (let u = -3; u < 9.6; u += 2.1) (form(g, `M${u}-1.5L${u + 1.5}-1.5L${u + 0.9} 1Z`, BONE, 0.25), form(g, `M${u + 0.4} 3L${u + 1.8} 2.8L${u + 1}.6Z`, BONE, 0.25));
+  }, 0.06);
+  /** The only one down here who builds without a permit. */
+  const mole = (g: Pen, x: number, y: number) => {
+    form(g, `M${x - 26} ${y + 5}C${x - 16} ${y - 2} ${x - 8} ${y - 5} ${x + 4} ${y - 4}C${x + 12} ${y - 3.6} ${x + 11} ${y + 4.6} ${x + 3} ${y + 4.4}C${x - 8} ${y + 4} ${x - 14} ${y + 5} ${x - 22} ${y + 9}Z`, pick("rgb(98,72,72)", "rgb(12,10,18)"), 0);
+    form(g, `M${x - 6} ${y + 4}C${x - 8} ${y - 2.6} ${x} ${y - 4} ${x + 4} ${y - 1}L${x + 8} ${y + 1.4}L${x + 4} ${y + 3.6}Z`, pick("rgb(66,60,76)", "rgb(92,86,108)"), 0.4);
+    disc(g, x + 8, y + 1.4, 0.9, pick("rgb(240,150,150)", "rgb(220,136,140)"), 0);
+    form(g, `M${x + 1} ${y + 3}L${x + 4.4} ${y + 4.6}L${x + 1} ${y + 4.8}Z`, pick("rgb(240,170,160)", "rgb(210,140,136)"), 0.25);
+    draw(g, `M${x + 2.6} ${y - 1}L${x + 5} ${y - 1.8}`, 1.4, `rgb(${ink.sign})`);
+    lamp(g, x + 5.4, y - 1.8, 0.8, [255, 240, 200], 1, 9);
+  };
+  const valve = (g: Pen, x: number, y: number) => at(g, x, y, 1, () => {
+    box(g, -1.6, -3.4, 3.2, 6.8, c(ink.rust, 0.86, 0.6));
+    draw(g, "M0-3L0-6", 1, c(ink.steel, 0.9, 0.6));
+    g.strokeStyle = c(ink.red, 0.94, 0.84);
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.ellipse(0, -7, 4.4, 1.9, 0, 0, TAU);
+    g.stroke();
+    draw(g, "M-4-7L4-7M0-8.6L0-5.4", 0.7, c(ink.red, 0.94, 0.84));
+  });
+  /** A town of its own, with more storeys than the metro. */
+  const ants = (g: Pen, x: number, y: number) => {
+    const hollow = pick("rgb(104,78,76)", "rgb(12,10,18)");
+    draw(g, `M${x} ${y}L${x + 1} ${y + 5}L${x - 5} ${y + 9}M${x + 1} ${y + 5}L${x + 7} ${y + 8}L${x + 5} ${y + 13}M${x - 5} ${y + 9}L${x - 3} ${y + 14}`, 1.1, hollow);
+    for (const [dx, dy, r] of [[-6, 9, 2.7], [7, 8, 2.5], [-3, 14, 2.4], [5, 13.4, 2.1]]) disc(g, x + dx, y + dy, r, hollow, 0, r * 0.62);
+    for (const [dx, dy] of [[-7, 9.4], [-5, 9.6], [6.4, 8.4], [8.2, 8.2], [-3, 14.4], [4.4, 13.8], [0.8, 4], [3.6, 6.8]]) box(g, x + dx - 0.5, y + dy - 0.5, 1.1, 0.7, `rgb(${ink.red})`);
+  };
+  /** A tree of the street, with the roots it has under it. No two of them found the same way down. */
+  const tree = (g: Pen, x: number, s: number, kind: number) => {
+    const roots = ["c2 5-3 7-1 12m1-8c4 2 4 5 7 6m-8-5c-4 1-4 4-7 4", "c-1 4 1 6 0 9c-1 3-4 3-5 6m5-9c3 1 5 0 7 4m-6-9c-4 0-5 3-9 2", "c0 3 3 4 2 8c-1 3 1 4 1 7m-2-11c-3 2-6 1-8 5m9-3c3 0 5 3 8 2"];
+    draw(g, `M${x} ${STREET + 1}${roots[kind % 3]}`, 0.8, pick("rgb(108,78,66)", "rgb(82,66,66)"));
+    draw(g, `M${x} ${STREET}L${x} ${STREET - 6 * s}`, 1.1 * s, pick("rgb(108,78,66)", "rgb(86,66,60)"));
+    for (const [dx, dy, r] of [[-3, -6.6, 3.1], [2.9, -7, 3.2], [0, -10, 3.7]]) disc(g, x + dx * s, STREET + dy * s, r * s, c(ink.green, 0.8 - (kind % 2) * 0.12, 0.44 - (kind % 2) * 0.08), 0);
+  };
   const finds = (g: Pen, from: number) => {
-    for (const [what, x, y] of [[ammonite, -44, -7], [pot, -108, -8], [floppy, 150, -5], [booth, 172, -92.4], [buried, -140, -90], [ammonite, 212, -94], [pot, 216, -5], [floppy, -46, -94.6], [buried, -270, -7], [booth, -420, -90], [ammonite, -470, -8], [floppy, -600, -7]] as const) if (x > from) what(g, x, y);
+    for (const [what, x, y] of [[ammonite, -44, -7], [pot, -108, -8], [punched, 150, -5.4], [booth, 172, -92.4], [buried, -140, -92.6], [jaw, 211, -7], [floppy, -46, -94.6], [mole, -262, -7], [ants, -30, STREET + 2], [booth, -420, -90], [ammonite, -470, -8], [jaw, -560, -8], [floppy, -600, -7], [ants, -500, STREET + 2]] as const) if (x > from) what(g, x, y);
     // Pipes that nobody has a plan of, and roots of the trees in the street.
     const old = c(ink.rust, 0.8, 0.5);
     for (const d of ["M122-88L150-88C154-88 154-92 154-94L154-104", "M190-104L190-96C190-92 194-92 200-92L232-92", "M-196-46C-150-40-120-44-91-40"]) (draw(g, d, 2.2, c(ink.line, 0.6, 0.12)), draw(g, d, 1.5, old));
-    for (const x of [-30, -58, 104, 226, -168, -240]) if (x > from) draw(g, `M${x} ${STREET + 2}c2 5-3 7-1 12M${x + 1} ${STREET + 6}c4 2 4 5 7 6M${x} ${STREET + 7}c-4 1-4 4-7 4`, 0.8, pick("rgb(108,78,66)", "rgb(82,66,66)"));
+    valve(g, 212, -92);
+    for (const [i, x] of [-62, 104, 226, -168, -240, -380, -640].entries()) if (x > from) tree(g, x, 0.9 + (i % 3) * 0.12, i);
   };
 
   /** A hall under the ground, open at the shaft: its floor is at y. */
@@ -178,12 +227,14 @@ export function metroDistrict(town: Town): District {
     draw(g, `M${x1} ${y1 - 5 * k}L${x2} ${y2 - 5 * k}`, 0.9 * k, c(ink.red, 0.9, 0.86));
     draw(g, `M${x1} ${y1 - 2.4 * k}L${x2} ${y2 - 2.4 * k}`, 4.4 * k, shine(pick([200, 226, 240], [150, 200, 226]), 0.22));
   };
-  const climbers = (g: Pen, [x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number], turn: number, count: number, s: number, way: 1 | -1) => {
+  const climbers = (g: Pen, [x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number], turn: number, count: number, s: number, way: 1 | -1, guest?: number) => {
     for (let i = 0; i < count; i++) {
       const u = (i / count + turn * 3) % 1;
       const v = way > 0 ? u : 1 - u;
       g.globalAlpha = smooth(u * 10) * smooth((1 - u) * 10);
-      homes.person(g, x1 + (x2 - x1) * v, y1 + (y2 - y1) * v, s, COATS[(i * 3 + 1) % 7]);
+      const [x, y] = [x1 + (x2 - x1) * v, y1 + (y2 - y1) * v];
+      if (i === guest) people.traveller(g, x, y, s + 1.4, { near: 0.6, step: 0.3 }, [-9, 3]);
+      else homes.person(g, x, y, s, COATS[(i * 3 + 1) % 7]);
     }
     g.globalAlpha = 1;
   };
@@ -247,6 +298,11 @@ export function metroDistrict(town: Town): District {
     for (let u = 2.4; u < w - 3; u += 4) box(g, x + u, y - 7 + (u % 3), 2.4, 4, c(COATS[Math.abs(Math.round(u + x)) % 7], 0.8, 0.7));
   };
 
+  /** Those who wait up there stand on this side of the train. */
+  const waiting = (g: Pen, from: number) => {
+    for (const [i, x] of [-30, -44, -92, -100, -146, -160, 148, 166, 172, 214, -230, -300, -420].entries()) if (x > from) somebody(g, x, UPPER, i % 2 ? -9.6 : 9.6, { coat: COATS[(i * 3) % 7], legs: ink.steel }, { step: (i % 3) * 0.25 });
+  };
+
   const beside: District["beside"] = {
     view: (g, from) => {
       const { left, right } = SHAFT;
@@ -274,12 +330,11 @@ export function metroDistrict(town: Town): District {
       sign(g, "UPPER CASE", -126, UPPER - 20.4);
       sign(g, "LOWER CASE", -126, LOWER - 20.4);
       sign(g, "MIND THE GAP BUFFER", -43, LOWER - 21);
-      if (from < -240) (sign(g, "UPPER CASE", -270, UPPER - 20.4), sign(g, "MIND THE GAP BUFFER", -440, LOWER - 20.4), sign(g, "UPPER CASE", -610, UPPER - 20.4));
+      if (from < -240) (sign(g, "camelCase", -270, UPPER - 20.4), sign(g, "MIND THE GAP BUFFER", -440, LOWER - 20.4), sign(g, "snake_case", -610, UPPER - 20.4));
       for (const [x, w, tint] of [[-176, 24, ink.red], [-108, 20, ink.sign], [-240, 30, ink.violet], [-300, 26, ink.green], [-400, 34, ink.cyan], [-560, 30, ink.red], [-620, 26, ink.sign]] as const) if (x > from) shop(g, x, LOWER, w, tint);
       board(g, -60, LOWER - 18, 34, 14, 12);
       if (from < -300) board(g, -490, LOWER - 18, 34, 14, 19);
       for (const [i, x] of [-54, -46, -37, -84, -134, -150, -226, -206, -250, -330, -360, -450, -580].entries()) if (x > from) somebody(g, x, LOWER, i % 3 === 1 ? -9.6 : 9.6, { coat: COATS[i % 7], legs: ink.steel, hat: (["cap", undefined, "hood", undefined, "bun"] as const)[i % 5] }, { near: i < 3 ? 1.3 - i * 0.3 : 0.2, step: (i % 3) * 0.2 });
-      for (const [i, x] of [-30, -44, -92, -100, -146, -160, 148, 166, 172, 214, -230, -300, -420].entries()) if (x > from) somebody(g, x, UPPER, i % 2 ? -9.6 : 9.6, { coat: COATS[(i * 3) % 7], legs: ink.steel }, { step: (i % 3) * 0.25 });
     },
     moves: (g, t, from) => {
       const turn = t / 60;
@@ -303,6 +358,7 @@ export function metroDistrict(town: Town): District {
       const run = u < 0.4 ? smooth(u / 0.4) * 0.5 : u < 0.56 ? 0.5 : 0.5 + smooth((u - 0.56) / 0.44) * 0.5;
       train(g, from - long + (RIGHT - from + long) * run, UPPER, 4, ink.red);
       g.restore();
+      waiting(g, from);
       // In one of the tubes the next one comes nearer.
       const come = (turn * 2 + 0.3) % 1;
       const near = smooth(come / 0.4) * (1 - smooth((come - 0.7) / 0.3));
@@ -316,7 +372,7 @@ export function metroDistrict(town: Town): District {
         g.restore();
       }
       flight(g, ...NEAR);
-      climbers(g, ...NEAR, turn, 7, 9, 1);
+      climbers(g, ...NEAR, turn, 7, 9, 1, 2);
       for (const [x, y] of [[left, LOWER], [right, UPPER]] as const) box(g, x - 3, y, 6, 2.4, c(ink.line, 0.86, 0.4));
       const q = seeded(7);
       for (let i = 0; i < 5; i++) {
@@ -389,6 +445,24 @@ export function metroDistrict(town: Town): District {
       for (const [x, turn, tint] of [[-14, -0.1, ink.sign], [2, 0.08, ink.cyan], [17, -0.05, ink.cloth]] as const) at(g, x, -1.8, 1, () => (plate(g, -5.4, -1.8, 10.8, 3.6, 0.6, c(tint, 0.94, 0.8), 0.4), draw(g, "M2-1.8L2 1.8", 0.4)), turn);
     },
   ];
+  const blown: ((g: Pen, i: number) => void)[] = [
+    (g, i) => {
+      form(g, "M-5-5L5-5L5 3L3 5L-5 5Z", c(NOTES[i % 5], 0.95, 0.84), 0.45);
+      draw(g, "M5 3L3 3L3 5", 0.4);
+      for (const y of [-2.6, -0.4, 1.8]) box(g, -3.4, y, 4 + ((i + y * 5) % 3), 0.8, shine([30, 34, 56], 0.65));
+    },
+    (g) => {
+      form(g, "M-9 2.6C-9 .8-6.4.6-5 .8L-4.4-5C-3.4-7-1-5.6.4-5.8C2-6 4.4-6.6 4.8-4.4L5.4.8C7 .6 9.4.8 9 2.6C5 4.6-5 4.6-9 2.6Z", c(ink.rust, 0.82, 0.66), 0.5);
+      form(g, "M-5.2-1L5.2-1.2L5.4 1C2 2.2-2 2.2-5 1Z", c(ink.line, 0.9, 0.2), 0);
+      form(g, "M4-1.4L7-7L8-2Z", c(ink.cyan, 0.9, 0.8), 0.3);
+    },
+    (g) => {
+      form(g, "M-8-3.6L8-3.6L8-1.2A1.2 1.2 0 0 0 8 1.2L8 3.6L-8 3.6L-8 1.2A1.2 1.2 0 0 0-8-1.2Z", c(ink.cloth, 0.98, 0.88), 0.45);
+      box(g, -8, -3.6, 16, 1.6, c(ink.red, 0.9, 0.78));
+      draw(g, "M-5.6.2L-1 .2M-5.6 1.9L-2.6 1.9", 0.7, c(ink.line, 0.6, 0.3));
+      for (const x of [2, 5]) disc(g, x, 0.8, 1, look.ground, 0.35);
+    },
+  ];
   return {
     beside,
     onPage: {
@@ -401,15 +475,11 @@ export function metroDistrict(town: Town): District {
           draw(g, "M0-10.6L0-13.8M0-10.6L2.4-9.4", 0.8, c(ink.line, 0.95, 0.12));
         } else (plate(g, -9, -14, 18, 12, 3, c(ink.cloth, 0.95, 0.66), 0.55), box(g, -8.6, -6, 17.2, 2, c(ink.red, 0.92, 0.8)), plate(g, -6, -12, 5, 4.6, 0.8, light ? "#ffe9b8" : "#ffe0a4", 0.4), plate(g, 1, -12, 5, 4.6, 0.8, light ? "#ffe9b8" : "#ffe0a4", 0.4), box(g, -7, -2, 14, 2, c(ink.line, 0.9, 0.2)));
       }),
-      // A note that the draught of a train has taken along.
+      // What the draught of a train has taken along: a note, somebody's hat, a ticket that has been used.
       drifts: (i, size) => ({
-        half: 7,
+        half: 10,
         sway: 12,
-        draw: (g, turn) => at(g, 0, 0, 0.9 + size * 0.3, () => {
-          form(g, "M-5-5L5-5L5 3L3 5L-5 5Z", c(NOTES[i % 5], 0.95, 0.84), 0.45);
-          draw(g, "M5 3L3 3L3 5", 0.4);
-          for (const y of [-2.6, -0.4, 1.8]) box(g, -3.4, y, 4 + ((i + y * 5) % 3), 0.8, shine([30, 34, 56], 0.65));
-        }, Math.sin(turn * TAU * 6 + i) * 0.3),
+        draw: (g, turn) => at(g, 0, 0, 0.9 + size * 0.24, () => blown[i % blown.length](g, i), Math.sin(turn * TAU * 6 + i) * 0.3),
       }),
     },
   };

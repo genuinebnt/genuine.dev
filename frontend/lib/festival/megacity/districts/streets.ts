@@ -1,10 +1,11 @@
+import { adrift } from "../../adrift";
 import type { OnPage } from "../../world";
 import { TAU, glow, type Pen, type Rgb } from "../../look";
 import type { Town } from "../town";
 
 /** What stands on the cards of the pages that have no title of their own: the street under Home's balcony, the quiet roofs an article is read on, and the machines that keep every other corner going. */
 export function megaStreets(town: Town): { home: OnPage; post: OnPage; other: OnPage } {
-  const { light, ink, c, box, shine, people, pens, traffic } = town;
+  const { light, ink, pick, c, box, shine, people, pens, traffic } = town;
   const { form, draw, disc, plate, at, lamp } = pens;
   const { somebody } = people;
   const steel = c(ink.steel, 0.94, 0.56);
@@ -137,13 +138,24 @@ export function megaStreets(town: Town): { home: OnPage; post: OnPage; other: On
     somebody(g, -14, 0, 23, { coat: ink.red, legs: ink.steel, hat: "cap" }, { near: 1.5, far: 1.2, lean: -0.02 });
     const sway = Math.sin(since * 2.4) * on;
     const [kx, ky] = [14 + sway * 3, -31 - on * 2];
-    draw(g, `M-5-17Q4-17 ${kx.toFixed(1)} ${(ky + 7).toFixed(1)}`, 0.45);
+    draw(g, `M-7.4-19Q4-18 ${(kx - 0.6).toFixed(1)} ${(ky + 1).toFixed(1)}`, 0.5);
     at(g, kx, ky, 1, () => {
       form(g, "M0-9L6.6-1L0 8L-6.6-1Z", c(ink.sign, 0.94, 0.8), 0.55);
       form(g, "M0-9L6.6-1L0-1ZM0 8L-6.6-1L0-1Z", c(ink.cyan, 0.9, 0.74), 0.4);
       draw(g, `M0 8Q${(3 + sway * 2).toFixed(1)} 11 0 14Q${(-3 - sway * 2).toFixed(1)} 17 0 20`, 0.6);
       for (const y of [11, 15, 19]) form(g, `M-2.4 ${y - 1.2}L2.4 ${y + 1.2}L2.4 ${y - 1.2}L-2.4 ${y + 1.2}Z`, c(ink.red, 0.9, 0.76), 0.3);
     }, 0.5 + sway * 0.16);
+  });
+  const seed = adrift(town.look).dandelionSeed(11);
+  const page: OnPage["drifts"] = (i, size) => ({
+    half: 11,
+    sway: 10,
+    draw: (g, turn) => at(g, 0, 0, 0.86 + size * 0.26, () => {
+      const bend = Math.sin(turn * TAU * 9 + i) * 1.4;
+      form(g, `M-6-8.4Q0 ${(-8.4 - bend).toFixed(1)} 3-8.4L6-5.4L6 8Q0 ${(8 - bend).toFixed(1)}-6 8Z`, c([255, 253, 246], 0.98, 0.86), 0.5);
+      form(g, "M3-8.4L3-5.4L6-5.4Z", c(ink.steel, 0.3, 0.5), 0.35);
+      for (const [y, w] of [[-5, 6], [-2.6, 9], [-0.2, 8.4], [2.2, 9], [4.6, 5]]) box(g, -4.4, y, w, 0.9, shine(pick([40, 48, 76], [30, 38, 62]), 0.6));
+    }, 0.2 + Math.sin(turn * TAU * 6 + i) * 0.36),
   });
   const roofEdge: ((g: Pen) => void)[] = [
     (g) => {
@@ -155,10 +167,13 @@ export function megaStreets(town: Town): { home: OnPage; post: OnPage; other: On
       box(g, 17.2, -2.6, 3.4, 1.5, light ? c(ink.cyan, 0.9) : shine(ink.cyan, 0.95));
     },
     (g) => {
-      // A book left open, face down, at the good part.
-      form(g, "M-13 0L0-4L13 0L12 .2L0-2.6L-12 .2Z", c(ink.red, 0.9, 0.74), 0.5);
-      form(g, "M18 0L18.6-5.4L23.4-5.4L24 0Z", white, 0.45);
-      draw(g, "M24-4C27-4 27-1.4 24-1.4", 0.8);
+      // A book that is closed for today, and the ribbon that remembers where.
+      plate(g, -17, -5.8, 26, 5.8, 1, c(ink.red, 0.9, 0.74), 0.5);
+      plate(g, -15.6, -4.6, 25, 3.4, 0.3, white, 0.35);
+      for (const y of [-3.6, -2.6]) box(g, -15, y, 23.8, 0.3, shine(ink.line, 0.34));
+      form(g, "M9-3.4C14-3.6 15-1.4 15.6 1.4L16.4 6.6L14.8 5.4L13.4 7L12.4 1.8C12 .2 11-1.6 9-1.8Z", c(ink.cyan, 0.9, 0.78), 0.4);
+      form(g, "M20 0L20.6-5.4L25.4-5.4L26 0Z", white, 0.45);
+      draw(g, "M20.4-4C17.6-4 17.6-1.4 20-1.4", 0.8);
     },
     (g) => {
       // The drafts that came before, and the pencil.
@@ -253,18 +268,29 @@ export function megaStreets(town: Town): { home: OnPage; post: OnPage; other: On
       things: [reader, kite, tank],
       edge: lay(roofEdge),
       bar: (g, x, big, i) => at(g, x, 0.3, big ? 1 : 0.9, () => {
-        if (i % 2) return pigeon(g, 0, 0, 1.24);
+        if (i % 2) {
+          // Somebody's reading glasses. They will be looked for everywhere but here.
+          for (const [w, colour] of [[2.3, pens.line], [1.3, c(ink.red, 0.92, 0.8)]] as const) draw(g, "M-1.4-5.6Q0-7 1.4-5.6M-9-6.4L-9.6-8.6L-6.4-11.6M9-6.4L9.6-8.6L6.4-11.6", w, colour);
+          for (const side of [-1, 1]) {
+            plate(g, side * 5.2 - 4.2, -8, 8.4, 8, 3.4, pens.line, 0);
+            plate(g, side * 5.2 - 3.7, -7.5, 7.4, 7, 3, c(ink.red, 0.92, 0.8), 0);
+            plate(g, side * 5.2 - 2.7, -6.5, 5.4, 5, 2.2, light ? "rgb(222,238,246)" : "rgb(52,72,98)", 0);
+            draw(g, `M${side * 5.2 - 1.4} -2.8L${side * 5.2 + 0.8} -5.4`, 0.8, "rgba(255,255,255,.75)");
+          }
+          return;
+        }
         // A glass of tea.
         form(g, "M-5-10L5-10L4 0L-4 0Z", light ? "rgba(214,232,238,.9)" : shine(ink.cloth, 0.3), 0.5);
         form(g, "M-4.4-6.6L4.4-6.6L3.8-.6L-3.8-.6Z", c(ink.rust, 0.86, 0.72), 0);
         draw(g, "M-1.4-11.4q1.4-1.4 0-3M2-11.4q1.4-1.4 0-3", 0.7, light ? "rgba(120,130,150,.6)" : "rgba(220,226,240,.5)");
         draw(g, "M4.4-8C8-8 7.6-3 4-3", 0.8);
       }),
-      drifts: (i, size) => ({
+      // What the wind takes from one roof to the next: a kite, a page that came loose, and a seed.
+      drifts: (i, size) => (i % 3 === 1 ? seed(i, size) : i % 3 === 2 ? page(i, size) : {
         half: 9,
         sway: 11,
         draw: (g, turn) => at(g, 0, 0, 0.8 + size * 0.3, () => {
-          form(g, "M0-9L6.6-1L0 8L-6.6-1Z", c([ink.sign, ink.red, ink.cyan][i % 3], 0.94, 0.8), 0.55);
+          form(g, "M0-9L6.6-1L0 8L-6.6-1Z", c([ink.sign, ink.red, ink.cyan][(i / 3) % 3], 0.94, 0.8), 0.55);
           form(g, "M0-9L6.6-1L0-1ZM0 8L-6.6-1L0-1Z", c(ink.cloth, 0.97, 0.84), 0.4);
           const sway = Math.sin(turn * TAU * 8 + i) * 2.4;
           draw(g, `M0 8Q${(3 + sway).toFixed(1)} 11 0 14Q${(-3 - sway).toFixed(1)} 17 0 20`, 0.7);

@@ -8,6 +8,9 @@ const BAY = 19;
 const COURT = { left: -52, right: 122, x: 40, y: -58, end: 0.17 };
 const LIFT = 134;
 
+/** Where three storeys were left out, so the wind can go through and people have a garden: between two pillars, over the shops. */
+const GARDEN = { left: -226.6, right: -172, top: -4 * STOREY, floor: -STOREY };
+
 /** Articles: inside the living block. Thousands live here one over the other, round a court that is so deep that its other end is lost in light. */
 export function blockDistrict(town: Town): District {
   const { look, light, ink, pick, c, box, shine, homes, people, signs, pens } = town;
@@ -132,6 +135,50 @@ export function blockDistrict(town: Town): District {
     box(g, x1, y - 5 * k, x2 - x1, 0.5, c(ink.line, 0.6, 0.5));
     for (let x = x1; x < x2; x += 3.4 * k) box(g, x, y - 5 * k, 0.4, 5 * k, c(ink.line, 0.5, 0.42));
   };
+  /** The garden in the middle of the block, with the city behind it and the table the sign talks about. */
+  const garden = (g: Pen) => {
+    const { left, right, top, floor } = GARDEN;
+    const [mid, w] = [(left + right) / 2, right - left];
+    g.save();
+    g.beginPath();
+    g.rect(left, top, w, floor - top);
+    g.clip();
+    const G = g.createLinearGradient(0, top, 0, floor);
+    for (const [at0, tint] of pick([[0, [170, 208, 236]], [1, [250, 240, 218]]] as const, [[0, [40, 30, 52]], [1, [206, 118, 78]]] as const)) G.addColorStop(at0, `rgb(${tint})`);
+    g.fillStyle = G;
+    g.fillRect(left, top, w, floor - top);
+    for (const [x, wide, high, tint] of [[left + 9, 9, 24, pick([176, 198, 220], [104, 62, 72])], [left + 34, 11, 32, pick([164, 188, 212], [82, 50, 66])], [left + 21, 7, 15, pick([190, 208, 226], [128, 74, 76])]] as const) {
+      box(g, x, floor - high, wide, high, `rgb(${tint})`);
+      for (let y = floor - high + 1.6; y < floor - 3; y += 2.2) for (let u = 1; u < wide - 1; u += 1.8) if ((u * 5 + y * 3 + 400) % 5 < 2.6) box(g, x + u, y, 0.9, 1, light ? "rgba(255,255,255,.75)" : "rgba(255,220,156,.9)");
+    }
+    // How thick the block is: its sides, and the floor of the homes above.
+    const inside = c(ink.steel, 0.86, 0.36);
+    quad(g, inside, [left, top], [left + 5, top + 4], [left + 5, floor - 2.4], [left, floor]);
+    quad(g, c(ink.steel, 0.98, 0.28), [right, top], [right - 5, top + 4], [right - 5, floor - 2.4], [right, floor]);
+    quad(g, c(ink.steel, 0.98, 0.2), [left, top], [right, top], [right - 5, top + 4], [left + 5, top + 4]);
+    quad(g, c(pick([150, 190, 140], [62, 96, 72]), 0.95, 0.8), [left, floor], [left + 5, floor - 2.4], [right - 5, floor - 2.4], [right, floor]);
+    g.restore();
+    draw(g, `M${left + 5} ${floor - 7.4}L${right - 5} ${floor - 7.4}` + Array.from({ length: 16 }, (_, i) => `M${left + 5 + i * 3} ${floor - 7.4}l0 5`).join(""), 0.35, c(ink.line, 0.6, 0.5));
+    const leaf = c(ink.green, 0.78, 0.6);
+    for (const [x, s] of [[left + 9, 1], [right - 8, 1.2]]) {
+      box(g, x - 3 * s, floor - 3.4 * s, 6 * s, 3.4 * s, c(ink.rust, 0.86, 0.6));
+      draw(g, `M${x} ${floor - 3 * s}L${x} ${floor - 9 * s}`, 0.9 * s, c(ink.rust, 0.7, 0.46));
+      for (const [dx, dy, r] of [[-2.4, -9.6, 2.7], [2.2, -10.4, 2.9], [0, -13, 3]]) disc(g, x + dx * s, floor + dy * s, r * s, leaf, 0);
+    }
+    // The table, and the two who have been at it since yesterday.
+    draw(g, `M${mid - 7} ${floor - 0.4}L${mid - 6} ${floor - 5.4}M${mid + 7} ${floor - 0.4}L${mid + 6} ${floor - 5.4}`, 0.7);
+    plate(g, mid - 9.6, floor - 6.6, 19.2, 1.4, 0.3, light ? c([42, 104, 168], 0.95) : "rgb(58,120,186)", 0.35);
+    box(g, mid - 9.6, floor - 6.6, 19.2, 0.4, "rgba(255,255,255,.9)");
+    draw(g, `M${mid} ${floor - 9}L${mid} ${floor - 6.4}`, 0.5, "rgba(255,255,255,.95)");
+    somebody(g, mid - 14.4, floor - 0.2, 12.4, { coat: ink.red, legs: ink.steel, hat: "cap" }, { near: 0.9, step: 0.7, lean: 0.03 });
+    somebody(g, mid + 14.4, floor - 0.2, -12.4, { coat: ink.cyan, legs: ink.steel, hat: "bun" }, { near: 1.05, step: 0.6, lean: 0.03 });
+    for (const [x, tint] of [[mid - 8.6, ink.red], [mid + 8.8, ink.line]] as const) disc(g, x, floor - 7.9, 1, c(tint, 0.9, 0.8), 0.25, 1.4);
+    draw(g, `M${left + 2} ${top + 5}Q${mid} ${top + 13} ${right - 2} ${top + 5}`, 0.4, c(ink.line, 0.8, 0.5));
+    for (let i = 1; i < 10; i++) {
+      const u = i / 10;
+      lamp(g, left + 2 + (w - 4) * u, top + 5.8 + 4 * 4 * u * (1 - u) * 1, 0.9, i % 3 ? ink.lamp : [255, 150, 120], light ? 0 : 1, 6);
+    }
+  };
   const lift = (g: Pen, x: number) => {
     box(g, x - 7, -HIGH, 14, HIGH, c(ink.steel, 0.7, 0.14));
     for (const side of [-7, 6]) box(g, x + side, -HIGH, 1.2, HIGH, bright);
@@ -141,8 +188,8 @@ export function blockDistrict(town: Town): District {
     if (!light) glow(g, x, y - 5, 16, ink.lamp, 0.6);
     draw(g, `M${x} ${y - 11}L${x}-${HIGH}`, 0.5);
     plate(g, x - 5.2, y - 11, 10.4, 11, 1.2, light ? "#fff0c8" : "#ffd894", 0.5);
-    person(g, x - 1.8, y - 0.6, 7.6, ink.red);
-    person(g, x + 2, y - 0.6, 7, ink.cyan);
+    people.traveller(g, x - 2.4, y - 0.4, 8.2, { near: 0.1 }, [9, 0]);
+    person(g, x + 3.2, y - 0.4, 7, ink.cyan);
     box(g, x - 5.2, y - 3.6, 10.4, 0.6, c(ink.sign, 0.95, 0.9));
   };
 
@@ -150,6 +197,7 @@ export function blockDistrict(town: Town): District {
     view: (g, from) => {
       face(g, from, COURT.left);
       face(g, COURT.right, RIGHT);
+      if (from < GARDEN.left) garden(g);
       court(g);
       for (const one of BRIDGES) bridge(g, one);
       // What people have hung across the court, over one another.
@@ -160,7 +208,7 @@ export function blockDistrict(town: Town): District {
       }
       lift(g, LIFT);
       signs.upright(g, { x: COURT.left - 7, y: -112, says: "0x2A", size: 9.4, ink: ink.sign, isOn: true });
-      signs.along(g, { x: -214, y: -57.6, says: "24/7 PING PONG", size: 6.4, ink: ink.cyan, isOn: true });
+      signs.along(g, { x: -199.4, y: -57.6, says: "24/7 PING PONG", size: 6.4, ink: ink.cyan, isOn: true });
       signs.along(g, { x: 186, y: -95.4, says: "ROOMS", size: 6, ink: ink.red, isOn: true });
       box(g, from, -1.4, RIGHT - from, 1.6, dark);
     },
@@ -185,6 +233,13 @@ export function blockDistrict(town: Town): District {
           person(g, i % 2 ? x1 + (x2 - x1) * v : x2 - (x2 - x1) * v, y - 0.2, 9.4 * k, COATS[(i * 2 + n) % COATS.length]);
         }
       }
+      if (from < GARDEN.left) {
+        // To and fro over the net, with one bounce on the other half.
+        const [hit, p] = [Math.floor(t * 1.5), (t * 1.5) % 1];
+        const way = hit % 2 ? -1 : 1;
+        const high = p < 0.72 ? 1.8 * (1 - p / 0.72) + 15 * (p / 0.72) * (1 - p / 0.72) : 1.9 * Math.sin(((p - 0.72) / 0.28) * 1.4);
+        disc(g, (GARDEN.left + GARDEN.right) / 2 + way * (p * 17 - 8.5), GARDEN.floor - 7.2 - high, 0.75, light ? "rgb(255,120,40)" : "rgb(255,246,226)", 0);
+      }
       // A parcel on its way to somebody's window.
       const u = (turn * 3 + 0.2) % 1;
       const [x, y] = [from < -300 ? -60 - u * 260 : 120 - u * 160, -88 + Math.sin(u * TAU) * 6];
@@ -196,7 +251,6 @@ export function blockDistrict(town: Town): District {
       g.globalAlpha = 1;
     },
   };
-  /** A small machine that carries a box. */
   /** One fish, and its whole world. */
   const fishbowl = (g: Pen) => {
     form(g, "M-4-13.6C-10.4-11-10-1.4-5 0L5 0C10-1.4 10.4-11 4-13.6Z", light ? "rgba(190,226,238,.5)" : shine(ink.cyan, 0.16), 0.55);
@@ -206,6 +260,7 @@ export function blockDistrict(town: Town): District {
     disc(g, 2.4, -6, 0.5, c(ink.line, 0.96, 0.1), 0);
     draw(g, "M-5-13.7L5-13.7", 1);
   };
+  /** A small machine that carries a box. */
   const parcel = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
     draw(g, "M-6-2.4L6-2.4", 0.9);
     draw(g, "M-8.4-3.4L-3.6-3.4M3.6-3.4L8.4-3.4", 0.7, c(ink.line, 0.4, 0.5));

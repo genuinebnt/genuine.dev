@@ -100,8 +100,8 @@ export function terrace({ look, light, ink, c, box, shine, homes, traffic }: Tow
     put(g, 64, 214, () => tree(g, 4.4, 8));
     lamps(g, 58, 82, 200);
     put(g, 69, 192, () => cart(g));
-    put(g, 104, 206, () => tree(g, 5, 12));
-    put(g, 96, 184, () => {
+    put(g, 109, 206, () => tree(g, 5, 12));
+    put(g, 101, 184, () => {
       line(g, "M-3.4 0L-3.4-2.6M3.4 0L3.4-2.6", 0.16);
       washing(g, -3.4, -2.5, 6.8, 3, seeded(4));
     });

@@ -28,8 +28,18 @@ export function glasstownDistrict(town: Town): District {
     afar.sky(g, from, RIGHT, ink.green);
     afar.plane(g, from, RIGHT, { seed: 83, k: 0.2, low: 30, high: 120, wide: [9, 14] });
     afar.giants(g, from, [[-150, 34, 0.24], [138, 28, 0.22], [-420, 40, 0.24], [-700, 36, 0.24]]);
-    afar.ears(g, -22, -74, 10);
     afar.haze(g, from, RIGHT, -96, -26, 0.9, pick([214, 236, 230], [20, 40, 46]));
+    // The cat is not let in, and leaves its paws on the glass. From here one sees them from below.
+    at(g, -24, -55, 1, () => {
+      town.cat.inLight(g, "M-8-3C-15 8-16 28-13 45L13 45C16 28 15 8 8-3Z", -3, 45, 0.5);
+      town.cat.peeking(g, 0, 0, 1.16, []);
+      for (const side of [-1, 1]) at(g, side * 14.6, 2, 1, () => {
+        town.cat.inLight(g, "M-4 2C-5.4-2-4-5.6 0-5.6C4-5.6 5.4-2 4 2C3 5-3 5-4 2Z", -6, 4);
+        const pads = light ? "rgb(214,110,130)" : "rgb(255,170,186)";
+        disc(g, 0, 1.4, 1.8, pads, 0, 1.4);
+        for (const [dx, dy] of [[-2.6, -1.4], [-0.9, -3], [0.9, -3], [2.6, -1.4]]) disc(g, dx, dy, 0.75, pads, 0);
+      });
+    });
     const { x, wide, high } = DOME;
     const glass = shine(pick([255, 255, 255], [150, 220, 220]), pick(0.8, 0.34));
     const thin = shine(pick([124, 160, 172], [150, 220, 220]), pick(0.5, 0.2));
@@ -132,13 +142,31 @@ export function glasstownDistrict(town: Town): District {
     if (!light) glow(g, x, top + 8, r * 1.1, [214, 120, 200], 0.34);
     for (let i = 0; i < 9; i++) lamp(g, x - r + 3 + (i / 8) * (r * 2 - 6), top + 2.8, 0.7, i % 2 ? [255, 170, 214] : ink.lamp, light ? 0 : 1, 5);
   };
-  /** The way between two of them, with people on it who are not afraid. */
-  const way = (g: Pen, x1: number, y1: number, x2: number, y2: number) => {
+  /** The way between two of them, from trunk to trunk. Who is on it is not afraid. */
+  const way = (g: Pen, x1: number, y1: number, x2: number, y2: number, who: (on: (u: number) => readonly [x: number, y: number]) => void) => {
     const sag = 5;
     draw(g, `M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2} ${x2} ${y2}`, 1.8, rgb(pick([232, 200, 120], [190, 150, 90])));
+    who((u) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u) - 0.8]);
     draw(g, `M${x1} ${y1 - 4}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2 - 4} ${x2} ${y2 - 4}`, 0.4, steel);
-    const COATS = [ink.red, ink.cyan, ink.sign, ink.violet];
-    for (const [i, u] of [0.2, 0.42, 0.5, 0.78].entries()) somebody(g, x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u) - 0.8, i % 2 ? -6 : 6, { coat: COATS[i], legs: ink.steel }, { near: 0.5, step: 0.3 });
+  };
+  const ways = (g: Pen) => {
+    way(g, -139, -56, -75, -64, (on) => {
+      const COATS = [ink.red, ink.cyan, ink.sign, ink.violet];
+      for (const [i, u] of [0.26, 0.46, 0.54, 0.8].entries()) somebody(g, ...on(u), i % 2 ? -6 : 6, { coat: COATS[i], legs: ink.steel }, { near: 0.5, step: 0.3 });
+    });
+    way(g, 105, -72, 167, -62, (on) => {
+      // Somebody pushes a bicycle, a dog has seen enough, and two have stopped in the middle to look at the water.
+      const [bx, by] = on(0.24);
+      for (const dx of [2.6, 7.6]) disc(g, bx + dx, by - 1.7, 1.7, "rgba(0,0,0,0)", 0.5);
+      draw(g, `M${bx + 2.6} ${by - 1.7}L${bx + 4.4} ${by - 4}L${bx + 7} ${by - 4}L${bx + 7.6} ${by - 1.7}M${bx + 4.4} ${by - 4}L${bx + 5.2} ${by - 1.7}L${bx + 7} ${by - 4}`, 0.45, c(ink.red, 0.9, 0.8));
+      somebody(g, bx, by, 6, { coat: ink.cloth, legs: ink.steel, hat: "straw" }, { near: 0.8, step: 0.4 });
+      const [px, py] = on(0.58);
+      somebody(g, px - 1.8, py, 6, { coat: ink.violet, legs: ink.steel, hat: "bun" }, { near: 0.9, far: 0.9, lean: 0.04 });
+      somebody(g, px + 1.8, py, 6, { coat: ink.sign, legs: ink.steel }, { near: 0.9, far: 0.9, lean: 0.05 });
+      const [dx, dy] = on(0.78);
+      form(g, `M${dx - 2.4} ${dy}L${dx - 2.2} ${dy - 2.6}L${dx + 1.4} ${dy - 2.6}L${dx + 1.8} ${dy - 3.8}L${dx + 3.8} ${dy - 3.4}L${dx + 3} ${dy - 2.2}L${dx + 2} ${dy - 1.8}L${dx + 2} ${dy}L${dx + 1.2} ${dy}L${dx + 1} ${dy - 1.2}L${dx - 1.4} ${dy - 1.2}L${dx - 1.6} ${dy}Z`, wood, 0.3);
+      draw(g, `M${dx - 2.2} ${dy - 2.4}L${dx - 3.6} ${dy - 4}`, 0.5, wood);
+    });
   };
   const lake = (g: Pen, from: number) => {
     const G = g.createLinearGradient(0, -16, 0, 0);
@@ -168,11 +196,16 @@ export function glasstownDistrict(town: Town): District {
     somebody(g, -88, -1, 9.6, { coat: ink.red, legs: ink.steel, hat: "bun" }, { near: 0.5, step: 0.3 });
     somebody(g, -83, -1, 6.4, { coat: ink.sign, legs: ink.steel }, { near: 0.8, step: 0.3 });
     somebody(g, 160, -1, -9.6, { coat: ink.violet, legs: ink.steel }, { near: 0.4, step: 0.2 });
-    // A bench with somebody asleep on it.
-    plate(g, -164, -4.6, 20, 1.2, 0.4, wood, 0.35);
-    draw(g, "M-162-3.4L-162-1M-146-3.4L-146-1", 0.8, wood);
-    form(g, "M-161-4.6C-160-7.4-150-7-147-5.4L-147-4.6Z", c(ink.cyan, 0.9, 0.7), 0.4);
-    disc(g, -162, -6, 1.4, c(ink.skin, 0.9, 0.8), 0.3);
+    // A bench is a bed for whoever has walked through half a city, and a suitcase is a pillow.
+    plate(g, -165, -4.8, 24, 1.2, 0.4, wood, 0.35);
+    draw(g, "M-163-3.6L-163-1M-143-3.6L-143-1", 0.8, wood);
+    plate(g, -164.6, -7.4, 4, 2.6, 0.5, c([196, 60, 44], 0.94, 0.86), 0.35);
+    draw(g, "M-152-5.8L-146.4-7.6L-143-5.6", 1.7);
+    draw(g, "M-152-5.8L-146.4-7.6L-143-5.6", 1.2, c(ink.steel, 0.84, 0.46));
+    form(g, "M-158.6-4.8C-158.8-8-157-8.6-153.6-8.2C-151.6-8-151-6.4-151.2-4.8Z", c(ink.sign, 0.92, 0.8), 0.4);
+    disc(g, -160.6, -8.8, 1.7, c(ink.skin, 0.9, 0.8), 0.35);
+    form(g, "M-162.4-8.6C-162.4-10.8-160-11.2-159.2-10.2L-160.6-9.6Z", c([60, 44, 40], 0.95, 0.8), 0.25);
+    draw(g, "M-160-10.2L-159-8.8", 0.9, light ? c(ink.cyan, 0.95) : shine(ink.cyan, 1));
   };
   const beside: District["beside"] = {
     view: (g, from) => {
@@ -181,9 +214,8 @@ export function glasstownDistrict(town: Town): District {
       afar.haze(g, from, RIGHT, -90, -8, 0.36, haze);
       // The opening at the top, and the basin it falls into.
       lake(g, from);
+      ways(g);
       for (const [x, top, r] of GROWN) if (x + r > from) grown(g, x, top, r);
-      way(g, -140 + 12, -58, -74 - 8, -66);
-      way(g, 104 + 9, -72, 168 - 8, -62);
       garden(g, from);
     },
     moves: (g, t) => {
@@ -221,8 +253,8 @@ export function glasstownDistrict(town: Town): District {
       const v = Math.sin(turn * TAU * 2);
       const [bx, by] = [x + 60 + v * 14, -4.6];
       at(g, bx, by, 1, () => {
-        form(g, "M-9-2L9-2C8 1 6 2-0 2C-6 2-8 1-9-2Z", c(ink.red, 0.9, 0.74), 0.4);
         somebody(g, -3, 0.6, 9, { coat: ink.cloth, legs: ink.steel, hat: "straw" }, { near: 1.1 + Math.sin(turn * TAU * 24) * 0.3, sits: true });
+        form(g, "M-9-2L9-2C8 1 6 2-0 2C-6 2-8 1-9-2Z", c(ink.red, 0.9, 0.74), 0.4);
       });
       const paper = afar.adrift(turn, 0.18, [70, -30], [204, -112]);
       g.globalAlpha = paper.seen;

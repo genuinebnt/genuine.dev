@@ -13,6 +13,11 @@ const ROOF = 122;
 const NEAR = 0.115;
 const FAR = 1.06;
 
+/** Where the line runs: on posts over the third garden, on the left. */
+const TRACK = { x: -78, up: 21 };
+/** The second wheel, a long way off. */
+const TWIN = { x: 164, y: -94, r: 24, flat: 0.34, turn: -0.3 };
+
 /** One series: a town in orbit. Whoever walks along it long enough comes back to where they began, so it has only one line, and that is a loop. */
 export function loopDistrict(town: Town): District {
   const { look, light, ink, pick, c, box, shine, people, pens, signs, afar } = town;
@@ -65,6 +70,21 @@ export function loopDistrict(town: Town): District {
       box(g, -196 + Math.cos(a) * d, -72 + Math.sin(a) * d * 0.6, 0.8, 0.8, light ? shine(ink.rust, 0.7) : shine(q() < 0.8 ? ink.lamp : ink.cyan, 0.9));
     }
     g.restore();
+    // The other half of the station: the same wheel, turning the other way.
+    at(g, TWIN.x, TWIN.y, 1, () => {
+      const [rim, shade] = [rgb(pick([236, 240, 246], [150, 164, 190])), rgb(pick([150, 170, 198], [70, 84, 114]))];
+      for (const [r, w, colour] of [[TWIN.r, 3.2, shade], [TWIN.r, 2.2, rim]] as const) {
+        g.strokeStyle = colour;
+        g.lineWidth = w;
+        g.beginPath();
+        g.ellipse(0, 0, r, r * TWIN.flat, 0, 0, TAU);
+        g.stroke();
+      }
+      for (let i = 0; i < 34; i++) {
+        const a = (i / 34) * TAU;
+        if (isLit(i * 3) || light) box(g, Math.cos(a) * TWIN.r - 0.4, Math.sin(a) * TWIN.r * TWIN.flat - 0.3, 0.8, 0.7, light ? shine([60, 84, 120], 0.6) : "rgb(255,222,160)");
+      }
+    }, TWIN.turn);
     disc(g, 206, -98, 8, `rgb(${pick([232, 240, 248], [222, 220, 210])})`, 0);
     for (const [dx, dy, d] of [[-2.6, -2, 1.8], [2.4, 2, 2.2], [-1, 3.6, 1.2]] as const) disc(g, 206 + dx, -98 + dy, d, `rgb(${pick([210, 222, 236], [190, 188, 180])})`, 0);
   };
@@ -105,10 +125,14 @@ export function loopDistrict(town: Town): District {
       for (let i = 5; i > 0; i--) for (const half of [0.55, 0.05]) {
         const [[x1, up1], [x2]] = [STEPS[i], STEPS[i + 1]];
         const [kind, u, a, own] = [q(), q(), q(), q()];
-        const [x, y] = see((x1 + 3 + (x2 - x1 - 6) * u) * side, up1, round + step * (half + 0.4 * a));
+        // No house stands in line with the one behind it, or their roofs lie on each other like pancakes.
+        const aside = (x1 + 3 + (x2 - x1 - 6) * (((index * 2 + (half > 0.5 ? 1 : 0)) * 0.618 + u * 0.24) % 1)) * side;
+        const [x, y] = see(aside, up1, round + step * (half + 0.4 * a));
         if (y - 16 * m > 0) continue;
-        if (kind < 0.6) {
-          const [w, h] = [(6 + own * 6) * m, (5 + ((own * 7) % 1) * 11) * m];
+        // Under the line there are gardens, and before it only low houses, so that nobody lives in its way.
+        const toLine = aside - TRACK.x;
+        if (kind < 0.6 && Math.abs(toLine) > 9) {
+          const [w, h] = [(6 + own * 6) * m, (5 + ((own * 7) % 1) * (toLine > 0 && aside < 0 ? 3 : 11)) * m];
           box(g, x - w / 2, y - h, w, h, rgb(away(WALLS[Math.floor(own * 40) % 4], round)));
           box(g, x + w * 0.2, y - h, w * 0.3, h, shine([20, 26, 60], pick(0.1, 0.2)));
           quad(g, rgb(away(ROOFS[Math.floor(own * 50) % 5], round)), [[x - w * 0.56, y - h], [x - w * 0.34, y - h - 2 * m], [x + w * 0.34, y - h - 2 * m], [x + w * 0.56, y - h]]);
@@ -139,8 +163,6 @@ export function loopDistrict(town: Town): District {
       g.stroke();
     }
   };
-  /** Where the line runs: on posts over the third garden, on the left. */
-  const TRACK = { x: -78, up: 21 };
   const track = (g: Pen, a: number, b: number) => {
     const m = metre(a);
     const [[x1, y1], [x2, y2]] = [see(TRACK.x, TRACK.up, a), see(TRACK.x, TRACK.up, b)];
@@ -163,6 +185,8 @@ export function loopDistrict(town: Town): District {
     somebody(g, 112, -4, 17, { coat: ink.sign, legs: ink.steel, hat: "bun" }, { near: 1.2 });
     somebody(g, 122, -4, 12, { coat: ink.cyan, legs: ink.steel }, { near: 1.9 });
     somebody(g, -118, -4, -17, { coat: ink.violet, legs: ink.steel, hat: "cap" }, { near: 0.6 });
+    people.traveller(g, -62, -4, 17, { near: 1.1, far: 0.1 });
+    town.cat.asleep(g, 24, -16, 0.72);
     signs.along(g, { x: 190, y: -36, says: "INFINITE LOOP", size: 7.4, ink: ink.cyan, isOn: true });
     draw(g, "M160-30L160-4M220-30L220-4", 1.4, rail);
     signs.along(g, { x: 190, y: -24.4, says: "5.2 km \u21BA", size: 5.4, ink: ink.sign, isOn: true });
@@ -188,6 +212,16 @@ export function loopDistrict(town: Town): District {
     },
     moves: (g, t) => {
       const turn = t / 60;
+      // The far wheel is seen to turn by its spokes, and by the ship that has just left its hub.
+      at(g, TWIN.x, TWIN.y, 1, () => {
+        const spoke = rgb(pick([176, 192, 214], [96, 112, 142]));
+        for (let i = 0; i < 6; i++) {
+          const a = -turn * TAU * 2 + (i / 6) * TAU;
+          draw(g, `M0 0L${(Math.cos(a) * (TWIN.r - 1)).toFixed(2)} ${(Math.sin(a) * (TWIN.r - 1) * TWIN.flat).toFixed(2)}`, 0.7, spoke);
+        }
+        disc(g, 0, 0, 3.2, rgb(pick([236, 240, 246], [168, 180, 204])), 0.4, 2.2);
+        lamp(g, 0, 0, 0.9, ink.red, 1, 7);
+      }, TWIN.turn);
       // The line goes up the town and out of sight, where it goes on: after a while the same train comes back from below.
       const u = (turn * 2) % 1;
       const first = NEAR + u * (FAR - NEAR + 0.1);
@@ -231,14 +265,29 @@ export function loopDistrict(town: Town): District {
     draw(g, "M3-30.4Q4.6-29.8 4.8-28", 0.8, "rgba(255,255,255,.85)");
     box(g, -4.6, -12.4, 9.6, 1.2, c(ink.red, 0.92, 0.8));
   };
-  const walker = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
-    // Somebody is out to mend a lamp, and hangs on one line.
-    draw(g, "M17 0L17-34M13 0L21 0", 2, steel);
-    plate(g, 13-1, -40, 10, 6, 1.4, c(ink.steel, 0.94, 0.56), 0.6);
-    lamp(g, 17, -41.4, 2.2, ink.sign, 0.3 + on * 0.7, 14);
-    const lift = 3 + Math.sin(since * 1.6) * 1.6 * on;
-    draw(g, `M-22 0Q-26-14-15-13Q-8-12-10-${14 + lift}`, 0.9, c(ink.sign, 0.94, 0.86));
-    at(g, -5, -lift, 1, () => suit(g, 0.4 + on * 0.5), 0.12);
+  const cleaner = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
+    // Somebody has to do the windows, and does them in boots that stick to the wall.
+    plate(g, 4, -38, 22, 38, 3, c(ink.steel, 0.92, 0.5), 0.6);
+    const pane = light ? "rgb(150,190,220)" : "rgb(16,26,52)";
+    plate(g, 7, -34, 16, 27, 4, pane, 0.6);
+    const down = (Math.sin(since * 2.4 - 1.4) * 0.5 + 0.5) * on;
+    const y = -29 + down * 15;
+    pens.inside(g, "M11-34L19-34Q23-34 23-30L23-11Q23-7 19-7L11-7Q7-7 7-11L7-30Q7-34 11-34Z", () => {
+      // What is not clean yet, and what one sees where it is.
+      for (const [dx, dy, r] of [[10, -14, 5], [18, -11, 6], [14, -21, 5], [20, -25, 4]]) disc(g, dx, dy, r, shine(pick([110, 120, 140], [120, 130, 150]), 0.24), 0);
+      box(g, 7, -34, 16, y + 34, pane);
+      for (const [dx, dy] of [[10, -31], [16, -28], [20, -31.6], [12.4, -25]]) if (dy < y) disc(g, dx, dy, 0.6, "#fff", 0);
+      draw(g, "M9-24L17-33", 1.2, "rgba(255,255,255,.4)");
+    });
+    for (const dx of [6, 24]) for (const dy of [-36, -4]) disc(g, dx, dy, 0.6, dark, 0);
+    at(g, -9, -1.6, 1, () => {
+      suit(g, 0.5 - down * 0.8);
+      for (const dx of [-5, 3.4]) plate(g, dx - 2.6, -0.8, 6, 2.4, 0.8, c(ink.red, 0.92, 0.8), 0.4);
+    });
+    draw(g, `M3.4-${19 + (0.5 - down * 0.8) * 9}L9 ${y}`, 0.9, steel);
+    plate(g, 7.6, y - 0.8, 14.6, 1.8, 0.6, c(ink.sign, 0.94, 0.8), 0.4);
+    // The water stays in one piece, wherever it is let go of.
+    for (const [dx, dy, r] of [[-22, -20, 2.4], [-19, -27, 1.3], [-24.4, -11, 1.6]]) (disc(g, dx, dy + Math.sin(since * 2 + dx) * on, r, light ? c(ink.cyan, 0.5) : shine(ink.cyan, 0.5), 0.35), disc(g, dx - r * 0.3, dy + Math.sin(since * 2 + dx) * on - r * 0.3, r * 0.26, "#fff", 0));
   });
   const arm = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
     // The long arm hands over the next piece of the ring.
@@ -255,22 +304,24 @@ export function loopDistrict(town: Town): District {
     });
     for (const dx of [6, 14]) box(g, dx - 1, -3, 2, 3, steel);
   });
-  const gazer = (g: Pen, x: number, on: number) => at(g, x, 0, 1, () => {
-    // A telescope at a round window: what it is turned to is home.
-    disc(g, 10, -26, 14, steel, 0.7);
-    disc(g, 10, -26, 11.4, light ? "rgb(128,170,206)" : "rgb(12,18,38)", 0.5);
-    g.save();
-    g.beginPath();
-    g.arc(10, -26, 11, 0, TAU);
-    g.clip();
-    disc(g, 14 - on * 3, -14, 12, light ? "rgb(188,222,234)" : "rgb(50,100,146)", 0);
-    for (const [dx, dy, w] of [[-4, -21, 6], [3, -18.6, 8], [-1, -16, 5]]) disc(g, 14 - on * 3 + dx, dy, w, "rgba(255,255,255,.6)", 0, 0.8);
-    for (const [dx, dy] of [[4, -34], [9, -32], [15, -35], [18, -30]]) disc(g, dx, dy, 0.6, "#fff", 0);
-    g.restore();
-    for (let i = 0; i < 8; i++) disc(g, 10 + Math.cos((i / 8) * TAU) * 12.8, -26 + Math.sin((i / 8) * TAU) * 12.8, 0.8, dark, 0);
-    draw(g, "M-3 0L1-15L5 0M1-15L1-3", 1.2, dark);
-    at(g, 1, -17, 1, () => (plate(g, -9, -2.2, 15, 4.4, 1.6, c(ink.sign, 0.94, 0.8), 0.6), plate(g, 5, -2.9, 4, 5.8, 1, dark, 0.4)), -0.3);
-    somebody(g, -14, 0, 27, { coat: ink.red, legs: ink.steel, hat: "bun" }, { near: 1.1, lean: 0.06 });
+  const thrower = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
+    // In a house that turns nothing falls straight down: whoever throws a ball far enough ahead can catch it again.
+    const way = (u: number) => {
+      const a = -0.2 - u * 5.4;
+      const r = 14.5 * (1 - Math.abs(u - 0.5) * 0.16);
+      return [1 + Math.cos(a) * r * 1.16, -23.4 + Math.sin(a) * r] as const;
+    };
+    for (let i = 1; i < 19; i++) disc(g, ...way(i / 19), 0.62, shine(light ? ink.line : ink.cloth, 0.34 + (i / 19) * 0.4), 0);
+    const [[sx, sy], [ex, ey]] = [way(0.96), way(1)];
+    at(g, ex, ey, 1, () => draw(g, "M-3-2L0 0L-3 2", 0.9, shine(light ? ink.line : ink.cloth, 0.74)), Math.atan2(ey - sy, ex - sx));
+    const [bx, by] = way(on > 0.02 ? (since * 0.62) % 1 : 0.3);
+    disc(g, bx, by, 3.3, c(ink.red, 0.94, 0.86), 0.5);
+    draw(g, `M${bx - 2.8} ${by - 0.8}Q${bx} ${by + 1.6} ${bx + 2.8} ${by - 0.8}`, 0.7, white);
+    somebody(g, 0, 0, 22, { coat: ink.sign, legs: ink.cyan, hair: [150, 84, 40] }, { near: 1.1 + on * 0.3, far: 1.3, step: 0.4 });
+    // The floor goes up on both sides, a little more than one is used to.
+    for (const side of [-1, 1]) draw(g, `M${side * 9} -.2Q${side * 18} -.8 ${side * 25} -4.4`, 1.5, steel);
+    plate(g, -24.4, -13, 2.4, 8.6, 1, white, 0.4);
+    lamp(g, -23.2, -14.6, 1.7, ink.lamp, 1, 10);
   });
   const lying: ((g: Pen) => void)[] = [
     (g) => {
@@ -297,7 +348,7 @@ export function loopDistrict(town: Town): District {
   return {
     beside,
     onPage: {
-      things: [walker, arm, gazer],
+      things: [cleaner, arm, thrower],
       edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
       bar: (g, x, big, i) => at(g, x, 0.3, big ? 1 : 0.9, () => {
         if (i % 2) {
@@ -314,11 +365,19 @@ export function loopDistrict(town: Town): District {
           disc(g, 0, -9.4, 1.5, c(ink.red, 0.94, 0.82), 0.4);
           return;
         }
-        // A room of the station with its two wings.
-        for (const side of [-1, 1]) (plate(g, side * 8.4 - 3.6, -8, 7.2, 4.6, 0.4, c(ink.cyan, 0.62, 0.46), 0.45), box(g, side * 4 - 1, -6.2, 2, 0.9, steel));
-        plate(g, -3.4, -10, 6.8, 10, 1.8, white, 0.5);
-        box(g, -3.4, -3.4, 6.8, 1.1, c(ink.red, 0.92, 0.8));
-        disc(g, 0, -6.6, 1.4, light ? c(ink.line, 0.8) : "#ffe2ac", 0.35);
+        // The wheel of an airlock. It is turned the way it says, and never in a hurry.
+        plate(g, -8, -16, 16, 16, 2.4, white, 0.5);
+        for (const [dx, dy] of [[-6.2, -14.2], [6.2, -14.2], [-6.2, -1.8], [6.2, -1.8]]) disc(g, dx, dy, 0.7, steel, 0);
+        disc(g, 0, -8, 5.6, "rgba(0,0,0,0)", 2.4);
+        g.strokeStyle = c(ink.red, 0.94, 0.82);
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.arc(0, -8, 5.6, 0, TAU);
+        g.stroke();
+        for (const a of [0.4, 0.4 + TAU / 3, 0.4 + (TAU * 2) / 3]) draw(g, `M0-8L${Math.cos(a) * 5.4} ${-8 + Math.sin(a) * 5.4}`, 1, c(ink.red, 0.94, 0.82));
+        disc(g, 0, -8, 1.3, dark, 0.3);
+        disc(g, 4.4, -12, 1.1, c(ink.sign, 0.95, 0.84), 0.35);
+        lamp(g, 0, -14.5, 0.7, ink.green, 1, 5);
       }),
       // A cabin on its way down, under what holds it up.
       drifts: (i, size) => ({

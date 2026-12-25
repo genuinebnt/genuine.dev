@@ -36,6 +36,24 @@ export function megaOutskirts(town: Town, small: ReturnType<typeof smallCity>): 
     plate(g, -39, -9.6, 3, 4, 0.8, `rgb(${ink.red})`, 0.35);
     for (const [dx, dy, r, k] of [[29, -36, 4, 0.8], [25, -43, 5.6, 0.56], [30, -52, 7.4, 0.36], [24, -63, 9, 0.2]]) disc(g, dx, dy, r, light ? `rgba(196,202,214,${k})` : `rgba(196,200,220,${k * 0.5})`, 0);
   };
+  /** Whoever set it up here never came back for the coins. One of its buttons still has light, and it is not the one for water. */
+  const machine = (g: Pen) => {
+    if (!light) glow(g, -1, -17, 26, ink.cyan, 0.3);
+    disc(g, 1, 0, 13, shine([10, 14, 30], 0.2), 0, 1.6);
+    at(g, 0, 0, 1, () => {
+      plate(g, -9.4, -30, 18.8, 30, 1.6, c(ink.red, 0.82, 0.6), 0.7);
+      box(g, 6.6, -29, 2.2, 28.4, shine([10, 14, 30], 0.2));
+      plate(g, -7.6, -26, 10.4, 17, 0.8, light ? c(ink.steel, 0.42) : shine(ink.cyan, 0.46), 0.45);
+      // Two cans are left, on different shelves.
+      for (const y of [-20.6, -15.2, -9.8]) box(g, -7, y, 9.2, 0.7, c(ink.line, 0.6, 0.3));
+      for (const [x, y, tint] of [[-5.6, -24, ink.sign], [-0.6, -18.6, ink.green]] as const) plate(g, x, y, 2, 3.3, 0.5, c(tint, 0.9, 0.9), 0.3);
+      for (const [i, y] of [-24, -21, -18, -15].entries()) box(g, 4.2, y, 2.2, 1.5, i === 2 ? (light ? c(ink.sign, 1) : "#ffe2ac") : c(ink.line, 0.7, 0.24));
+      if (!light) glow(g, 5.3, -17.2, 5, ink.sign, 0.8);
+      box(g, -6.4, -6.4, 9, 3.2, c(ink.line, 0.86, 0.12));
+      // The sand is at its feet, and will have all of it one day.
+      form(g, "M-15 1C-11-3-6-2.4-1-1.2C4-3 9-1.6 14 1Z", c(ink.sand, 0.66, 0.44), 0);
+    }, 0.05);
+  };
   const lost: WorldTools["lost"] = {
     deep: { phone: 40, wide: 74 },
     headroom: { phone: 56, empty: 88, lost: 250 },
@@ -50,6 +68,25 @@ export function megaOutskirts(town: Town, small: ReturnType<typeof smallCity>): 
       const wide = phone ? w * 0.5 : 330;
       // The sky over it is wide, and begins where the words end.
       const q = seeded(5);
+      if (light) {
+        // By day the heat over the sand holds the colour of it, and there are hills in it that somebody has cut flat.
+        g.save();
+        g.translate(far + wide * 0.4, y);
+        g.scale(1, Math.min(0.3, (y - sky) / (wide * 1.5)));
+        const heat = g.createRadialGradient(0, 0, 0, 0, 0, wide * 1.5);
+        for (const [at, k] of [[0, 0.85], [0.4, 0.5], [1, 0]] as const) heat.addColorStop(at, shine([255, 206, 164], k));
+        g.fillStyle = heat;
+        g.fillRect(-wide * 1.5, -wide * 1.5, wide * 3, wide * 1.5);
+        g.restore();
+      }
+      const mesas = [[far - wide * 0.9, 104, 25], [far - wide * 1.22, 46, 15], [far + wide * 1.4, 136, 34]] as const;
+      for (const [x, long, high] of mesas) at(g, x, y + 1, s, () => {
+        const G = g.createLinearGradient(0, -high, 0, 0);
+        G.addColorStop(0, shine(ink.rust, pick(0.42, 0.34)));
+        G.addColorStop(1, shine(ink.rust, pick(0.12, 0.2)));
+        form(g, `M${-long / 2} 0L${-long * 0.36} ${-high * 0.62}L${-long * 0.31} ${-high}L${long * 0.2} ${-high}L${long * 0.23} ${-high * 0.86}L${long * 0.34} ${-high * 0.84}L${long * 0.38} ${-high * 0.5}L${long / 2} 0Z`, G, 0);
+        for (const v of [0.78, 0.56]) box(g, -long * 0.33, -high * v, long * 0.65, 0.9, shine(ink.rust, pick(0.2, 0.16)));
+      });
       if (light) {
         // The moon is up by day as well, thin and pale.
         at(g, mid + 150 * s, Math.max(sky + 14, y - 92 * s), s, () => form(g, "M-3-8.4A9 9 0 1 1-6.6 6A8 8 0 1 0-3-8.4Z", "rgba(150,178,206,.32)", 0));
@@ -66,6 +103,8 @@ export function megaOutskirts(town: Town, small: ReturnType<typeof smallCity>): 
         g.restore();
       }
       at(g, far - wide / 2, y + 1, 1, () => small.skyline(g, 0, wide, 31, (u) => 54 * s * 0.62 * Math.exp(-(((u - 0.5) / 0.24) ** 2)), 0.42));
+      // Even from here one sees that the cat is at home.
+      town.afar.ears(g, far - wide * 0.19, y - 12 * s, 15 * s);
       // The line up to orbit is the one thing that is seen from everywhere.
       const line = far + wide * 0.12;
       const L = g.createLinearGradient(0, sky, 0, y);
@@ -119,7 +158,7 @@ export function megaOutskirts(town: Town, small: ReturnType<typeof smallCity>): 
         else draw(g, `M${x} ${ty}l${-2.4 * near} ${-3.6 * near}M${x} ${ty}l${-0.8 * near} ${-5 * near}M${x} ${ty}l${1.2 * near} ${-4.8 * near}M${x} ${ty}l${2.8 * near} ${-3.4 * near}`, 0.8 * near, comes(c(ink.green, 0.6, 0.38)));
       }
       small.cactus(g, mid - 78 * s, road - 3, 1.24 * s);
-      small.cactus(g, mid + 128 * s, road - 1, 0.9 * s);
+      at(g, mid + 134 * s, road - 1, s, () => machine(g));
       // How far it is, in the only number anybody has.
       at(g, mid + 84 * s, road - 2, s, () => {
         for (const dx of [-17, 17]) box(g, dx - 1.2, -36, 2.4, 36, c(ink.steel, 0.94, 0.56));
@@ -136,7 +175,7 @@ export function megaOutskirts(town: Town, small: ReturnType<typeof smallCity>): 
         disc(g, 0, -0.4, 41, shine([10, 14, 30], 0.24), 0, 2.4);
         car(g);
         // Up there is the best place to look for a signal.
-        people.somebody(g, -6, -29, 27, { coat: ink.sign, legs: ink.steel, hat: "visor" }, { near: 1.95, far: 0.2, lean: -0.01 });
+        people.traveller(g, -6, -29, 27, { near: 1.95, far: 0.2, lean: -0.01 }, [-47, 31]);
         const [px, py] = [-2.4, -57.4];
         plate(g, px - 1.7, py - 3, 3.4, 5.4, 0.6, light ? c(ink.line, 0.95) : `rgb(${ink.cyan})`, 0.35);
         if (!light) glow(g, px, py, 11, ink.cyan, 0.5);

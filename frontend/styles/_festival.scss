@@ -71,4 +71,6 @@ $header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
 // script draws it where `--strip-over` says that there is room.
 @media (max-width: $phone-max) {
   main :is(.pa-head, .php-page > .pa-top:first-child, .xt-head, .su, .dsc > .ly-head) { --strip-over: var(--fest-strip, 0px); margin-block-start: var(--strip-over); }
+  // These two begin with a line of small letters, which would touch it.
+  main :is(.xt-head, .dsc > .ly-head) { padding-block-start: min(var(--strip-over), 10px); }
 }

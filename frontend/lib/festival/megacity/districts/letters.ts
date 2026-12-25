@@ -35,7 +35,8 @@ export function lettersDistrict(town: Town): District {
       g.lineJoin = "round";
       if (isOn && !light) glow(g, 0, -50, 96, tint, 0.42 * k);
       g.fillStyle = c(pick([88, 80, 92], [44, 42, 58]), k, 0.9 * k);
-      for (let d = 7; d > 0; d -= 1.4) g.fillText(say, d, -d * 0.5);
+      // A small one needs fewer layers to look thick.
+      for (let d = 7; d > 0; d -= high < 24 ? 3.4 : 1.4) g.fillText(say, d, -d * 0.5);
       const G = g.createLinearGradient(0, -104, 0, 0);
       const own = worn(tint);
       G.addColorStop(0, c(mix(own, [255, 255, 255], pick(0.2, 0.06)), 0.95 * k, (isOn ? 0.7 : 0.46) * k));
@@ -102,7 +103,6 @@ export function lettersDistrict(town: Town): District {
     afar.plane(g, from, RIGHT, { seed: 33, k: 0.2, low: 16, high: 74, wide: [8, 13], foot: -18 });
     afar.ring(g, 48, -68, 5.4);
     for (const [x, w, top] of [[-104, 96, -106], [-86, 60, -116], [-560, 80, -100]] as const) if (x + w > from) afar.tower(g, x, w, top, -18, 0.3, 3);
-    afar.ears(g, 206, -76, 13);
     afar.plane(g, from, RIGHT, { seed: 36, k: 0.36, low: 8, high: 34, wide: [9, 16], foot: -18 });
     if (!light) glow(g, 90, -26, 150, ink.red, 0.2);
     const q = seeded(77);
@@ -147,20 +147,33 @@ export function lettersDistrict(town: Town): District {
       ground(g, from);
       heap(g, from);
       derrick(g);
+      // The cat has found something that is round enough to roll.
+      town.cat.peeking(g, 190, -46, 1.36, []);
       for (const one of YARD) if (one.x > from - 30) letter(g, one);
+      town.cat.inLight(g, "M204.4-57C204-61.4 212-61.6 212.2-57L212.4-49.6C212-46.4 205.8-46.2 205.2-49.4Z", -62, -48);
+      draw(g, "M207.4-50.4L207.4-48M210-50.6L210-48.2", 0.6, light ? "#fff" : "rgb(232,253,255)");
       ladder(g, 99, -1, 56, 12);
       // Smaller ones lie about, as they came off the lorry.
       for (const [say, x, turn, tint] of [["i", 4, 1.4, ink.red], ["x", -60, 0.3, ink.cyan], ["n", 160, -0.3, ink.sign], ["!", 196, 1.5, ink.violet], ["o", -152, 0, ink.green], ["e", -372, 0.3, ink.red], ["7", -560, 1.2, ink.sign]] as const) if (x > from) letter(g, { say, x, y: -3, high: 15, turn, tint });
       somebody(g, 38, -1, 9, { coat: ink.violet, legs: ink.steel, hat: "bun" }, { near: 1.1, far: 0.2 });
       somebody(g, -10, -2, -9, { coat: ink.green, legs: ink.steel, hat: "cap" }, { near: 0.9, far: 0.9, step: 0.5 });
       plate(g, -20, -7, 6, 5, 0.6, c(ink.rust, 0.86, 0.6), 0.4);
+      people.traveller(g, -113, -1, 10.4, { near: 0.2, far: 0.1 });
+      // Whoever waits for their turn.
+      somebody(g, 131.6, -1.4, 6.4, { coat: ink.sign, legs: ink.red }, { near: 1.2, far: 1.1 });
     },
     moves: (g, t) => {
       const turn = t / 60;
       // Somebody on the ladder gives the A its shine back.
       const rub = Math.sin(t * 3.4) * (Math.sin(t * 0.7) > -0.4 ? 1 : 0);
-      somebody(g, 107.6, -38, 9.4, { coat: ink.cyan, legs: ink.steel, hat: "helmet" }, { near: 1.14 + rub * 0.2, far: 0.9, lean: 0.02 });
-      disc(g, 112.8 + rub * 0.6, -44 - rub * 1.2, 0.9, c(ink.cloth, 0.97, 0.9), 0.3);
+      somebody(g, 109.8, -38.2, 9.4, { coat: ink.cyan, legs: ink.steel, hat: "helmet" }, { near: 1.14 + rub * 0.2, far: 0.9, lean: 0.02 });
+      disc(g, 115 + rub * 0.6, -44.2 - rub * 1.2, 0.9, c(ink.cloth, 0.97, 0.9), 0.3);
+      // The bar of the A is just as high as one needs it for a swing.
+      at(g, 122, -26, 1, () => {
+        draw(g, "M-1.8 0L-1.8 15M2 0L2 15", 0.4, c(ink.cloth, 0.6, 0.8));
+        box(g, -3.4, 14.6, 7, 1, c(ink.rust, 0.9, 0.7));
+        somebody(g, -0.8, 17.1, 7, { coat: ink.red, legs: ink.steel, hair: [150, 84, 40] }, { sits: true, near: 1.3, far: 1.2, lean: -0.03 });
+      }, Math.sin(turn * TAU * 24) * 0.34);
       // An old tube that still wants to say something.
       const flicker = Math.sin(t * 23) * Math.sin(t * 5.3) > 0.24 || Math.sin(t * 0.9) > 0.1;
       if (flicker) letter(g, { ...YARD[6], isOn: true });
@@ -214,7 +227,17 @@ export function lettersDistrict(town: Town): District {
       if (!light) glow(g, -11, -3, 10, ink.cyan, 0.4);
     },
     (g) => {
-      for (const [i, x] of [-18, -8, 2, 12, 20].entries()) (disc(g, x, -2.8, 2.4, light ? c(ink.lamp, 0.95) : shine(ink.lamp, isLit(i) ? 1 : 0.3), 0.45), box(g, x - 1.1, -1, 2.2, 1.2, metal));
+      // Lead type in its stick, waiting for the press: every letter stands there the wrong way round.
+      plate(g, -21, -1.3, 42, 1.5, 0.5, metal, 0.35);
+      box(g, -21, -6.2, 1.2, 5.6, metal);
+      for (const [i, say] of [..."gnidaer".split("")].entries()) {
+        plate(g, -18.6 + i * 5.2, -6.4, 4.8, 5.2, 0.4, c(i % 3 === 1 ? ink.steel : ink.cloth, 0.86, 0.62), 0.35);
+        g.save();
+        g.scale(-1, 1);
+        pens.label(g, say, 16.2 - i * 5.2, -4, 4.6, light ? "rgb(28,34,51)" : "rgb(18,22,34)", `700 {} ${SERIF}`);
+        g.restore();
+      }
+      plate(g, 18.2, -5, 2.8, 3.8, 0.4, c(ink.rust, 0.9, 0.7), 0.35);
     },
   ];
   return {

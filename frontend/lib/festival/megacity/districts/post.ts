@@ -15,7 +15,7 @@ export function postDistrict(town: Town): District {
   const steel = c(ink.steel, 0.94, 0.5);
   const paper = c([255, 253, 246], 0.98, 0.86);
   const post = c(ink.red, 0.9, 0.72);
-
+  const brass = c([206, 160, 74], 0.92, 0.74);
 
   /** A letter: `s` times 12 wide. */
   const letter = (g: Pen, s = 1) => at(g, 0, 0, s, () => {
@@ -94,6 +94,29 @@ export function postDistrict(town: Town): District {
       }
     }
   };
+  /** What the ribbons of light do to the cloud they stand in. */
+  const washes = (g: Pen, from: number) => {
+    for (const [x, w, , tint] of GIANTS) if (x + w > from) at(g, x + w / 2, -31, 1, () => {
+      g.scale(1, 0.34);
+      glow(g, 0, 0, w * 1.5 + 14, ink[tint], pick(0.24, 0.5));
+    });
+  };
+  /** The way across, for whoever is afraid of flying. */
+  const LINE = { x1: -88, y1: -63, x2: 34, y2: -67, sag: 11 };
+  const onLine = (u: number) => [LINE.x1 + (LINE.x2 - LINE.x1) * u, LINE.y1 + (LINE.y2 - LINE.y1) * u + 4 * LINE.sag * u * (1 - u)] as const;
+  /** The cat is down there somewhere. Only its tail comes up as far as the clean air. */
+  const tail = (g: Pen, sway: number) => {
+    const d = `M112 -38C104 -47 119 -55 ${113 + sway * 0.6} -67C${109 + sway} -76 ${99 + sway * 1.6} -76 ${100 + sway * 1.8} -68.6`;
+    const through = (tint: Rgb, alpha: number) => {
+      const G = g.createLinearGradient(0, -40, 0, -56);
+      for (const [v, k] of [[0, 0], [0.4, 0.4], [1, 1]]) G.addColorStop(v, shine(tint, alpha * k));
+      return G;
+    };
+    if (!light) glow(g, 110, -62, 26, ink.cyan, 0.3);
+    draw(g, d, 6.6, through(ink.cyan, 0.5));
+    draw(g, d, 4, through(ink.cyan, light ? 0.3 : 0.4));
+    draw(g, d, 1.3, through(light ? [255, 255, 255] : [206, 250, 255], 0.75));
+  };
   const clouds = (g: Pen, from: number) => {
     if (!light) {
       const q = seeded(5);
@@ -104,12 +127,14 @@ export function postDistrict(town: Town): District {
     // The city sticks out of its own smog, and only the tallest reach the clean air.
     afar.plane(g, from, RIGHT, { seed: 41, k: 0.26, low: 4, high: 40, wide: [6, 11], foot: -44 }, pick(ink.steel, [92, 88, 130]));
     afar.tower(g, 85, 15, -72, -40, 0.3, 3, pick(ink.steel, [92, 88, 130]));
-    afar.ears(g, 92.5, -71, 11);
     bank(g, from, -57, 0.1, 9, 11);
     afar.plane(g, from, RIGHT, { seed: 47, k: 0.42, low: 0, high: 56, wide: [9, 13], foot: -30 }, pick(ink.steel, [98, 94, 138]));
     bank(g, from, -43, 0.4, 13, 12);
     giants(g, from);
+    const [mx, my] = onLine(0.5);
+    draw(g, `M${LINE.x1} ${LINE.y1}Q${mx} ${my + LINE.sag} ${LINE.x2} ${LINE.y2}`, 0.6, c(ink.line, 0.66, 0.6));
     bank(g, from, -26, 0.7, 17, 14);
+    washes(g, from);
     hole(g);
     bank(g, from, -5, 1, 13, 19);
   };
@@ -120,6 +145,19 @@ export function postDistrict(town: Town): District {
       draw(g, "M-8-.6L0-13L8-.6M0 2L0-13", 0.6);
       lamp(g, 0, -13.4, 1.3, ink.red, 1, 8);
     }, turn);
+  });
+  /** A mast that talks to the next one in light. */
+  const link = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
+    draw(g, "M-5 0L-1.4-30L1.4-30L5 0M-4.2-7L4.2-7M-3.2-15L3.2-15M-2.2-23L2.2-23M-4.2-7L3.2-15L-2.2-23M4.2-7L-3.2-15L2.2-23", 0.8, steel);
+    const ray = g.createLinearGradient(8, 0, 120, 0);
+    ray.addColorStop(0, shine(ink.red, pick(0.7, 0.95)));
+    ray.addColorStop(1, shine(ink.red, 0));
+    draw(g, "M8-26.6L120-31", 0.8, ray);
+    plate(g, -4, -29.4, 11, 5.6, 1.6, c(ink.cloth, 0.97, 0.72), 0.5);
+    lamp(g, 7.6, -26.6, 1.3, ink.red, 1, 9);
+    plate(g, -3, -36, 7, 5, 1.4, c(ink.cloth, 0.97, 0.72), 0.45);
+    disc(g, 0.6, -33.5, 1.4, c(ink.cyan, 0.7, 0.5), 0.3);
+    lamp(g, 0, -38.4, 0.9, ink.sign, 1, 7);
   });
   const roof = (g: Pen) => {
     const { left, y } = ROOF;
@@ -136,6 +174,12 @@ export function postDistrict(town: Town): District {
     if (!light) glow(g, 152, y - 16, 40, ink.lamp, 0.4);
     plate(g, 141, y - 31, 25, 28, 1.4, light ? "#fff0cc" : "#ffd48c", 0.6);
     for (const v of [9, 16, 23]) (box(g, 142, y - 3 - v, 23, 0.8, c(ink.rust, 0.8, 0.6)), Array.from({ length: 6 }, (_, i) => box(g, 143 + i * 3.8, y - 6.6 - v, 2.6, 3.4, c([ink.cloth, ink.sign, ink.cyan, ink.cloth, ink.red, ink.cloth][(i + v) % 6], 0.95, 0.8))));
+    // The counter, for whoever brings theirs along.
+    somebody(g, 160.6, y - 3, -9.6, { coat: ink.red, legs: ink.steel, hat: "cap", stripe: ink.sign }, { near: 0.9, far: 0.7 });
+    plate(g, 151.6, y - 8, 14, 5, 0.6, c(ink.rust, 0.86, 0.6), 0.4);
+    plate(g, 150.6, y - 9, 15.4, 1.2, 0.4, brass, 0.3);
+    people.traveller(g, 146.4, y - 3, 10.4, { near: 1.02, far: 0.2 }, [-8.4, 0]);
+    at(g, 151.6, y - 10.6, 1, () => (plate(g, -1.7, -1.1, 3.4, 2.3, 0.2, paper, 0.3), box(g, 0.5, -0.8, 0.8, 0.8, post)), -0.2);
     signs.along(g, { x: 187, y: y - 38, says: "SMTP", size: 9.4, ink: ink.sign, isOn: true });
     for (const x of [172, 185, 198, 211]) plate(g, x, y - 25, 9, 9, 0.8, isLit(x) ? (light ? "#ffe2a4" : shine(ink.lamp, 0.9)) : c(ink.line, 0.6, 0.16), 0.5);
     dish(g, 178, y - 47, 1, -0.6);
@@ -159,13 +203,23 @@ export function postDistrict(town: Town): District {
       for (const [x, y, s] of [[-300, -20, 0.9], [-560, -16, 1.1], [-800, -22, 0.8]] as const) if (x > from) {
         form(g, `M${x - 34} ${y}L${x + 34} ${y}L${x + 30} 4L${x - 30} 4Z`, c(ink.steel, 0.66, 0.3), 0.5);
         plate(g, x - 37, y - 2, 74, 3.4, 1, c(ink.cloth, 0.9, 0.5), 0.5);
-        dish(g, x - 14, y - 2, s, 0.5);
+        link(g, x - 14, y - 2, s);
         dish(g, x + 16, y - 2, s * 0.7, 0.4);
       }
       roof(g);
     },
     moves: (g, t, from) => {
       const turn = t / 60;
+      tail(g, Math.sin(turn * TAU * 10) * 2.6);
+      // The cabin takes its time, and waits at both ends.
+      const way = Math.sin(turn * TAU);
+      const [cx, cy] = onLine(0.5 + 0.38 * way * (1.5 - 0.5 * way * way));
+      at(g, cx, cy, 1, () => {
+        if (!light) glow(g, 0, 5, 12, ink.lamp, 0.4);
+        draw(g, "M-1.6 0L1.6 0M0 0L0 3", 0.7);
+        plate(g, -5.4, 2.8, 10.8, 6.6, 1.6, post, 0.45);
+        for (const dx of [-4.2, -1.4, 1.4]) box(g, dx, 4, 2.2, 2.6, light ? "rgb(255,240,206)" : "#ffdca0");
+      });
       // One after the other they leave, and get small on their way over the clouds.
       const reach = Math.min(-250, from + 10);
       for (let i = 0; i < 9; i++) {
@@ -237,6 +291,33 @@ export function postDistrict(town: Town): District {
       at(g, 18, -2.6, 1, () => letter(g, 0.62), 0.12);
     },
   ];
+  const sent: ((g: Pen, turn: number) => void)[] = [
+    (g, turn) => at(g, 0, 0, 1, () => {
+      // 250 is what a post office says when it has understood.
+      let edge = "M-7-8.4";
+      for (const [dx, dy, n] of [[2, 0, 7], [0, 2.1, 8], [-2, 0, 7], [0, -2.1, 8]]) for (let k = 0; k < n; k++) edge += `q${dx / 2 - dy * 0.24} ${dy / 2 + dx * 0.24} ${dx} ${dy}`;
+      form(g, `${edge}Z`, paper, 0.45);
+      box(g, -5.2, -6.6, 10.4, 13.2, c(ink.cyan, 0.86, 0.7));
+      form(g, "M-3.4 .8C-4.2-1.4-3.8-3-3.4-3.6L-3.6-6L-1.6-4.5C-.6-4.8 .6-4.8 1.6-4.5L3.6-6L3.4-3.6C3.8-3 4.2-1.4 3.4 .8Z", paper, 0.35);
+      for (const side of [-1, 1]) disc(g, side * 1.5, -2, 0.55, "rgb(28,34,51)", 0);
+      pens.label(g, "250", 0, 4, 4.4, light ? "#fff" : "rgb(18,24,44)", "800 {} ui-sans-serif, system-ui, sans-serif");
+    }, Math.sin(turn * TAU * 5) * 0.3),
+    (g, turn) => at(g, -2, 0, 1, () => {
+      const beat = Math.sin(turn * TAU * 90);
+      form(g, `M0-2C-2-${8 + beat * 5} -8-${9 + beat * 6} -11-${6 + beat * 7}C-8-3-5-1-1 .6Z`, c([132, 142, 166], 0.7, 0.5), 0.45);
+      form(g, "M-12 1.4L-6-1C-2-3.6 3-3.4 5-5C6-8 10-7.8 10-4.6L12.4-3.8L10-3C9 1.4 3 3-2 2.6C-5 2.4-8 2-12 3.4Z", c([150, 160, 184], 0.94, 0.72), 0.5);
+      form(g, `M2-2.4C0-${9 + beat * 6} -4-${11 + beat * 7} -8-${10 + beat * 7}C-8-5-4 0 0 .6Z`, c([176, 184, 204], 0.96, 0.8), 0.45);
+      disc(g, 8, -5.4, 0.6, "rgb(28,34,51)", 0);
+      at(g, 12.4, 1, 1, () => (draw(g, "M-.6-4.6L0-2.6", 0.4), letter(g, 0.62)), 0.08);
+    }),
+    (g, turn) => at(g, 0, 0, 1, () => {
+      // Out of the tube, with somebody's news rolled up in it.
+      plate(g, -9, -4, 18, 8, 3, light ? c(ink.cyan, 0.34) : shine(ink.cyan, 0.3), 0.5);
+      plate(g, -5.6, -2, 11, 4, 1.6, paper, 0.35);
+      box(g, -0.7, -2, 1.4, 4, post);
+      for (const side of [-1, 1]) (plate(g, side * 9 - 2.2, -4.8, 4.4, 9.6, 1.6, brass, 0.5), box(g, side * 9 - 0.5, -4.6, 1, 9.2, c(ink.rust, 0.7, 0.5)));
+    }, Math.sin(turn * TAU * 4) * 0.4 - 0.3),
+  ];
   return {
     beside,
     onPage: {
@@ -244,9 +325,24 @@ export function postDistrict(town: Town): District {
       edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),
       bar: (g, x, big, i) => at(g, x, 0.3, big ? 1 : 0.9, () => {
         if (i % 2) for (const [n, turn] of [0.05, -0.06, 0.04].entries()) at(g, 0, -4 - n * 3.4, 1, () => letter(g, 0.9), turn);
-        else (draw(g, "M0 0L0-7", 1.6, c(ink.rust, 0.86, 0.6)), form(g, "M-7-7L-7-12C-7-15-5-15.6-3-15.6L4-15.6C6-15.6 7-14 7-12L7-7Z", post, 0.5), box(g, -4, -11.6, 6, 1, c(ink.line, 0.92, 0.14)));
+        else {
+          // The scale. A letter weighs next to nothing, but somebody has to look.
+          form(g, "M-6.6 0L-5.4-2.4L5.4-2.4L6.6 0Z", c(ink.rust, 0.86, 0.6), 0.45);
+          draw(g, "M0-2.4L0-10.4", 1.5, brass);
+          form(g, "M-6.6-4.6C-6.6-9.4 6.6-9.4 6.6-4.6Z", brass, 0.45);
+          form(g, "M-4.6-5.2C-4-7.8 4-7.8 4.6-5.2Z", paper, 0);
+          draw(g, "M0-5L2.4-6.9", 0.6, post);
+          plate(g, -5.6, -11.2, 11.2, 1.2, 0.5, brass, 0.4);
+          at(g, 0.4, -13.6, 0.56, () => letter(g), -0.05);
+        }
       }),
-      drifts: (i, size) => ({ half: 13, sway: 6, draw: (g, turn) => carrier(g, 0.8 + size * 0.24, turn * 1800 + i, [ink.red, ink.cyan, ink.sign][i % 3]) }),
+      // By machine, by pigeon or through the tube, and the stamp that came off on the way.
+      drifts: (i, size) => i % 4 === 0 ? { half: 15, sway: 6, draw: (g, turn) => carrier(g, 0.8 + size * 0.24, turn * 1800 + i, [ink.red, ink.cyan, ink.sign][(i / 4) % 3]) } : {
+        half: 14,
+        sway: 7,
+        rises: i % 4 === 2 ? true : undefined,
+        draw: (g, turn) => at(g, 0, 0, 0.86 + size * 0.22, () => sent[i % 4 - 1](g, turn)),
+      },
     },
   };
 }

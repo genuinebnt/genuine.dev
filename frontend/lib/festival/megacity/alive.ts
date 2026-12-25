@@ -36,6 +36,16 @@ export function megaAlive({ look, light, ink, c, box, shine, people, homes, pens
   const launch: Alive["tale"]["draw"] = (g, chapter) => at(g, YARD.x, YARD.y, 1, () => {
     const isGone = chapter > 10;
     disc(g, 0, 0, 9, shine(isGone ? [20, 14, 16] : ink.line, isGone ? 0.5 : 0.24), 0, 1.3);
+    /** Fire lights the floor under it, and no wall that stands below that. */
+    const onFloor = (r: number, tint: readonly [number, number, number], k: number) => {
+      g.save();
+      g.beginPath();
+      g.rect(-r, -r, 2 * r, r + 1.6);
+      g.clip();
+      g.scale(1, 0.36);
+      glow(g, 0, -2, r, tint, k);
+      g.restore();
+    };
     if (isGone) {
       // It flew. The trail it left goes up past everybody's windows, already bent by the wind, and it is still seen at the end of it.
       const up = YARD.y - 15;
@@ -67,7 +77,7 @@ export function megaAlive({ look, light, ink, c, box, shine, people, homes, pens
       glow(g, rx, ry, light ? 8 : 15, [255, 206, 120], 0.95);
       form(g, `M${rx - 0.9} ${ry}L${rx - 0.9} ${ry - 3}Q${rx} ${ry - 5.4} ${rx + 0.9} ${ry - 3}L${rx + 0.9} ${ry}Z`, white, 0.3);
       box(g, rx - 0.5, ry, 1, 1.8, light ? `rgb(${ink.glare})` : "#fff2c8");
-      if (!light) glow(g, 0, 0, 30, [255, 150, 80], 0.4);
+      if (!light) onFloor(24, [255, 150, 80], 0.5);
     } else rocket(g, chapter);
     if (chapter > 1 && chapter < 10) {
       // The scaffold is as high as the work.
@@ -92,7 +102,7 @@ export function megaAlive({ look, light, ink, c, box, shine, people, homes, pens
       g.beginPath();
       for (const [x, r] of [[-12, 1.5], [-9, 2.4], [-5.4, 3], [5.4, 3], [9, 2.4], [12, 1.5], [0, 2]]) (g.moveTo(x + r, -r * 0.6), g.arc(x, -r * 0.6, r, 0, TAU));
       g.fill();
-      glow(g, 0, -1, 9, [255, 176, 90], 0.8);
+      onFloor(13, [255, 176, 90], 0.9);
     }
   });
 

@@ -116,7 +116,8 @@ export function worldTools(tools: WorldTools, places: Places | LeftOut = ONE_SCE
     const half = WIDE_PLACE / 2;
     const from = half - Math.min(room.free / size, LONGEST);
     const [x, y] = [room.x + room.w, room.floor - 1];
-    const area = { x: x - (half - from) * size, y: y - TALLEST * size, w: (half - from) * size, h: (TALLEST + 4) * size };
+    // It ends where the box under it begins: a foot over that edge would lie on the box.
+    const area = { x: x - (half - from) * size, y: y - TALLEST * size, w: (half - from) * size, h: TALLEST * size + 1 };
     const faded = (g: Pen, draw: () => void) => {
       at(g, x - half * size, y, 0, size, draw);
       g.save();

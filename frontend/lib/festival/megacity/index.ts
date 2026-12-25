@@ -1,12 +1,13 @@
 import { ownOf } from "../../themeOptions";
 import type { MakeCostume } from "../costume";
-import { fadingEnds, strongEnds } from "../kit";
+import { strongEnds } from "../kit";
 import { SCENE } from "../backdrop";
 import { TAU, glow, seeded, smooth, type Pen } from "../look";
 import { worldCostume, type Districts } from "../world";
 import { megaAlive } from "./alive";
 import { giantCat } from "./cat";
 import { megaCity } from "./city";
+import { megaCorners } from "./corners";
 import { blockDistrict } from "./districts/block";
 import { cyberspaceDistrict } from "./districts/cyberspace";
 import { glasstownDistrict } from "./districts/glasstown";
@@ -22,6 +23,7 @@ import { siteDistrict } from "./districts/site";
 import { megaStreets } from "./districts/streets";
 import { townsDistrict } from "./districts/towns";
 import { wallDistrict } from "./districts/wall";
+import { megaLine } from "./line";
 import { smallCity } from "./small";
 import { megaTools } from "./tools";
 import { megaTown } from "./town";
@@ -33,8 +35,9 @@ const CARS = { few: 0.4, normal: 1, many: 2 } as const;
 export const megacity: MakeCostume = (look) => {
   const own = ownOf("megacity", look);
   const town = megaTown(look);
-  const { light, ink, c, shine, pens, homes } = town;
-  const { form, draw, plate, at, lamp } = pens;
+  const { light, ink, c, box, shine, pens, homes } = town;
+  const { form, draw, disc, plate, at, lamp, label } = pens;
+  const corner = megaCorners(town);
   const small = smallCity(town);
   const cat = giantCat(town);
   const { still, move } = megaCity(town, { hasCat: own.cat, cars: CARS[own.traffic] });
@@ -55,6 +58,13 @@ export const megacity: MakeCostume = (look) => {
     (g) => (draw(g, "M0 0L0-4M-2.4 0L0-3", 1), at(g, 0, -5.4, 1, () => form(g, "M-6-2C-5.4 3 5.4 3 6-2C3 .6-3 .6-6-2Z", c(ink.cloth, 0.97, 0.72), 0.5), -0.6)),
     (g) => (homes.plant(g, -3, 0, 8, seeded(4)), homes.plant(g, 4, 0, 6, seeded(9))),
   ];
+  /** A weathervane: up here it is a fish, and swims against the wind. */
+  const vane = (g: Pen) => {
+    draw(g, "M0 0L0-11.4M-3.4-5L3.4-5", 0.8);
+    form(g, "M-6.4-14.2L-3.6-12C-1-14.6 3.4-14.6 6-11.8C3.4-9 -1-9-3.6-11.6L-6.4-9.4L-5.2-11.8Z", c(ink.rust, 0.9, 0.74), 0.45);
+    disc(g, 3.4, -12.3, 0.5, light ? "#fff" : `rgb(${ink.sign})`, 0);
+  };
+  const onCards = [onRoof[0], vane];
 
   return worldCostume(look, {
     ...megaAlive(town),
@@ -68,15 +78,10 @@ export const megacity: MakeCostume = (look) => {
     scene: { still, movesIn: { x: 840, y: 0, w: 600, h: 200 }, move: (g, t) => move(g, t, PERIOD) },
     cards: { ...streets.home, half: 25, tall: 43 },
     bar: streets.home.bar,
-    tile: (g, { r, w }, i, page) => {
-      // A pipe comes up the side and goes round the corner; at its other end is what stands on a roof, or what the page has on its bars.
-      const pipe = `M0 ${r + 24}L0 ${r}A${r} ${r} 0 0 1 ${r} 0L${r + 32} 0`;
-      const tint = [ink.cyan, ink.red, ink.sign, ink.violet][i % 4];
-      draw(g, pipe, 4.4);
-      draw(g, pipe, 3.2, c(tint, 0.8, 0.62));
-      draw(g, pipe, 0.8, shine([255, 255, 255], light ? 0.55 : 0.24));
-      for (const [x, y, wide, high] of [[-3, r + 20, 6, 3], [r + 28, -3, 3, 6]]) plate(g, x, y, wide, high, 0.8, steel, 0.45);
-      at(g, w - r - 13, 0.4, 1.1, () => (page === "home" ? onRoof[i % 4](g) : onPage[page].bar(g, 0, false, i / 2)));
+    tile: (g, box, i, page) => {
+      // At the other end of what comes round its corner is what stands on a roof, or what the page has on its bars.
+      corner(g, box, i, page);
+      at(g, box.w - box.r - 13, 0.4, 1.1, () => (page === "home" ? onCards[(i / 2) % onCards.length](g) : onPage[page].bar(g, 0, false, i / 2)));
     },
     // What the page has on its bars, a little smaller.
     button: (g, x, { page, index }) => at(g, x + 9, 0, 0.78, () => onPage[page].bar(g, 0, false, index / 2)),
@@ -100,25 +105,7 @@ export const megacity: MakeCostume = (look) => {
         plate(g, side * 19.4 - 1, -3, 2, 7, 1, inner, 0);
       }
     },
-    rule: (g, w, q, index) => {
-      // The line through the city: a beam on pillars, the towers it passes, and a train on its way.
-      const faded = (x: number) => smooth((x / w) * 7) * smooth((1 - x / w) * 7);
-      for (let x = w * 0.05; x < w * 0.95; ) {
-        const wide = 5 + q() * 9;
-        const h = (4 + q() ** 1.7 * 15) * faded(x + wide / 2);
-        if (h > 3) small.tower(g, x, wide, h, Math.floor(q() * 999), 0.44);
-        x += wide + (q() < 0.4 ? 6 + q() * 22 : 1);
-      }
-      const steelLine = fadingEnds(g, w, light ? [108, 124, 150] : [96, 118, 146], 0.95);
-      g.fillStyle = steelLine;
-      g.fillRect(0, 0, w, 2.4);
-      for (let x = 12 + q() * 20; x < w - 8; x += 38) g.fillRect(x, 2.4, 2, 4.6);
-      g.fillStyle = fadingEnds(g, w, light ? [255, 255, 255] : [168, 196, 220], 0.7);
-      g.fillRect(0, 0, w, 0.6);
-      const cars = w > 420 ? 4 : 3;
-      const x = Math.min(w * 0.74, w * (0.2 + ((index * 0.37 + 0.18) % 1) * 0.54));
-      small.train(g, x, 0.2, 22, cars);
-    },
+    rule: megaLine(town, small),
     ring: (g, R, share) => {
       // The ring of a station: as many of its windows have light as one has read.
       const isBig = R > 24;
@@ -167,7 +154,13 @@ export const megacity: MakeCostume = (look) => {
       small.dunes(g, from + wide * 0.2, wide, 11 * near, 6, c(ink.sand, 0.66, 0.42));
       if (!isLow) {
         small.orbitLift(g, right(1330), 58, 46);
-        for (const x of [1190, 1206]) small.cactus(g, right(x), 0, x % 4 ? 0.8 : 1.1);
+        small.cactus(g, right(1190), 0, 0.8);
+        // The last milestone. It has been leaning on nothing for years.
+        at(g, right(1207), 0.6, 1, () => {
+          form(g, "M-4.4 0L-4.4-10C-4.4-15.4 4.4-15.4 4.4-10L4.4 0Z", c(ink.cloth, 0.9, 0.6), 0.6);
+          box(g, -4.1, -4, 8.2, 1.4, c(ink.red, 0.86, 0.66));
+          label(g, "0", 0, -8, 6, c(ink.line, 0.9, 0.2), "800 {} ui-sans-serif, system-ui, sans-serif");
+        }, 0.14);
         town.people.somebody(g, right(1230), 0, 17, { coat: ink.sign, legs: ink.steel, hat: "cap" }, { near: 0.2, step: 0.4 });
         plate(g, right(1222), -7, 6, 7, 1, c(ink.rust, 0.86, 0.66), 0.45);
         if (own.cat) cat(g, 288, 0, 46, 0.12);

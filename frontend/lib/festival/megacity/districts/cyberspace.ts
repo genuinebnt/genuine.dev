@@ -1,4 +1,4 @@
-import { TAU, glow, seeded, smooth, type Pen } from "../../look";
+import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../inks";
 import { lens } from "../lens";
 import { netrunner } from "../netrunner";
@@ -18,6 +18,7 @@ export function cyberspaceDistrict(town: Town): District {
   const { look, light, ink, c, box, shine, pens } = town;
   const { form, draw, disc, plate, at, lamp } = pens;
   const { isLit } = look;
+  const wood = c([150, 100, 64], 0.86, 0.6);
   const { TINTS, beam, chair, runner, cube } = netrunner(town);
 
   /** What is stored, as blocks of glass: a lane through the middle stays free, and leads to the core. */
@@ -146,6 +147,47 @@ export function cyberspaceDistrict(town: Town): District {
     at(g, 177, -3, 1.55, () => chair(g, 0, 0, 1));
   };
 
+  /** Somebody lives in there: behind the glass of the nearest block is a room, and the only warm light for as far as one can see. */
+  const home = (g: Pen) => {
+    const [x1, x2, top, foot] = [-101, -46.8, -28.4, -2.6];
+    g.save();
+    g.beginPath();
+    g.rect(x1, top, x2 - x1, foot - top + 2.6);
+    g.clip();
+    const G = g.createRadialGradient(-74, -18, 2, -74, -14, 33);
+    for (const [v, alpha] of [[0, 0.92], [0.6, 0.6], [1, 0]]) G.addColorStop(v, light ? `rgba(255,232,190,${alpha})` : `rgba(150,88,46,${alpha})`);
+    g.fillStyle = G;
+    g.fillRect(x1, top, x2 - x1, 32);
+    form(g, `M${x1} 0L${x1 + 5} ${foot}L${x2 - 5} ${foot}L${x2} 0Z`, c([150, 104, 72], 0.7, 0.4), 0);
+    disc(g, -77, -1.4, 13, c(ink.red, 0.8, 0.5), 0, 1.1);
+    disc(g, -77, -1.4, 9.6, c(ink.sign, 0.9, 0.62), 0, 0.7);
+    // Books to the ceiling, and a gap where the one is that is being read.
+    const r = seeded(31);
+    plate(g, -70, -25.4, 15, 23, 0.6, c([112, 74, 52], 0.8, 0.44), 0.4);
+    for (let row = 0; row < 4; row++) {
+      box(g, -69.2, -24.6 + row * 5.6, 13.4, 4.8, c([60, 40, 36], 0.7, 0.3));
+      for (let x = -68.8; x < -57; ) {
+        const [wide, high] = [0.9 + r() * 0.9, 3.2 + r() * 1.2];
+        if (row !== 1 || x < -63 || x > -60.6) box(g, x, -19.8 + row * 5.6 - high, wide, high, c([ink.cyan, ink.red, ink.cloth, ink.sign, ink.green, ink.violet][Math.floor(r() * 6)], 0.9, 0.74));
+        x += wide + 0.2;
+      }
+    }
+    // A lamp, an armchair, and tea that is still hot.
+    draw(g, "M-92.4-2.4L-92.4-18", 0.7, c(ink.line, 0.85, 0.4));
+    disc(g, -92.4, -2.4, 2.2, c(ink.line, 0.85, 0.4), 0, 0.6);
+    form(g, "M-95.6-16.6L-94-21L-90.8-21L-89.2-16.6Z", light ? "rgb(255,214,120)" : "#ffe0a4", 0.4);
+    glow(g, -92.4, -17, 15, [255, 196, 110], light ? 0.3 : 0.6);
+    form(g, "M-87-3.4L-87.4-14.6C-87.4-17.4-79.2-17.4-79.2-14.6L-79-8L-75.4-8L-75.4-3.4Z", c(ink.green, 0.72, 0.5), 0.45);
+    plate(g, -88.6, -9.8, 3.2, 7, 1.4, c(ink.green, 0.84, 0.6), 0.45);
+    plate(g, -77, -9.4, 3, 6.6, 1.4, c(ink.green, 0.84, 0.6), 0.45);
+    box(g, -87.4, -2.9, 1, 1.4, wood);
+    box(g, -76, -2.9, 1, 1.4, wood);
+    form(g, "M-83.4-9.2L-79.6-10.6L-78-9L-81.8-7.6Z", c(ink.red, 0.9, 0.7), 0.3);
+    g.restore();
+    // Wherever one is, this is home.
+    pens.label(g, "~", -97.2, -25.4, 7, beam(light ? mix(ink.cyan, [16, 36, 76], 0.4) : ink.cyan, 1), "800 {} ui-monospace, monospace");
+  };
+
   const beside: District["beside"] = {
     view: (g, from) => {
       g.save();
@@ -156,6 +198,7 @@ export function cyberspaceDistrict(town: Town): District {
       constellation(g, from);
       core(g);
       for (const one of blocks) block(g, one);
+      home(g);
       g.restore();
       room(g);
     },
@@ -203,6 +246,28 @@ export function cyberspaceDistrict(town: Town): District {
   };
 
   // ── On the cards ──
+  const empty = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
+    // Nobody in: the goggles hang on their hook, and the cable is wound up again. It is the best time for a nap on the drum.
+    plate(g, 13, -36, 11, 36, 1.2, c(ink.line, 0.78, 0.16), 0.6);
+    for (let i = 0; i < 6; i++) {
+      box(g, 14.8, -33 + i * 5.4, 7.4, 3, shine([0, 0, 0], light ? 0.24 : 0.5));
+      lamp(g, 16.4, -31.5 + i * 5.4, 0.7, i ? ink.cyan : ink.sign, (i ? 0.2 : 0.9) + on * 0.7 * (Math.floor(since * 8 + i * 3) % 3 ? 0.4 : 1), 4);
+    }
+    draw(g, "M12.8-30.4L9.4-30.4L9.4-28.6", 0.9);
+    draw(g, "M6-28.4C6.4-31.6 12.4-31.6 12.8-28.4", 0.8, c(ink.line, 0.9, 0.4));
+    plate(g, 4.6, -28.8, 9.6, 4.6, 1.6, light ? c(ink.cyan, 0.72) : shine(ink.cyan, 0.34 + on * 0.6), 0.5);
+    if (!light) glow(g, 9.4, -26.6, 11, ink.cyan, 0.16 + on * 0.5);
+    draw(g, "M-4 0L-4-7M-11-.4L3-.4", 2, c(ink.steel, 0.95, 0.6));
+    form(g, "M-14-9.6L1-9.6L8-24.4L11-23L4.4-6.4L-14-6.4Z", c(ink.rust, 0.9, 0.66), 0.6);
+    // The jacket hangs over the back of it.
+    form(g, "M7-24.8C9-25.8 11.4-25 11.6-23L9.4-11.6C8-11 6.4-11.4 5.4-12.4Z", c(ink.sign, 0.94, 0.8), 0.5);
+    for (const [w, tint] of [[1.8, pens.line], [1, c(ink.red, 0.9, 0.8)]] as const) draw(g, "M15-9C10-4 4-1.6-6-1.4L-16-1.2", w, tint);
+    // The drum of cable.
+    plate(g, -25.4, -9.4, 13, 9.4, 1, c(ink.red, 0.86, 0.68), 0.45);
+    for (let y = -8; y < -1; y += 1.7) draw(g, `M-25 ${y}L-12.8 ${y + 0.5}`, 0.4, shine([20, 8, 16], 0.5));
+    for (const y of [-10.6, -1.2]) plate(g, -27.4, y, 17, 1.6, 0.8, wood, 0.4);
+    town.cat.asleep(g, -19, -10.6, 0.56 + Math.sin(since * 2) * on * 0.01);
+  });
   const vault = (g: Pen, x: number, on: number, since: number) => at(g, x, 0, 1, () => {
     // What is kept here is locked, and opens for whoever is allowed in.
     for (const [dx, h, tint] of [[-17, 16, ink.violet], [-6, 26, ink.cyan], [8, 20, ink.cyan], [18, 11, ink.sign]] as const) {
@@ -240,10 +305,30 @@ export function cyberspaceDistrict(town: Town): District {
       lamp(g, 22.8, -1.7, 0.7, ink.cyan, 1, 5);
     },
   ];
+  const inWords = (tint: Rgb) => (light ? c(tint, 0.9) : shine(tint, 1));
+  const loose: ((g: Pen, turn: number) => void)[] = [
+    (g, turn) => {
+      pens.label(g, ">", -4.4, 0.4, 13, inWords(ink.green), "800 {} ui-monospace, monospace");
+      if ((turn * 60) % 1.2 < 0.7) box(g, 1.2, -6, 6, 12, inWords(ink.green));
+      if (!light) glow(g, 0, 0, 13, ink.green, 0.3);
+    },
+    (g, turn) => {
+      const wide = 5 + Math.sin(turn * TAU * 8) * 0.8;
+      for (const side of [-1, 1]) pens.label(g, side < 0 ? "{" : "}", side * wide, 0, 17, inWords(ink.violet), "700 {} ui-monospace, monospace");
+      if (!light) glow(g, 0, 0, 13, ink.violet, 0.34);
+    },
+    (g) => {
+      // The hand that comes when something can be pressed, dot by dot.
+      const HAND = ["..##....", ".#OO#...", ".#OO#...", ".#OO###.", ".#OOOOO#", "##OOOOO#", "#OOOOOO#", ".#OOOOO#", "..#OOO#.", "..#####."];
+      const [edge, palm] = light ? ["rgb(28,34,51)", "rgb(255,255,255)"] : [shine(ink.cyan, 1), "rgba(12,24,40,.9)"];
+      for (const [y, row] of HAND.entries()) for (const [x, dot] of [...row].entries()) if (dot !== ".") box(g, x * 1.5 - 6, y * 1.5 - 7.5, 1.54, 1.54, dot === "#" ? edge : palm);
+      if (!light) glow(g, 0, 0, 13, ink.cyan, 0.26);
+    },
+  ];
   return {
     beside,
     onPage: {
-      things: [(g, x, on, since) => chair(g, x, on, since), vault, stair],
+      things: [empty, vault, stair],
       edge: (g, x, i, aside) => {
         g.save();
         g.beginPath();
@@ -254,20 +339,28 @@ export function cyberspaceDistrict(town: Town): District {
       },
       bar: (g, x, big, i) => {
         if (i % 2 === 0) return cube(g, x, -7.6, big ? 0.92 : 0.8, ink.cyan, 0.5 + i);
-        // A lock of light that somebody has talked into opening.
+        // Two keys of light on one ring: the one may be shown to everybody, the other to nobody at all.
         at(g, x, 0, big ? 1 : 0.9, () => {
-          const bright = light ? c(ink.violet, 0.95) : shine(ink.violet, 1);
-          if (!light) glow(g, 0, -6, 13, ink.violet, 0.5);
-          draw(g, "M-3.6-8L-3.6-11.6C-3.6-16 3.4-16 3.4-11.8", 1.5, bright);
-          plate(g, -6, -8.4, 12, 8.4, 1.2, light ? c(ink.violet, 0.34) : shine(ink.violet, 0.34), 0);
-          g.strokeStyle = bright;
-          g.lineWidth = 0.9;
-          g.stroke();
-          disc(g, 0, -5, 1.3, bright, 0);
-          draw(g, "M0-5L0-2.4", 1.1, bright);
+          for (const [y, tint, teeth] of [[-5.4, ink.sign, "M3-5.4L3-3.4M5.6-5.4L5.6-3"], [-1.6, ink.violet, "M4-1.6L4 .2M6.6-1.6L6.6-.4"]] as const) {
+            const bright = light ? c(tint, 0.9) : shine(tint, 1);
+            if (!light) glow(g, 0, y, 9, tint, 0.36);
+            draw(g, `M-3 ${y}L8 ${y}${teeth}`, 1.3, bright);
+            g.strokeStyle = bright;
+            g.lineWidth = 1.3;
+            g.beginPath();
+            g.ellipse(-5.4, y, 2.4, 1.5, 0, 0, TAU);
+            g.stroke();
+          }
+          draw(g, "M-6.4-5C-10.4-5-10.4-1.6-6.4-1.6", 0.7, beam(ink.cyan, 0.8));
         });
       },
-      drifts: (i, size) => ({ half: 9, sway: 9, draw: (g, turn) => cube(g, 0, 0, 0.8 + size * 0.24, TINTS[i % 3], turn * TAU * 4 + i) }),
+      // Blocks that nobody has fetched, and what else comes loose in there: a cursor that waits, a pair of brackets with nothing in it, and a hand without an arm.
+      drifts: (i, size) => i % 4 === 0 ? { half: 14, sway: 9, draw: (g, turn) => cube(g, 0, 0, 0.8 + size * 0.24, TINTS[(i / 4) % 3], turn * TAU * 4 + i) } : {
+        half: 13,
+        sway: 9,
+        rises: i % 4 === 3 ? true : undefined,
+        draw: (g, turn) => at(g, 0, 0, 0.86 + size * 0.24, () => loose[i % 4 - 1](g, turn)),
+      },
     },
   };
 }

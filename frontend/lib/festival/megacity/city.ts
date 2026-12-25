@@ -110,6 +110,17 @@ export function megaCity(town: Town, { hasCat, cars }: { hasCat: boolean; /** Ho
     g.fillRect(x - 0.45, 0, 0.9, foot);
     face(g, G, [[x - 5, foot + 1], [x - 0.8, foot - 13], [x + 0.8, foot - 13], [x + 5, foot + 1]]);
     if (!light) glow(g, x, foot, 34, ink.lamp, 0.5);
+    // Its station down there is as large as a quarter of the city, and from here a crumb.
+    const far = light ? c(ink.steel, 0.74) : tone(0.62, ink.smog);
+    g.fillStyle = far;
+    for (const [dx, wide, high] of [[-13, 26, 2], [-9.4, 4.4, 4.2], [5.8, 3, 5.4], [-16.6, 3, 2.8], [10.6, 5.4, 3]] as const) g.fillRect(x + dx, foot + 1.4 - high, wide, high);
+    g.beginPath();
+    g.ellipse(x - 2, foot - 0.4, 5.4, 3.4, 0, Math.PI, 0);
+    g.fill();
+    for (let dx = -12; dx < 13; dx += 2.4) {
+      g.fillStyle = light ? "rgba(255,255,255,.8)" : shine(ink.lamp, 0.95);
+      g.fillRect(x + dx, foot, 0.9, 0.7);
+    }
   };
   const hills = (g: Pen) => {
     const q = seeded(9);

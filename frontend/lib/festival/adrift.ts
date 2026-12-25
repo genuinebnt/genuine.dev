@@ -1,5 +1,5 @@
 import type { Air, Costume, Strip } from "./costume";
-import { TAU, seeded, type Look, type Pen, type Rgb } from "./look";
+import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "./look";
 import { at, fill, line, standAt } from "./pen";
 
 /**
@@ -22,10 +22,12 @@ export type Drifter = { half: number; sway: number; rises?: true; draw: (g: Pen,
 /** How many drift in the margins, the rounds of the period they take, how often they sway in one, and whether they go up or down. `size`, from 0 to 1, tells them apart. */
 export type Adrift = { count: number; rounds: number; waves: number; rises: boolean; one: (index: number, size: number) => Drifter };
 
+/** The way on which one fades where it may not go on to the window's edge. */
+const VANISHES = 30;
 /** Lets them drift down both margins, or up, half as many beside an article that is being read. */
 export const inMargins =
   (period: number, { count, rounds, waves, rises, one }: Adrift): Costume["air"] =>
-  (g, t, { h, margins, reading }: Air) => {
+  (g, t, { h, ends, margins, reading }: Air) => {
     const r = seeded(9);
     const turn = t / period;
     const shown = reading ? count / 2 : count;
@@ -38,7 +40,11 @@ export const inMargins =
       // Each has a stretch of the margin's height to itself: where there is no room to sway, two would hang in one another.
       const from = (Math.floor(i / 2) + v * 0.6) / (shown / 2);
       const way = ((from + turn * (rounds + (i % 2))) % 1) * 1.08 - 0.04;
-      standAt(g, place.x + Math.sin(turn * TAU * waves + i) * place.sway, (goesUp ? 1 - way : way) * h, place.size, () => draw(g, turn));
+      const y = (goesUp ? 1 - way : way) * h;
+      if (y > ends) continue;
+      g.globalAlpha = ends < h ? smooth((ends - y) / VANISHES) : 1;
+      standAt(g, place.x + Math.sin(turn * TAU * waves + i) * place.sway, y, place.size, () => draw(g, turn));
+      g.globalAlpha = 1;
     }
   };
 

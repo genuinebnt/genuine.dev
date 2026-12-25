@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { lens } from "../lens";
 import type { Town } from "../town";
+import { settlements } from "./settlements";
 import { HIGH, RIGHT, type District } from "./district";
 
 /** The road out of the city, from a bridge 13 metres over it. */
@@ -13,13 +14,18 @@ const LAMP = 24;
 
 /** Topics: the road out of the city, and the towns along it. No two of them are alike, and the board over the road says which way each is. */
 export function townsDistrict(town: Town): District {
-  const { look, light, ink, pick, c, box, shine, people, pens, tone, homes, afar } = town;
-  const { isLit } = look;
+  const { light, ink, pick, c, box, shine, people, pens, tone, afar, cat } = town;
   const { form, draw, disc, plate, at, lamp, label } = pens;
   const { somebody } = people;
+  const { windows, terraces, village, sails, farMill, caravans, domes, dam } = settlements(town);
   const wall = c(ink.cloth, 0.95, 0.52);
-  const roof = c(ink.rust, 0.86, 0.6);
   const leaf = c(ink.green, 0.62, 0.36);
+  /** Where the hills behind the land end at the top. */
+  const HILLS = [{ high: 15, k: 0.4, step: 0.013 }, { high: 9, k: 0.62, step: 0.021 }] as const;
+  const crest = (i: number, x: number) => {
+    const { high, k, step } = HILLS[i];
+    return -48 - high * smooth(Math.abs(x - 92) / 120) * (0.55 + 0.45 * Math.sin(x * step + k * 9)) + (0.62 - k) * -8;
+  };
   const land = (g: Pen, from: number) => {
     afar.sky(g, from, RIGHT, ink.glare, -46);
     // The city left behind, small now, and still over everything. It comes out of the haze at both sides.
@@ -31,17 +37,13 @@ export function townsDistrict(town: Town): District {
       const [w, h, own] = [2.4 + q() * 5, (5 + near * 62 * (0.3 + q() * 0.7)) * most, Math.round(q() * 9e3)];
       afar.tower(g, x, w, -50 - h, -48, k * (0.5 + near * 0.6), own);
     }
-    afar.ears(g, 66, -62, 9);
-    afar.thread(g, 122, -56, 0.8, 0.5);
+    afar.thread(g, 122, -47, 0.8, 0.5);
     afar.haze(g, from, RIGHT, -66, -47, pick(0.8, 0.5));
-    for (const [high, k, step, colour] of [[15, 0.4, 0.013, ink.sand], [9, 0.62, 0.021, ink.sand]] as const) {
-      g.fillStyle = tone(pick(k, k * 0.6), pick(colour, [92, 78, 84]));
+    for (const [i, { k }] of HILLS.entries()) {
+      g.fillStyle = tone(pick(k, k * 0.6), pick(ink.sand, [92, 78, 84]));
       g.beginPath();
       g.moveTo(from, 0);
-      for (let x = Math.floor(from / 6) * 6; x <= RIGHT; x += 6) {
-        const away = smooth(Math.abs(x - 92) / 120);
-        g.lineTo(x, -48 - high * away * (0.55 + 0.45 * Math.sin(x * step + k * 9)) + (0.62 - k) * -8);
-      }
+      for (let x = Math.floor(from / 6) * 6; x <= RIGHT; x += 6) g.lineTo(x, crest(i, x));
       g.lineTo(RIGHT, 0);
       g.fill();
     }
@@ -56,6 +58,89 @@ export function townsDistrict(town: Town): District {
       if (Math.abs(x + wide / 2 - 92) < 120 || x + wide < from) continue;
       form(g, `M${x} ${y}L${x + wide} ${y - 2}L${x + wide + 14} ${y + 5}L${x + 6} ${y + 7}Z`, c([ink.green, ink.sign, ink.sand][i % 3], 0.34, 0.16), 0);
     }
+  };
+  /** The water between the towns. After dark every light on its shore is in it once more, in pieces. */
+  const LAKE = "M-452-18C-400-27-291-28.6-161-30C-110-31-60-31-20-31.6L46-31C40-27 26-24 4-22C-14-20-22-15-34-12.4C-80-8.4-120-7.6-171-7.6C-230-7-330-8-400-12C-424-13-440-15-452-18Z";
+  const lake = (g: Pen, from: number) => {
+    form(g, LAKE, light ? "rgb(150,196,214)" : "rgb(16,32,50)", 0);
+    pens.inside(g, LAKE, () => {
+      const G = g.createLinearGradient(0, -31, 0, -7);
+      G.addColorStop(0, shine(pick([226, 238, 240], [96, 74, 88]), pick(0.75, 0.55)));
+      G.addColorStop(1, shine(pick([96, 156, 184], [6, 14, 26]), pick(0.4, 0.5)));
+      g.fillStyle = G;
+      g.fillRect(from, -34, RIGHT - from, 30);
+      const q = seeded(23);
+      for (let i = 0; i < 150; i++) {
+        const [x, y, wide] = [-452 + q() * 500, -30 + q() * 22, 3 + q() * 9];
+        if (x + wide > from) box(g, x, y, wide, 0.4, shine(pick([255, 255, 255], [150, 176, 206]), pick(0.42, 0.13)));
+      }
+      const shines = (x: number, wide: number, y: number, deep: number, count: number, colour: Rgb, k: number) => {
+        for (let i = 0; i < count; i++) {
+          const down = q();
+          const w = 0.8 + q() * 2.6;
+          box(g, x + (q() - 0.5) * wide * (1 - down * 0.45) - w / 2, y + down * deep, w, 0.55, shine(colour, k * (1 - down * 0.8)));
+        }
+      };
+      shines(-62, 104, -22, 13, 150, pick(ink.cloth, ink.lamp), pick(0.72, 0.8));
+      if (!light) for (const dx of [-51, -45, -28, -6, 0, 36, 42]) shines(-178 + dx + 4, 3, -29, 13, 12, ink.lamp, 0.8);
+      shines(-162, 18, -29, 15, 34, pick([236, 168, 200], [255, 112, 176]), pick(0.5, 0.75));
+      if (!light) shines(-330, 60, -26, 13, 60, [190, 220, 255], 0.7);
+    });
+    draw(g, "M-452-18C-440-15-424-13-400-12C-330-8-230-7-171-7.6C-120-7.6-80-8.4-34-12.4C-22-15-14-20 4-22C26-24 40-27 46-31", 0.6, shine(pick([255, 250, 236], [122, 140, 160]), pick(0.9, 0.4)));
+  };
+  /** The only way to the town on the hill when the water is high. */
+  const causeway = (g: Pen) => {
+    form(g, "M-14-24.6L50-29.4L50-27.6L-14-21Z", c(ink.cloth, 0.92, 0.5), 0.3);
+    form(g, "M-14-21L50-27.6L50-26.8L-14-19.4Z", c(ink.steel, 0.6, 0.3), 0);
+    for (let i = 0; i < 6; i++) {
+      const [x, h] = [-9 + i * 10.4, 5.4 - i * 0.5];
+      const y = -24.6 - (x + 14) * 0.075;
+      box(g, x - 0.2, y - h, 0.4, h, c(ink.line, 0.7, 0.4));
+      lamp(g, x, y - h, 0.6, ink.lamp, light ? 0 : 1, 6);
+    }
+  };
+  /** A place to stop beside the road, where two people cannot agree on the way. */
+  const layby = (g: Pen) => {
+    form(g, "M-186 3L-170-9.6L-92-9.6L-76 3Z", c(ink.steel, 0.62, 0.2), 0);
+    draw(g, "M-170-9.4L-92-9.4", 1, c(ink.cloth, 0.9, 0.42));
+    draw(g, "M-178-1L-160-1M-150-1L-132-1M-122-1L-104-1", 0.7, c(ink.cloth, 0.9, 0.3));
+    const steel = c(ink.steel, 0.92, 0.5);
+    draw(g, "M-170-14.4L-92-14.4M-170-12.2L-92-12.2", 0.7, steel);
+    for (let x = -170; x <= -92; x += 13) box(g, x - 0.5, -15, 1, 5.6, steel);
+    // A scooter with a sidecar, packed for longer than a day.
+    at(g, -114, -2.6, 0.92, () => {
+      if (!light) {
+        const beam = g.createLinearGradient(11, 0, 58, 0);
+        beam.addColorStop(0, shine([255, 240, 206], 0.5));
+        beam.addColorStop(1, shine([255, 240, 206], 0));
+        form(g, "M11-10.6L58-15L58 0L11-8Z", beam, 0);
+      }
+      for (const x of [-9, 9]) (disc(g, x, -2.8, 2.8, c(ink.line, 0.94, 0.16), 0.5), disc(g, x, -2.8, 1.1, c(ink.cloth, 0.9, 0.6), 0));
+      draw(g, "M9-2.8L6.6-13.4L4-14.6", 1.3, c(ink.steel, 0.9, 0.6));
+      form(g, "M-13-4.6C-13.4-9.4-9-10.6-3.6-9.8L-2-5L4-4.6L7.4-11L9-10.4L6-2.6L-6-2.6C-7-5-11-5.6-13-4.6Z", c(ink.cyan, 0.86, 0.6), 0.45);
+      form(g, "M-11.4-10.4L-3-10.2L-3.4-11.8L-10.6-12Z", c(ink.line, 0.9, 0.2), 0.3);
+      box(g, -13.4, -17, 7, 5.2, c(ink.rust, 0.9, 0.62));
+      box(g, -12.8, -19.8, 5.4, 2.8, c(ink.green, 0.8, 0.5));
+      draw(g, "M-10-19.8L-10-11.8", 0.4);
+      lamp(g, 9.4, -10, 1, [255, 240, 206], 1, 8);
+      // Somebody small sits in the sidecar and has no opinion.
+      form(g, "M-5.6-9.6C-6-14.6-2.6-15.4-1.4-14.4C.4-14.6 2.4-13.8 3.4-12.6C2.6-11.4 1-11.4.4-11L1-7Z", c([176, 128, 88], 0.95, 0.76), 0.4);
+      form(g, "M-4-14.2C-6-14-6.2-10.8-5-10C-3.6-10.4-3-12.6-3-14Z", c([112, 76, 54], 0.95, 0.6), 0.35);
+      draw(g, "M-2.4-13.4L.8-13.2", 1.1, c(ink.line, 0.9, 0.3));
+      disc(g, 3, -12.6, 0.6, c(ink.line, 0.95, 0.1), 0);
+      form(g, "M-9-8C-9-2.4-4-1.4 3-1.6C7.4-2 9-4.4 8.4-8Z", c(ink.cloth, 0.96, 0.7), 0.5);
+      draw(g, "M-8.6-5.6L8.2-5.6", 0.8, `rgb(${ink.red})`);
+      disc(g, -0.6, -1.6, 2.4, c(ink.line, 0.94, 0.16), 0.5);
+      disc(g, -0.6, -1.6, 0.9, c(ink.cloth, 0.9, 0.6), 0);
+    });
+    // One says it is this way, and the other one that way.
+    const says = (x: number, way: 1 | -1, coat: Rgb) => people.limb(g, `M${x} ${-13.4}L${x + way * 3.4} ${-14.8}L${x + way * 7} ${-16}`, 1.15, c(coat, 0.9, 0.78));
+    says(-146, -1, ink.sign);
+    people.traveller(g, -146, -2, 16, { near: 1.02, step: 0.12 }, [-13, 1]);
+    says(-131.6, 1, ink.red);
+    somebody(g, -131.6, -2, -15.4, { coat: ink.red, hair: [120, 74, 44], hat: "helmet" }, { near: 1.02, step: 0.12 });
+    form(g, "M-142.6-12.4L-139-13.2L-135.6-12.2L-135-6.8L-138.6-7.8L-142.2-7Z", light ? "rgb(252,246,226)" : "rgb(224,214,186)", 0.4);
+    draw(g, "M-139-13L-138.6-8M-141.6-10.6L-139.6-9L-137.8-10.6L-136-9", 0.4, c(ink.red, 0.8, 0.8));
   };
   const road = (g: Pen) => {
     const quad = (x1: number, x2: number, z1: number, z2: number, colour: string) => {
@@ -102,107 +187,30 @@ export function townsDistrict(town: Town): District {
     }
   };
 
-  const windows = (g: Pen, x: number, y: number, w: number, h: number, seed: number) => {
-    const isOn = isLit(seed);
-    if (isOn && !light) glow(g, x + w / 2, y + h / 2, w * 2.4, ink.lamp, 0.4);
-    box(g, x, y, w, h, isOn ? (light ? "#ffdb8c" : "#ffd48c") : c(ink.line, 0.5, 0.14));
-  };
-  /** Domes of glass with gardens in them. */
-  const domes = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    for (const [dx, r] of [[-34, 13], [30, 15], [54, 9], [-54, 8], [0, 23]] as const) {
-      if (!light) glow(g, dx, -r * 0.4, r * 1.7, ink.green, 0.34);
-      g.save();
-      g.beginPath();
-      g.arc(dx, 0, r, Math.PI, TAU);
-      g.clip();
-      box(g, dx - r, -r, r * 2, r, light ? c(ink.cyan, 0.26) : shine(ink.cyan, 0.2));
-      for (let i = 0; i < r * 0.7; i++) disc(g, dx - r + ((i * 17) % (r * 2)), -2 - ((i * 7) % 4), 2.4 + (i % 3), leaf, 0);
-      for (const u of [-0.4, 0.1, 0.5]) (box(g, dx + r * u, -r * 0.4, r * 0.26, r * 0.4, wall), windows(g, dx + r * (u + 0.07), -r * 0.28, r * 0.1, r * 0.12, dx + u * 10));
-      g.restore();
-      let d = `M${dx - r} 0A${r} ${r} 0 0 1 ${dx + r} 0Z`;
-      for (const k of [0.35, 0.72]) d += `M${dx - r * k} 0A${r * k} ${r} 0 0 1 ${dx + r * k} 0`;
-      for (const k of [0.4, 0.74]) d += `M${dx - r * Math.sqrt(1 - k * k)} ${-r * k}L${dx + r * Math.sqrt(1 - k * k)} ${-r * k}`;
-      draw(g, d, 0.5, c(ink.cyan, 0.9, 0.8));
-    }
-  });
-  /** White houses up a hill, each on the roof of the one before it, and one street of stairs that winds to the top. */
-  const terraces = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    const q = seeded(17);
-    if (!light) glow(g, 0, -24, 74, ink.lamp, 0.22);
-    for (let row = 7; row >= 0; row--) {
-      const half = 60 - row * 7.8 + Math.sin(row * 2.3) * 4;
-      for (let u = -half + Math.cos(row * 1.7) * 3; u < half; ) {
-        const [w, h] = [5.4 + q() * 5, 6.4 + q() * 4.4];
-        const top = -row * 6.4 - h;
-        const tint = [ink.cloth, ink.cloth, ink.cloth, ink.sand, ink.rust][Math.floor(q() * 5)];
-        const dim = 1 - row * 0.03;
-        box(g, u, top, w - 0.5, h + 3, c(tint, 0.95 * dim, 0.5 * dim));
-        box(g, u + w * 0.68, top, w * 0.32 - 0.5, h + 3, shine([40, 30, 50], pick(0.12, 0.24)));
-        box(g, u, top, w - 0.5, 0.8, shine([255, 255, 255], light ? 0.7 : 0.16));
-        if (q() < 0.8) windows(g, u + 1.2, top + 2.2, 1.4, 1.9, Math.round(u * 9 + row));
-        if (q() < 0.5 && w > 7) windows(g, u + 4, top + 2.2, 1.4, 1.9, Math.round(u * 7 + row));
-        if (q() < 0.3) disc(g, u + w * 0.6, top, 1.7, leaf, 0);
-        if (q() < 0.16) form(g, `M${u + 0.6} ${top}C${u + 0.6} ${top - 3.4} ${u + w - 1.6} ${top - 3.4} ${u + w - 1.6} ${top}Z`, c(ink.cyan, 0.86, 0.6), 0);
-        u += w;
-      }
-    }
-    draw(g, "M-22 2L-12-6L14-13L22-20L-2-28L-14-34L4-42L8-49L1-54", 1.7, light ? "rgb(255,248,232)" : shine([255, 214, 150], 0.9));
-    box(g, -2, -64, 5, 12, wall);
-    form(g, "M-3-64L.5-70L4-64Z", c(ink.cyan, 0.9, 0.6), 0.4);
-    windows(g, -0.4, -61.6, 1.8, 2.8, 3);
-  });
-  /** Windmills on a ridge, with a village at their feet. Their sails are drawn with what moves. */
-  const MILLS = [[-40, 40, 1], [-14, 54, 1.24], [16, 44, 1.06], [42, 36, 0.9]] as const;
-  const village = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    for (const [dx, h] of MILLS) form(g, `M${dx - 1.5} 0L${dx - 0.7} ${-h}L${dx + 0.7} ${-h}L${dx + 1.5} 0Z`, wall, 0.4);
-    for (const [i, dx] of [-46, -32, -20, -6, 8, 22, 34].entries()) {
-      box(g, dx, -7, 10, 7, c([ink.cloth, ink.rust, ink.sand][i % 3], 0.9, 0.5));
-      form(g, `M${dx - 1.4}-6.6L${dx + 5}-12L${dx + 11.4}-6.6Z`, roof, 0.4);
-      windows(g, dx + 2, -5, 2, 2.4, i * 13);
-      windows(g, dx + 6, -5, 2, 2.4, i * 17);
-    }
-  });
-  const sails = (g: Pen, x: number, y: number, s: number, turn: number) => at(g, x, y, s, () => {
-    for (const [i, [dx, h, r]] of MILLS.entries()) for (let k = 0; k < 3; k++) {
-      const a = turn * TAU * 14 + i + (k * TAU) / 3;
-      draw(g, `M${dx} ${-h}L${(dx + Math.cos(a) * 15 * r).toFixed(1)} ${(-h + Math.sin(a) * 15 * r).toFixed(1)}`, 1.1, wall);
-    }
-  });
-  /** A town of caravans, which will be somewhere else next year. */
-  const caravans = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    for (const [i, [dx, dy, tint]] of ([[-46, -5, ink.cyan], [-22, -8, ink.sign], [4, -5, ink.red], [-40, 6, ink.cloth], [-12, 5, ink.green], [18, 6, ink.violet]] as const).entries()) at(g, dx, dy, 1, () => {
-      plate(g, 0, -10, 21, 9, 3, c(tint, 0.82, 0.56), 0.5);
-      box(g, 0, -5, 21, 1.4, c(ink.cloth, 0.95, 0.7));
-      windows(g, 3, -8.6, 4.4, 3, i * 5 + 2);
-      windows(g, 10, -8.6, 3, 3, i * 7 + 3);
-      disc(g, 6, -0.9, 1.6, c(ink.line, 0.9, 0.2), 0.3);
-      disc(g, 15.6, -0.9, 1.6, c(ink.line, 0.9, 0.2), 0.3);
-      if (i % 2) homes.washing(g, 20, -10, 10, 5, seeded(i));
-    });
-    draw(g, "M-50-17Q-20-10 4-19Q24-12 42-17M4-19L4-6M-50-17L-50-4M42-17L42 4", 0.4);
-    for (let i = 0; i < 9; i++) lamp(g, -46 + i * 10.6, -14.6 + Math.abs(((i * 10.6) % 50) - 25) * 0.07, 0.8, i % 2 ? ink.sign : ink.lamp, 1, 7);
-  });
-  /** The dam over the valley, with a town along its top. */
-  const dam = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    form(g, "M-72 0C-60-20-52-40-44-52L44-52C54-38 62-20 74 0Z", c(ink.sand, 0.5, 0.3), 0);
-    form(g, "M-44-46C-20-40 20-40 44-46L30 0L-30 0Z", c(ink.steel, 0.46, 0.4), 0.6);
-    for (let u = -34; u < 40; u += 9) draw(g, `M${u}-43L${u * 0.74} 0`, 0.4, c(ink.steel, 0.8, 0.6));
-    for (const u of [-14, 0, 14]) form(g, `M${u - 2}-22L${u + 2}-22L${u + 4} 0L${u - 4} 0Z`, light ? "rgba(255,255,255,.9)" : shine(ink.cloth, 0.6), 0);
-    for (let i = 0; i < 9; i++) (box(g, -42 + i * 9.4, -52 - (i % 3) * 2, 7.4, 8 + (i % 3) * 2, c([ink.cloth, ink.rust, ink.cyan][i % 3], 0.86, 0.5)), windows(g, -40 + i * 9.4, -50 - (i % 3) * 2, 1.8, 2.2, i * 11));
-  });
-
   const beside: District["beside"] = {
     view: (g, from) => {
       land(g, from);
-      const PLACES = [[terraces, -62, -26, 0.86], [caravans, 0, -5, 0.8], [domes, 196, -30, 0.66], [village, -178, -34, 1], [dam, -330, -34, 1], [domes, -470, -28, 1], [caravans, -560, -12, 1.3], [terraces, -680, -24, 1], [village, -810, -30, 1.1]] as const;
+      lake(g, from);
+      const PLACES = [[terraces, -62, -26, 0.86], [domes, 196, -30, 0.66], [village, -178, -34, 1], [dam, -330, -34, 1], [domes, -470, -28, 1], [caravans, -560, -12, 1.3], [terraces, -680, -24, 1], [village, -810, -30, 1.1]] as const;
       for (const [place, x, y, s] of PLACES) if (x > from) place(g, x, y, s);
+      causeway(g);
+      caravans(g, -7, -5, 0.8);
       road(g);
+      // It has walked out of the city to see what is there.
+      cat.behind(g, 25, -50, 0.56);
       gantry(g);
+      layby(g);
     },
     moves: (g, t, from) => {
       const turn = t / 60;
-      if (from < -178) sails(g, -178, -34, 1, turn);
-      if (from < -810) sails(g, -810, -30, 1.1, turn);
+      const blink = smooth(Math.sin(turn * TAU * 24) * 3 + 0.5);
+      for (let i = 0; i < 38; i++) {
+        const x = -128 - i * 17 - (i % 3) * 3;
+        const isFar = i % 2;
+        if (x > from && Math.abs(x + 62) > 60) farMill(g, x, crest(isFar ? 0 : 1, x) + 1, isFar ? 8 - (i % 3) : 13 - (i % 4), turn, blink, isFar ? 0.5 : 0.74);
+      }
+      if (from < -178) sails(g, -178, -34, 1, turn, blink);
+      if (from < -810) sails(g, -810, -30, 1.1, turn, blink);
       g.save();
       g.beginPath();
       g.rect(from, -HIGH, RIGHT - from, HIGH);
@@ -243,10 +251,10 @@ export function townsDistrict(town: Town): District {
   // ── On the cards ──
   const signpost = (g: Pen, x: number, on: number) => at(g, x, 0, 1, () => {
     box(g, -1.4, -40, 2.8, 40, c(ink.rust, 0.86, 0.6));
-    for (const [i, [y, w, way, tint, says]] of ([[-38, 25, 1, ink.sign, "404 km"], [-28, 22, -1, ink.cyan, "home"], [-18, 24, 1, ink.red, "sea"]] as const).entries()) at(g, 0, y + 4, way, () => {
+    for (const [i, [y, w, way, tint, says]] of ([[-38, 25, 1, ink.sign, "localhost"], [-28, 22, -1, ink.cyan, "home"], [-18, 24, 1, ink.red, "sea"]] as const).entries()) at(g, 0, y + 4, way, () => {
       form(g, `M-5-3.8L${w - 4}-3.8L${w} 0L${w - 4} 3.8L-5 3.8Z`, c(tint, 0.92, 0.76), 0.5);
       g.scale(way, 1);
-      label(g, says, way * (w / 2 - 2.6), 0, 5.2, light && tint !== ink.sign ? "#fff" : "#1c2233", "800 {} ui-sans-serif, system-ui, sans-serif");
+      label(g, says, way * (w / 2 - 2.6), 0, says.length > 6 ? 4.6 : 5.2, light && tint !== ink.sign ? "#fff" : "#1c2233", "800 {} ui-sans-serif, system-ui, sans-serif");
     }, on * [0.05, -0.06, 0.04][i]);
     plateGrass(g, 0);
   });
