@@ -24,8 +24,8 @@ pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_a
 pub use ai_actions::{AiAction, ai_actions};
 pub use asked::{AskedBlock, asked_blocks, asked_guide};
 pub use conversions::{
-    ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
-    page_only_directives, shape_named,
+    ArgumentChoices, CHOICES, Conversion, Kind, Route, choice_problems, conversions, kinds,
+    page_only_directives,
 };
 pub use evals::{DirectiveCase, eval_cases, judge};
 pub use manifest::{block_markdown, block_schema, describe, manifest};
@@ -157,11 +157,9 @@ pub struct DirectiveSpec {
 /// A directive in the editor's Insert and slash menus, and in the outline.
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct Menu {
-    /// What the editor calls a block of this kind.
-    pub title: &'static str,
     /// The two or three characters the outline and find results lead with.
     pub code: &'static str,
-    /// The menu item's name.
+    /// What a block of this kind is called, everywhere: the menus, the block's bar, the outline, the assistant and the model.
     pub label: &'static str,
     /// One line under the name in the slash menu.
     pub hint: &'static str,
@@ -183,6 +181,19 @@ pub enum MenuGroup {
     Structure,
     Data,
     Media,
+}
+
+impl MenuGroup {
+    /// The heading over the group.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Text => "Text",
+            Self::Diagrams => "Diagrams",
+            Self::Structure => "Structure",
+            Self::Data => "Data",
+            Self::Media => "Media",
+        }
+    }
 }
 
 /// A dialog that picks what the block holds.
@@ -330,7 +341,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Callout,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Callout",
             code: "CO",
             label: "Callout",
             hint: "warning, info, tip, success, danger, note",
@@ -370,11 +380,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Aside,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Aside",
             code: "AS",
-            label: "Character aside",
+            label: "Aside",
             hint: "avatar, name, a line in your voice",
-            keywords: "voice character",
+            keywords: "character voice note",
             icon: "gb",
             tone: Some("var(--vio)"),
             group: MenuGroup::Text,
@@ -403,7 +412,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Pull quote",
             code: "QT",
             label: "Pull quote",
             hint: "a quote with its source",
@@ -436,9 +444,8 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Details",
             code: "TG",
-            label: "Details / spoiler",
+            label: "Details",
             hint: "collapsed until the reader opens it",
             keywords: "toggle spoiler collapse",
             icon: "▸",
@@ -469,7 +476,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Section label",
             code: "§",
             label: "Section label",
             hint: "a small label over a section",
@@ -485,7 +491,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "flow",
         aliases: &[],
         scope: Scope::Content,
-        summary: "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
+        summary: "Boxes joined by arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
         when_to_use: "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture. With `@step` lines it is an animation the reader plays, so write them whenever the parts act in an order. Add `follow` when the steps are the explanation itself: they are read as paragraphs while the drawing stays in view and lights the part being read. `@box` draws a box round the ones that live together: the same machine, database or service.",
         syntax: "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. `@box Worker machine: one, two` draws a named box round two others, up to 6, each round boxes no other goes round. `@step queue, queue -> worker: A worker takes the next job.` is one step a reader can play through, up to 12: what it lights, then a sentence. `:::flow \"What it shows\" follow` makes the steps paragraphs of up to 400 characters beside a drawing that stays in view. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
         children: &[],
@@ -509,11 +515,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Checked,
         menu: Some(Menu {
-            title: "Boxes and arrows",
             code: "FL",
             label: "Boxes and arrows",
-            hint: "a drawing from a short list, laid out for you",
-            keywords: "flow diagram architecture boxes arrows drawing",
+            hint: "what connects to what",
+            keywords: "flow diagram architecture boxes arrows drawing flowchart graph",
             icon: "⇢",
             tone: Some("var(--fnc)"),
             group: MenuGroup::Diagrams,
@@ -525,7 +530,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "diagram",
         aliases: &["svg"],
         scope: Scope::Content,
-        summary: "A hand-drawn inline SVG in the site's colours.",
+        summary: "A still picture drawn by hand as SVG, in the site's colours.",
         when_to_use: "A small static figure no other block draws: a data layout, a shape, a curve. For boxes and arrows use flow.",
         syntax: "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG. A drawing wider than a phone may bring its phone layout: a second `<svg data-for=\"phone\" viewBox=\"0 0 372 H\">` after the first, the same picture rearranged to run down the page, text 13 or larger. Never the same drawing made smaller.",
         children: &[],
@@ -542,11 +547,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Drawing,
         menu: Some(Menu {
-            title: "Diagram",
             code: "DG",
-            label: "Diagram (inline SVG)",
+            label: "SVG drawing",
             hint: "an SVG drawn in the post's colours",
-            keywords: "svg figure",
+            keywords: "svg figure diagram picture",
             icon: "◇",
             tone: Some("var(--fnc)"),
             group: MenuGroup::Diagrams,
@@ -558,7 +562,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "safe-svg",
         aliases: &[],
         scope: Scope::Content,
-        summary: "An inline SVG with scripts, links and embedded content taken out.",
+        summary: "An SVG from elsewhere, with scripts, links and embedded content taken out.",
         when_to_use: "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` keeps an SVG as drawn, its own CSS included, and takes out only what could run or load something.",
         syntax: "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
         children: &[],
@@ -575,11 +579,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Drawing,
         menu: Some(Menu {
-            title: "Safe SVG",
             code: "SV",
-            label: "Safe SVG (cleaned on render)",
-            hint: "an SVG from elsewhere, with scripts and links taken out",
-            keywords: "svg figure paste sanitize",
+            label: "Pasted SVG",
+            hint: "an SVG from elsewhere, made safe",
+            keywords: "svg figure paste sanitize safe",
             icon: "◇",
             tone: Some("var(--fnc)"),
             group: MenuGroup::Diagrams,
@@ -588,12 +591,12 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         render: |_, block, _, problems| html::render_safe_svg(block, problems),
     },
     DirectiveSpec {
-        name: "diagram-sequence",
-        aliases: &[],
+        name: "step-by-step",
+        aliases: &["diagram-sequence"],
         scope: Scope::Content,
-        summary: "A diagram the reader steps through (Back, Next, Play).",
-        when_to_use: "A process that is clearer one stage at a time: an algorithm, a request path, a state change.",
-        syntax: "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step. When one step has a phone layout, every step has one, all with the same viewBox.",
+        summary: "A drawing told in steps: one picture and one caption at a time, with Back, Next and Play.",
+        when_to_use: "A process that is clearer one stage at a time, where each stage needs a picture of its own: an algorithm, a request path, a state change. It is not a sequence diagram: that is one still picture of who sends what to whom, a `sequenceDiagram` in `:::mermaid`. When the same boxes and arrows stay and only what is lit changes, `:::flow` with `@step` is shorter.",
+        syntax: "`:::step-by-step [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step. When one step has a phone layout, every step has one, all with the same viewBox.",
         children: &["step"],
         since: 1,
         fallback: Fallback::Steps,
@@ -604,15 +607,14 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         }],
         a11y: "Every :::step needs a quoted caption; a stepper has its own Play, Pause and Back.",
         animates: true,
-        example: ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
+        example: ":::step-by-step\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
         editor: EditorForm::Source,
         told_by: ToldBy::Steps,
         menu: Some(Menu {
-            title: "Diagram sequence",
             code: "SEQ",
-            label: "Diagram sequence",
-            hint: "steps the reader plays through",
-            keywords: "animation steps player",
+            label: "Step-by-step drawing",
+            hint: "a drawing the reader plays",
+            keywords: "diagram sequence animation animate frames steps player play next restart",
             icon: "▶",
             tone: Some("var(--vio)"),
             group: MenuGroup::Diagrams,
@@ -624,8 +626,8 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "mermaid",
         aliases: &[],
         scope: Scope::Content,
-        summary: "A graph, flowchart or sequence diagram written as Mermaid text.",
-        when_to_use: "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges.",
+        summary: "One still picture drawn from Mermaid text: a sequence diagram, a state diagram or another kind Mermaid has.",
+        when_to_use: "What `flow` has no form for: who sends what to whom in order (`sequenceDiagram`), or how one thing changes state (`stateDiagram-v2`). Boxes and arrows are `:::flow`, and steps the reader plays are `:::step-by-step`; nothing in a Mermaid diagram moves or has buttons.",
         syntax: "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
         children: &[],
         since: 1,
@@ -637,11 +639,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::SentenceBefore,
         menu: Some(Menu {
-            title: "Mermaid diagram",
             code: "MMD",
             label: "Mermaid diagram",
-            hint: "graphs and flows from text",
-            keywords: "graph flowchart",
+            hint: "a picture from Mermaid text",
+            keywords: "graph flowchart sequence state diagram",
             icon: "⟶",
             tone: Some("var(--grn)"),
             group: MenuGroup::Diagrams,
@@ -682,10 +683,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Checked,
         menu: Some(Menu {
-            title: "Chart",
             code: "CH",
             label: "Chart",
-            hint: "bars from a table of numbers",
+            hint: "numbers side by side",
             keywords: "bar graph benchmark latency throughput measurements",
             icon: "▥",
             tone: None,
@@ -715,11 +715,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Memory layout",
             code: "ML",
             label: "Memory layout",
-            hint: "a struct's bytes, padding and size",
-            keywords: "struct padding alignment repr offsets cache line bytes size",
+            hint: "bytes, fields and padding",
+            keywords: "struct layout alignment repr offsets cache line size",
             icon: "▤",
             tone: None,
             group: MenuGroup::Data,
@@ -748,10 +747,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Caption,
         menu: Some(Menu {
-            title: "Sliders",
             code: "SL",
-            label: "Sliders to try",
-            hint: "the reader moves a value and sees what follows",
+            label: "Sliders",
+            hint: "the reader changes a number",
             keywords: "interactive explore slider simulate formula quorum calculator widget",
             icon: "◧",
             tone: None,
@@ -765,7 +763,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         aliases: &[],
         scope: Scope::Content,
         summary: "A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame.",
-        when_to_use: "An idea that only shows itself when the reader acts on it and no other block can do: two workers taking jobs, a cache that evicts, a protocol with a lost message. Sliders with formulas are `explore`, steps the reader only watches are `diagram-sequence`, and code to run is a code block with `run=\"true\"`.",
+        when_to_use: "An idea that only shows itself when the reader acts on it and no other block can do: two workers taking jobs, a cache that evicts, a protocol with a lost message. Sliders with formulas are `explore`, steps the reader only watches are `step-by-step`, and code to run is a code block with `run=\"true\"`.",
         syntax: "`:::toy \"Title\"`; one or two sentences on what it lets the reader feel, which stand in its place where it cannot run, so the toy itself says what to press; then one ```html fence with the whole toy: a `<style>` if needed, the elements, one `<script>`. The page already styles words, `<button>` (`aria-pressed` for a choice, class `go` for the main one), a row of choices (`<div class=\"seg\" role=\"group\" aria-label=\"…\">`), `<input type=\"range\">` and text fields. Colours are `var(--fg)`, `--mut`, `--dim`, `--bg`, `--panel`, `--raise`, `--line`, `--acc`, `--fnc`, `--vio`, `--grn`, `--warn`, `--bad`, and `--acc-bg` (also `-bg` for the others), never hex; letters are `var(--sans)` and `var(--mono)`. It must fit 320 px, be used with the keyboard (real buttons and inputs), move only after a press or not at all when `prefers-reduced-motion` is `reduce`, and weigh under 60 KB. It reaches no network, no storage and no file. What changes is said in an element with `aria-live=\"polite\"`. Heights in `vh` do not work.",
         children: &[],
         since: 43,
@@ -781,10 +779,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Checked,
         menu: Some(Menu {
-            title: "Small toy",
             code: "TY",
-            label: "Small working toy",
-            hint: "HTML and a script in a sealed frame",
+            label: "Small toy",
+            hint: "something to press and try",
             keywords: "toy interactive widget html javascript simulation play demo applet",
             icon: "◉",
             tone: None,
@@ -797,7 +794,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "math",
         aliases: &[],
         scope: Scope::Content,
-        summary: "A display equation in LaTeX.",
+        summary: "A formula on a line of its own, in LaTeX.",
         when_to_use: "A formula that deserves its own line.",
         syntax: "`:::math`, body is LaTeX without `$` delimiters.",
         children: &[],
@@ -810,11 +807,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Equation",
             code: "∑",
             label: "Equation",
-            hint: "display maths",
-            keywords: "math latex katex",
+            hint: "a formula on its own line",
+            keywords: "math maths latex katex",
             icon: "∑",
             tone: None,
             group: MenuGroup::Media,
@@ -850,7 +846,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Caption,
         menu: Some(Menu {
-            title: "Recorded run",
             code: "RUN",
             label: "Recorded run",
             hint: "an assistant run readers can step through",
@@ -883,10 +878,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Code project",
             code: "CP",
             label: "Code project",
-            hint: "several files with a walkthrough",
+            hint: "files in tabs, or a few lines at a time",
             keywords: "codebase files folder repo project multi file walkthrough",
             icon: "{ }",
             tone: Some("var(--vio)"),
@@ -912,10 +906,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Timeline",
             code: "TL",
             label: "Timeline",
-            hint: "dated entries",
+            hint: "dates down a line",
             keywords: "calendar dates history years",
             icon: "◷",
             tone: Some("var(--acc)"),
@@ -941,11 +934,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Steps",
             code: "ST",
-            label: "Steps",
+            label: "How-to steps",
             hint: "instructions a reader ticks off",
-            keywords: "numbered procedure how to tutorial instructions checklist runbook guide",
+            keywords: "steps numbered procedure tutorial instructions checklist runbook guide",
             icon: "①",
             tone: None,
             group: MenuGroup::Structure,
@@ -974,7 +966,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Tabs",
             code: "TAB",
             label: "Tabs",
             hint: "one version at a time",
@@ -1014,7 +1005,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Link card",
             code: "LNK",
             label: "Link card",
             hint: "a link with its title, or a YouTube video",
@@ -1030,7 +1020,7 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "accordion",
         aliases: &[],
         scope: Scope::Content,
-        summary: "A numbered phase that opens to its decisions.",
+        summary: "The numbered phases of a build, each opening to its decisions.",
         when_to_use: "A build or migration in phases, each with the decisions and reasons behind it.",
         syntax: "`:::accordion N \"Phase title\" \"subtitle\" [color] [open]` (N is a number; `open` starts it expanded) containing `:::decision Title` children (title is bare text, no quotes). Decision body is plain text.",
         children: &["decision"],
@@ -1069,11 +1059,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Build accordion",
             code: "ACC",
-            label: "Build accordion",
+            label: "Build phases",
             hint: "phases with their decisions",
-            keywords: "phases decisions",
+            keywords: "accordion decisions migration",
             icon: "≡",
             tone: None,
             group: MenuGroup::Structure,
@@ -1098,11 +1087,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Design signals",
             code: "SIG",
-            label: "Design signals",
-            hint: "decisions and why",
-            keywords: "decisions",
+            label: "Design decisions",
+            hint: "what was decided and why",
+            keywords: "signals choices reasons",
             icon: "◈",
             tone: None,
             group: MenuGroup::Structure,
@@ -1127,11 +1115,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Meta pills",
             code: "MP",
-            label: "Meta pills",
+            label: "Fact pills",
             hint: "label and value pills",
-            keywords: "facts",
+            keywords: "meta label value facts",
             icon: "◦",
             tone: None,
             group: MenuGroup::Structure,
@@ -1160,10 +1147,9 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Icon cards",
             code: "ICO",
             label: "Icon cards",
-            hint: "A stack of cards, each with an icon, a title and a description.",
+            hint: "an icon, a title and a line each",
             keywords: "icons cards",
             icon: "▤",
             tone: None,
@@ -1176,8 +1162,8 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         name: "matrix",
         aliases: &[],
         scope: Scope::Content,
-        summary: "A comparison or communication table.",
-        when_to_use: "Options against criteria, or who talks to whom, as a table with a framed look.",
+        summary: "A table in a frame: options against criteria, or who talks to whom.",
+        when_to_use: "Options against the same criteria, or parts against parts, when the table is the point of the passage. A small table in passing is a Markdown table.",
         syntax: "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
         children: &[],
         since: 1,
@@ -1189,11 +1175,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Communication matrix",
             code: "MX",
-            label: "Communication matrix",
-            hint: "who talks to whom",
-            keywords: "table protocol",
+            label: "Comparison matrix",
+            hint: "options against criteria",
+            keywords: "table compare communication protocol",
             icon: "▦",
             tone: None,
             group: MenuGroup::Data,
@@ -1218,11 +1203,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Coverage grid",
             code: "GR",
             label: "Coverage grid",
             hint: "components and what they do",
-            keywords: "grid",
+            keywords: "components services",
             icon: "▣",
             tone: None,
             group: MenuGroup::Data,
@@ -1247,11 +1231,10 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Tech stack",
             code: "STK",
-            label: "Tech stack grid",
+            label: "Tech stack",
             hint: "tools and their jobs",
-            keywords: "stack tools",
+            keywords: "tools crates libraries",
             icon: "⚙",
             tone: None,
             group: MenuGroup::Data,
@@ -1276,7 +1259,6 @@ pub const DIRECTIVES: &[DirectiveSpec] = &[
         editor: EditorForm::Source,
         told_by: ToldBy::Words,
         menu: Some(Menu {
-            title: "Service cards",
             code: "CRD",
             label: "Service cards",
             hint: "one card per service",
@@ -1411,13 +1393,19 @@ pub fn find(name: &str) -> Option<&'static DirectiveSpec> {
         .find(|spec| spec.name == name || spec.aliases.contains(&name))
 }
 
+/// " (Boxes and arrows)": what people see a block called, so a model speaks of it by that name and knows it when it is asked for by it.
+pub(crate) fn called(spec: &DirectiveSpec) -> String {
+    spec.menu
+        .map_or_else(String::new, |menu| format!(" ({})", menu.label))
+}
+
 /// One line per directive of `scope`, in registry order so a provider's prompt cache stays valid: what an agent's system
 /// prompt carries. `describe` gives the whole entry when the agent is about to write one.
 pub fn index(scope: Scope) -> String {
     DIRECTIVES
         .iter()
         .filter(|spec| spec.scope == scope)
-        .map(|spec| format!("- `:::{}`: {}", spec.name, spec.summary))
+        .map(|spec| format!("- `:::{}`{}: {}", spec.name, called(spec), spec.summary))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -1432,8 +1420,9 @@ pub fn prompt_reference(scope: Scope) -> String {
     );
     for spec in DIRECTIVES.iter().filter(|spec| spec.scope == scope) {
         out.push_str(&format!(
-            "\n### :::{name}\n{summary} Use for: {when}\nSyntax: {syntax}\nExample:\n{example}\n",
+            "\n### :::{name}{called}\n{summary} Use for: {when}\nSyntax: {syntax}\nExample:\n{example}\n",
             name = spec.name,
+            called = called(spec),
             summary = spec.summary,
             when = spec.when_to_use,
             syntax = spec.syntax,
@@ -1528,7 +1517,7 @@ mod tests {
         let lines: Vec<&str> = index.lines().collect();
         assert_eq!(lines.len(), names.len());
         for (line, name) in lines.iter().zip(names) {
-            assert!(line.starts_with(&format!("- `:::{name}`: ")), "{line}");
+            assert!(line.starts_with(&format!("- `:::{name}` (")), "{line}");
         }
     }
 

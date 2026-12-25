@@ -94,7 +94,7 @@ mod tests {
 
     #[test]
     fn a_block_of_data_is_blanked_to_its_own_closing_line() {
-        let draft = "Before.\n:::diagram-sequence\n:::step \"One\"\n<svg><text>srvr</text></svg>\n:::\n:::\n\
+        let draft = "Before.\n:::step-by-step\n:::step \"One\"\n<svg><text>srvr</text></svg>\n:::\n:::\n\
                      :::chart \"Latency\" ms\nq | a | b\nMutx | 1 | 2\n:::\n\
                      :::flow \"Write path\"\napi: API\nlog: Log\napi -> log\n:::\nAfter.";
         let words: Vec<_> = blank_directives(draft)

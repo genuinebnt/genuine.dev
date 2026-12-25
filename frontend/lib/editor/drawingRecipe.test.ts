@@ -13,6 +13,13 @@ describe("the words of an old drawing", () => {
     expect(missingWords(["API & gateway", "Queue", "Q"], "api: api & Gateway\nq: Job queue")).toEqual([]);
     expect(missingWords(["Que"], "q: Job queue")).toEqual(["Que"]);
   });
+  it("count as kept when a drawing breaks them into lines", () => {
+    expect(missingWords(["A www.example.com (RD=1)"], `<text x="1"><tspan x="1">A</tspan><tspan x="1">www.example.com</tspan><tspan x="1">(RD=1)</tspan></text>`)).toEqual([]);
+  });
+  it("may be shorter in a long label, but not without its numbers", () => {
+    const block = "root -> resolver: referral: com NS\napi -> queue: retry after a while";
+    expect(missingWords(["referral: com NS, plus addresses", "retry after 30 seconds"], block)).toEqual(["retry after 30 seconds"]);
+  });
 });
 
 describe("a Mermaid flowchart", () => {

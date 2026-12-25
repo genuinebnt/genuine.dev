@@ -331,7 +331,7 @@ struct AnimationArgs {
 }
 
 /// The drawing that holds `quote`, told in steps. A `:::flow` whose steps only light its parts keeps its recipe and gets `@step`
-/// lines, so it stays a short list the owner can change; anything else becomes a `:::diagram-sequence`.
+/// lines, so it stays a short list the owner can change; anything else becomes a `:::step-by-step`.
 pub(super) fn animation(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let args: AnimationArgs = parse(args)?;
     let (_, _, held) = block_ops::block_with(body, &args.quote).map_err(refusal)?;

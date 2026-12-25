@@ -150,7 +150,7 @@ Start with `## {title}` and write only this section. Do not repeat what earlier 
 {SHOW}\n{HONEST}\n\
 {links} No raw HTML, no scripts, no `<style>`. Colours inside SVG are theme variables such as `var(--acc)`; \
 Give each drawing a `<title>` and a `<desc>` saying what it shows, and name its parts with ids a reader would recognise (`node-log`, `edge-log-page`). \
-When something happens in steps, use `:::diagram-sequence`, which the reader steps through; a drawing that moves by itself is for one simple flow, \
+When something happens in steps, use `:::step-by-step`, which the reader steps through; a drawing that moves by itself is for one simple flow, \
 with SVG's own `<animate>`, three seconds or longer a loop. Fence code with its language, and add `run=\"true\"` only to a program that runs on its own.\n\
 Answer with the section's Markdown and nothing else.\n\n{guide}",
         title = section.title,

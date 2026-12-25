@@ -1,17 +1,16 @@
 "use client";
 
 import { useEditorState } from "@tiptap/react";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { runAction } from "../../lib/actions/registry";
 import { barTarget, type BarTarget } from "../../lib/editor/blockBar";
 import { describeBlock } from "../../lib/editor/blocks";
-import { MAKE_BLOCK_OPTIONS, makeBlockInstruction } from "../../lib/editor/compose";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
 import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
 import { useDismiss } from "../../hooks/useDismiss";
-import { MenuGroup, MenuRow } from "../ui/MenuRow";
+import { MenuRow } from "../ui/MenuRow";
 import { takeLostFocus } from "../ui/menuFocus";
 import { AskList, type AskTarget } from "./AskList";
 import { TrashIcon } from "./BlockIcons";
@@ -28,7 +27,6 @@ import { TURN_MARKS } from "./turnMarks";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import LineIcon from "../ui/LineIcon";
-import { blockMark } from "./BlockIcon";
 
 /** The space between the bar and its block. */
 const GAP = 8;
@@ -65,10 +63,8 @@ export function BlockBar({ session, column }: { session: EditorSession; column: 
 
 /** The shapes this block can take: exact ones first, then what the assistant can write it as. */
 function TurnMenu({ session, pos, node, anchor, close }: { session: EditorSession; pos: number; node: BarTarget["node"]; anchor: HTMLElement; close: () => void }) {
-  const range = { mode: "replace" as const, from: pos, to: pos + node.nodeSize };
   const targets = turnTargets(node);
   const conversions = useConversions(session, pos, node);
-  const written = !conversions.from && (node.type.name === "directive" || node.type.name === "table");
   const shapes = (
     <>
       {targets.map((shape) => (
@@ -84,23 +80,6 @@ function TurnMenu({ session, pos, node, anchor, close }: { session: EditorSessio
         </MenuRow>
       ))}
       {conversions.from && <ConversionRows conversions={conversions} after={targets.length > 0} />}
-      {written &&
-        MAKE_BLOCK_OPTIONS.map((option, index) => (
-          <Fragment key={option.item.id}>
-            {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
-            <MenuRow
-              {...blockMark(option.item)}
-              tone={option.item.tone ?? "var(--vio)"}
-              disabled={!session.aiModel}
-              onClick={() => {
-                close();
-                void session.composer.run(makeBlockInstruction(option), range, { keepsWords: true, block: option.directive });
-              }}
-            >
-              {option.item.label}
-            </MenuRow>
-          </Fragment>
-        ))}
     </>
   );
   return (

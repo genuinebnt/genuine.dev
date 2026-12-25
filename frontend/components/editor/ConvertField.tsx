@@ -3,8 +3,9 @@
 import { Fragment, useState, type CSSProperties } from "react";
 import type { Node } from "@tiptap/pm/model";
 import { runAction } from "../../lib/actions/registry";
+import { kindOf } from "../../lib/editor/blockKinds";
 import { soleImage } from "../../lib/editor/blocks";
-import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
+import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { turnTargets, type TurnTarget } from "../../lib/editor/turnTargets";
 import { moveInMenu } from "../ui/menuFocus";
 import LineIcon from "../ui/LineIcon";
@@ -16,8 +17,8 @@ import type { EditorSession } from "./useEditorSession";
 
 type Proposal = { to: Shape; markdown: string; note: string; delta: MeaningDelta };
 
-/** How a shape is marked in the menu: as its block is in the insert lists, which know two of them by another name. */
-const SHAPE_ICONS: Readonly<Record<string, MenuIconName>> = { ...BLOCK_ICONS, prose: "paragraph", "code-project": "folder" };
+/** How a shape is marked in the menu: as its block is in the insert lists, which know running text by another name. */
+const SHAPE_ICONS: Readonly<Record<string, MenuIconName>> = { ...BLOCK_ICONS, prose: "paragraph" };
 const shapeMark = (shape: Shape): Pick<MenuFaceProps, "icon" | "glyph"> => (shape === "numbers" ? { glyph: "1." } : { icon: SHAPE_ICONS[shape] ?? "blocks" });
 
 /** The Markdown of one top-level block: a directive's own source, or what the codec writes for a list. */
@@ -32,7 +33,7 @@ export function blockSource(session: EditorSession, node: Node): string {
 export function convertibleFrom(session: EditorSession, node: Node): Shape | null {
   if (soleImage(node)) return null;
   const source = blockSource(session, node);
-  const from = shapeOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
+  const from = kindOf(source) ?? (node.type.name === "paragraph" && source ? "prose" : null);
   return from && (CONVERSION_MATRIX[from]?.length ?? 0) > 0 ? from : null;
 }
 
@@ -54,6 +55,7 @@ export function useConversions(session: EditorSession, pos: number, node: Node) 
   const { editor, composer, aiModel } = session;
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [unfitShown, setUnfitShown] = useState(false);
+  const [allShown, setAllShown] = useState(false);
   const source = blockSource(session, node);
   const from = convertibleFrom(session, node);
   const taken = new Set(turnTargets(node));
@@ -69,6 +71,8 @@ export function useConversions(session: EditorSession, pos: number, node: Node) 
     written: aiModel ? offered.filter((conversion) => conversion.route === "model") : [],
     unfitShown,
     setUnfitShown,
+    allShown,
+    setAllShown,
     proposal,
     propose: (conversion: Conversion) => {
       const markdown = convertShapeOnly(source, conversion.to);
@@ -127,9 +131,17 @@ function ConversionPreview({ from, proposal, accept, back }: { from: Shape; prop
   );
 }
 
+/** The kinds people often want of this one, and the rest under the names the insert menu has for them. */
+function byUse(written: Conversion[]): { usual: Conversion[]; groups: [string, Conversion[]][]; others: number } {
+  const others = written.filter(({ usual }) => !usual);
+  const groups = [...new Set(others.map(({ group }) => group))].map((group): [string, Conversion[]] => [group, others.filter((conversion) => conversion.group === group)]);
+  return { usual: written.filter(({ usual }) => usual), groups, others: others.length };
+}
+
 /** The conversions as rows of the block bar's "Turn into" menu, after the shapes the block takes by itself. What one changes is said in its preview. */
 export function ConversionRows({ conversions, after }: { conversions: Conversions; /** Whether rows stand above these. */ after: boolean }) {
-  const { fits, unfit, unfitShown, setUnfitShown, written, propose, ask } = conversions;
+  const { fits, unfit, unfitShown, setUnfitShown, written, allShown, setAllShown, propose, ask } = conversions;
+  const { usual, groups, others } = byUse(written);
   const row = (conversion: Conversion, onClick?: () => void) => (
     <MenuRow key={conversion.to} {...shapeMark(conversion.to)} disabled={!onClick} onClick={onClick}>
       {SHAPE_LABEL[conversion.to]}
@@ -141,7 +153,19 @@ export function ConversionRows({ conversions, after }: { conversions: Conversion
       {after && <MenuDivider />}
       {fits.map((conversion) => row(conversion, () => propose(conversion)))}
       {written.length > 0 && <MenuGroup>With the assistant</MenuGroup>}
-      {written.map((conversion) => row(conversion, () => ask(conversion)))}
+      {usual.map((conversion) => row(conversion, () => ask(conversion)))}
+      {others > 0 && (
+        <MenuRow icon={allShown ? "up" : "more"} aria-expanded={allShown} onClick={() => setAllShown(!allShown)}>
+          {allShown ? "Fewer kinds" : `${others} more kinds`}
+        </MenuRow>
+      )}
+      {allShown &&
+        groups.map(([group, kinds]) => (
+          <Fragment key={group}>
+            <MenuGroup>{group}</MenuGroup>
+            {kinds.map((conversion) => row(conversion, () => ask(conversion)))}
+          </Fragment>
+        ))}
       {unfit.length > 0 && <MenuDivider />}
       {unfit.length > 0 && (
         <MenuRow icon={unfitShown ? "up" : "more"} aria-expanded={unfitShown} onClick={() => setUnfitShown(!unfitShown)}>
@@ -198,10 +222,11 @@ export function ConversionStep({ conversions, onDone }: { conversions: Conversio
 
 /** "Turn into" in the panel beside the text: the same conversions as a card of rows. */
 export function ConvertField({ session, pos, node, label = "Turn into" }: { session: EditorSession; pos: number; node: Node; label?: string }) {
-  const { from, fits, unfit, unfitShown, setUnfitShown, written, proposal, propose, ask, accept, back } = useConversions(session, pos, node);
+  const { from, fits, unfit, unfitShown, setUnfitShown, written, allShown, setAllShown, proposal, propose, ask, accept, back } = useConversions(session, pos, node);
   if (!from) return null;
   if (proposal) return <ConversionPreview from={from} proposal={proposal} accept={accept} back={back} />;
   if (fits.length + unfit.length + written.length === 0) return null;
+  const { usual, groups, others } = byUse(written);
   const row = (conversion: Conversion, note: string, onClick?: () => void) => {
     const { icon, glyph } = shapeMark(conversion.to);
     return (
@@ -219,9 +244,21 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
         <div className="ed-rows" role="menu" aria-label={`Turn this ${SHAPE_LABEL[from].toLowerCase()} into`} onKeyDown={moveInMenu}>
           {fits.map((conversion) => row(conversion, changeIn(conversion), () => propose(conversion)))}
           {fits.length > 0 && written.length > 0 && <div className="mg">With the assistant</div>}
-          {written.map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
+          {usual.map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
+          {allShown &&
+            groups.map(([group, kinds]) => (
+              <Fragment key={group}>
+                <div className="mg">{group}</div>
+                {kinds.map((conversion) => row(conversion, conversion.note, () => ask(conversion)))}
+              </Fragment>
+            ))}
           {unfitShown && unfit.map((conversion) => row(conversion, missingFor(conversion)))}
         </div>
+      )}
+      {others > 0 && !allShown && (
+        <button type="button" className="ed-quiet" onClick={() => setAllShown(true)}>
+          {others} more kinds
+        </button>
       )}
       {unfit.length > 0 && !unfitShown && (
         <button type="button" className="ed-quiet" onClick={() => setUnfitShown(true)}>

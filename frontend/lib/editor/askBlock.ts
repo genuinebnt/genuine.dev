@@ -1,16 +1,19 @@
 import { askFlow, previewProposal, type FlowPart } from "./askFlow";
 import { askForChanges, type Edits, type NumberedPart, type Proposal } from "./askChanges";
-import { askNoun, isPicture, syntaxOf } from "./askKinds";
+import { isPicture, syntaxOf } from "./askKinds";
+import { aNoun, kindOf, nameOfKind, nounOf } from "./blockKinds";
 import { blockBody, lineEdits } from "./askLines";
 import { READABLE_PX, svgEdits, wordsOnPhone } from "./askSvg";
 import { CLEARER, clearerTask, compareFigures, isAhead, noLonger, overwritten, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
+import { kindAsked, type KindAsked } from "./kindAsked";
 import { strangeNumbers } from "./madeUp";
 import { CHANGES_NOTHING, parseJsonObject, type Ask, type SeeingAsk } from "./repairLoop";
-import type { Renderer } from "./renderWasm";
+import { pickKind, writeKind, type KindRenderer } from "./writeKind";
 
 /**
  * One way to ask about any visual block, whatever it is written as (AGENT-PLAN 70.3): a drawing changes by edits to its recipe, every other
  * kind by changes to its lines, or for a picture to its elements. Both come back as words with a tick each, and as the block with some of the ticks on.
+ * A question that asks for another kind of block gets the whole block as that (`writeKind`).
  */
 
 export type AskedPart = FlowPart | NumberedPart;
@@ -35,6 +38,8 @@ export type BlockProposal = {
   changes: { words: string }[];
   /** The block with the changes in `ticked`, or `null` when what is left cannot be drawn. */
   preview: (ticked: ReadonlySet<number>) => BlockPreview | null;
+  /** Set when the answer is another kind of block, whole: its id, and the words of the old one it lacks. There is one change then. */
+  becomes?: { kind: string; missing: string[] };
   /** How the block with every change made does beside the author's own; left out when nobody compared them. */
   compared?: Comparison;
 };
@@ -54,7 +59,8 @@ export type Eyes = {
  * picture a number is a place or a size and not a claim, so nothing is said about those.
  */
 export function numbersNotSaid(name: string, proposal: BlockProposal, text: string): string[][] {
-  if (name === "code" || isPicture(name)) return proposal.changes.map(() => []);
+  const kind = proposal.becomes?.kind ?? name;
+  if (kind === "code" || kind === "codebase" || kind === "toy" || isPicture(kind)) return proposal.changes.map(() => []);
   const said = [proposal.base, proposal.question, text].join("\n");
   // A change can need the one before it, so each is seen as what it adds to them.
   const blocks = [proposal.base, ...proposal.changes.map((_, at) => proposal.preview(new Set(Array.from({ length: at + 1 }, (_, index) => index)))?.block ?? null)];
@@ -65,9 +71,9 @@ export function numbersNotSaid(name: string, proposal: BlockProposal, text: stri
   });
 }
 
-export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[] };
+export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean; /** The other kind it could not be written as. */ notAs?: string };
 
-type AskRenderer = Pick<Renderer, "editFlow" | "render" | "proposalProblems">;
+type AskRenderer = KindRenderer;
 
 /** What is wrong with a block: what the site's renderer says, words that run into each other in a drawing, and for a Mermaid diagram what Mermaid says. */
 async function blockProblems(renderer: AskRenderer, name: string, base: string, block: string): Promise<string[]> {
@@ -93,14 +99,14 @@ function previewOf<Edit>(renderer: AskRenderer, edits: Edits<Edit>, proposal: Pr
 type Asked = { name: string; source: string };
 
 /** Has the model answer `task` about a block, and about `part` of it when one was tapped. */
-async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked, task: string, part: AskedPart | null, abandoned: () => boolean): Promise<BlockAnswer> {
+async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked, task: string, part: AskedPart | null, abandoned: () => boolean, mayTurn: boolean): Promise<BlockAnswer> {
   if (name !== "flow") {
     // The two ways to write an edit have nothing in common but their shape, which is all that is used from here on.
     const edits = (isPicture(name) ? svgEdits(source) : lineEdits(source, syntaxOf(name))) as Edits<unknown>;
-    const answer = await askForChanges(ask, source, edits, (block) => blockProblems(renderer, name, source, block), task, part && "line" in part ? part : null, abandoned);
+    const answer = await askForChanges(ask, source, edits, (block) => blockProblems(renderer, name, source, block), task, part && "line" in part ? part : null, abandoned, mayTurn);
     return answer.ok ? { ok: true, proposal: { ...answer.proposal, part, preview: (ticked) => previewOf(renderer, edits, answer.proposal, ticked) } } : answer;
   }
-  const answer = await askFlow(ask, renderer, source, task, part && "kind" in part ? part : null, abandoned);
+  const answer = await askFlow(ask, renderer, source, task, part && "kind" in part ? part : null, abandoned, mayTurn);
   if (!answer.ok) return answer;
   const { proposal } = answer;
   const preview = (ticked: ReadonlySet<number>): BlockPreview | null => {
@@ -108,6 +114,26 @@ async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked,
     return made && { block: made.edited.block, held: made.held, made: made.made, fresh: new Set(made.fresh) };
   };
   return { ok: true, proposal: { ...proposal, part, preview } };
+}
+
+/** The block as another kind, whole: one change, which is taken or not. */
+async function turned(ask: Ask, renderer: AskRenderer, source: string, question: string, { to, bare }: KindAsked, abandoned: () => boolean, say: Eyes["say"]): Promise<BlockAnswer> {
+  say(`Writing it as ${aNoun(to)}`);
+  const written = await writeKind(ask, renderer, { source, to, question, bare }, abandoned);
+  if (!written.ok) return { ...written, notAs: to };
+  const { block, missing } = written;
+  return {
+    ok: true,
+    proposal: {
+      question,
+      part: null,
+      base: source,
+      answer: `Here it is as ${aNoun(to)}.`,
+      changes: [{ words: nameOfKind(to) }],
+      becomes: { kind: to, missing },
+      preview: (ticked) => (ticked.has(0) ? { block, held: NONE_HELD, made: 1, fresh: NONE_HELD } : null),
+    },
+  };
 }
 
 /** What the site itself can say about a figure as it is. */
@@ -125,8 +151,11 @@ const everyChange = ({ changes }: BlockProposal): ReadonlySet<number> => new Set
  * block as it is; one that does not help a reader goes back to it once, with what the comparison said.
  */
 export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Asked, question: string, part: AskedPart | null, abandoned: () => boolean, eyes: Eyes): Promise<BlockAnswer> {
-  const noun = askNoun(asked.name);
+  const kind = kindOf(asked.source);
+  const noun = nounOf(kind ?? asked.name);
   const wantsClearer = question === CLEARER;
+  const other = wantsClearer ? null : kindAsked(question, kind);
+  if (other) return turned(ask, renderer, asked.source, question, other, abandoned, eyes.say);
   const mine = await eyes.picture(asked.source);
   const points = wantsClearer ? await pointsOf(ask, noun, eyes.section) : [];
   if (wantsClearer) eyes.say(`Looking for what the ${noun} does not show yet`);
@@ -138,8 +167,9 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
     unshown = Array.isArray(shown) ? points.filter((_, index) => !shown.map(Number).includes(index + 1)) : [...points];
     return reply;
   };
+  let mayTurn = !wantsClearer;
   const proposed = async (what: string): Promise<BlockAnswer> => {
-    const answer = await propose(looking, renderer, asked, mine ? seen(noun, what) : what, part, abandoned);
+    const answer = await propose(looking, renderer, asked, mine ? seen(noun, what) : what, part, abandoned, mayTurn);
     if (!answer.ok && answer.problems[0] === CHANGES_NOTHING) {
       return { ok: true, proposal: { question, part, base: asked.source, answer: `Everything it proposed is in this ${noun} already. I would leave it as it is.`, changes: [], preview: () => null } };
     }
@@ -162,7 +192,13 @@ export async function askBlock(ask: SeeingAsk, renderer: AskRenderer, asked: Ask
     return answer.ok && answer.proposal.changes.length === 0 && unshown.length > 0 && !abandoned() ? proposed(unfinished(what, unshown)) : answer;
   };
 
-  const first = await answered(task);
+  let first = await answered(task);
+  if (!first.ok && first.anotherKind) {
+    const to = await pickKind(ask, asked.source, question);
+    if (to) return turned(ask, renderer, asked.source, question, { to, bare: false }, abandoned, eyes.say);
+    mayTurn = false;
+    first = await answered(task);
+  } else mayTurn = false;
   // Code is read, not looked at, and what makes it better is not what makes a figure better.
   if (!first.ok || first.proposal.changes.length === 0 || asked.name === "code") return first;
   const beside = await compared(first.proposal);

@@ -413,7 +413,7 @@ mod tests {
         assert!(plain(":::math\ne=mc^2\n:::").starts_with("```latex"));
         assert_eq!(
             plain(
-                ":::diagram-sequence\n:::step \"Push\"\n<svg/>\n:::\n:::step \"Pop\"\n<svg/>\n:::\n:::"
+                ":::step-by-step\n:::step \"Push\"\n<svg/>\n:::\n:::step \"Pop\"\n<svg/>\n:::\n:::"
             ),
             "1. Push\n2. Pop\n"
         );

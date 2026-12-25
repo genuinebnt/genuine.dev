@@ -16,7 +16,7 @@ const STEP_MS = 20;
 
 /**
  * Animate this diagram (Agent board, "Animate a diagram on your motion tokens"): the model orders what happens to the drawing's
- * parts, the renderer compiles it to stepped frames (a `:::diagram-sequence`, which a reader controls and which needs no
+ * parts, the renderer compiles it to stepped frames (a `:::step-by-step`, which a reader controls and which needs no
  * reduced-motion path), a timeline previewed here with a scrubber, and CSS on the motion tokens. Nothing plays by itself and
  * nothing is placed until the owner presses.
  */

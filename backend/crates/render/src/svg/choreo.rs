@@ -1,7 +1,7 @@
 //! The choreography compiler (docs/AGENT-PLAN.md W15): a short list of steps that show, hide, dim or move parts of a drawing,
 //! named by the ids the cleaner and the diagram compiler give them. A step can only change `opacity` or `transform`, always over
 //! one of the site's motion durations, so the result cannot flash, jank layout or outstay a time cap. It compiles to
-//! `:::diagram-sequence` frames (the stepped form a reader controls, which is also the reduced-motion form), to a timeline the editor
+//! `:::step-by-step` frames (the stepped form a reader controls, which is also the reduced-motion form), to a timeline the editor
 //! previews with a scrubber, and to CSS keyframes with their own `prefers-reduced-motion` block.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -137,7 +137,7 @@ pub struct Tween {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Compiled {
-    /// The `:::diagram-sequence` block: the drawing as it starts, then after each step.
+    /// The `:::step-by-step` block: the drawing as it starts, then after each step.
     pub block: String,
     pub frames: Vec<Frame>,
     pub timeline: Vec<Tween>,
@@ -455,7 +455,7 @@ fn set_states(element: &mut Element, states: &BTreeMap<String, State>) {
 }
 
 fn block(frames: &[Frame]) -> String {
-    let mut out = String::from(":::diagram-sequence\n");
+    let mut out = String::from(":::step-by-step\n");
     for frame in frames {
         let _ = write!(out, ":::step \"{}\"\n{}\n:::\n", frame.caption, frame.svg);
     }

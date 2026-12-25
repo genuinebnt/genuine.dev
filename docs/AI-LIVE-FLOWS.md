@@ -123,7 +123,7 @@ before and after AGENT-PLAN 70.5.
 |---|---|---|
 | `:::flow`, no failure path | three words on arrows | the retry arrow and the dead letters after five tries |
 | Pasted SVG, one bar of two | a title | worker B at 30 seconds; in one run of three also the time both work |
-| `:::diagram-sequence` | no ask box | worker B waiting; the order is not always right and skipping a locked row is often left out |
+| `:::step-by-step` | no ask box | worker B waiting; the order is not always right and skipping a locked row is often left out |
 | `:::chart` | "higher is better" | the third bar the text gives |
 | `:::mermaid`, wrong ending | a queue and a database from nowhere | the right ending; once the wrong arrow stayed beside it |
 | `:::flow` that is fine | another colour and two new names | one measure from the text on its box |

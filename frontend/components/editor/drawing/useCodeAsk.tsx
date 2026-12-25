@@ -3,16 +3,15 @@
 import { useEditorState, type NodeViewProps } from "@tiptap/react";
 import { useMemo } from "react";
 import { fencedCode, linePart, lineOf, withAdded } from "../../../lib/editor/askCode";
-import { askNoun, askPrompt, lineSuggestions } from "../../../lib/editor/askKinds";
+import { askPrompt, lineSuggestions } from "../../../lib/editor/askKinds";
 import { blockBody } from "../../../lib/editor/askLines";
 import { runAction } from "../../../lib/actions/registry";
 import { drawingAskAt } from "../extensions/drawingAsk";
+import { Rendered } from "../Rendered";
 import { DrawingAskBox } from "./DrawingAskBox";
 import { ProposedCode } from "./ProposedCode";
 import { useAskPlace } from "./useAskPlace";
-import { useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
-
-const CODE = "code";
+import { CODE, nounOfBlock, useDrawingAsk, type DrawingSource } from "./useDrawingAsk";
 
 /**
  * Asking about a code block by its lines: the line that was tapped, the code as proposed (drawn in place of the live one, its new lines
@@ -44,11 +43,11 @@ export function useCodeAsk({ node, editor, getPos }: Pick<NodeViewProps, "node" 
   return {
     line,
     tapLine: (tapped: number) => tap(linePart(tapped).id, matchMedia("(pointer: fine)").matches),
-    proposal: proposed && <ProposedCode block={withAdded(proposed.block, proposed.fresh)} language={String(node.attrs.language ?? "")} />,
+    proposal: proposed && phase.name === "ready" && phase.proposal.becomes ? <Rendered markdown={proposed.block} interactive proposed /> : proposed && <ProposedCode block={withAdded(proposed.block, proposed.fresh)} language={String(node.attrs.language ?? "")} />,
     box: (state.open || phase.name !== "idle") && (
       <DrawingAskBox
         ask={settled}
-        noun={askNoun(CODE)}
+        noun={nounOfBlock(drawing)}
         prompt={askPrompt(CODE)}
         suggestions={suggestions}
         recipe={null}

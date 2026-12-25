@@ -3,7 +3,7 @@ import { cssTranslation, targetIds, writeChoreography } from "./choreography";
 import type { ChoreoCompiled } from "./renderWasm";
 
 const SVG = '<svg><g id="node-a"/><g id="node-b"/><path id="edge-a-b"/><circle id="part-1"/><title id="svg-title"/></svg>';
-const compiled: ChoreoCompiled = { block: ":::diagram-sequence\n:::", frames: [], timeline: [], total_ms: 0, css: "", warnings: [] };
+const compiled: ChoreoCompiled = { block: ":::step-by-step\n:::", frames: [], timeline: [], total_ms: 0, css: "", warnings: [] };
 
 describe("targetIds", () => {
   it("lists the parts a step can name and leaves out the title and marker ids", () => {

@@ -43,7 +43,6 @@
         "keywords": "warn note tip alert",
         "label": "Callout",
         "picker": null,
-        "title": "Callout",
         "tone": "var(--warn)"
       },
       "name": "callout",
@@ -83,10 +82,9 @@
         "group": "Text",
         "hint": "avatar, name, a line in your voice",
         "icon": "gb",
-        "keywords": "voice character",
-        "label": "Character aside",
+        "keywords": "character voice note",
+        "label": "Aside",
         "picker": null,
-        "title": "Aside",
         "tone": "var(--vio)"
       },
       "name": "aside",
@@ -123,7 +121,6 @@
         "keywords": "citation",
         "label": "Pull quote",
         "picker": null,
-        "title": "Pull quote",
         "tone": null
       },
       "name": "quote",
@@ -159,9 +156,8 @@
         "hint": "collapsed until the reader opens it",
         "icon": "▸",
         "keywords": "toggle spoiler collapse",
-        "label": "Details / spoiler",
+        "label": "Details",
         "picker": null,
-        "title": "Details",
         "tone": null
       },
       "name": "details",
@@ -198,7 +194,6 @@
         "keywords": "eyebrow",
         "label": "Section label",
         "picker": null,
-        "title": "Section label",
         "tone": null
       },
       "name": "section",
@@ -238,17 +233,16 @@
       "menu": {
         "code": "FL",
         "group": "Diagrams",
-        "hint": "a drawing from a short list, laid out for you",
+        "hint": "what connects to what",
         "icon": "⇢",
-        "keywords": "flow diagram architecture boxes arrows drawing",
+        "keywords": "flow diagram architecture boxes arrows drawing flowchart graph",
         "label": "Boxes and arrows",
         "picker": null,
-        "title": "Boxes and arrows",
         "tone": "var(--fnc)"
       },
       "name": "flow",
       "since": 32,
-      "summary": "Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
+      "summary": "Boxes joined by arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
       "syntax": "`:::flow \"What it shows\"`; body is one line per box, `id: Label` or `id tone: Label` (tone is acc, fnc, vio, grn, warn, bad or dim), and one per arrow, `from -> to: label` or `from --> to: label` for a dashed one. `@about` and a sentence says what it shows to a reader who cannot see it; `@direction down` runs it top to bottom everywhere. `@box Worker machine: one, two` draws a named box round two others, up to 6, each round boxes no other goes round. `@step queue, queue -> worker: A worker takes the next job.` is one step a reader can play through, up to 12: what it lights, then a sentence. `:::flow \"What it shows\" follow` makes the steps paragraphs of up to 400 characters beside a drawing that stays in view. Ids are lower-case letters, digits and hyphens. Up to 24 boxes; labels up to 32 characters. Never write coordinates.",
       "whenToUse": "What talks to what, in which order, and what happens when it fails. The first choice for any drawing of boxes and arrows: a later change is one line, not a new picture. With `@step` lines it is an animation the reader plays, so write them whenever the parts act in an order. Add `follow` when the steps are the explanation itself: they are read as paragraphs while the drawing stays in view and lights the part being read. `@box` draws a box round the ones that live together: the same machine, database or service."
     },
@@ -279,15 +273,14 @@
         "group": "Diagrams",
         "hint": "an SVG drawn in the post's colours",
         "icon": "◇",
-        "keywords": "svg figure",
-        "label": "Diagram (inline SVG)",
+        "keywords": "svg figure diagram picture",
+        "label": "SVG drawing",
         "picker": null,
-        "title": "Diagram",
         "tone": "var(--fnc)"
       },
       "name": "diagram",
       "since": 1,
-      "summary": "A hand-drawn inline SVG in the site's colours.",
+      "summary": "A still picture drawn by hand as SVG, in the site's colours.",
       "syntax": "`:::diagram` or `:::diagram \"Caption\"` (a caption numbers it as a figure and lets the text link to it with \"Figure 3\"), body is one `<svg viewBox=\"0 0 W H\" xmlns=\"http://www.w3.org/2000/svg\">`. Use theme variables (`var(--acc)`, `var(--acc-bg)`, `var(--fnc)`, `var(--fnc-bg)`, `var(--dim)`, `var(--mono)`), never raw hex colours. No blank lines inside the SVG. A drawing wider than a phone may bring its phone layout: a second `<svg data-for=\"phone\" viewBox=\"0 0 372 H\">` after the first, the same picture rearranged to run down the page, text 13 or larger. Never the same drawing made smaller.",
       "whenToUse": "A small static figure no other block draws: a data layout, a shape, a curve. For boxes and arrows use flow."
     },
@@ -314,17 +307,16 @@
       "menu": {
         "code": "SV",
         "group": "Diagrams",
-        "hint": "an SVG from elsewhere, with scripts and links taken out",
+        "hint": "an SVG from elsewhere, made safe",
         "icon": "◇",
-        "keywords": "svg figure paste sanitize",
-        "label": "Safe SVG (cleaned on render)",
+        "keywords": "svg figure paste sanitize safe",
+        "label": "Pasted SVG",
         "picker": null,
-        "title": "Safe SVG",
         "tone": "var(--fnc)"
       },
       "name": "safe-svg",
       "since": 1,
-      "summary": "An inline SVG with scripts, links and embedded content taken out.",
+      "summary": "An SVG from elsewhere, with scripts, links and embedded content taken out.",
       "syntax": "`:::safe-svg` or `:::safe-svg \"Caption\"`, body is one `<svg viewBox=\"0 0 W H\">` with a `<title>` and a `<desc>`. Colours are theme variables (`var(--acc)`). No scripts, links, images, `<style>` or `foreignObject`.",
       "whenToUse": "A drawing that was not written by hand: exported from a design tool, pasted from elsewhere or generated. `:::diagram` keeps an SVG as drawn, its own CSS included, and takes out only what could run or load something."
     },
@@ -337,7 +329,9 @@
         "fix_args",
         "explain"
       ],
-      "aliases": [],
+      "aliases": [
+        "diagram-sequence"
+      ],
       "animates": true,
       "args": [
         {
@@ -352,24 +346,23 @@
         "step"
       ],
       "content": true,
-      "example": ":::diagram-sequence\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
+      "example": ":::step-by-step\n:::step \"Step 1\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n</svg>\n:::\n:::step \"Step 2\"\n<svg viewBox=\"0 0 320 120\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--acc-bg)\" stroke=\"var(--acc)\"/>\n  <rect x=\"180\" y=\"40\" width=\"120\" height=\"40\" rx=\"6\" fill=\"var(--fnc-bg)\" stroke=\"var(--fnc)\"/>\n</svg>\n:::\n:::",
       "fallback": "steps",
       "menu": {
         "code": "SEQ",
         "group": "Diagrams",
-        "hint": "steps the reader plays through",
+        "hint": "a drawing the reader plays",
         "icon": "▶",
-        "keywords": "animation steps player",
-        "label": "Diagram sequence",
+        "keywords": "diagram sequence animation animate frames steps player play next restart",
+        "label": "Step-by-step drawing",
         "picker": null,
-        "title": "Diagram sequence",
         "tone": "var(--vio)"
       },
-      "name": "diagram-sequence",
+      "name": "step-by-step",
       "since": 1,
-      "summary": "A diagram the reader steps through (Back, Next, Play).",
-      "syntax": "`:::diagram-sequence [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step. When one step has a phone layout, every step has one, all with the same viewBox.",
-      "whenToUse": "A process that is clearer one stage at a time: an algorithm, a request path, a state change."
+      "summary": "A drawing told in steps: one picture and one caption at a time, with Back, Next and Play.",
+      "syntax": "`:::step-by-step [wide]` containing one or more `:::step \"Caption\"` children, each with its own `<svg>` (same rules as diagram). Repeat the unchanged parts of the figure in every step. When one step has a phone layout, every step has one, all with the same viewBox.",
+      "whenToUse": "A process that is clearer one stage at a time, where each stage needs a picture of its own: an algorithm, a request path, a state change. It is not a sequence diagram: that is one still picture of who sends what to whom, a `sequenceDiagram` in `:::mermaid`. When the same boxes and arrows stay and only what is lit changes, `:::flow` with `@step` is shorter."
     },
     {
       "a11y": "Add a sentence before it that says what the diagram shows.",
@@ -390,19 +383,18 @@
       "menu": {
         "code": "MMD",
         "group": "Diagrams",
-        "hint": "graphs and flows from text",
+        "hint": "a picture from Mermaid text",
         "icon": "⟶",
-        "keywords": "graph flowchart",
+        "keywords": "graph flowchart sequence state diagram",
         "label": "Mermaid diagram",
         "picker": null,
-        "title": "Mermaid diagram",
         "tone": "var(--grn)"
       },
       "name": "mermaid",
       "since": 1,
-      "summary": "A graph, flowchart or sequence diagram written as Mermaid text.",
+      "summary": "One still picture drawn from Mermaid text: a sequence diagram, a state diagram or another kind Mermaid has.",
       "syntax": "`:::mermaid`, body is any valid Mermaid source (no code fence inside).",
-      "whenToUse": "Flows, dependencies, state machines, sequence diagrams: anything that is nodes and edges."
+      "whenToUse": "What `flow` has no form for: who sends what to whom in order (`sequenceDiagram`), or how one thing changes state (`stateDiagram-v2`). Boxes and arrows are `:::flow`, and steps the reader plays are `:::step-by-step`; nothing in a Mermaid diagram moves or has buttons."
     },
     {
       "a11y": "Every bar says its series and value in text, and the numbers are also a table under the chart.",
@@ -442,12 +434,11 @@
       "menu": {
         "code": "CH",
         "group": "Data",
-        "hint": "bars from a table of numbers",
+        "hint": "numbers side by side",
         "icon": "▥",
         "keywords": "bar graph benchmark latency throughput measurements",
         "label": "Chart",
         "picker": null,
-        "title": "Chart",
         "tone": null
       },
       "name": "chart",
@@ -479,12 +470,11 @@
       "menu": {
         "code": "ML",
         "group": "Data",
-        "hint": "a struct's bytes, padding and size",
+        "hint": "bytes, fields and padding",
         "icon": "▤",
-        "keywords": "struct padding alignment repr offsets cache line bytes size",
+        "keywords": "struct layout alignment repr offsets cache line size",
         "label": "Memory layout",
         "picker": null,
-        "title": "Memory layout",
         "tone": null
       },
       "name": "memory",
@@ -517,12 +507,11 @@
       "menu": {
         "code": "SL",
         "group": "Data",
-        "hint": "the reader moves a value and sees what follows",
+        "hint": "the reader changes a number",
         "icon": "◧",
         "keywords": "interactive explore slider simulate formula quorum calculator widget",
-        "label": "Sliders to try",
+        "label": "Sliders",
         "picker": null,
-        "title": "Sliders",
         "tone": null
       },
       "name": "explore",
@@ -555,19 +544,18 @@
       "menu": {
         "code": "TY",
         "group": "Data",
-        "hint": "HTML and a script in a sealed frame",
+        "hint": "something to press and try",
         "icon": "◉",
         "keywords": "toy interactive widget html javascript simulation play demo applet",
-        "label": "Small working toy",
+        "label": "Small toy",
         "picker": null,
-        "title": "Small toy",
         "tone": null
       },
       "name": "toy",
       "since": 43,
       "summary": "A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame.",
       "syntax": "`:::toy \"Title\"`; one or two sentences on what it lets the reader feel, which stand in its place where it cannot run, so the toy itself says what to press; then one ```html fence with the whole toy: a `<style>` if needed, the elements, one `<script>`. The page already styles words, `<button>` (`aria-pressed` for a choice, class `go` for the main one), a row of choices (`<div class=\"seg\" role=\"group\" aria-label=\"…\">`), `<input type=\"range\">` and text fields. Colours are `var(--fg)`, `--mut`, `--dim`, `--bg`, `--panel`, `--raise`, `--line`, `--acc`, `--fnc`, `--vio`, `--grn`, `--warn`, `--bad`, and `--acc-bg` (also `-bg` for the others), never hex; letters are `var(--sans)` and `var(--mono)`. It must fit 320 px, be used with the keyboard (real buttons and inputs), move only after a press or not at all when `prefers-reduced-motion` is `reduce`, and weigh under 60 KB. It reaches no network, no storage and no file. What changes is said in an element with `aria-live=\"polite\"`. Heights in `vh` do not work.",
-      "whenToUse": "An idea that only shows itself when the reader acts on it and no other block can do: two workers taking jobs, a cache that evicts, a protocol with a lost message. Sliders with formulas are `explore`, steps the reader only watches are `diagram-sequence`, and code to run is a code block with `run=\"true\"`."
+      "whenToUse": "An idea that only shows itself when the reader acts on it and no other block can do: two workers taking jobs, a cache that evicts, a protocol with a lost message. Sliders with formulas are `explore`, steps the reader only watches are `step-by-step`, and code to run is a code block with `run=\"true\"`."
     },
     {
       "a11y": "",
@@ -588,17 +576,16 @@
       "menu": {
         "code": "∑",
         "group": "Media",
-        "hint": "display maths",
+        "hint": "a formula on its own line",
         "icon": "∑",
-        "keywords": "math latex katex",
+        "keywords": "math maths latex katex",
         "label": "Equation",
         "picker": null,
-        "title": "Equation",
         "tone": null
       },
       "name": "math",
       "since": 1,
-      "summary": "A display equation in LaTeX.",
+      "summary": "A formula on a line of its own, in LaTeX.",
       "syntax": "`:::math`, body is LaTeX without `$` delimiters.",
       "whenToUse": "A formula that deserves its own line."
     },
@@ -635,7 +622,6 @@
         "keywords": "trace assistant run replay export steps ai",
         "label": "Recorded run",
         "picker": "trace",
-        "title": "Recorded run",
         "tone": "var(--vio)"
       },
       "name": "trace",
@@ -672,12 +658,11 @@
       "menu": {
         "code": "CP",
         "group": "Media",
-        "hint": "several files with a walkthrough",
+        "hint": "files in tabs, or a few lines at a time",
         "icon": "{ }",
         "keywords": "codebase files folder repo project multi file walkthrough",
         "label": "Code project",
         "picker": "codebase",
-        "title": "Code project",
         "tone": "var(--vio)"
       },
       "name": "codebase",
@@ -704,12 +689,11 @@
       "menu": {
         "code": "TL",
         "group": "Structure",
-        "hint": "dated entries",
+        "hint": "dates down a line",
         "icon": "◷",
         "keywords": "calendar dates history years",
         "label": "Timeline",
         "picker": null,
-        "title": "Timeline",
         "tone": "var(--acc)"
       },
       "name": "timeline",
@@ -742,10 +726,9 @@
         "group": "Structure",
         "hint": "instructions a reader ticks off",
         "icon": "①",
-        "keywords": "numbered procedure how to tutorial instructions checklist runbook guide",
-        "label": "Steps",
+        "keywords": "steps numbered procedure tutorial instructions checklist runbook guide",
+        "label": "How-to steps",
         "picker": null,
-        "title": "Steps",
         "tone": null
       },
       "name": "steps",
@@ -791,7 +774,6 @@
         "keywords": "tabs concept versions switch",
         "label": "Tabs",
         "picker": null,
-        "title": "Tabs",
         "tone": null
       },
       "name": "tabs",
@@ -834,7 +816,6 @@
         "keywords": "bookmark link card url preview video youtube embed talk",
         "label": "Link card",
         "picker": null,
-        "title": "Link card",
         "tone": null
       },
       "name": "link-card",
@@ -904,15 +885,14 @@
         "group": "Structure",
         "hint": "phases with their decisions",
         "icon": "≡",
-        "keywords": "phases decisions",
-        "label": "Build accordion",
+        "keywords": "accordion decisions migration",
+        "label": "Build phases",
         "picker": null,
-        "title": "Build accordion",
         "tone": null
       },
       "name": "accordion",
       "since": 1,
-      "summary": "A numbered phase that opens to its decisions.",
+      "summary": "The numbered phases of a build, each opening to its decisions.",
       "syntax": "`:::accordion N \"Phase title\" \"subtitle\" [color] [open]` (N is a number; `open` starts it expanded) containing `:::decision Title` children (title is bare text, no quotes). Decision body is plain text.",
       "whenToUse": "A build or migration in phases, each with the decisions and reasons behind it."
     },
@@ -938,12 +918,11 @@
       "menu": {
         "code": "SIG",
         "group": "Structure",
-        "hint": "decisions and why",
+        "hint": "what was decided and why",
         "icon": "◈",
-        "keywords": "decisions",
-        "label": "Design signals",
+        "keywords": "signals choices reasons",
+        "label": "Design decisions",
         "picker": null,
-        "title": "Design signals",
         "tone": null
       },
       "name": "signals",
@@ -972,10 +951,9 @@
         "group": "Structure",
         "hint": "label and value pills",
         "icon": "◦",
-        "keywords": "facts",
-        "label": "Meta pills",
+        "keywords": "meta label value facts",
+        "label": "Fact pills",
         "picker": null,
-        "title": "Meta pills",
         "tone": null
       },
       "name": "meta-pills",
@@ -1010,12 +988,11 @@
       "menu": {
         "code": "ICO",
         "group": "Structure",
-        "hint": "A stack of cards, each with an icon, a title and a description.",
+        "hint": "an icon, a title and a line each",
         "icon": "▤",
         "keywords": "icons cards",
         "label": "Icon cards",
         "picker": null,
-        "title": "Icon cards",
         "tone": null
       },
       "name": "icon-cards",
@@ -1042,19 +1019,18 @@
       "menu": {
         "code": "MX",
         "group": "Data",
-        "hint": "who talks to whom",
+        "hint": "options against criteria",
         "icon": "▦",
-        "keywords": "table protocol",
-        "label": "Communication matrix",
+        "keywords": "table compare communication protocol",
+        "label": "Comparison matrix",
         "picker": null,
-        "title": "Communication matrix",
         "tone": null
       },
       "name": "matrix",
       "since": 1,
-      "summary": "A comparison or communication table.",
+      "summary": "A table in a frame: options against criteria, or who talks to whom.",
       "syntax": "`:::matrix`, body is a Markdown table with a header row and a `|---|` separator.",
-      "whenToUse": "Options against criteria, or who talks to whom, as a table with a framed look."
+      "whenToUse": "Options against the same criteria, or parts against parts, when the table is the point of the passage. A small table in passing is a Markdown table."
     },
     {
       "a11y": "",
@@ -1080,10 +1056,9 @@
         "group": "Data",
         "hint": "components and what they do",
         "icon": "▣",
-        "keywords": "grid",
+        "keywords": "components services",
         "label": "Coverage grid",
         "picker": null,
-        "title": "Coverage grid",
         "tone": null
       },
       "name": "grid",
@@ -1112,10 +1087,9 @@
         "group": "Data",
         "hint": "tools and their jobs",
         "icon": "⚙",
-        "keywords": "stack tools",
-        "label": "Tech stack grid",
+        "keywords": "tools crates libraries",
+        "label": "Tech stack",
         "picker": null,
-        "title": "Tech stack",
         "tone": null
       },
       "name": "stack",
@@ -1151,7 +1125,6 @@
         "keywords": "services",
         "label": "Service cards",
         "picker": null,
-        "title": "Service cards",
         "tone": null
       },
       "name": "cards",

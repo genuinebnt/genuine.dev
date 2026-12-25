@@ -10,7 +10,8 @@
 
 import type { AccessIssue } from "./renderWasm";
 import catalogue from "./catalogue.generated.json";
-import { meaningDelta, shapeOf, shapeOnlyTargets, type MeaningDelta } from "./convert";
+import { kindOf } from "./blockKinds";
+import { meaningDelta, shapeOnlyTargets, type MeaningDelta } from "./convert";
 
 /** One proposed layout, as the server returns it. */
 export interface Layout {
@@ -122,7 +123,7 @@ export function visualCandidates(blocks: string[]): Candidate[] {
   blocks.forEach((markdown, index) => {
     const source = markdown.trim();
     if (!source || /^(#|```|~~~|:::|\||!\[)/.test(source)) return;
-    const shape = shapeOf(source);
+    const shape = kindOf(source);
     if (shape === "bullets" || shape === "numbers") {
       const rows = source.split("\n").length;
       if (rows >= 3 && shapeOnlyTargets(source).includes("stack")) found.push({ index, markdown: source, reason: `a list of ${rows} pairs` });
@@ -148,7 +149,7 @@ export function diagramHint(sections: { heading: string; markdown: string }[], h
 
 /** Whether the document already has a figure the visual pass need not suggest. `:::flow` is what the assistant draws boxes and arrows with. */
 export function hasFigure(markdown: string): boolean {
-  return /^:::(flow|diagram|svg|safe-svg|diagram-sequence|mermaid)\b/m.test(markdown);
+  return /^:::(flow|diagram|svg|safe-svg|step-by-step|diagram-sequence|mermaid)\b/m.test(markdown);
 }
 
 /** How many "never suggest this" blocks the editor remembers; older ones fall off. */

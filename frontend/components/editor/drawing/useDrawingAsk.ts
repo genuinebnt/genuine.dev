@@ -4,7 +4,11 @@ import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askBlock, numbersNotSaid, type AskedPart, type BlockProposal, type Eyes } from "../../../lib/editor/askBlock";
 import { flowParts } from "../../../lib/editor/askFlow";
-import { askNoun, isPicture } from "../../../lib/editor/askKinds";
+import { isPicture } from "../../../lib/editor/askKinds";
+import { aNoun, kindById, kindOf, nounOf } from "../../../lib/editor/blockKinds";
+import { kindAsked } from "../../../lib/editor/kindAsked";
+import { runAction } from "../../../lib/actions/registry";
+import { isDrawing } from "../extensions/drawingAsk";
 import { looksLikeBoxes } from "../../../lib/editor/askSvg";
 import { writeRecipe } from "../../../lib/editor/drawingRecipe";
 import { loadedRenderer, type FlowEdit } from "../../../lib/editor/renderWasm";
@@ -29,6 +33,9 @@ export type AskPhase =
   /** An old drawing beside the one its recipe draws. */
   | { name: "compare"; block: string; missing: string[]; question: string | null; part: AskedPart | null };
 
+/** The name a code block has here, where the others have their directive's. */
+export const CODE = "code";
+
 /** Long enough for one change to land before the next starts. */
 const SHOW_MS = 620;
 
@@ -37,7 +44,7 @@ const UNCHANGED = "Nothing was changed.";
 /** Asks about the visual block at `getPos()`, and keeps what comes back until it is kept or thrown away. */
 export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Editor; getPos: () => number | undefined; drawing: DrawingSource; write: (next: DrawingSource) => void }) {
   const [phase, setPhase] = useState<AskPhase>({ name: "idle" });
-  const noun = askNoun(drawing.name);
+  const noun = nounOfBlock(drawing);
   // The bridge is not React state, so what was just allowed is remembered here for the box to say so at once.
   const [isAllowed, setIsAllowed] = useState(false);
   const hidesSection = !isAllowed && editor.storage.bridge.assist.hidesSection;
@@ -95,7 +102,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 
   const askAbout = useCallback(
     (asked: DrawingSource, question: string, part: AskedPart | null) =>
-      request(`Reading the ${askNoun(asked.name)}${hidesSection ? "" : " and the text around it"}`, (ask, abandoned, around, eyes) => answered(ask, asked, question, part, around, abandoned, eyes)),
+      request(`Reading the ${nounOfBlock(asked)}${hidesSection ? "" : " and the text around it"}`, (ask, abandoned, around, eyes) => answered(ask, asked, question, part, around, abandoned, eyes)),
     [request, hidesSection],
   );
 
@@ -115,7 +122,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
     [drawing, request],
   );
   const run = useCallback(
-    (question: string, part: AskedPart | null) => (isPicture(drawing.name) && looksLikeBoxes(drawing.source) ? toRecipe(question, part) : askAbout(drawing, question, part)),
+    (question: string, part: AskedPart | null) => (isPicture(drawing.name) && looksLikeBoxes(drawing.source) && !kindAsked(question, kindOf(drawing.source)) ? toRecipe(question, part) : askAbout(drawing, question, part)),
     [drawing, askAbout, toRecipe],
   );
 
@@ -135,6 +142,19 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
   const put = (next: DrawingSource, note: string) => {
     write(next);
     setPhase({ name: "idle", note, undo: { before: drawing, after: next.source } });
+  };
+  /** Puts another kind of block in this one's place. One that is asked about as this is keeps the box, and its Undo. */
+  const replace = (block: string, kind: string) => {
+    const directive = kindById(kind)?.directive;
+    if (drawing.name !== CODE && directive && isDrawing({ type: { name: "directive" }, attrs: { name: directive } })) {
+      put({ name: directive, source: block }, `It is ${aNoun(kind)} now.`);
+      return;
+    }
+    const pos = getPos();
+    const node = pos === undefined ? null : editor.state.doc.nodeAt(pos);
+    if (pos === undefined || !node) return;
+    setPhase({ name: "idle" });
+    runAction("editor.putIn", { from: pos, to: pos + node.nodeSize, markdown: block });
   };
   return {
     phase,
@@ -166,7 +186,10 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
     peek: () => phase.name === "ready" && setPhase({ ...phase, before: !phase.before }),
     discard: () => setPhase({ name: "idle", note: UNCHANGED }),
     keep: () => {
-      if (phase.name === "ready" && preview && preview.made > 0) put({ name: drawing.name, source: preview.block }, preview.made === 1 ? "1 change kept." : `${preview.made} changes kept.`);
+      if (phase.name !== "ready" || !preview || preview.made === 0) return;
+      const { becomes } = phase.proposal;
+      if (becomes) replace(preview.block, becomes.kind);
+      else put({ name: drawing.name, source: preview.block }, preview.made === 1 ? "1 change kept." : `${preview.made} changes kept.`);
     },
     /** Makes changes that need no model, such as a number the text now says differently. */
     apply: (edits: FlowEdit[], note: string) => {
@@ -191,10 +214,10 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 /** Asks, and says what is to be shown for the answer. */
 async function answered(ask: SeeingAsk, asked: DrawingSource, question: string, part: AskedPart | null, around: string, abandoned: () => boolean, eyes: Eyes): Promise<AskPhase> {
   const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned, eyes);
-  if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], askNoun(asked.name))} ${UNCHANGED}` };
+  if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], answer.notAs ? `could not be used as ${aNoun(answer.notAs)}` : `does not fit this ${nounOfBlock(asked)}`)} ${UNCHANGED}` };
   const proposal: Checked = { ...answer.proposal, notSaid: numbersNotSaid(asked.name, answer.proposal, around) };
   if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };
-  return motionIsReduced() ? ready(proposal) : { name: "show", proposal, shown: 0 };
+  return motionIsReduced() || proposal.becomes ? ready(proposal) : { name: "show", proposal, shown: 0 };
 }
 
 /** The part of the new drawing that has the name of the one tapped in the old. */
@@ -203,7 +226,10 @@ function samePart(block: string, part: AskedPart | null): AskedPart | null {
   return read && "ok" in read ? (flowParts(read.ok.spec, read.ok.drawn.wide.edges).find(({ name }) => name === part.name) ?? null) : null;
 }
 
+/** What a block is called in a sentence. */
+export const nounOfBlock = ({ name, source }: DrawingSource) => nounOf(kindOf(source) ?? name);
+
 /** Why an answer was thrown away; how it should have been written is between the model and the check. */
-const unusable = (problem: string, noun: string) => (/JSON|neither words/.test(problem) ? "The AI's answer could not be read. Ask again, or in other words." : `The answer does not fit this ${noun}: ${problem.replace(/^`:::[\w-]+`: /, "").replace(/`/g, "").replace(/\.$/, "")}.`);
+const unusable = (problem: string, why: string) => (/JSON|neither words/.test(problem) ? "The AI's answer could not be read. Ask again, or in other words." : `The answer ${why}: ${problem.replace(/^`:::[\w-]+`: /, "").replace(/`/g, "").replace(/\.$/, "")}.`);
 const firstOf = (count: number) => new Set(Array.from({ length: count }, (_, index) => index));
 const ready = (proposal: Checked): AskPhase => ({ name: "ready", proposal, ticked: firstOf(proposal.changes.length), before: false });

@@ -16,7 +16,7 @@ use crate::error::AppError;
 
 /// A drawing written into an answer. Follows `DRAWING` in `frontend/lib/agent/finished/kinds.ts`, which decides what is shown as
 /// one, in the syntax Postgres and Rust share.
-const DRAWING: &str = "<svg|```mermaid|:::(flow|diagram|diagram-sequence|mermaid|safe-svg|chart|memory|explore|timeline|trace|toy)([^a-z-]|$)";
+const DRAWING: &str = "<svg|```mermaid|:::(flow|diagram|step-by-step|diagram-sequence|mermaid|safe-svg|chart|memory|explore|timeline|trace|toy)([^a-z-]|$)";
 /// A code block that names its language, other than a mermaid drawing. One without a language looks the same as the end of any
 /// other, so it is not counted.
 const CODE: &str = "```([a-ln-z]|m[a-df-z]|me[a-qs-z]|mer[a-ln-z])|:::codebase";

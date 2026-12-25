@@ -702,7 +702,7 @@ mod tests {
         let (stepped, _) = proposed(Operation::Animate, &body, &animate).expect("stepped");
         let after = applied(&body, &stepped);
         assert!(
-            after.contains(":::diagram-sequence\n:::step \"Start\""),
+            after.contains(":::step-by-step\n:::step \"Start\""),
             "{after}"
         );
         assert!(after.ends_with(":::\n\nLast paragraph.\n"), "{after}");

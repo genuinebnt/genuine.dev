@@ -4,11 +4,12 @@ import { useCallback, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
 import { adminAiCompose, adminCheckProposal, type AiComposeOut } from "../../lib/admin/client";
-import { proposeBlock } from "../../lib/editor/blockProposal";
+import { aNoun, kindById } from "../../lib/editor/blockKinds";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
-import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
+import { keepSentence, type MeaningDelta } from "../../lib/editor/convert";
 import { answerThatPasses, type Checking } from "../../lib/editor/proposalChecks";
 import { lintMermaid } from "../../lib/editor/rustTypes";
+import { changeOfMeaning, isOfKind, offencesOf, writeKind } from "../../lib/editor/writeKind";
 import { tryToy } from "../../lib/toy/trial";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
@@ -34,11 +35,11 @@ export type Verify = (answer: string) => string[];
 
 /**
  * What a run asks beyond the instruction: whether the answer must keep the words, any extra check of it, and, for "turn this into a
- * block", the directive, whose arguments the model then fills in as data (W9) instead of writing the opening line. `words` are the
- * selected words when `target` is wider than the selection, as it is when an ask is repeated. `keptTo` sends an answer that did more
- * than was asked back to the model.
+ * block", the kind it becomes, which the answer then is or there is none; `bare` when nothing else was asked, so that an exact conversion
+ * does it. `words` are the selected words when `target` is wider than the selection, as it is when an ask is repeated. `keptTo` sends an
+ * answer that did more than was asked back to the model.
  */
-export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; words?: string; keptTo?: KeptTo };
+export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; bare?: boolean; words?: string; keptTo?: KeptTo };
 export type KeptTo = (original: string, answer: string) => string | null;
 
 /** `target` covers whole blocks when it replaces: the text the model is shown (`selection`) and the text its answer takes the place of are the same. */
@@ -50,7 +51,7 @@ export type Checked = {
   verdict: Verdict;
   /** What the answer adds to the draft's accessibility and motion problems (W21). */
   audit: AccessIssue[];
-  /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing. */
+  /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing, or when they cannot be told apart. */
   meaning: MeaningDelta | null;
   /** What the run's own `verify` found in the answer (for example a quote that is not in the code); shown, not blocking. */
   notes: string[];
@@ -71,7 +72,7 @@ function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string,
   return {
     verdict: verdictOf(diagnostics),
     audit: renderer.accessIssues(inPlace(asked, markdown), inPlace(asked, asked.selection)),
-    meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
+    meaning: replaces ? changeOfMeaning(renderer, asked.selection, markdown) : null,
     notes: asked.verify?.(markdown) ?? [],
   };
 }
@@ -174,18 +175,21 @@ export function useComposer(deps: {
           document: markdown(),
           meta: postBrief(fields()),
         };
-        // Arguments as data first; when the renderer never accepts them, the free-form route (with its own linter loop) still answers.
-        const structured = options.block
-          ? await proposeBlock(async (task, text) => (await adminAiCompose({ ...request, instruction: task, selection: text, text_only: true })).markdown.trim(), renderer, options.block, asked.instruction, selection || doc.textBetween(target.from, target.to, "\n"))
+        const { block } = options;
+        const written = block
+          ? await writeKind(async (task, text) => (await adminAiCompose({ ...request, instruction: task, selection: text, text_only: true })).markdown.trim(), renderer, { source: selection, to: block, question: asked.instruction, bare: options.bare }, () => ticket !== latest.current)
           : null;
+        if (ticket !== latest.current) return;
+        if (block && written && !written.ok) throw new Error(`It could not be written as ${aNoun(block)}: ${written.problems[0]}`);
         // Before anything previews it: an answer that would run or call out is not shown at all.
         const safe = (answer: AiComposeOut) => {
-          const refused = renderer.proposalProblems(answer.markdown, asked.selection);
+          const refused = offencesOf(renderer, answer.markdown, asked.selection);
           if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
+          if (block && !isOfKind(answer.markdown, block)) throw new Error(`The answer was not used: it was not ${aNoun(block)}`);
           return answer;
         };
-        const first: AiComposeOut = structured?.ok
-          ? { markdown: structured.markdown, diagnostics: [], attempts: structured.tries, directives: [options.block ?? ""] }
+        const first: AiComposeOut = written?.ok
+          ? { markdown: written.block, diagnostics: renderer.render(written.block).diagnostics, attempts: written.tries, directives: block && kindById(block)?.directive ? [block] : [] }
           : await adminAiCompose(request);
         if (ticket !== latest.current) return;
         const { answer: result, passed, corrections } = await answerThatPasses(

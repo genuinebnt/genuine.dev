@@ -51,8 +51,10 @@
       "content": true
     },
     {
-      "name": "diagram-sequence",
-      "aliases": [],
+      "name": "step-by-step",
+      "aliases": [
+        "diagram-sequence"
+      ],
       "children": [
         "step"
       ],
@@ -230,158 +232,501 @@
       "content": false
     }
   ],
-  "shapes": [
+  "kinds": [
     {
       "id": "prose",
       "label": "Paragraph",
+      "hint": "plain sentences",
+      "is": "Plain sentences, in one paragraph or more.",
       "directive": null,
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
+      "written": "plain Markdown paragraphs",
+      "called": [
+        "text",
+        "plain text",
+        "prose",
+        "paragraphs"
+      ],
+      "group": "Blocks",
+      "target": true
     },
     {
       "id": "bullets",
       "label": "Bulleted list",
+      "hint": "points in no order",
+      "is": "A list of points in no order.",
       "directive": null,
-      "pairs": true,
-      "gives_up": null,
-      "takes": []
+      "written": "a Markdown list with `- ` before each item",
+      "called": [
+        "bullet list",
+        "bullet points",
+        "bullets",
+        "list"
+      ],
+      "group": "Blocks",
+      "target": true
     },
     {
       "id": "numbers",
       "label": "Numbered list",
+      "hint": "points in order",
+      "is": "A list whose order matters, a line or two each.",
       "directive": null,
-      "pairs": true,
-      "gives_up": null,
-      "takes": []
+      "written": "a Markdown list with `1. `, `2. ` before the items",
+      "called": [
+        "ordered list"
+      ],
+      "group": "Blocks",
+      "target": true
     },
     {
-      "id": "steps",
-      "label": "Steps",
-      "directive": "steps",
-      "pairs": true,
-      "gives_up": null,
-      "takes": []
+      "id": "tasks",
+      "label": "Task list",
+      "hint": "items to tick off",
+      "is": "Things to do, each with a box to tick.",
+      "directive": null,
+      "written": "a Markdown list with `- [ ] ` before each item",
+      "called": [
+        "checklist",
+        "to-do list",
+        "todo list"
+      ],
+      "group": "Blocks",
+      "target": true
     },
     {
-      "id": "stack",
-      "label": "Stack",
-      "directive": "stack",
-      "pairs": true,
-      "gives_up": null,
-      "takes": [
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "meta-pills",
-      "label": "Meta pills",
-      "directive": "meta-pills",
-      "pairs": true,
-      "gives_up": null,
-      "takes": [
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "icon-cards",
-      "label": "Icon cards",
-      "directive": "icon-cards",
-      "pairs": true,
-      "gives_up": "drops the icons",
-      "takes": [
-        "gives every card the same icon",
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "timeline",
-      "label": "Timeline",
-      "directive": "timeline",
-      "pairs": true,
-      "gives_up": "drops the current marker and icons",
-      "takes": [
-        "each item must start with a year",
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "matrix",
-      "label": "Matrix",
-      "directive": "matrix",
-      "pairs": true,
-      "gives_up": "drops the heading row",
-      "takes": [
-        "adds a heading row"
-      ]
-    },
-    {
-      "id": "grid",
-      "label": "Grid",
-      "directive": "grid",
-      "pairs": true,
-      "gives_up": null,
-      "takes": [
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "signals",
-      "label": "Signals",
-      "directive": "signals",
-      "pairs": true,
-      "gives_up": null,
-      "takes": [
-        "each item needs a label and a text"
-      ]
-    },
-    {
-      "id": "cards",
-      "label": "Cards",
-      "directive": "cards",
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
-    },
-    {
-      "id": "callout",
-      "label": "Callout",
-      "directive": "callout",
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
-    },
-    {
-      "id": "details",
-      "label": "Details",
-      "directive": "details",
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
-    },
-    {
-      "id": "quote",
+      "id": "blockquote",
       "label": "Quote",
-      "directive": "quote",
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
+      "hint": "words set in from the side",
+      "is": "Somebody's words set in from the side, with no source of its own.",
+      "directive": null,
+      "written": "Markdown lines that start with `> `",
+      "called": [
+        "block quote",
+        "blockquote"
+      ],
+      "group": "Blocks",
+      "target": true
+    },
+    {
+      "id": "table",
+      "label": "Table",
+      "hint": "one thing against another",
+      "is": "A plain table of rows and columns.",
+      "directive": null,
+      "written": "a Markdown table",
+      "called": [
+        "markdown table"
+      ],
+      "group": "Blocks",
+      "target": true
     },
     {
       "id": "code",
       "label": "Code block",
+      "hint": "highlighted, with a file name",
+      "is": "One listing of source code.",
       "directive": null,
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
+      "written": "a Markdown code fence that names its language",
+      "called": [
+        "code",
+        "code fence"
+      ],
+      "group": "Media",
+      "target": true
     },
     {
-      "id": "code-project",
+      "id": "sequence",
+      "label": "Sequence diagram",
+      "hint": "who says what, in order",
+      "is": "One still picture of messages: parts along the top, and arrows between them from first to last. Nothing in it plays.",
+      "directive": "mermaid",
+      "written": "`:::mermaid` holding a `sequenceDiagram`",
+      "called": [
+        "message diagram"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "states",
+      "label": "State diagram",
+      "hint": "a thing that changes state",
+      "is": "One still picture of the states one thing can be in and what moves it from one to the next.",
+      "directive": "mermaid",
+      "written": "`:::mermaid` holding a `stateDiagram-v2`",
+      "called": [
+        "state machine"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "callout",
+      "label": "Callout",
+      "hint": "warning, info, tip, success, danger, note",
+      "is": "A highlighted box with a title, tinted by a tone.",
+      "directive": "callout",
+      "written": null,
+      "called": [],
+      "group": "Text",
+      "target": true
+    },
+    {
+      "id": "aside",
+      "label": "Aside",
+      "hint": "avatar, name, a line in your voice",
+      "is": "A short note in a character's voice, with an emoji avatar.",
+      "directive": "aside",
+      "written": null,
+      "called": [],
+      "group": "Text",
+      "target": true
+    },
+    {
+      "id": "quote",
+      "label": "Pull quote",
+      "hint": "a quote with its source",
+      "is": "A pull quote with an attribution.",
+      "directive": "quote",
+      "written": null,
+      "called": [],
+      "group": "Text",
+      "target": true
+    },
+    {
+      "id": "details",
+      "label": "Details",
+      "hint": "collapsed until the reader opens it",
+      "is": "A section collapsed until the reader opens it.",
+      "directive": "details",
+      "written": null,
+      "called": [
+        "toggle",
+        "spoiler",
+        "collapsed section"
+      ],
+      "group": "Text",
+      "target": true
+    },
+    {
+      "id": "section",
+      "label": "Section label",
+      "hint": "a small label over a section",
+      "is": "A small label above a group of blocks.",
+      "directive": "section",
+      "written": null,
+      "called": [],
+      "group": "Text",
+      "target": false
+    },
+    {
+      "id": "flow",
+      "label": "Boxes and arrows",
+      "hint": "what connects to what",
+      "is": "Boxes joined by arrows, written one to a line and laid out by the site for a wide screen and for a phone.",
+      "directive": "flow",
+      "written": null,
+      "called": [
+        "flow",
+        "flow diagram",
+        "flow chart",
+        "flowchart",
+        "box diagram"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "diagram",
+      "label": "SVG drawing",
+      "hint": "an SVG drawn in the post's colours",
+      "is": "A still picture drawn by hand as SVG, in the site's colours.",
+      "directive": "diagram",
+      "written": null,
+      "called": [
+        "svg",
+        "still drawing"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "safe-svg",
+      "label": "Pasted SVG",
+      "hint": "an SVG from elsewhere, made safe",
+      "is": "An SVG from elsewhere, with scripts, links and embedded content taken out.",
+      "directive": "safe-svg",
+      "written": null,
+      "called": [],
+      "group": "Diagrams",
+      "target": false
+    },
+    {
+      "id": "step-by-step",
+      "label": "Step-by-step drawing",
+      "hint": "a drawing the reader plays",
+      "is": "A drawing told in steps: one picture and one caption at a time, with Back, Next and Play.",
+      "directive": "step-by-step",
+      "written": null,
+      "called": [
+        "diagram-sequence",
+        "step by step diagram",
+        "step by step animation",
+        "stepped drawing",
+        "stepped diagram",
+        "drawing in steps",
+        "diagram in steps",
+        "drawing with steps",
+        "diagram with steps"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "mermaid",
+      "label": "Mermaid diagram",
+      "hint": "a picture from Mermaid text",
+      "is": "One still picture drawn from Mermaid text: a sequence diagram, a state diagram or another kind Mermaid has.",
+      "directive": "mermaid",
+      "written": null,
+      "called": [
+        "mermaid"
+      ],
+      "group": "Diagrams",
+      "target": true
+    },
+    {
+      "id": "chart",
+      "label": "Chart",
+      "hint": "numbers side by side",
+      "is": "A bar chart drawn from a table of numbers.",
+      "directive": "chart",
+      "written": null,
+      "called": [
+        "bar chart",
+        "bar graph",
+        "graph"
+      ],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "memory",
+      "label": "Memory layout",
+      "hint": "bytes, fields and padding",
+      "is": "A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types.",
+      "directive": "memory",
+      "written": null,
+      "called": [
+        "struct layout",
+        "byte layout"
+      ],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "explore",
+      "label": "Sliders",
+      "hint": "the reader changes a number",
+      "is": "Sliders a reader moves, with dots, computed numbers and a verdict that follow from them.",
+      "directive": "explore",
+      "written": null,
+      "called": [
+        "slider",
+        "interactive sliders"
+      ],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "toy",
+      "label": "Small toy",
+      "hint": "something to press and try",
+      "is": "A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame.",
+      "directive": "toy",
+      "written": null,
+      "called": [
+        "toy",
+        "interactive toy"
+      ],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "math",
+      "label": "Equation",
+      "hint": "a formula on its own line",
+      "is": "A formula on a line of its own, in LaTeX.",
+      "directive": "math",
+      "written": null,
+      "called": [
+        "formula"
+      ],
+      "group": "Media",
+      "target": true
+    },
+    {
+      "id": "trace",
+      "label": "Recorded run",
+      "hint": "an assistant run readers can step through",
+      "is": "A recorded run of the assistant that readers step through.",
+      "directive": "trace",
+      "written": null,
+      "called": [],
+      "group": "Media",
+      "target": false
+    },
+    {
+      "id": "codebase",
       "label": "Code project",
-      "directive": null,
-      "pairs": false,
-      "gives_up": null,
-      "takes": []
+      "hint": "files in tabs, or a few lines at a time",
+      "is": "A small program as files in tabs, with an optional walkthrough.",
+      "directive": "codebase",
+      "written": null,
+      "called": [
+        "code walkthrough"
+      ],
+      "group": "Media",
+      "target": true
+    },
+    {
+      "id": "timeline",
+      "label": "Timeline",
+      "hint": "dates down a line",
+      "is": "Dated entries down a vertical line, newest first.",
+      "directive": "timeline",
+      "written": null,
+      "called": [],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "steps",
+      "label": "How-to steps",
+      "hint": "instructions a reader ticks off",
+      "is": "Instructions in numbered steps, each with room for text, code and pictures. A reader ticks a number when it is done.",
+      "directive": "steps",
+      "written": null,
+      "called": [
+        "instructions"
+      ],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "tabs",
+      "label": "Tabs",
+      "hint": "one version at a time",
+      "is": "Versions of one thing, in tabs or side by side.",
+      "directive": "tabs",
+      "written": null,
+      "called": [
+        "side by side"
+      ],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "link-card",
+      "label": "Link card",
+      "hint": "a link with its title, or a YouTube video",
+      "is": "One link as a card: its title, a line about it and its site. A YouTube video plays in it.",
+      "directive": "link-card",
+      "written": null,
+      "called": [],
+      "group": "Media",
+      "target": false
+    },
+    {
+      "id": "accordion",
+      "label": "Build phases",
+      "hint": "phases with their decisions",
+      "is": "The numbered phases of a build, each opening to its decisions.",
+      "directive": "accordion",
+      "written": null,
+      "called": [],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "signals",
+      "label": "Design decisions",
+      "hint": "what was decided and why",
+      "is": "A grid of design decisions with the reason for each.",
+      "directive": "signals",
+      "written": null,
+      "called": [],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "meta-pills",
+      "label": "Fact pills",
+      "hint": "label and value pills",
+      "is": "Small label and value pills.",
+      "directive": "meta-pills",
+      "written": null,
+      "called": [],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "icon-cards",
+      "label": "Icon cards",
+      "hint": "an icon, a title and a line each",
+      "is": "A stack of cards, each with an icon, a title and a description.",
+      "directive": "icon-cards",
+      "written": null,
+      "called": [],
+      "group": "Structure",
+      "target": true
+    },
+    {
+      "id": "matrix",
+      "label": "Comparison matrix",
+      "hint": "options against criteria",
+      "is": "A table in a frame: options against criteria, or who talks to whom.",
+      "directive": "matrix",
+      "written": null,
+      "called": [
+        "matrix",
+        "comparison table"
+      ],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "grid",
+      "label": "Coverage grid",
+      "hint": "components and what they do",
+      "is": "A coverage grid of short item and description pairs.",
+      "directive": "grid",
+      "written": null,
+      "called": [],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "stack",
+      "label": "Tech stack",
+      "hint": "tools and their jobs",
+      "is": "A grid of tools and the job each does.",
+      "directive": "stack",
+      "written": null,
+      "called": [],
+      "group": "Data",
+      "target": true
+    },
+    {
+      "id": "cards",
+      "label": "Service cards",
+      "hint": "one card per service",
+      "is": "A grid of cards, one per service or bounded context.",
+      "directive": "cards",
+      "written": null,
+      "called": [],
+      "group": "Data",
+      "target": true
     }
   ],
   "conversions": [
@@ -927,15 +1272,27 @@
     },
     {
       "from": "code",
-      "to": "code-project",
+      "to": "codebase",
       "route": "shape",
       "note": "gives the file a name from its language"
     },
     {
-      "from": "code-project",
+      "from": "codebase",
       "to": "code",
       "route": "shape",
       "note": "needs a single file with no walkthrough"
+    },
+    {
+      "from": "table",
+      "to": "matrix",
+      "route": "shape",
+      "note": ""
+    },
+    {
+      "from": "matrix",
+      "to": "table",
+      "route": "shape",
+      "note": ""
     },
     {
       "from": "prose",
@@ -1020,6 +1377,96 @@
       "to": "prose",
       "route": "model",
       "note": "drops the attribution"
+    },
+    {
+      "from": "sequence",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "the reader plays the messages one at a time"
+    },
+    {
+      "from": "sequence",
+      "to": "flow",
+      "route": "model",
+      "note": "says who talks to whom, not in which order"
+    },
+    {
+      "from": "sequence",
+      "to": "table",
+      "route": "model",
+      "note": "gives each message a row"
+    },
+    {
+      "from": "states",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "the reader plays one way through the states"
+    },
+    {
+      "from": "states",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, for a phone too"
+    },
+    {
+      "from": "mermaid",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, for a phone too"
+    },
+    {
+      "from": "mermaid",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "needs an order to play it in"
+    },
+    {
+      "from": "flow",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "needs an order to play it in"
+    },
+    {
+      "from": "flow",
+      "to": "sequence",
+      "route": "model",
+      "note": "needs the order of the messages"
+    },
+    {
+      "from": "diagram",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, so what was placed by hand moves"
+    },
+    {
+      "from": "diagram",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "shows its parts one after another"
+    },
+    {
+      "from": "step-by-step",
+      "to": "flow",
+      "route": "model",
+      "note": "one still drawing of all the steps"
+    },
+    {
+      "from": "step-by-step",
+      "to": "steps",
+      "route": "model",
+      "note": "keeps the captions, without the drawing"
+    },
+    {
+      "from": "chart",
+      "to": "table",
+      "route": "model",
+      "note": "gives the numbers as text"
+    },
+    {
+      "from": "table",
+      "to": "chart",
+      "route": "model",
+      "note": "needs a column of numbers"
     }
   ],
   "choices": [

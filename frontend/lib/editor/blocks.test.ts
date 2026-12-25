@@ -37,7 +37,7 @@ describe("insertMatches", () => {
   const labels = (query: string) => insertMatches(query).map((match) => match.item.label);
 
   it("finds a block by a keyword its name does not hold", () => {
-    expect(labels("spoiler")).toContain("Details / spoiler");
+    expect(labels("spoiler")).toContain("Details");
     expect(labels("dates")).toEqual(["Timeline"]);
   });
 

@@ -7,7 +7,7 @@ describe("MAKE_BLOCK_OPTIONS", () => {
     const fromMenu = INSERT_ITEMS.filter((item) => item.insert.kind === "markdown" && item.insert.source.startsWith(":::")).map((item) => item.id);
     expect(MAKE_BLOCK_OPTIONS.map((option) => option.item.id)).toEqual(fromMenu);
     expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "math")?.item.label).toBe("Equation");
-    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "diagram-sequence")?.directive).toBe("diagram-sequence");
+    expect(MAKE_BLOCK_OPTIONS.find((option) => option.item.id === "step-by-step")?.directive).toBe("step-by-step");
   });
 
   it("does not offer an image or a code fence, which are not directives", () => {
@@ -81,8 +81,8 @@ describe("verdictOf", () => {
 
 describe("describeAttempt", () => {
   it("names the directives and how many tries it took", () => {
-    expect(describeAttempt(["callout"], 1)).toBe("Uses callout");
-    expect(describeAttempt(["callout", "tabs"], 2)).toBe("Uses callout and tabs · tried twice");
+    expect(describeAttempt(["callout"], 1)).toBe("Uses Callout");
+    expect(describeAttempt(["callout", "tabs"], 2)).toBe("Uses Callout and Tabs · tried twice");
     expect(describeAttempt(["a", "b", "c"], 3)).toBe("Uses a, b and c · tried 3 times");
     expect(describeAttempt([], 1)).toBe("Plain Markdown");
   });

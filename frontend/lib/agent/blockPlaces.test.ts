@@ -22,15 +22,15 @@ describe("blocksWritten", () => {
     expect(blocksWritten("```md\n:::chart\na\n:::\n```\n```mermaid\nstateDiagram-v2\n  a --> b\n```")).toEqual(["states"]);
   });
 
-  it("calls boxes and arrows with steps what the reader does with them", () => {
-    expect(blocksWritten(":::flow\na -> b\n@step a\n:::")).toEqual(["step-by-step"]);
+  it("keeps boxes and arrows with steps apart from a drawing told in steps", () => {
+    expect(blocksWritten(":::flow\na -> b\n@step a\n:::\n\n:::step-by-step\n:::step \"a\"\n<svg/>\n:::\n:::")).toEqual(["flow", "step-by-step"]);
   });
 });
 
 describe("blockAdded", () => {
   it("says which block goes in and after what", () => {
     expect(blockAdded(insert("1", "chart"))).toEqual({ name: "chart", after: "The write path", inPlace: false });
-    expect(blockAdded({ tool: "docs.insert_diagram", args: { nodes: [], steps: [{}] } })).toEqual({ name: "step-by-step", after: "", inPlace: false });
+    expect(blockAdded({ tool: "docs.insert_diagram", args: { nodes: [], steps: [{}] } })).toEqual({ name: "flow", after: "", inPlace: false });
   });
 
   it("is nothing for a change of words or plain code", () => {

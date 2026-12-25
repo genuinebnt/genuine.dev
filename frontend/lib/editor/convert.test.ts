@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, keepEverySentenceInstruction, keepSentence, meaningDelta, shapeOf, shapeOnlyTargets } from "./convert";
+import { BLOCK_KINDS } from "./blockKinds";
+import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, keepEverySentenceInstruction, keepSentence, meaningDelta, shapeOnlyTargets } from "./convert";
 
 const LIST = "- Mutex: guards one value\n- RwLock: many readers or one writer\n- Atomic: lock-free for one word";
 
@@ -95,35 +96,36 @@ describe("code and its project", () => {
   const PROJECT = ':::codebase "main.rs"\n```rust filename="main.rs"\nfn main() {}\n```\n:::';
 
   it("names a code fence as a one-file project and takes the name off again", () => {
-    expect(convertShapeOnly(FENCE, "code-project")).toBe(PROJECT);
+    expect(convertShapeOnly(FENCE, "codebase")).toBe(PROJECT);
     expect(convertShapeOnly(PROJECT, "code")).toBe(FENCE);
   });
 
   it("does not turn a fence of an unknown language into a project, since the file would have no name", () => {
-    expect(convertShapeOnly("```brainfuck\n+++\n```", "code-project")).toBeNull();
+    expect(convertShapeOnly("```brainfuck\n+++\n```", "codebase")).toBeNull();
   });
 
   it("leaves a project with a walkthrough or a second file alone", () => {
     const walkthrough = ':::codebase "x"\n```rust filename="main.rs"\nfn main() {}\n```\n:::step main.rs 1\nStart here.\n:::\n:::';
-    expect(shapeOf(walkthrough)).toBeNull();
-    expect(shapeOf(':::codebase "x"\n```rust filename="a.rs"\n1\n```\n```rust filename="b.rs"\n2\n```\n:::')).toBeNull();
+    expect(convertShapeOnly(walkthrough, "code")).toBeNull();
+    expect(convertShapeOnly(':::codebase "x"\n```rust filename="a.rs"\n1\n```\n```rust filename="b.rs"\n2\n```\n:::', "code")).toBeNull();
   });
 
   it("keeps every line of the code when it changes shape", () => {
-    expect(meaningDelta(FENCE, convertShapeOnly(FENCE, "code-project")!).dropped).toEqual([]);
-  });
-});
-
-describe("shapeOf", () => {
-  it("names the shape of a list and of each directive it reads", () => {
-    expect(shapeOf(LIST)).toBe("bullets");
-    expect(shapeOf("1. a\n2. b")).toBe("numbers");
-    expect(shapeOf(":::meta-pills\nLanguage | Rust\n:::")).toBe("meta-pills");
-    expect(shapeOf(":::mermaid\ngraph TD\n:::")).toBeNull();
+    expect(meaningDelta(FENCE, convertShapeOnly(FENCE, "codebase")!).dropped).toEqual([]);
   });
 });
 
 describe("CONVERSION_MATRIX", () => {
+  it("takes every kind of block to every other, each with something to say about it", () => {
+    const targets = BLOCK_KINDS.filter(({ target }) => target).map(({ id }) => id);
+    for (const { id, directive } of BLOCK_KINDS) {
+      const reached = CONVERSION_MATRIX[id].map(({ to }) => to).sort();
+      // A sequence diagram is a Mermaid diagram as it is.
+      expect(reached, id).toEqual(targets.filter((to) => to !== id && to !== directive).sort());
+      expect(CONVERSION_MATRIX[id].filter(({ note, usual }) => !note && !usual), id).toEqual([]);
+    }
+  });
+
   it("is the catalogue's: every exact conversion it lists is one this module can write", () => {
     const sample = "- 2026 Shipped: the reader\n- 2025 Started: the editor";
     const unwritten: string[] = [];
@@ -139,7 +141,7 @@ describe("CONVERSION_MATRIX", () => {
 
   it("marks every exact conversion as shape and every one that must choose wording as model", () => {
     expect(CONVERSION_MATRIX.prose.every((conversion) => conversion.route === "model")).toBe(true);
-    expect(CONVERSION_MATRIX.stack.every((conversion) => conversion.route === "shape")).toBe(true);
+    expect(CONVERSION_MATRIX.stack.filter(({ usual }) => usual).every((conversion) => conversion.route === "shape")).toBe(true);
   });
 
   it("names what each shape-only conversion gives up", () => {
@@ -221,9 +223,9 @@ describe("keepSentence", () => {
 });
 
 describe("conversionInstruction", () => {
-  it("names the directive the text becomes and forbids adding to it", () => {
+  it("names the block the text becomes and forbids adding to it", () => {
     const instruction = conversionInstruction("bullets", "cards");
-    expect(instruction).toContain(":::cards");
+    expect(instruction).toContain("Service cards");
     expect(instruction).toContain("Keep every fact");
     expect(instruction).toContain(SHAPE_LABEL.bullets.toLowerCase());
   });

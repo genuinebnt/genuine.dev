@@ -3,7 +3,7 @@ import type { ChoreoCompiled, Renderer } from "./renderWasm";
 
 /**
  * Animation from steps (AGENT-PLAN W15). The model orders what happens to the parts of a drawing, by their ids; it never writes CSS,
- * keyframes or durations. The renderer turns the steps into stepped frames (`:::diagram-sequence`), a timeline to scrub and the
+ * keyframes or durations. The renderer turns the steps into stepped frames (`:::step-by-step`), a timeline to scrub and the
  * stylesheet, and says what it will not allow. Its refusals go back to the model for two corrections at most.
  */
 

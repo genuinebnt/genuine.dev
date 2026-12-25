@@ -110,7 +110,7 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::quote "attribution"` | `Quote` (with `Attribution`) |
 | `:::details "summary"` | `Toggle` |
 | `:::diagram` / `:::svg` | `Diagram` |
-| `:::diagram-sequence` / `:::step` | `DiagramSequence` / `DiagramStep` |
+| `:::step-by-step` / `:::step` | `DiagramSequence` / `DiagramStep` |
 | `:::trace <hash> "Caption"` | `Trace` (a recorded assistant run: the 64-character hash a run export gives, then an optional quoted caption; no body; the steps load from `/api/agent/snapshots/{hash}` when the block scrolls near) |
 | `:::mermaid` | `Mermaid` |
 | `:::math` | `Equation` |

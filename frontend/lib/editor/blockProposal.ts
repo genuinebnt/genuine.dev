@@ -1,5 +1,5 @@
 import registry from "./directives.generated.json";
-import { askUntilRight, parseJsonObject, type Ask } from "./repairLoop";
+import { askedAgain, askUntilRight, parseJsonObject, type Ask, type Attempt } from "./repairLoop";
 import type { Renderer } from "./renderWasm";
 
 /**
@@ -34,27 +34,29 @@ Example of the finished block:
 ${entry.example}`;
 }
 
-const repairInstruction = (first: string) => (previous: string, problems: string[]) =>
-  `${first}\nYour last answer was:\n${previous}\nThe renderer refused it:\n${problems.map((problem) => `- ${problem}`).join("\n")}\nAnswer with the corrected JSON only.`;
-
 export type Proposed = { ok: true; markdown: string; tries: number } | { ok: false; problems: string[]; tries: number };
 
+/** Looks at a block the renderer wrote: `value` is it when it can be used, `problems` what a second try should put right. */
+export type CheckProposed = (markdown: string) => Attempt<string> | Promise<Attempt<string>>;
+
+const asItIs: CheckProposed = (markdown) => ({ value: markdown, problems: [] });
+
 /** Asks for the arguments and body of a `directive` block that does `task` to `text`, and returns the Markdown the renderer wrote from them. */
-export async function proposeBlock(ask: Ask, renderer: Pick<Renderer, "blockMarkdown">, directive: string, task: string, text: string, abandoned: () => boolean = () => false): Promise<Proposed> {
+export async function proposeBlock(ask: Ask, renderer: Pick<Renderer, "blockMarkdown">, directive: string, task: string, text: string, abandoned: () => boolean = () => false, check: CheckProposed = asItIs): Promise<Proposed> {
   const entry = proposableEntry(directive);
   if (!entry) return { ok: false, problems: [`\`:::${directive}\` is not a block the model can propose`], tries: 0 };
   const first = blockProposalInstruction(entry, task);
   const result = await askUntilRight<string>(
     ask,
     first,
-    repairInstruction(first),
+    askedAgain(first),
     text,
     (answer) => {
       const proposal = parseJsonObject(answer) as { args?: Record<string, unknown>; body?: unknown } | null;
       if (!proposal) return { value: null, problems: ["the answer was not a JSON object"] };
       if (typeof proposal.body !== "string") return { value: null, problems: ['"body" must be text'] };
       const written = renderer.blockMarkdown({ directive, args: proposal.args ?? {}, body: proposal.body });
-      return "error" in written ? { value: null, problems: [written.error] } : { value: written.ok, problems: [] };
+      return "error" in written ? { value: null, problems: [written.error] } : check(written.ok);
     },
     abandoned,
   );

@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { AI_ACTIONS } from "./FormatStrip";
+import { askForKind } from "./askForKind";
 import { requestEdit, requestRewrite } from "./aiTasks";
 import { answerAboutSelection, askAboutSelection } from "./askAbout";
 import { useAssistantOn } from "../../lib/agent/available";
@@ -225,6 +226,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   };
   const ask = () => {
     if (!question.trim()) return;
+    if (askForKind(session, range, question)) return leave();
     if (asksQuestion(question)) {
       answerAboutSelection(session, kind, range, question, panelOn);
       return leave();

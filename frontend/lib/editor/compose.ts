@@ -4,6 +4,7 @@
  * No React and no editor here, so the choices are testable.
  */
 import { INSERT_ITEMS, type InsertItem } from "./blocks";
+import { nameOfKind } from "./blockKinds";
 import { toolsFor, type CaretKind, type Tool } from "./tools";
 
 export type { CaretKind } from "./tools";
@@ -50,9 +51,10 @@ export function verdictOf(diagnostics: { line: number; message: string }[]): Ver
     : { kind: "needs-a-look", problems: diagnostics.map((d) => `line ${d.line}: ${d.message}`) };
 }
 
-/** "Uses callout and tabs · tried twice", the line under the card's header. */
+/** "Uses Callout and Tabs · tried twice", the line under the card's header. */
 export function describeAttempt(directives: string[], attempts: number): string {
-  const uses = directives.length === 0 ? "Plain Markdown" : `Uses ${directives.length === 1 ? directives[0] : `${directives.slice(0, -1).join(", ")} and ${directives.at(-1)}`}`;
+  const names = directives.map(nameOfKind);
+  const uses = directives.length === 0 ? "Plain Markdown" : `Uses ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`}`;
   const tried = attempts <= 1 ? "" : attempts === 2 ? " · tried twice" : ` · tried ${attempts} times`;
   return `${uses}${tried}`;
 }

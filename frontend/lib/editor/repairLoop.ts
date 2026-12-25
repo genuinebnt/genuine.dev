@@ -7,6 +7,11 @@ export const INSTRUCTION_ROOM = 7_900;
 /** What goes back to a model whose changes make no difference to what is there. */
 export const CHANGES_NOTHING = 'what you propose is already so, and changes nothing. Propose what is not there yet, or leave "changes" empty and say in "answer" that nothing has to change';
 
+/** Lets a model that was asked for changes say that the author wants the whole block to be of another kind, which no change to it makes. */
+export const MAY_BE_ANOTHER_KIND = 'If what they ask for would make the whole block another kind of block (a table, a list, a chart, a drawing that plays in steps, boxes and arrows), answer {"another_kind": true} and nothing else.';
+export const ANOTHER_KIND = "another kind";
+export const saysAnotherKind = (reply: unknown): boolean => (reply as { another_kind?: unknown } | null)?.another_kind === true;
+
 export type Ask = (instruction: string, text: string) => Promise<string>;
 /** An `Ask` that can show the model pictures, as base64 PNGs. Only a model that reads them is given any. */
 export type SeeingAsk = (instruction: string, text: string, pictures?: string[]) => Promise<string>;

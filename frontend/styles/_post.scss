@@ -394,7 +394,7 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
   }
 }
 
-// ── the player (:::diagram-sequence) ─────────────────────────────────────────
+// ── the player (:::step-by-step) ─────────────────────────────────────────
 .pl {
   margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
   container: pl / inline-size;

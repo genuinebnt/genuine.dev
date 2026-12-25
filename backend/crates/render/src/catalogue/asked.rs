@@ -1,11 +1,11 @@
 //! The blocks the owner can ask for by name in a message to the assistant: `/chart` (board `docs/redesign/ChatBlocks.html`). First
-//! the ones people think of as drawings, called what a person calls them; then every other block of the registry under its own
-//! name. The message box offers this list (`frontend/lib/agent/askedBlocks.generated.json`), and the assistant is told the same one,
-//! so a name always means what the menu said.
+//! the ones people think of as drawings, then every other block, each under the one id and name it has everywhere (`kinds`). The message
+//! box offers this list (`frontend/lib/agent/askedBlocks.generated.json`), and the assistant is told the same one, so a name always
+//! means what the menu said.
 
 use serde::Serialize;
 
-use super::{ArgKind, DIRECTIVES, DirectiveSpec, Picker, Scope};
+use super::{ArgKind, DirectiveSpec, Kind, find, kinds};
 
 /// A block as the message box offers it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -14,7 +14,7 @@ pub struct AskedBlock {
     pub name: &'static str,
     pub label: &'static str,
     pub hint: &'static str,
-    pub keywords: &'static str,
+    pub keywords: String,
     /// Ways it can look, in the words the owner picks from.
     pub styles: Vec<String>,
     /// The directive that draws it, when it is one with a menu entry of its own.
@@ -23,142 +23,30 @@ pub struct AskedBlock {
     pub tone: Option<&'static str>,
     /// Offered with a drawing, before anything is typed.
     pub drawn: bool,
-    /// What it is in a post, for the assistant.
+    /// How it is written in a post, for the assistant; `None` for a directive, which is written under its own name.
     #[serde(skip)]
     pub is: Option<&'static str>,
 }
 
-struct Drawn {
-    name: &'static str,
-    label: &'static str,
-    hint: &'static str,
-    keywords: &'static str,
-    styles: &'static [&'static str],
-    directive: Option<&'static str>,
-    is: &'static str,
-}
-
-const DRAWN: [Drawn; 12] = [
-    Drawn {
-        name: "chart",
-        label: "Chart",
-        hint: "numbers side by side",
-        keywords: "bar graph benchmark",
-        styles: &["Lower is better", "Higher is better"],
-        directive: Some("chart"),
-        is: "`:::chart`",
-    },
-    Drawn {
-        name: "sequence",
-        label: "Sequence",
-        hint: "who says what, in order",
-        keywords: "messages calls",
-        styles: &[],
-        directive: None,
-        is: "`:::mermaid` holding a `sequenceDiagram`",
-    },
-    Drawn {
-        name: "flow",
-        label: "Boxes and arrows",
-        hint: "what connects to what",
-        keywords: "diagram architecture",
-        styles: &["Steps the reader plays", "Runs beside the text"],
-        directive: Some("flow"),
-        is: "`:::flow`",
-    },
-    Drawn {
-        name: "step-by-step",
-        label: "Step by step",
-        hint: "a drawing the reader plays",
-        keywords: "animation animate play steps",
-        styles: &["Runs beside the text"],
-        directive: Some("diagram-sequence"),
-        is: "`:::flow` with `@step` lines, or `:::diagram-sequence` when boxes and arrows cannot show it",
-    },
-    Drawn {
-        name: "table",
-        label: "Table",
-        hint: "one thing against another",
-        keywords: "compare matrix",
-        styles: &["Mark the better one"],
-        directive: None,
-        is: "a Markdown table",
-    },
-    Drawn {
-        name: "timeline",
-        label: "Timeline",
-        hint: "dates down a line",
-        keywords: "history years",
-        styles: &[],
-        directive: Some("timeline"),
-        is: "`:::timeline`",
-    },
-    Drawn {
-        name: "states",
-        label: "States",
-        hint: "a thing that changes state",
-        keywords: "machine mermaid",
-        styles: &[],
-        directive: None,
-        is: "`:::mermaid` holding a `stateDiagram-v2`",
-    },
-    Drawn {
-        name: "memory",
-        label: "Memory layout",
-        hint: "bytes, fields and padding",
-        keywords: "struct padding bytes",
-        styles: &[],
-        directive: Some("memory"),
-        is: "`:::memory`",
-    },
-    Drawn {
-        name: "sliders",
-        label: "Sliders",
-        hint: "the reader changes a number",
-        keywords: "explore interactive",
-        styles: &[],
-        directive: Some("explore"),
-        is: "`:::explore`",
-    },
-    Drawn {
-        name: "equation",
-        label: "Equation",
-        hint: "a formula on its own line",
-        keywords: "math formula latex",
-        styles: &[],
-        directive: Some("math"),
-        is: "`:::math`",
-    },
-    Drawn {
-        name: "code",
-        label: "Code walkthrough",
-        hint: "a few lines at a time",
-        keywords: "codebase explain",
-        styles: &["Side by side"],
-        directive: Some("codebase"),
-        is: "`:::codebase` with steps; side by side, `:::tabs side-by-side`",
-    },
-    Drawn {
-        name: "toy",
-        label: "Small toy",
-        hint: "something to press and try",
-        keywords: "interactive demo",
-        styles: &[],
-        directive: Some("toy"),
-        is: "`:::toy`",
-    },
+/// The kinds people think of as drawings, in the order the box offers them, each with the ways it can look that its arguments do not
+/// already say.
+const DRAWN: [(&str, &[&str]); 12] = [
+    ("chart", &["Lower is better", "Higher is better"]),
+    ("sequence", &[]),
+    ("flow", &["Steps the reader plays", "Runs beside the text"]),
+    ("step-by-step", &[]),
+    ("table", &["Mark the better one"]),
+    ("timeline", &[]),
+    ("states", &[]),
+    ("memory", &[]),
+    ("explore", &[]),
+    ("math", &[]),
+    ("codebase", &[]),
+    ("toy", &[]),
 ];
 
-/// Whether a block stands in the list under its own name: a recorded run is picked from a list, and a drawing from elsewhere is
-/// pasted, so neither is something to ask for.
-fn is_asked_by_its_own_name(spec: &DirectiveSpec) -> bool {
-    spec.scope == Scope::Content
-        && spec
-            .menu
-            .is_some_and(|menu| menu.picker != Some(Picker::Trace))
-        && spec.name != "safe-svg"
-        && DRAWN.iter().all(|drawn| drawn.directive != Some(spec.name))
-}
+/// Not something to ask for: a recorded run is picked from a list, and a drawing from elsewhere is pasted.
+const PICKED: [&str; 2] = ["trace", "safe-svg"];
 
 /// "side-by-side" as the owner reads it: "Side by side".
 fn worded(choice: &str) -> String {
@@ -183,53 +71,54 @@ fn styles_of(spec: &DirectiveSpec) -> Vec<String> {
 
 /// Every block a message can ask for, in the order the box offers them.
 pub fn asked_blocks() -> Vec<AskedBlock> {
-    let menu_of = |name: Option<&str>| {
-        DIRECTIVES
-            .iter()
-            .find(|spec| Some(spec.name) == name)
-            .and_then(|spec| spec.menu)
-    };
-    let drawn = DRAWN.iter().map(|block| AskedBlock {
-        name: block.name,
-        label: block.label,
-        hint: block.hint,
-        keywords: block.keywords,
-        styles: block.styles.iter().map(|&style| style.to_owned()).collect(),
-        directive: block.directive,
-        icon: menu_of(block.directive).map_or("", |menu| menu.icon),
-        tone: menu_of(block.directive).and_then(|menu| menu.tone),
-        drawn: true,
-        is: Some(block.is),
+    let known = kinds();
+    let drawn = DRAWN.iter().filter_map(|(id, styles)| {
+        let kind = known.iter().find(|kind| kind.id == *id)?;
+        Some(asked(
+            kind,
+            styles.iter().map(|&style| style.to_owned()).collect(),
+            true,
+        ))
     });
-    let others = DIRECTIVES
+    let others = known
         .iter()
-        .filter(|spec| is_asked_by_its_own_name(spec))
-        .filter_map(|spec| {
-            let menu = spec.menu?;
-            Some(AskedBlock {
-                name: spec.name,
-                label: menu.label,
-                hint: menu.hint,
-                keywords: menu.keywords,
-                styles: styles_of(spec),
-                directive: Some(spec.name),
-                icon: menu.icon,
-                tone: menu.tone,
-                drawn: false,
-                is: None,
-            })
+        .filter(|kind| {
+            kind.directive == Some(kind.id)
+                && !PICKED.contains(&kind.id)
+                && DRAWN.iter().all(|(id, _)| *id != kind.id)
+        })
+        .map(|kind| {
+            asked(
+                kind,
+                find(kind.id).map(styles_of).unwrap_or_default(),
+                false,
+            )
         });
     drawn.chain(others).collect()
+}
+
+fn asked(kind: &Kind, styles: Vec<String>, drawn: bool) -> AskedBlock {
+    let menu = find(kind.id).and_then(|spec| spec.menu);
+    AskedBlock {
+        name: kind.id,
+        label: kind.label,
+        hint: kind.hint,
+        keywords: menu.map_or_else(|| kind.called.join(" "), |menu| menu.keywords.to_owned()),
+        styles,
+        directive: menu.and(kind.directive),
+        icon: menu.map_or("", |menu| menu.icon),
+        tone: menu.and_then(|menu| menu.tone),
+        drawn,
+        is: kind.written,
+    }
 }
 
 /// How the assistant reads a message that asks for blocks: what each name means, and the lines the message box writes under the
 /// words for what was filled in (`frontend/lib/agent/blockAsk.ts`).
 pub fn asked_guide() -> String {
-    let (told, own): (Vec<_>, Vec<_>) = asked_blocks().into_iter().partition(|block| {
-        block
-            .is
-            .is_some_and(|is| is != format!("`:::{}`", block.name))
-    });
+    let (told, own): (Vec<_>, Vec<_>) = asked_blocks()
+        .into_iter()
+        .partition(|block| block.is.is_some());
     let told: Vec<_> = told
         .iter()
         .map(|block| format!("/{} is {}", block.name, block.is.unwrap_or_default()))
@@ -251,6 +140,7 @@ pub fn asked_guide() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::catalogue::DIRECTIVES;
 
     #[test]
     fn the_message_box_offers_what_the_assistant_is_told() {

@@ -306,27 +306,27 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `:::quote` | A pull quote with an attribution | attribution (quoted words, optional) |  |
 | `:::details` | A section collapsed until the reader opens it | summary (quoted words) |  |
 | `:::section` | A small label above a group of blocks | label (the rest of the line) |  |
-| `:::flow` | Boxes and arrows, written one to a line and laid out by the site for a wide screen and for a phone | caption (quoted words); follow (the word follow, or nothing, optional) |  |
-| `:::diagram` | A hand-drawn inline SVG in the site's colours | caption (quoted words, optional) |  |
-| `:::safe-svg` | An inline SVG with scripts, links and embedded content taken out | caption (quoted words, optional) |  |
-| `:::diagram-sequence` | A diagram the reader steps through (Back, Next, Play) | wide (the word wide, or nothing, optional) | `step` |
-| `:::mermaid` | A graph, flowchart or sequence diagram written as Mermaid text |  |  |
+| `:::flow` | Boxes joined by arrows, written one to a line and laid out by the site for a wide screen and for a phone | caption (quoted words); follow (the word follow, or nothing, optional) |  |
+| `:::diagram` | A still picture drawn by hand as SVG, in the site's colours | caption (quoted words, optional) |  |
+| `:::safe-svg` | An SVG from elsewhere, with scripts, links and embedded content taken out | caption (quoted words, optional) |  |
+| `:::step-by-step` | A drawing told in steps: one picture and one caption at a time, with Back, Next and Play | wide (the word wide, or nothing, optional) | `step` |
+| `:::mermaid` | One still picture drawn from Mermaid text: a sequence diagram, a state diagram or another kind Mermaid has |  |  |
 | `:::chart` | A bar chart drawn from a table of numbers | title (quoted words); unit (a word, optional); better (lower, higher, optional) |  |
 | `:::memory` | A struct's fields drawn byte by byte, with offsets, padding and size worked out from the types | caption (quoted words, optional) |  |
 | `:::explore` | Sliders a reader moves, with dots, computed numbers and a verdict that follow from them | title (quoted words) |  |
 | `:::toy` | A small working page the reader plays with: HTML, CSS and JavaScript in a sealed frame | title (quoted words) |  |
-| `:::math` | A display equation in LaTeX |  |  |
+| `:::math` | A formula on a line of its own, in LaTeX |  |  |
 | `:::trace` | A recorded run of the assistant that readers step through | hash (a word); caption (quoted words, optional) |  |
 | `:::codebase` | A small program as files in tabs, with an optional walkthrough | title (quoted words, optional) | `step` |
 | `:::timeline` | Dated entries down a vertical line, newest first |  |  |
 | `:::steps` | Instructions in numbered steps, each with room for text, code and pictures |  | `step` |
 | `:::tabs` | Versions of one thing, in tabs or side by side | side-by-side (the word side-by-side, or nothing, optional) | `tab`, `concept` |
 | `:::link-card` | One link as a card: its title, a line about it and its site | address (quoted words); title (quoted words) |  |
-| `:::accordion` | A numbered phase that opens to its decisions | phase (a number); title (quoted words); subtitle (quoted words, optional); colour (blue, teal, green, purple, amber, pink, optional); open (the word open, or nothing, optional) | `decision` |
+| `:::accordion` | The numbered phases of a build, each opening to its decisions | phase (a number); title (quoted words); subtitle (quoted words, optional); colour (blue, teal, green, purple, amber, pink, optional); open (the word open, or nothing, optional) | `decision` |
 | `:::signals` | A grid of design decisions with the reason for each |  | `signal` |
 | `:::meta-pills` | Small label and value pills |  |  |
 | `:::icon-cards` | A stack of cards, each with an icon, a title and a description | accent (the word accent, or nothing, optional) |  |
-| `:::matrix` | A comparison or communication table |  |  |
+| `:::matrix` | A table in a frame: options against criteria, or who talks to whom |  |  |
 | `:::grid` | A coverage grid of short item and description pairs |  | `gitem` |
 | `:::stack` | A grid of tools and the job each does |  |  |
 | `:::cards` | A grid of cards, one per service or bounded context |  | `card` |

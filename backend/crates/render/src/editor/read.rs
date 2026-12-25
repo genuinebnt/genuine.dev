@@ -276,9 +276,8 @@ impl Reader<'_> {
             parse_blocks(&self.source_lines[block.line..end].join("\n"))
         };
         let mut ignored: Vec<Diagnostic> = Vec::new();
-        let form = catalogue::find(&block.name)
-            .map(|spec| spec.editor)
-            .filter(|_| closed);
+        let spec = catalogue::find(&block.name);
+        let form = spec.map(|spec| spec.editor).filter(|_| closed);
         match form {
             Some(EditorForm::Callout) => {
                 let args = Args::parse(&block.arg, block.line, &mut ignored);
@@ -312,7 +311,8 @@ impl Reader<'_> {
             }
             Some(EditorForm::Source) | None => EditorNode::Directive {
                 attrs: DirectiveAttrs {
-                    name: block.name.clone(),
+                    // A block written under an earlier name is still that block; its source stays as the author has it.
+                    name: spec.map_or_else(|| block.name.clone(), |spec| spec.name.to_owned()),
                     source,
                 },
             },

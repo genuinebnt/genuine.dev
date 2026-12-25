@@ -1,4 +1,4 @@
-import { askedAgain, askUntilRight, CHANGES_NOTHING, parseJsonObject, type Ask } from "./repairLoop";
+import { ANOTHER_KIND, askedAgain, askUntilRight, CHANGES_NOTHING, MAY_BE_ANOTHER_KIND, parseJsonObject, saysAnotherKind, type Ask } from "./repairLoop";
 
 /**
  * Asking about a block and getting words, or small changes with a tick each (AGENT-PLAN 70.3). How a change is written depends on the
@@ -44,7 +44,7 @@ export type Edits<Edit> = {
   apply: (changes: readonly Change<Edit>[]) => { ok: EditedBlock } | { error: string };
 };
 
-export type ChangesAnswer<Edit> = { ok: true; proposal: Proposal<Edit> } | { ok: false; problems: string[] };
+export type ChangesAnswer<Edit> = { ok: true; proposal: Proposal<Edit> } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean };
 
 /** The start of every instruction: the shape of an answer. */
 export const answerShape = (what: string, example: string) => `Answer with JSON only: {"answer": "", "changes": []}.
@@ -69,20 +69,22 @@ function readChanges<Edit>(value: unknown, read: Edits<Edit>["read"]): Change<Ed
 
 /**
  * Asks `question` about a block. Changes that cannot be made, or leave a block that cannot be drawn, go back to the model; what was
- * already wrong with the block does not. An answer that never becomes right is not shown.
+ * already wrong with the block does not. An answer that never becomes right is not shown. `mayTurn` lets the model say that the author
+ * wants another kind of block.
  */
-export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<Edit>, check: CheckBlock, question: string, part: NumberedPart | null, abandoned: () => boolean = () => false): Promise<ChangesAnswer<Edit>> {
+export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<Edit>, check: CheckBlock, question: string, part: NumberedPart | null, abandoned: () => boolean = () => false, mayTurn = false): Promise<ChangesAnswer<Edit>> {
   const known = new Set(await check(block));
   const pointed = part ? `They tapped “${part.name}”, ${edits.where(part)}; “it” means that.\n` : "";
-  const first = `${edits.instruction}\n\n${pointed}The author asks: ${question}`;
+  const first = `${edits.instruction}\n\n${pointed}The author asks: ${question}${mayTurn ? `\n${MAY_BE_ANOTHER_KIND}` : ""}`;
 
-  const result = await askUntilRight<Proposal<Edit>>(
+  const result = await askUntilRight<Proposal<Edit> | typeof ANOTHER_KIND>(
     ask,
     first,
     askedAgain(first),
     edits.text,
     async (reply) => {
       const said = parseJsonObject(reply) as { answer?: unknown; changes?: unknown } | null;
+      if (mayTurn && saysAnotherKind(said)) return { value: ANOTHER_KIND, problems: [] };
       const changes = readChanges(said?.changes, edits.read);
       if (!said || !changes) return { value: null, problems: ['the answer was not a JSON object with "answer" and "changes", each change with "words" and "edits"'] };
       const answer = typeof said.answer === "string" ? said.answer.trim() : "";
@@ -96,5 +98,6 @@ export async function askForChanges<Edit>(ask: Ask, block: string, edits: Edits<
     },
     abandoned,
   );
-  return result.ok ? { ok: true, proposal: result.value } : result;
+  if (!result.ok) return result;
+  return result.value === ANOTHER_KIND ? { ok: false, problems: [], anotherKind: true } : { ok: true, proposal: result.value };
 }

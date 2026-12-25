@@ -13,6 +13,7 @@ import type { SelectionKind } from "../../lib/editor/selectionActions";
 import { toolById, toolsFor, type CaretKind } from "../../lib/editor/tools";
 import { AI_ACTIONS, type AiAction } from "./FormatStrip";
 import { answerAboutSelection, askAboutSelection } from "./askAbout";
+import { askForKind } from "./askForKind";
 import { requestEdit, requestRewrite } from "./aiTasks";
 import { captionImage, runnerErrorAt, sortTable, tableColumns } from "./blockAssist";
 import { errorDigest } from "../../lib/runnerReport";
@@ -113,6 +114,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
   const ask = () => {
     const asked = question.trim();
     if (!asked) return;
+    if (what !== "image" && askForKind(session, range, asked)) return close();
     if (what === "image" || asksQuestion(asked)) {
       close();
       answerAboutSelection(session, what, range, asked, panelOn);

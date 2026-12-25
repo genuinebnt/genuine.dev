@@ -19,12 +19,11 @@ use crate::cpu;
 use crate::domain::block_ops::{self, Edit};
 
 /// The blocks that show rather than say.
-const FIGURES: [&str; 11] = [
+const FIGURES: [&str; 10] = [
     "flow",
     "diagram",
-    "diagram-sequence",
+    "step-by-step",
     "safe-svg",
-    "svg",
     "mermaid",
     "chart",
     "memory",
@@ -67,7 +66,8 @@ fn figure_change(body: &str, tool: &str, args: &Value) -> Option<Change> {
         .next()?;
     let changed = now.replacen(&edit.quote, &edit.replacement, 1);
     // What only puts a frame around the figure, or something beside it, leaves the figure as it is.
-    if !FIGURES.contains(&name) || changed.contains(now.trim()) || changed.trim().is_empty() {
+    let is_figure = render::catalogue::find(name).is_some_and(|spec| FIGURES.contains(&spec.name));
+    if !is_figure || changed.contains(now.trim()) || changed.trim().is_empty() {
         return None;
     }
     if now.len().max(changed.len()) > MOST_SOURCE {

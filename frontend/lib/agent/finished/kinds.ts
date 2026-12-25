@@ -18,7 +18,7 @@ export type Told = {
 };
 
 const FENCE = /```|~~~|^ {0,3}:::/m;
-export const DRAWING = /<svg\b|```mermaid|:::(flow|diagram|diagram-sequence|mermaid|safe-svg|chart|memory|explore|timeline|trace|toy)\b/;
+export const DRAWING = /<svg\b|```mermaid|:::(flow|diagram|step-by-step|diagram-sequence|mermaid|safe-svg|chart|memory|explore|timeline|trace|toy)\b/;
 const CODE = /```(?!mermaid)|:::codebase\b/;
 /** Words that change what a sentence says when they are taken out. */
 const QUALIFIERS = new Set(

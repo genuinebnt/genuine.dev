@@ -299,7 +299,9 @@ pub async fn parts(
             .into_iter()
             .map(|part| PartOut {
                 id: part.id,
-                kind: part.kind,
+                // One id for a block, also where the post still has an earlier name of it.
+                kind: render::catalogue::find(&part.kind)
+                    .map_or(part.kind, |spec| spec.name.to_owned()),
                 title: part.title,
                 text: part.text,
                 after: part.after,

@@ -30,10 +30,20 @@ export function drawnWords(svg: string): string[] {
 
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Which of `words` are nowhere in `block`. */
+/** A name this short is kept whole or not at all; a longer label may be said in fewer words. */
+const NAME_WORDS = 3;
+
+/** Which of `words` are nowhere in `block`: names whole, and of a longer label its numbers and at least half of what it says. */
 export function missingWords(words: string[], block: string): string[] {
-  const written = ` ${plain(block)} `;
-  return words.filter((word) => plain(word) !== "" && !written.includes(` ${plain(word)} `));
+  // A drawing breaks a label into lines, each in its own tag.
+  const written = ` ${plain(block.replace(/<\/?(?:text|tspan)\b[^>]*>/g, " "))} `;
+  const has = (word: string) => written.includes(` ${word} `);
+  const isKept = (label: string) => {
+    const parts = label.split(" ");
+    if (has(label)) return true;
+    return parts.length > NAME_WORDS && parts.every((part) => !/\d/.test(part) || has(part)) && parts.filter(has).length * 2 >= parts.length;
+  };
+  return words.filter((word) => plain(word) !== "" && !isKept(plain(word)));
 }
 
 const captionOf = (block: string) => /^:::\S+[ \t]+"([^"]*)"/.exec(block)?.[1]?.trim() ?? "";
@@ -58,7 +68,7 @@ function oldDrawing(block: string): { as: string; text: string; words: string[] 
 }
 
 /** The SVG as the model needs it: what is drawn where, without the arrowheads, styles and comments. */
-function sketch(svg: string): string {
+export function sketch(svg: string): string {
   const bare = svg.replace(/<(defs|style)\b[\s\S]*?<\/\1>/g, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\s+/g, " ");
   if (bare.length <= SVG_LIMIT) return bare;
   return drawingFacts(bare, [...bare.matchAll(/<g\b[^>]*\bid="([^"]+)"/g)].map((match) => ({ id: match[1] })));

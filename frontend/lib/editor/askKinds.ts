@@ -27,8 +27,6 @@ export type Suggestion = {
 };
 
 type Kind = {
-  /** What the block is called in a sentence. */
-  noun: string;
   /** What the ask box says before anything is picked. */
   prompt: string;
   parts: (drawn: Element, lines: readonly WrittenLine[]) => DrawnPart[];
@@ -63,7 +61,6 @@ const EXPLAIN: Omit<Suggestion, "part"> = { ask: "What does it show?", why: "Ans
 const MEANS: Omit<Suggestion, "part"> = { ask: "What does it mean here?", why: "Answers in words, changes nothing" };
 
 const chart: Kind = {
-  noun: "chart",
   prompt: "Tap a bar, or ask",
   parts(drawn, lines) {
     const [, ...rows] = lines;
@@ -97,7 +94,6 @@ const chart: Kind = {
 };
 
 const memory: Kind = {
-  noun: "layout",
   prompt: "Tap a field or a gap, or ask",
   parts(drawn, lines) {
     const parts = new Map<string, DrawnPart>();
@@ -131,7 +127,6 @@ const memory: Kind = {
 };
 
 const explore: Kind = {
-  noun: "block",
   prompt: "Tap a slider or a result, or ask",
   parts(drawn, lines) {
     const starting = (word: RegExp) => lines.filter(({ text }) => word.test(text));
@@ -152,7 +147,6 @@ const explore: Kind = {
 
 /** What it is made of runs in a frame the page cannot look into, so it is asked about as a whole. */
 const toy: Kind = {
-  noun: "toy",
   prompt: "Say what should be different",
   parts: () => [],
   whole: () => [{ ask: "Make it simpler to use", why: null }, { ask: "Say what the reader should notice", why: "So they know what to look for" }, EXPLAIN],
@@ -170,7 +164,6 @@ function lineSaying(words: string, lines: readonly WrittenLine[]): WrittenLine |
 }
 
 const mermaid: Kind = {
-  noun: "diagram",
   prompt: "Tap a box or a message, or ask",
   parts(drawn, lines) {
     const parts = new Map<string, DrawnPart>();
@@ -191,7 +184,6 @@ const mermaid: Kind = {
 };
 
 const timeline: Kind = {
-  noun: "timeline",
   prompt: "Tap an entry, or ask",
   parts: (drawn, lines) => inOrder(all(drawn, ".tl-item"), lines, "entry", (item) => wordsOf(item.querySelector(".tl-title"))),
   whole: () => [{ ask: "Shorten every description", why: null }, EXPLAIN],
@@ -199,7 +191,6 @@ const timeline: Kind = {
 };
 
 const matrix: Kind = {
-  noun: "table",
   prompt: "Tap a cell, or ask",
   parts(drawn, lines) {
     const rows = lines.filter(({ text }) => !/^\|?[\s:|-]+$/.test(text));
@@ -225,7 +216,6 @@ const matrix: Kind = {
 };
 
 const tabs: Kind = {
-  noun: "block",
   prompt: "Tap a tab or a card, or ask",
   parts: (drawn, lines) => [
     ...inOrder(all(drawn, ".tab, .abreast > .tab-panel"), lines.filter(({ text }) => /^:::tab\b(?!s)/.test(text)), "tab", (tab) => tab.getAttribute("aria-label") ?? wordsOf(tab)),
@@ -236,7 +226,6 @@ const tabs: Kind = {
 };
 
 const steps: Kind = {
-  noun: "block",
   prompt: "Tap a step, or ask",
   parts: (drawn, lines) => inOrder(all(drawn, ".steps-wrap > ol > li"), lines.filter(({ text }) => /^:::step\b/.test(text)), "step", (step) => wordsOf(step.querySelector("h4"))),
   whole: () => [{ ask: "Say after each step what the reader should see", why: "So they know that it worked" }, { ask: "Add a step that is missing", why: null }, EXPLAIN],
@@ -245,7 +234,6 @@ const steps: Kind = {
 
 /** A drawing kept as its SVG. Its parts are elements rather than lines. */
 const picture: Kind = {
-  noun: "drawing",
   prompt: "Tap a shape, or ask",
   parts: pictureParts,
   whole(_lines, _opening, _around, source) {
@@ -262,7 +250,6 @@ const picture: Kind = {
 
 /** A code block. Its parts are its lines, which the editor's own gutter shows. */
 const code: Kind = {
-  noun: "code",
   prompt: "Tap a line number, or ask",
   parts: () => [],
   whole: () => [{ ask: "What does this code do?", why: "Answers in words, changes nothing" }, { ask: "Draw what this does", why: "A drawing to put under it", tool: "draw" }, { ask: "Add a test", why: "To put under it", tool: "test" }],
@@ -270,26 +257,22 @@ const code: Kind = {
 };
 
 /** Drawings a reader steps through. One step is on show at a time, so it is asked about as a whole. */
-const sequence: Kind = {
-  noun: "sequence",
+const stepped: Kind = {
   prompt: "Say what should change",
   parts: () => [],
   whole: () => [{ ask: "Say each caption in fewer words", why: null }, EXPLAIN],
   about: () => [],
 };
 
-const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, toy, diagram: picture, svg: picture, "safe-svg": picture, "diagram-sequence": sequence };
+const KINDS: Record<string, Kind> = { code, chart, memory, explore, mermaid, timeline, matrix, tabs, steps, toy, diagram: picture, "safe-svg": picture, "step-by-step": stepped };
 
 /** Whether a directive's parts are read from what is drawn; a `:::flow` says its own. */
 export const hasTappableParts = (directive: string): boolean => Object.hasOwn(KINDS, directive);
 
 /** Whether a directive holds its drawing, or a drawing for each step, as SVG. */
-export const isPicture = (directive: string): boolean => KINDS[directive] === picture || KINDS[directive] === sequence;
+export const isPicture = (directive: string): boolean => KINDS[directive] === picture || KINDS[directive] === stepped;
 
 export const askPrompt = (directive: string): string => KINDS[directive].prompt;
-
-/** What a block is called in a sentence; one with boxes and arrows is a drawing. */
-export const askNoun = (directive: string): string => KINDS[directive]?.noun ?? "drawing";
 
 const CODE_SYNTAX = "code between two fences. Line 1 opens it and stays as it is; what is under it stays code of that language, indented as its neighbours are.";
 

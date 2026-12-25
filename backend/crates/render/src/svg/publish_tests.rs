@@ -93,7 +93,7 @@ fn nothing_that_runs_or_loads_is_left_by_any_block_that_holds_a_drawing() {
             format!(":::diagram \"A drawing\"\n{attack}\n:::"),
             format!(":::svg\n{attack}\n:::"),
             format!(":::safe-svg\n{attack}\n:::"),
-            format!(":::diagram-sequence\n:::step \"One\"\n{attack}\n:::\n:::"),
+            format!(":::step-by-step\n:::step \"One\"\n{attack}\n:::\n:::"),
             format!(":::callout \"Inside\"\n:::diagram\n{attack}\n:::\n:::"),
         ] {
             let page = render(&markdown);
