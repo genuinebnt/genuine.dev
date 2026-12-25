@@ -10,7 +10,7 @@ import { runAction } from "../../lib/actions/registry";
 import type { ReviewReader } from "../../lib/admin/client";
 import { pageBackground } from "../../lib/agent/background";
 import type { Command } from "../../lib/agent/composer";
-import { restoreContext } from "../../lib/agent/context";
+import { contextOpen, restoreContext } from "../../lib/agent/context";
 import { DRAFT_CHIP } from "../../lib/agent/editorContext";
 import { caretKind, sectionAround } from "../../lib/editor/composeTargets";
 import { readinessOf } from "../../lib/editor/readiness";
@@ -140,6 +140,8 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
     };
   });
   const commands = useCallback(() => commandsNow.current(), []);
+  /** Sends a question again through the box, which reads the posts it names with `@`. */
+  const again = (prompt: string) => composer.current?.submit(prompt);
 
   return (
     <div className="ed-ai">
@@ -172,11 +174,11 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
           onStop={stop}
           onResume={resume}
           onKeepWaiting={keepWaiting}
-          onRetry={(prompt) => void sendChat(prompt)}
+          onRetry={again}
           nextSteps={(prompt) => ({
             retry_small: () => {
               armSmallModel();
-              void sendChat(prompt);
+              again(prompt);
             },
             reword: () => composer.current?.setDraft(prompt),
             new_chat: newChat,
@@ -200,7 +202,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
       <span className="ed-ai-end" ref={end} />
 
       <div className="ed-ai-comp">
-        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} commands={commands} globalKeys={false} disabled={!aiModel} />
+        <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} open={contextOpen} commands={commands} globalKeys={false} disabled={!aiModel} />
         <span className="cap">
           The same conversation as the Assistant page
           {aiModel ? ` · ${aiModel}` : ""}
