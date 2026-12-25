@@ -909,11 +909,11 @@ a.cp-x { text-decoration: none; }
   inset-inline: 0; margin-inline: auto; top: 52px; width: min(440px, 86%); display: flex; flex-direction: column; max-height: calc(100% - 68px);
   .in { display: flex; align-items: center; height: 42px; flex: none; padding: 0 14px; border-bottom: 1px solid var(--line2); }
   input { width: 100%; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); font: 500 13px var(--mono); caret-color: var(--acc); &::placeholder { color: var(--dim); } }
-  .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 4px; &::-webkit-scrollbar { display: none; } }
-  .grp { padding: 8px 14px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 6px 6px; &::-webkit-scrollbar { display: none; } }
+  .grp { padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   .r {
-    display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px; font: 500 12.5px var(--mono); color: var(--mut); cursor: pointer; white-space: nowrap;
-    &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
+    display: flex; align-items: center; gap: 11px; height: 34px; padding: 0 10px; border-radius: 8px; font: 500 12.5px var(--mono); color: var(--fg); cursor: pointer; white-space: nowrap;
+    &.on { background: var(--raise); }
     .ext { width: 28px; flex: none; color: var(--dim); }
     .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     mark { background: none; color: var(--acc); font-weight: 700; }

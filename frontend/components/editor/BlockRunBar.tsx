@@ -8,6 +8,7 @@ import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { useAssistantOn } from "../../lib/agent/available";
 import { askAboutSelection } from "./askAbout";
 import type { EditorSession } from "./useEditorSession";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** Asks the assistant about every block of the run, or `null` when there is nothing to ask or no one to ask. */
 export function useAskAboutRun(session: EditorSession, run: BlockRun | null): (() => void) | null {
@@ -44,10 +45,10 @@ export function BlockRunBar({ session }: { session: EditorSession }) {
           </button>
         )}
         <button type="button" className="k-btn xs" aria-label="Move up" data-tip="Move up" disabled={run.first === 0} onClick={() => void runAction("editor.moveBlock", { direction: "up" })}>
-          ↑
+          <LineIcon name="up" size={12} />
         </button>
         <button type="button" className="k-btn xs" aria-label="Move down" data-tip="Move down" disabled={run.last === state.count - 1} onClick={() => void runAction("editor.moveBlock", { direction: "down" })}>
-          ↓
+          <LineIcon name="down" size={12} />
         </button>
         <button type="button" className="k-btn xs" onClick={() => void runAction("editor.duplicateBlock")}>
           Duplicate

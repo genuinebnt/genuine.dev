@@ -163,14 +163,14 @@ export function TableHandles({ session, column }: { session: EditorSession; colu
         <LineIcon name="more" />
       </button>
       <button type="button" className={`ed-tblh row${open?.axis === "row" ? " on" : ""}`} aria-label="Row menu" aria-haspopup="menu" aria-expanded={open?.axis === "row"} onClick={openLine("row")}>
-        ⋮
+        <LineIcon name="moreDown" />
       </button>
       <div className="ed-tbl-acts">
         <button type="button" className="ed-add" aria-label="Add a row" onClick={() => addAtEnd("row")}>
-          +<span>row</span>
+          <LineIcon name="plus" size={12} /><span>row</span>
         </button>
         <button type="button" className="ed-add" aria-label="Add a column" onClick={() => addAtEnd("column")}>
-          +<span>column</span>
+          <LineIcon name="plus" size={12} /><span>column</span>
         </button>
       </div>
       {phone ? (

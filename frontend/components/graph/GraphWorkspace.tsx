@@ -760,8 +760,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 </div>
 
                 <div className="gr-zm" role="group" aria-label="Zoom">
-                  <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
-                  <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
+                  <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}><LineIcon name="plus" size={14} /></button>
+                  <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}><LineIcon name="minus" size={14} /></button>
                   <button type="button" className="gr-zoom" aria-label={`${Math.round(zoom * 100)}%, fit all pages`} onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
                 </div>
 

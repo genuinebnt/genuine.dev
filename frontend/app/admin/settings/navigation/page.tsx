@@ -12,6 +12,7 @@ import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { adminPutNavigation } from "../../../../lib/admin/client";
 import { getNavigation } from "../../../../lib/api";
 import { PUBLIC_AREAS, defaultNavigation, parseNavigation, type AreaSetting, type HeaderWidgets } from "../../../../lib/navigation";
+import LineIcon from "@/components/ui/LineIcon";
 
 const WIDGET_LABELS: Record<keyof HeaderWidgets, string> = {
   search: "Search",
@@ -70,7 +71,7 @@ export default function NavigationSettingsPage() {
                     aria-label={`Move ${area.label}, use the arrow keys`}
                     onKeyDown={(e) => moveByKey(e, index, move)}
                   >
-                    ⋮⋮
+                    <LineIcon name="grip" size={14} />
                   </button>
                   <i className="dot" />
                   <input {...fieldProps("text")}

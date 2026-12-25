@@ -730,7 +730,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-pin .k.good{color:var(--grn)}
 .ag-pin .n{font:800 22px/1.1 var(--sans);color:var(--fg);font-variant-numeric:tabular-nums}
 .ag-pin .m{display:flex;align-items:center;gap:4px;font:500 10.5px var(--mono);letter-spacing:.02em;color:var(--dim)}
-.ag-pin-again i{font-style:normal}
 .ag-pin-again{text-align:start;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .ag-pin-again:hover:not(:disabled){color:var(--fg)}
 .ag-pin[aria-busy="true"] .n{opacity:.5}

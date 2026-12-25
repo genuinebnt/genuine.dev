@@ -10,4 +10,4 @@ export default function LineIcon({ name, size = 16 }: { name: MenuIconName; size
 }
 
 /** Drawn as dots, which a line's width leaves too faint to see. */
-const DOTTED: ReadonlySet<MenuIconName> = new Set(["more"]);
+const DOTTED: ReadonlySet<MenuIconName> = new Set(["more", "moreDown", "grip"]);

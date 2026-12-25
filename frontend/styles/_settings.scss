@@ -48,7 +48,7 @@
   li:first-child { border-top: 0; }
   .n { font: 600 11px var(--mono); color: var(--dim); }
   .gone { color: var(--dim); }
-  .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover:not(:disabled) { color: var(--fg); } &:disabled { opacity: 0.35; cursor: default; } }
+  .x { display: grid; place-items: center; background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0 4px; &:hover:not(:disabled) { color: var(--fg); } &:disabled { opacity: 0.35; cursor: default; } }
 }
 // A topic's description: a field that grows by hand.
 .set-area, .set-f .k-inp.set-area { height: auto; min-block-size: 0; padding: 9px 12px; line-height: 1.5; resize: vertical; }
@@ -369,7 +369,7 @@
   .meta { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
   input[type="checkbox"] { accent-color: var(--acc); }
   // A row that can be dragged to a new place; the handle also takes the arrow keys.
-  .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
+  .h { display: grid; place-items: center; color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; }
   .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
   // A name that edits in place: it reads as text until focused.
   .inline { flex: 1 1 auto; min-width: 0; border: 0; border-block-end: 1px solid transparent; background: none; font: inherit; color: var(--fg); outline: 0; &:focus { border-block-end-color: var(--acc); } }

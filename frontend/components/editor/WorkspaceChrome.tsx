@@ -119,7 +119,7 @@ export function DocRow({
           );
         })}
         <button className="vtab add" type="button" aria-label="New document" onClick={(event) => onNew(event.currentTarget)}>
-          +
+          <LineIcon name="plus" size={14} />
         </button>
       </div>
       <div className="lay k-lay">

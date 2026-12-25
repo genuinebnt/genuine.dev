@@ -12,6 +12,7 @@ import { repoPathProblem, repoProblem } from "../../../lib/codeProject/github";
 import { parseRanges, rangesLabel, type LineRange } from "../../../lib/codeProject/ranges";
 import { indexAfterMove, stepFromLines, stepIdAt } from "../../../lib/codeProject/steps";
 import FillBar from "../../ui/FillBar";
+import LineIcon from "@/components/ui/LineIcon";
 
 const size = (bytes: number): string => (bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`);
 
@@ -100,8 +101,8 @@ export function StepsEditor({ project, dispatch }: { project: CodeProject; dispa
               >
                 Use selected lines
               </button>
-              <button type="button" className="k-btn xs ghost" aria-label="Move the step earlier" disabled={stepIndex === 0} onClick={() => moveStep(step.id, stepIndex, stepIndex - 1)}>↑</button>
-              <button type="button" className="k-btn xs ghost" aria-label="Move the step later" disabled={stepIndex === project.steps.length - 1} onClick={() => moveStep(step.id, stepIndex, stepIndex + 1)}>↓</button>
+              <button type="button" className="k-btn xs ghost" aria-label="Move the step earlier" disabled={stepIndex === 0} onClick={() => moveStep(step.id, stepIndex, stepIndex - 1)}><LineIcon name="up" size={12} /></button>
+              <button type="button" className="k-btn xs ghost" aria-label="Move the step later" disabled={stepIndex === project.steps.length - 1} onClick={() => moveStep(step.id, stepIndex, stepIndex + 1)}><LineIcon name="down" size={12} /></button>
               <span className="sp" />
               <button
                 type="button"
