@@ -85,7 +85,8 @@
 .ag-cb .rec .ag-cnt{padding:0 2px 6px}
 .ag-cb .rec button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:start}
 .ag-cb .rec button:hover{background:var(--raise)}
-.ag-cb .rec button span:last-child{margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .rec button span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-cb .rec button span:last-child{flex:none;margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
 .ag-page { padding: 18px 20px; }
 // The chat sizes itself to the window, so the page's own block padding would only push it under the dock.
 main.page:has(.ag-page) { padding-block: 0; }
@@ -276,6 +277,26 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   li :is(b, a) { display: block; font-weight: 600; color: var(--fg); }
   @media (pointer: coarse) { > button { min-height: 44px; } }
 }
+// A block asked for in the chat (`.place` of docs/redesign/ChatBlocks.html): dashed with a faint picture of its kind while it is drawn, then the block itself.
+.ag-place {
+  grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; border-color: var(--line); border-radius: 16px; background: var(--bg);
+  .h { align-items: center; gap: 10px; padding: 12px 14px 0; font: 700 14px/1.4 var(--sans); color: var(--fg); > span:first-child { flex: none; } small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.4 var(--sans); color: var(--dim); text-align: end; } }
+  > :not(.h, .k-ai-acts, .cz-pic) { margin: 14px 14px 0; }
+  > .cz-pic { inline-size: 100%; block-size: 150px; opacity: .35; svg { inline-size: 150px; block-size: auto; } i { font-size: 40px; } }
+  .k-ai-acts { padding: 14px; gap: 8px; > button { block-size: 34px; padding-block: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @media (pointer: coarse) { block-size: 44px; } } }
+  // What it is from goes on a line of its own where the label and the dial leave it no room.
+  @container agcard (max-width: 460px) { &:not(.wait) .h { flex-wrap: wrap; > span:first-child { flex: 1; } small { order: 3; flex: 1 0 100%; text-align: start; } } }
+  &.wait { border-style: dashed; }
+  &.later .h { padding-block-end: 12px; }
+}
+.ag-closable > .ag-place .h { padding-inline-end: 44px; }
+.cz-as {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 13px/1.4 var(--sans); color: var(--dim);
+  button { display: grid; place-items: center; inline-size: 46px; block-size: 34px; padding: 3px; border: 1px solid var(--line2); border-radius: 8px; background: none; cursor: pointer; &:hover { border-color: var(--vio); } @media (pointer: coarse) { inline-size: 52px; block-size: 44px; } }
+  .cz-pic { inline-size: 100%; block-size: 100%; }
+}
+.ag-place .cz-as { margin-inline-start: auto; }
+.cz-written { display: flex; flex-wrap: wrap; gap: 8px 18px; > span { display: inline-flex; align-items: center; gap: 6px; } b { font: 600 13px/1.4 var(--sans); color: var(--mut); } }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 // What it may do alone (docs/redesign `Refresh28`, M286): the label on a proposed change that opens the dial, and the question before "Do it",
 // here and in Settings.
@@ -907,26 +928,76 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-say { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
 .cz-say.warn { color: var(--warn); .k-btn { margin-inline-start: 6px; } }
 .cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
-// The menu over the box (docs/redesign/ChatBlocks.html): what `@` points at and what `/` does.
+// The menu over the box (docs/redesign/ChatBlocks.html): blocks and commands for `/`, what `@` points at, and what goes in a block's field.
 .cz-menu {
-  position: absolute; inset: auto -1px calc(100% + 8px); z-index: 6; max-height: min(430px, 45dvh); padding: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; @include menu-shell; animation: k-up var(--dur-fast) var(--ease) both;
+  position: absolute; inset: auto -1px calc(100% + 8px); z-index: 6; max-height: min(430px, var(--room, 45dvh)); padding: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; @include menu-shell; animation: k-up var(--dur-fast) var(--ease) both;
   &::-webkit-scrollbar { display: none; }
-  .tt { margin: 2px 6px 8px; font: 600 13px/1.35 var(--sans); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .none { margin: 0 6px 4px; font-size: 13.5px; line-height: 1.5; color: var(--mut); }
-  [role="listbox"] { display: grid; gap: 2px; }
-  button { display: flex; align-items: center; gap: 12px; min-inline-size: 0; min-block-size: 40px; padding: 8px 10px; border: 0; border-radius: 9px; background: none; text-align: start; color: var(--fg); cursor: pointer; }
-  button.on { background: color-mix(in oklab, var(--vio) 13%, transparent); }
+  .tt { margin: 0 4px 8px; font: 600 13px/1.35 var(--sans); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .none { margin: 6px 4px 2px; font-size: 13.5px; line-height: 1.5; color: var(--mut); }
+  .paste { inline-size: 100%; block-size: 42px; margin-block-end: 8px; padding-inline: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 400 14px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } @media (pointer: coarse) { font-size: 16px; } }
+  [role="listbox"] { outline: 0; }
+  .rows { display: grid; gap: 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .under { margin-block-start: 10px; padding-block-start: 8px; border-block-start: 1px solid var(--line2); }
+  button { min-inline-size: 0; border: 0; background: none; text-align: start; color: var(--fg); cursor: pointer; }
   .tx { min-inline-size: 0; display: grid; }
-  :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   b { font: 500 14px/1.35 var(--sans); }
   small { font: 400 12.5px/1.35 var(--sans); color: var(--mut); }
+  .row {
+    display: flex; align-items: center; gap: 12px; min-block-size: 40px; padding: 8px 10px; border-radius: 9px;
+    &.on { background: color-mix(in oklab, var(--vio) 13%, transparent); }
+    :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+  .tile {
+    display: grid; align-content: start; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg);
+    &.on { border-color: var(--vio); background: color-mix(in oklab, var(--vio) 13%, transparent); }
+    b { font: 600 13.5px/1.35 var(--sans); }
+    .cz-pic { inline-size: 100%; block-size: 54px; i { font-size: 20px; } }
+  }
+  .more { grid-column: 1 / -1; justify-self: start; min-block-size: 32px; padding-inline: 8px; border-radius: 8px; b { font: 600 13.5px var(--sans); color: var(--vio); } &.on { background: color-mix(in oklab, var(--vio) 13%, transparent); } @media (pointer: coarse) { min-block-size: 44px; } }
   .typed .tx { flex: 1; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px; }
   .typed b { font: 600 13.5px/1.35 var(--mono); }
   .in { flex: none; align-self: stretch; display: flex; align-items: center; margin-block: -8px; margin-inline: auto -10px; padding-inline: 14px 10px; font: 400 12.5px var(--sans); color: var(--dim); &:hover { color: var(--vio); } }
   // Side by side the two would each get half a phone: what a row is stands over what it does.
-  @media (max-width: $phone-max) { button { min-block-size: 48px; } .typed .tx { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  @media (max-width: $phone-max) { .row { min-block-size: 48px; } .typed .tx { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 }
-.cz-pic { flex: none; display: grid; place-items: center; inline-size: 52px; block-size: 30px; svg { max-inline-size: 100%; block-size: 100%; } i { font: 700 14px/1 var(--mono); } }
+@container composer (max-width: 460px) { .cz-menu .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cz-pic {
+  flex: none; display: grid; place-items: center; inline-size: 52px; block-size: 30px;
+  svg { max-inline-size: 100%; block-size: 100%; }
+  i { font: 700 14px/1 var(--mono); }
+  &.sketch { overflow: hidden; border-radius: 6px; img { display: block; max-inline-size: 100%; block-size: 100%; border-radius: 6px; object-fit: contain; } }
+}
+
+// A block asked for with `/`: marked in the words, and a card over them with its three fields.
+mark.tok { color: var(--vio); background: var(--vio-bg); border-radius: 5px; box-shadow: 0 0 0 2px var(--vio-bg); }
+.cz-plate {
+  position: relative; display: grid; gap: 6px; align-content: start; inline-size: 226px; padding: 10px; border: 1px solid color-mix(in oklab, var(--vio) 40%, var(--line2)); border-radius: 12px; background: color-mix(in oklab, var(--vio) 6%, var(--panel)); animation: k-up var(--dur) var(--ease) both;
+  .cz-pic { inline-size: 100%; block-size: 58px; i { font-size: 20px; } }
+  .tx { min-inline-size: 0; display: grid; }
+  :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  b { font: 600 13.5px/1.35 var(--sans); color: var(--fg); }
+  small { font: 400 12.5px/1.4 var(--sans); color: var(--mut); }
+  button { border: 0; background: none; cursor: pointer; }
+  .rm { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 1; display: grid; place-items: center; inline-size: 28px; block-size: 28px; padding: 0; border-radius: 7px; color: var(--dim); &:hover { background: var(--raise); color: var(--fg); } }
+  .all { display: none; }
+  .fs { display: grid; gap: 4px; margin-block-start: 2px; }
+  .fs button { display: flex; align-items: center; gap: 8px; min-inline-size: 0; min-block-size: 30px; padding-inline: 8px; border: 1px solid var(--line2); border-radius: 7px; background: var(--bg); font: 400 12.5px/1.3 var(--sans); text-align: start; &:is(:hover, .on) { border-color: var(--vio); } }
+  .fs span { flex: none; inline-size: 42px; color: var(--dim); }
+  .fs em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; color: var(--mut); &.set { font-weight: 600; color: var(--fg); } }
+}
+// No room for the fields: the card is a line, and pressing it lists them.
+@mixin plate-line {
+  .cz-plate { grid-template-columns: 52px minmax(0, 1fr) 36px; align-items: center; column-gap: 10px; inline-size: 216px; padding: 8px 4px 8px 8px; }
+  .cz-plate .cz-pic { inline-size: 52px; block-size: 36px; }
+  .cz-plate .fs { display: none; }
+  .cz-plate .all { position: absolute; inset: 0 44px 0 0; display: block; border-radius: 12px; }
+  .cz-plate .rm { position: static; grid-area: 1 / 3; }
+}
+@container composer (max-width: 460px) { @include plate-line; }
+@media (pointer: coarse) { .cz-plate .rm { inline-size: 44px; block-size: 44px; } .cz-plate .fs button { min-block-size: 44px; font-size: 13.5px; } }
+// Under the words of a sent message.
+.cz-plates { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 10px; white-space: normal; @include plate-line; .cz-plate { grid-template-columns: 52px minmax(0, 1fr); padding-inline-end: 12px; max-inline-size: 100%; animation: none; } }
 
 // What the words point at: marked in the words, and a card for each under them.
 mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-shadow: 0 0 0 2px var(--fnc-bg); }

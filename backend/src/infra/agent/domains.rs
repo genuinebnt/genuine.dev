@@ -1312,9 +1312,10 @@ fn directive_index(tools: &[Arc<dyn Tool>], policy: &RolePolicy) -> Option<Strin
             .any(|tool| describes(tool.as_str()));
     may_look_up.then(|| {
         format!(
-            "The site's `:::` blocks, one line each. Before you write or change one, call {} with its name for the exact syntax and an example; never invent a block or an argument.\n{}",
+            "The site's `:::` blocks, one line each. Before you write or change one, call {} with its name for the exact syntax and an example; never invent a block or an argument.\n{}\n\n{}",
             editor_pack::DESCRIBE_TOOL_NAME,
             render::catalogue::index(render::catalogue::Scope::Content),
+            render::catalogue::asked_guide(),
         )
     })
 }
@@ -2230,7 +2231,9 @@ stop = ["budget", "owner_cancel"]
     #[tokio::test]
     async fn only_the_owners_agent_is_given_the_directive_index() {
         let index = render::catalogue::index(render::catalogue::Scope::Content);
-        assert!(roster(Audience::Admin).system_prompt.contains(&index));
+        let asked = render::catalogue::asked_guide();
+        let admin = roster(Audience::Admin).system_prompt;
+        assert!(admin.contains(&index) && admin.contains(&asked));
         assert!(
             !roster(Audience::Guest)
                 .system_prompt

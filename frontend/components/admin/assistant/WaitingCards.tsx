@@ -33,22 +33,23 @@ export function ReadTogether({ slug, asked, children }: { slug: string; asked: A
  * their cards are one press away. A single one, and what is not about a post's words, keeps its own card. A card can be closed: its
  * change still waits, and "Accept all" leaves it out, because it is not on screen to be read.
  */
-export default function WaitingCards<T extends ToolCall>({ calls, askedOf, card, onAnswer }: { calls: T[]; askedOf: (call: T) => Asked; card: (call: T) => ReactNode; onAnswer: (call: T, approve: boolean, words?: string) => Promise<boolean> }) {
-  /** The posts whose cards the owner asked to see one by one. */
-  const [apart, setApart] = useState<string[]>([]);
+export default function WaitingCards<T extends ToolCall>({ calls, askedOf, card, onAnswer, oneByOne = false }: { calls: T[]; askedOf: (call: T) => Asked; card: (call: T) => ReactNode; onAnswer: (call: T, approve: boolean, words?: string) => Promise<boolean>; /** Every card stands open from the start, because each is something the owner asked for by name. */ oneByOne?: boolean }) {
+  /** The posts whose cards the owner opened or folded, against how they start. */
+  const [turned, setTurned] = useState<string[]>([]);
+  const isOpen = (slug: string) => turned.includes(slug) !== oneByOne;
   const closed = useClosedCards();
   const nameOf = (call: T) => `change ${askedOf(call).run} ${call.id}`;
   const { posts } = groupByPost(calls);
-  const folded = new Set(posts.filter((post) => !apart.includes(post.slug)).flatMap((post) => post.calls));
+  const folded = new Set(posts.filter((post) => !isOpen(post.slug)).flatMap((post) => post.calls));
   const shown = calls.filter((call) => !folded.has(call));
   return (
     <>
       {posts.map(({ slug, calls: own }) => {
-        const open = apart.includes(slug);
+        const open = isOpen(slug);
         return (
           <Closable key={slug} name={`changes ${own.map((call) => `${askedOf(call).run} ${call.id}`).join(" ")}`} folded={`${own.length} suggestions for “${slug}” wait for you`}>
             <ReadTogether slug={slug} asked={own.map(askedOf)}>
-              <button type="button" aria-expanded={open} onClick={() => setApart(open ? apart.filter((one) => one !== slug) : [...apart, slug])}>
+              <button type="button" aria-expanded={open} onClick={() => setTurned(turned.includes(slug) ? turned.filter((one) => one !== slug) : [...turned, slug])}>
                 {open ? "Hide the cards" : "Show one by one"}
               </button>
             </ReadTogether>

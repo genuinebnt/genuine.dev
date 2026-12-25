@@ -1,3 +1,4 @@
+import { apart } from "../../../lib/agent/blockAsk";
 import { plainLine } from "../../../lib/agent/chatText";
 import { openAssistant } from "../../../lib/agent/dock";
 import { pinnedMeta, type PinnedAnswer } from "../../../lib/agent/pinnedAnswers";
@@ -9,7 +10,7 @@ const SHOWN_CHARS = 400;
 
 /** A question pinned to the admin home with its newest answer (board 28, M283: "Pin any answer or saved question"). A press opens the conversation. */
 export default function PinnedAnswerCard({ card, onAskAgain, onUnpin }: { card: PinnedAnswer; onAskAgain: () => void; onUnpin: () => void }) {
-  const question = plainLine(card.prompt);
+  const question = plainLine(apart(card.prompt).words);
   return (
     <div className="ag-pin qa" aria-busy={card.asking}>
       <button type="button" className="open" onClick={() => openAssistant({ thread: card.thread_id })}>
