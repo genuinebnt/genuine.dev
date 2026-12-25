@@ -25,6 +25,7 @@ describe("writing a block as another kind", () => {
     expect(got.ok && got.block.startsWith(":::flow\n")).toBe(true);
     expect(ask.mock.calls[0][0]).toContain("Boxes and arrows");
     expect(ask.mock.calls[0][0]).toContain("Nothing in it plays");
+    expect(ask.mock.calls[0][0]).toContain("Each participant is one box");
   });
 
   it("asks for a step-by-step drawing as boxes and steps, and never as SVG", async () => {

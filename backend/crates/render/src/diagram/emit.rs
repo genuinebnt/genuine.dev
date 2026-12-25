@@ -38,6 +38,22 @@ fn bottom_up(edges: &[PlacedEdge]) -> Vec<&PlacedEdge> {
     order
 }
 
+/// The words of a `<text>` that starts at `x`, a line under a line.
+fn push_lines(out: &mut String, lines: &[String], x: &str) {
+    if let [line] = lines {
+        return out.push_str(&escape(line));
+    }
+    for (index, line) in lines.iter().enumerate() {
+        // The first line keeps the text's own `dy`, which one here would replace.
+        let step = if index == 0 {
+            String::new()
+        } else {
+            format!(" dy=\"{}\"", number(LABEL_LINE))
+        };
+        out.push_str(&format!("<tspan x=\"{x}\"{step}>{}</tspan>", escape(line)));
+    }
+}
+
 pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
     let title = spec
         .title
@@ -117,25 +133,14 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
                 "    <text x=\"{x}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"11\" fill=\"var(--mut)\">",
                 number(top)
             ));
-            match edge.label.as_slice() {
-                [line] => out.push_str(&escape(line)),
-                lines => {
-                    for (index, line) in lines.iter().enumerate() {
-                        // The first line keeps the text's own `dy`, which one here would replace.
-                        let step = if index == 0 {
-                            String::new()
-                        } else {
-                            format!(" dy=\"{}\"", number(LABEL_LINE))
-                        };
-                        out.push_str(&format!("<tspan x=\"{x}\"{step}>{}</tspan>", escape(line)));
-                    }
-                }
-            }
+            push_lines(&mut out, &edge.label, &x);
             out.push_str("</text>\n");
         }
         out.push_str("  </g>\n");
     }
     for node in &placed.nodes {
+        let x = number(node.x + node.width / 2.0);
+        let top = node.y + (node.height - (node.label.len() - 1) as f64 * LABEL_LINE) / 2.0;
         out.push_str(&format!("  <g id=\"node-{}\">\n", node.id));
         out.push_str(&format!(
             "    <rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"8\" fill=\"var(--panel)\" stroke=\"var(--{})\" stroke-width=\"1.5\"/>\n",
@@ -146,11 +151,11 @@ pub(super) fn svg(spec: &Spec, placed: &Layout) -> String {
             node.tone.token()
         ));
         out.push_str(&format!(
-            "    <text x=\"{}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"12\" fill=\"var(--fg)\">{}</text>\n",
-            number(node.x + node.width / 2.0),
-            number(node.y + node.height / 2.0),
-            escape(&node.label)
+            "    <text x=\"{x}\" y=\"{}\" text-anchor=\"middle\" dy=\".35em\" font-family=\"var(--mono)\" font-size=\"12\" fill=\"var(--fg)\">",
+            number(top)
         ));
+        push_lines(&mut out, &node.label, &x);
+        out.push_str("</text>\n");
         out.push_str("  </g>\n");
     }
     out.push_str("</svg>");

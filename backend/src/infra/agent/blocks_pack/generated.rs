@@ -5,10 +5,11 @@
 //! (docs/AGENT-PLAN.md §34 W9, W14, W15).
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use agent_ports::ToolError;
-use render::diagram::{self, Severity, StepSpec};
+use render::diagram::stepped::{self, SteppedSpec};
+use render::diagram::{self, Problem, Severity, StepSpec};
 use render::svg::choreo;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -154,8 +155,19 @@ struct DiagramArgs {
     place: Place,
     #[serde(default)]
     caption: String,
+    #[serde(default)]
+    kind: DrawingKind,
     #[serde(flatten)]
     spec: diagram::Spec,
+}
+
+/// The block a drawing made from boxes and arrows is kept as.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum DrawingKind {
+    #[default]
+    Flow,
+    StepByStep,
 }
 
 /// How much of a paragraph's own words the steps must hold to be saying it again.
@@ -221,7 +233,68 @@ fn light_what_belongs(spec: &mut diagram::Spec) {
     }
 }
 
-/// A `:::flow` of the nodes and edges, after the block that holds `after`. It is drawn once here to find what is wrong with it.
+/// The boxes with what passes between them at each step. Two arrows between the same boxes are what is said the first time and the
+/// next time, so each step that names the pair takes the next one.
+fn stepped_spec(spec: &diagram::Spec) -> SteppedSpec {
+    let mut told: HashMap<(&str, &str), usize> = HashMap::new();
+    let steps = spec
+        .steps
+        .iter()
+        .map(|step| {
+            let mut arrows = Vec::new();
+            let mut boxes = Vec::new();
+            for part in &step.parts {
+                let Some((from, to)) = part.split_once("->") else {
+                    boxes.push(part.trim().to_owned());
+                    continue;
+                };
+                let (from, to) = (from.trim_end_matches('-').trim(), to.trim());
+                let same: Vec<_> = spec
+                    .edges
+                    .iter()
+                    .filter(|edge| edge.from == from && edge.to == to)
+                    .collect();
+                let turn = told.entry((from, to)).or_insert(0);
+                arrows.push(same.get(*turn).or(same.last()).map_or_else(
+                    || diagram::EdgeSpec {
+                        from: from.to_owned(),
+                        to: to.to_owned(),
+                        label: None,
+                        dashed: false,
+                    },
+                    |&edge| edge.clone(),
+                ));
+                *turn += 1;
+            }
+            stepped::StepSpec {
+                caption: step.text.clone(),
+                arrows,
+                boxes,
+            }
+        })
+        .collect();
+    SteppedSpec {
+        nodes: spec.nodes.clone(),
+        steps,
+    }
+}
+
+/// The block that draws `spec` as a `kind`, with what is wrong with the picture. It is drawn once here to find that out.
+fn drawn_as(kind: DrawingKind, spec: &diagram::Spec) -> Result<(String, Vec<Problem>), ToolError> {
+    match kind {
+        DrawingKind::Flow => {
+            let drawn = diagram::compile(spec).map_err(|error| invalid(error.to_string()))?;
+            Ok((diagram::recipe::block(spec), drawn.problems))
+        }
+        DrawingKind::StepByStep => {
+            let drawn = stepped::compile(&stepped_spec(spec))
+                .map_err(|error| invalid(error.to_string()))?;
+            Ok((drawn.block, drawn.problems))
+        }
+    }
+}
+
+/// A block drawn from the nodes and edges, after the block that holds `after`.
 pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
     let mut args: DiagramArgs = parse(args)?;
     if !args.caption.trim().is_empty() {
@@ -253,17 +326,18 @@ pub(super) fn drawing(body: &str, args: &Value) -> Result<Proposed, ToolError> {
              quote that paragraph as `after` and set `in_place`"
         )));
     }
-    light_what_belongs(&mut args.spec);
-    let compiled = diagram::compile(&args.spec).map_err(|error| invalid(error.to_string()))?;
-    let (errors, warnings): (Vec<_>, Vec<_>) = compiled
-        .problems
+    if args.kind == DrawingKind::Flow {
+        light_what_belongs(&mut args.spec);
+    }
+    let (block, problems) = drawn_as(args.kind, &args.spec)?;
+    let (errors, warnings): (Vec<_>, Vec<_>) = problems
         .into_iter()
+        .filter(|problem| !problem.is_the_themes())
         .partition(|problem| problem.severity == Severity::Error);
     if !errors.is_empty() {
         let messages: Vec<String> = errors.into_iter().map(|problem| problem.message).collect();
         return Err(invalid(messages.join("; ")));
     }
-    let block = diagram::recipe::block(&args.spec);
     Ok((
         args.place.put(body, &block)?,
         warnings
@@ -444,10 +518,11 @@ pub(super) fn demo_properties(slug: &Value, after: &Value) -> Value {
 pub(super) fn diagram_properties(slug: &Value, after: &Value) -> Value {
     json!({
         "slug": slug, "after": after, "in_place": in_place_property(),
+        "kind": { "type": "string", "enum": ["flow", "step-by-step"], "description": "`step-by-step` for a `:::step-by-step`: when the owner asks for one, or when the same two boxes say different things in different steps (give an arrow for each, in order). It needs `steps`. A `flow` when left out" },
         "caption": { "type": "string", "description": "What the drawing shows; it stands under it and is read to a reader who cannot see it" },
         "desc": { "type": "string", "description": "What it shows, in a sentence, for a screen reader" },
         "direction": { "type": "string", "enum": ["right", "down"], "description": "Leave out unless it must run top to bottom: a phone gets its own layout" },
-        "nodes": { "type": "array", "items": { "type": "object", "properties": {
+        "nodes": { "type": "array", "description": "The parts, each once: a worker, a table, a service. What happens to them is not a box: it goes on the arrows and in the steps", "items": { "type": "object", "properties": {
             "id": { "type": "string", "description": "A short lowercase id, such as `api`" },
             "label": { "type": "string" },
             "tone": { "type": "string", "enum": TONES }

@@ -1,6 +1,6 @@
 import { answerShape, type Change, type EditedBlock, type Edits } from "./askChanges";
 import { drawnWords } from "./drawingRecipe";
-import { extractSvg } from "./svgClean";
+import { extractPhoneSvg, extractSvg } from "./svgClean";
 
 /**
  * Changes to a drawing kept as its SVG, for one that is not boxes and arrows (AGENT-PLAN 70.3, board AskDrawing.html, "Your own SVG").
@@ -25,8 +25,11 @@ export const NUMBER = "data-ask-n";
 const SVG = "http://www.w3.org/2000/svg";
 const NAME = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** One drawing of a block and what is written before it: for a sequence, the end of the step before and the line that opens this one. */
-type Piece = { head: string; root: Element };
+/**
+ * One drawing of a block and what is written before it: for a sequence, the end of the step before and the line that opens this one.
+ * `phone` is the same picture laid out for a phone, after what stands between the two.
+ */
+type Piece = { head: string; root: Element; phone: { gap: string; root: Element } | null };
 type Read = { pieces: Piece[]; /** What is written after the last drawing. */ rest: string };
 
 const STEP = /^(:::step\s+)"([^"]*)"/m;
@@ -35,36 +38,41 @@ const BETWEEN = /^\s*:::\s*:::step\s+"[^"]*"\s*$/;
 
 const isSequence = (block: string) => /^:::step\b/m.test(block);
 
-/** Where each drawing starts and ends: one, or one in every step of a sequence. */
-function drawingsIn(block: string): { start: number; end: number }[] {
+type Place = { start: number; end: number };
+
+/** Where each drawing starts and ends, and its layout for a phone where it has one: one drawing, or one in every step of a sequence. */
+function drawingsIn(block: string): { wide: Place; phone: Place | null }[] {
   const steps = [...block.matchAll(/^:::step\b/gm)].map(({ index }) => index);
-  if (steps.length === 0) {
-    const found = extractSvg(block);
-    return found ? [found] : [];
-  }
-  return steps.flatMap((from, at) => {
-    const found = extractSvg(block.slice(from, steps[at + 1]));
-    return found ? [{ start: from + found.start, end: from + found.end }] : [];
+  return (steps.length > 0 ? steps : [0]).flatMap((from, at) => {
+    const part = block.slice(from, steps[at + 1]);
+    const placed = (found: Place): Place => ({ start: from + found.start, end: from + found.end });
+    const [wide, phone] = [extractSvg(part), extractPhoneSvg(part)];
+    return wide ? [{ wide: placed(wide), phone: phone && placed(phone) }] : [];
   });
 }
 
 function readDrawing(block: string): Read | null {
   const pieces: Piece[] = [];
   let at = 0;
-  for (const { start, end } of drawingsIn(block)) {
+  const rootAt = ({ start, end }: Place): Element | null => {
     const parsed = new DOMParser().parseFromString(block.slice(start, end), "image/svg+xml");
-    if (parsed.querySelector("parsererror")) return null;
-    pieces.push({ head: block.slice(at, start), root: parsed.documentElement });
-    at = end;
+    return parsed.querySelector("parsererror") ? null : parsed.documentElement;
+  };
+  for (const { wide, phone } of drawingsIn(block)) {
+    const [root, small] = [rootAt(wide), phone && rootAt(phone)];
+    if (!root || (phone && !small)) return null;
+    pieces.push({ head: block.slice(at, wide.start), root, phone: phone && small && { gap: block.slice(wide.end, phone.start), root: small } });
+    at = (phone ?? wide).end;
   }
   return pieces.length === 0 ? null : { pieces, rest: block.slice(at) };
 }
 
 const elementsOf = (root: Element) => [root, ...root.querySelectorAll("*")];
-const elementsIn = ({ pieces }: Read) => pieces.flatMap(({ root }) => elementsOf(root));
+const elementsOfPiece = ({ root, phone }: Piece) => [...elementsOf(root), ...(phone ? elementsOf(phone.root) : [])];
+const elementsIn = ({ pieces }: Read) => pieces.flatMap(elementsOfPiece);
 /** A drawing as text; the parser gives every element it was handed the namespace anew. */
 const markupOf = (root: Element) => new XMLSerializer().serializeToString(root).replaceAll(` xmlns="${SVG}"`, (declared, at: number, all: string) => (at < all.indexOf(">") ? declared : ""));
-const written = ({ pieces, rest }: Read) => pieces.map(({ head, root }) => head + markupOf(root)).join("") + rest;
+const written = ({ pieces, rest }: Read) => pieces.map(({ head, root, phone }) => head + markupOf(root) + (phone ? phone.gap + markupOf(phone.root) : "")).join("") + rest;
 const numberAll = (read: Read) => elementsIn(read).forEach((element, index) => element.setAttribute(NUMBER, String(index + 1)));
 
 /** The block with a number on every element of its drawings, to be drawn in the editor and never stored. */
@@ -73,6 +81,14 @@ export function numberedDrawing(block: string): string {
   if (!read) return block;
   numberAll(read);
   return written(read);
+}
+
+/** The numbers of what is drawn in some parts of a block: `ids` are the parts' ids, for each of its steps. */
+export function elementsOfParts(block: string, ids: readonly (readonly string[])[]): number[] {
+  const read = readDrawing(block);
+  if (!read) return [];
+  const wanted = new Set(read.pieces.flatMap((piece, at) => elementsOfPiece(piece).filter((element) => ids[at]?.includes(element.id))));
+  return elementsIn(read).flatMap((element, index) => (wanted.has(element) ? [index + 1] : []));
 }
 
 /** New elements, written as SVG without its namespace. */
@@ -138,9 +154,10 @@ function editStep(read: Read, given: readonly Piece[], elements: readonly Elemen
     return null;
   }
   if (edit.do === "step") {
-    const root = piece.root.cloneNode(true) as Element;
-    const copies = elementsOf(root);
-    const copyOf = new Map(elementsOf(piece.root).map((element, index) => [element, copies[index]]));
+    const copied = (root: Element) => root.cloneNode(true) as Element;
+    const added: Piece = { head: `\n:::\n:::step "${captionOf(edit.caption)}"\n`, root: copied(piece.root), phone: piece.phone && { gap: piece.phone.gap, root: copied(piece.phone.root) } };
+    const copies = elementsOfPiece(added);
+    const copyOf = new Map(elementsOfPiece(piece).map((element, index) => [element, copies[index]]));
     for (const change of edit.edits) {
       const refused = editElement(change, (n) => copyOf.get(elements[n - 1]) ?? { error: `element ${n} is not in step ${number}, which the new step is a copy of` }, touched);
       if (refused) return refused;
@@ -148,7 +165,7 @@ function editStep(read: Read, given: readonly Piece[], elements: readonly Elemen
     // Two steps added after the same one stand in the order they were given.
     let place = at + 1;
     while (place < read.pieces.length && !given.includes(read.pieces[place])) place += 1;
-    read.pieces.splice(place, 0, { head: `\n:::\n:::step "${captionOf(edit.caption)}"\n`, root });
+    read.pieces.splice(place, 0, added);
     return null;
   }
   const next = read.pieces[at + 1];
@@ -193,9 +210,12 @@ const RULES = `When places in the drawing mean something, such as times along an
 const STEP_RULES = `
 A reader sees one step at a time, with its caption. Each step draws the whole picture again, so a part that changes is changed in every step that has it. "step" adds a step that starts as a copy of step "after"; its "edits" are any of the edits above, with the numbers of the step it copies, and change only the copy.`;
 
-const instructionFor = (hasSteps: boolean) => `You help the author of an article with ${hasSteps ? "a sequence of drawings in it, which a reader steps through. The text you are given is its steps, each with its caption and its SVG" : "one drawing in it. The text you are given is its SVG"}; \`n\` numbers each element, and ${hasSteps ? "the first of each step" : "element 1"} is the whole drawing.
+const PHONE_RULES = `
+A drawing marked "data-for" "phone" is the one before it, laid out for a phone, which a phone shows in its place: whatever you change in one, change in the other too, in the same change.`;
+
+const instructionFor = (hasSteps: boolean, hasPhone: boolean) => `You help the author of an article with ${hasSteps ? "a sequence of drawings in it, which a reader steps through. The text you are given is its steps, each with its caption and its SVG" : "one drawing in it. The text you are given is its SVG"}; \`n\` numbers each element, and ${hasSteps ? "the first of each step" : "element 1"} is the whole drawing.
 ${answerShape(hasSteps ? EDITS + STEP_EDITS : EDITS, "Name the parts")}
-${RULES}${hasSteps ? STEP_RULES : ""}`;
+${RULES}${hasSteps ? STEP_RULES : ""}${hasPhone ? PHONE_RULES : ""}`;
 
 /** More than this is not sent whole: paths lose their points first. */
 const SVG_LIMIT = 60_000;
@@ -226,9 +246,9 @@ export function svgEdits(block: string): Edits<SvgEdit> {
   const numbered = numberedDrawing(block);
   const found = drawingsIn(numbered);
   const captions = [...block.matchAll(/^:::step\s+"([^"]*)"/gm)].map(([, caption]) => caption);
-  const whole = found.map(({ start, end }, at) => `${hasSteps ? `Step ${at + 1}: “${captions[at] ?? ""}”\n` : ""}${numbered.slice(start, end)}`).join("\n\n").replaceAll(`${NUMBER}=`, "n=");
+  const whole = found.map(({ wide: { start }, phone, wide }, at) => `${hasSteps ? `Step ${at + 1}: “${captions[at] ?? ""}”\n` : ""}${numbered.slice(start, (phone ?? wide).end)}`).join("\n\n").replaceAll(`${NUMBER}=`, "n=");
   const text = whole.length <= SVG_LIMIT ? whole : whole.replace(/ d="[^"]{80,}"/g, ' d="…"').slice(0, SVG_LIMIT);
-  return { instruction: instructionFor(hasSteps), text, where: ({ line, lines = [line] }) => elementsSaid(lines), read: readEdit, apply: (changes) => editDrawing(block, changes) };
+  return { instruction: instructionFor(hasSteps, found.some(({ phone }) => phone)), text, where: ({ line, lines = [line] }) => elementsSaid(lines), read: readEdit, apply: (changes) => editDrawing(block, changes) };
 }
 
 function elementsSaid(numbers: number[]): string {
@@ -255,7 +275,7 @@ const PHONE_WIDTH = 340;
 
 /** How large a drawing's smallest words are on a phone that shows all of it, in pixels; `null` when it has none or no size. */
 export function wordsOnPhone(block: string): number | null {
-  const svg = extractSvg(block)?.svg ?? "";
+  const svg = (extractPhoneSvg(block) ?? extractSvg(block))?.svg ?? "";
   const width = Number(/viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)/.exec(svg)?.[1]);
   const sizes = [...svg.matchAll(/font-size\s*[:=]\s*"?([\d.]+)/g)].map((match) => Number(match[1]));
   return width > 0 && sizes.length > 0 ? Math.min(...sizes) * Math.min(1, PHONE_WIDTH / width) : null;

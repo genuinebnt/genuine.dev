@@ -144,6 +144,15 @@ describe("editing through the actions", () => {
     expect(editor.state.doc.childCount).toBe(4);
   });
 
+  it("keeps the line that asked for a block that comes later, empty and with the caret in it", () => {
+    const { editor, surface } = open();
+    const from = editor.state.doc.child(0).nodeSize;
+    runAction("editor.insertItem", { item: "photo-drawing", from, to: from + editor.state.doc.child(1).nodeSize });
+    expect(surface.openPhotoDrawing).toHaveBeenCalled();
+    expect(editor.state.doc.child(1).content.size).toBe(0);
+    expect(editor.state.selection.$from.before()).toBe(from);
+  });
+
   it("opens a block to write in empty, with the caret in it", () => {
     const { editor } = open();
     const from = editor.state.doc.child(0).nodeSize;

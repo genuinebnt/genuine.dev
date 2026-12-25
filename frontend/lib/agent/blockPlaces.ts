@@ -61,7 +61,7 @@ function writtenBy({ tool, args }: Pick<ToolCall, "tool" | "args">): string {
     case "docs.insert_block":
       return `::::::${text(given.directive)}\n${text(given.body)}\n::::::`;
     case "docs.insert_diagram":
-      return ":::flow\n:::";
+      return `:::${text(given.kind) || "flow"}\n:::`;
     case "docs.append_text":
       return text(given.markdown);
     case "docs.replace_text":

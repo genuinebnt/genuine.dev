@@ -15,7 +15,7 @@ const LONGEST_SIDE = 1_800;
 /** How long Mermaid may take over a drawing before it is not looked at. */
 const PATIENCE_MS = 8_000;
 
-const STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "opacity", "filter", "color", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-anchor", "dominant-baseline", "text-transform", "marker-start", "marker-mid", "marker-end"];
+const STYLES = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "paint-order", "opacity", "filter", "color", "display", "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-anchor", "dominant-baseline", "text-transform", "marker-start", "marker-mid", "marker-end"];
 
 /** The first drawing in `root` that takes up room: a flow holds one layout for wide columns and one for narrow. */
 const shownSvg = (root: HTMLElement) => [...root.querySelectorAll<SVGSVGElement>(":is(.diagram-wrap, .mermaid-wrap, .mermaid) svg")].find((svg) => svg.getBoundingClientRect().width > 40) ?? null;
@@ -131,6 +131,8 @@ export async function pictureOf(block: string): Promise<string | null> {
   const bench = document.createElement("div");
   bench.className = "nv-render px";
   bench.inert = true;
+  // What a press brings in fades in (`lib/pressMotion.ts`), and a drawing copied in its first moment would be a blank picture.
+  bench.dataset.ownMotion = "";
   // On the screen but unseen: Mermaid measures its text, and leaves what is far from the screen for later.
   bench.style.cssText = `position: fixed; inset: 0 auto auto 0; inline-size: ${COLUMN}px; max-inline-size: none; opacity: 0; z-index: -1; pointer-events: none;`;
   const parts = drawingsOf(block).map(({ markdown, caption }) => {

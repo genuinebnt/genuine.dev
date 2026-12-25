@@ -9,6 +9,7 @@ const renderer = {
   editFlow: vi.fn(),
   blockMarkdown: vi.fn(({ directive, body }: { directive: string; body: string }) => ({ ok: `:::${directive}\n${body}\n:::` })),
   compileStepped: vi.fn(),
+  readStepped: () => null,
   compileChoreography: vi.fn(),
   proposalProblems: () => [],
   render: (block: string) => {

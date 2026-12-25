@@ -17,6 +17,13 @@ describe("the blocks in a message", () => {
     expect(about).toEqual(["the p99 latency before and after", "how a retry goes"]);
   });
 
+  it("reads what comes after a block when nothing before it says what it is of", () => {
+    const about = (words: string) => blocksIn(words).map((one) => one.about);
+    expect(about("Add a /chart of the measured throughput and a /step-by-step of a crash in @queue-crash. Keep it small.")).toEqual(["the measured throughput", "a crash"]);
+    expect(about("Show it as a /chart, then explain it")).toEqual(["it"]);
+    expect(about("Turn the table into a /chart of all three")).toEqual(["the table"]);
+  });
+
   it("has no block called like a command", () => {
     const commands = new Set(COMMANDS.map(({ name }) => name));
     expect(ASKED_BLOCKS.filter(({ name }) => commands.has(name))).toEqual([]);

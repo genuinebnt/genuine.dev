@@ -133,7 +133,7 @@ function readTicks(value: unknown): Ticks | undefined {
   if (changes.length !== value.changes.length) return undefined;
   const on = (Array.isArray(value.on) ? value.on : []).filter((index): index is number => Number.isInteger(index) && index >= 0 && index < changes.length);
   const notSaid = Array.isArray(value.notSaid) ? value.notSaid : [];
-  return { name: value.name, base: value.base, changes, about: value.about as Ticks["about"], on, notSaid: changes.map((_, index) => words(notSaid[index])) };
+  return { name: value.name, base: value.base, changes, about: value.about as Ticks["about"], ...(value.toList === true && { toList: true }), on, notSaid: changes.map((_, index) => words(notSaid[index])) };
 }
 
 function readVersion(value: unknown): Version | null {

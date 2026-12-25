@@ -3,7 +3,8 @@ import { askForChanges, type Edits, type NumberedPart } from "./askChanges";
 import { isPicture, syntaxOf } from "./askKinds";
 import { aNoun, kindOf, nameOfKind, nounOf } from "./blockKinds";
 import { blockBody, lineEdits } from "./askLines";
-import type { FlowEdit } from "./renderWasm";
+import type { FlowEdit, Renderer } from "./renderWasm";
+import { steppedEdits } from "./askStepped";
 import { READABLE_PX, svgEdits, wordsOnPhone } from "./askSvg";
 import { CLEARER, clearerTask, compareFigures, isAhead, noLonger, overwritten, pointsOf, secondTask, unfinished, seen, type Comparison } from "./clearer";
 import { kindAsked, type KindAsked } from "./kindAsked";
@@ -48,7 +49,7 @@ export type BlockProposal = {
 };
 
 /** What a proposal is made of, as plain data: what is ticked can be drawn again from it on another day. */
-export type KeptChanges = { name: string; base: string; changes: { words: string; edit: unknown }[]; about?: FlowEdit | null };
+export type KeptChanges = { name: string; base: string; changes: { words: string; edit: unknown }[]; about?: FlowEdit | null; /** The changes are to the list a step-by-step drawing was drawn from, and not to its elements. */ toList?: boolean };
 
 /** What the asking needs from the page. */
 export type Eyes = {
@@ -79,7 +80,7 @@ export function numbersNotSaid(name: string, proposal: BlockProposal, text: stri
 
 export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean; /** The other kind it could not be written as. */ notAs?: string };
 
-type AskRenderer = KindRenderer;
+type AskRenderer = KindRenderer & Pick<Renderer, "readStepped">;
 
 /** What is wrong with a block: what the site's renderer says, words that run into each other in a drawing, and for a Mermaid diagram what Mermaid says. */
 async function blockProblems(renderer: AskRenderer, name: string, base: string, block: string): Promise<string[]> {
@@ -94,16 +95,22 @@ async function blockProblems(renderer: AskRenderer, name: string, base: string, 
   return found;
 }
 
-/** The two ways to write an edit of a block that is not a flow have nothing in common but their shape, which is all that is used here. */
-const editsOf = (name: string, source: string) => (isPicture(name) ? svgEdits(source) : lineEdits(source, syntaxOf(name))) as Edits<unknown>;
+/** The ways to write an edit of a block that is not a flow have nothing in common but their shape, which is all that is used here. */
+function editsOf(renderer: EditRenderer, name: string, source: string, isListed: boolean): { edits: Edits<unknown>; toList: boolean } {
+  const list = isListed && isPicture(name) ? renderer.readStepped(source) : null;
+  const edits = list ? steppedEdits(renderer, list) : isPicture(name) ? svgEdits(source) : lineEdits(source, syntaxOf(name));
+  return { edits: edits as Edits<unknown>, toList: list !== null };
+}
+
+type EditRenderer = Pick<AskRenderer, "readStepped" | "compileStepped">;
 
 /** The block with the changes in `ticked`, or `null` when they do not go together or leave more wrong with it than there was. */
-export function previewChanges(renderer: Pick<AskRenderer, "render" | "editFlow">, { name, base, changes, about = null }: KeptChanges, ticked: ReadonlySet<number>): BlockPreview | null {
+export function previewChanges(renderer: Pick<AskRenderer, "render" | "editFlow"> & EditRenderer, { name, base, changes, about = null, toList = false }: KeptChanges, ticked: ReadonlySet<number>): BlockPreview | null {
   if (name === "flow") {
     const made = previewProposal(renderer, { question: "", base, answer: "", changes: changes.map(({ words, edit }) => ({ words, edit: edit as FlowEdit })), about }, ticked);
     return made && { block: made.edited.block, held: made.held, made: made.made, fresh: new Set(made.fresh) };
   }
-  const edited = editsOf(name, base).apply(changes.filter((_, index) => ticked.has(index)).map(({ words, edit }) => ({ words, edits: edit as unknown[] })));
+  const edited = editsOf(renderer, name, base, toList).edits.apply(changes.filter((_, index) => ticked.has(index)).map(({ words, edit }) => ({ words, edits: edit as unknown[] })));
   if ("error" in edited) return null;
   const wrong = (block: string) => renderer.render(block).diagnostics.length;
   return wrong(edited.ok.block) > wrong(base) ? null : { block: edited.ok.block, held: NONE_HELD, made: ticked.size, fresh: new Set(edited.ok.fresh) };
@@ -118,8 +125,9 @@ async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked,
     proposal: { question: proposal.question, answer: proposal.answer, part, base: source, changes: kept.changes, kept, preview: (ticked) => previewChanges(renderer, kept, ticked) },
   });
   if (name !== "flow") {
-    const answer = await askForChanges(ask, source, editsOf(name, source), (block) => blockProblems(renderer, name, source, block), task, part && "line" in part ? part : null, abandoned, mayTurn);
-    return answer.ok ? drawn(answer.proposal, { name, base: source, changes: answer.proposal.changes.map(({ words, edits }) => ({ words, edit: edits })) }) : answer;
+    const { edits: how, toList } = editsOf(renderer, name, source, true);
+    const answer = await askForChanges(ask, source, how, (block) => blockProblems(renderer, name, source, block), task, part && "line" in part ? part : null, abandoned, mayTurn);
+    return answer.ok ? drawn(answer.proposal, { name, base: source, changes: answer.proposal.changes.map(({ words, edits }) => ({ words, edit: edits })), ...(toList && { toList }) }) : answer;
   }
   const answer = await askFlow(ask, renderer, source, task, part && "kind" in part ? part : null, abandoned, mayTurn);
   return answer.ok ? drawn(answer.proposal, { name, base: source, changes: answer.proposal.changes, about: answer.proposal.about }) : answer;

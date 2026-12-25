@@ -210,6 +210,23 @@ their own and numbers no longer offer it. The answers were accepted, saved and u
 
 What the light model still gets wrong: Explain now and then names one of its own tools, and it picks two drawings that say nearly the same thing.
 
+## The new Ask, sketch and chat features, run live 2026-12-25
+
+Built with scripted answers on 24 and 25 December, then run on a strong and a light model in a throwaway copy, on desktop (light and dark) and phone. The
+diagram is the owner's own: a Mermaid sequence diagram of an executor, a future and a driver thread.
+
+| Feature | What came back | Changed because of it |
+|---|---|---|
+| Ask: Mermaid sequence into boxes and arrows | 5 to 8 s, one call, every message kept | Arrows between the same boxes lay on each other; a returning arrow ran through words; once every message became a box |
+| Ask: then into a step-by-step drawing | 4 s, one call | First 49 s and drawn by hand, because a long name made the phone layout too wide to be allowed |
+| Ask: "add a step where the executor is asleep", "make the captions shorter", "colour the driver thread red" | 7 to 9 s each, a version for each, with what changed in words | Adding a step was refused three times out of three before it was done through the list |
+| Ask: an ask that takes something away | It says what is no longer shown | |
+| A photo of a sketch: flow, sequence, chart with and without a scale, table, two on one page | 5 to 9 s; the right kind each time, figures off a scale marked "(estimated)" | The picture for the check was blank for a sequence; the block landed one paragraph low |
+| A sketch sent with a chat message | A chart after the right paragraph, and a note that the text does not explain it yet | |
+| `/chart` and `/step-by-step` with `@` a draft | 20 s to the first card, each after the paragraph it is about | The light model failed: the check refused its charts, and it drew the steps by hand |
+| Reply to a passage | Answers that passage only | |
+| Thumbs down, "Too long", made a rule | The next answer to the same question: two sentences instead of a page | The rule's first wording changed nothing |
+
 ## Mocked runs and live runs
 
 A change is only "live" when a real provider answered. Without a key (the cloud sandbox has none) two stand-ins are used,
@@ -231,9 +248,8 @@ Each needs a pass with a real key before its box is called done in the live colu
 - "Rewrite to my voice" from the voice-drift check (Checks tab).
 - A PDF on an assistant message, files with a model of OpenAI and Anthropic, and `media.add_attached` after "put this picture in the draft".
 - The microphone with an OpenAI key, on an iPhone (Safari and the installed app), with names from the glossary.
-- "Add a diagram for it" (three kinds from one paragraph, then the second look) and "From a photo or a sketch" with real photos of each kind (a
-  whiteboard, a bar chart with and without a scale, a table, a sequence, a timeline, a formula, two drawings on one page), with and without
-  a line about it, and one that shows nothing of the kind. Also a sketch attached to a message to the assistant.
+- "Add a diagram for it" (three kinds from one paragraph, then the second look). "From a photo or a sketch" was run with drawn stand-ins for photos
+  (handwriting, a tilted page, uneven light); real photos of a whiteboard, a timeline and one that shows nothing of the kind are still to do.
 - Run no model at all, so nothing to run live: missing directive arguments, "Fix N directives", the style checks and
   the voice measurement.
 

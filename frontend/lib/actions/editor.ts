@@ -721,6 +721,13 @@ const rewordPart: EditorAction<PartWording> = {
   run: (surface, wording) => ({ ok: true, settled: surface.rewordPart(wording) }),
 };
 
+/** Takes away what was typed to ask for something that comes later, and keeps the caret where it stood: a line that held nothing else stays, empty. */
+function emptyLine(editor: Editor, typed: { from: number; to: number }) {
+  const isWholeBlock = editor.state.doc.resolve(typed.from).depth === 0;
+  const chain = editor.chain().focus();
+  (isWholeBlock ? chain.insertContentAt(typed, { type: "paragraph" }).setTextSelection(typed.from + 1) : chain.deleteRange(typed)).run();
+}
+
 const insertItem: EditorAction<{ item: string; from?: number; to?: number }> = {
   id: "editor.insertItem",
   tier: "T1",
@@ -737,7 +744,7 @@ const insertItem: EditorAction<{ item: string; from?: number; to?: number }> = {
       insertTemplate(surface, found.insert.source, replaced);
       return done();
     }
-    if (replaced) surface.editor.chain().focus().deleteRange(replaced).run();
+    if (replaced) emptyLine(surface.editor, replaced);
     if (found.insert.kind === "image") surface.openMedia("upload");
     else if (found.insert.kind === "codebase") surface.openCodebase();
     else if (found.insert.kind === "photo") surface.openPhotoDrawing();

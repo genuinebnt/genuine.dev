@@ -403,6 +403,17 @@ pub unsafe extern "C" fn compile_stepped(pointer: *mut u8, len: usize, capacity:
     }
 }
 
+/// The list that a `:::step-by-step` was drawn from (`render::diagram::stepped::read`): `{nodes, steps}`, or `null` for a block that
+/// somebody drew or changed by hand.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn read_stepped(pointer: *mut u8, len: usize, capacity: usize) {
+    let block = unsafe { take_input(pointer, len, capacity) };
+    write_json(&serde_json::json!(render::diagram::stepped::read(&block)));
+}
+
 /// A `:::flow` read, changed and drawn (`render::diagram::edit`). The request is `{"block": ":::flow ...", "edits": [{"do": "add", ...}]}`;
 /// the answer is `{"ok": {spec, block, outcomes, drawn: {wide, narrow}}}`, with one outcome per edit, or `{"error": ["what is wrong", ...]}`.
 ///

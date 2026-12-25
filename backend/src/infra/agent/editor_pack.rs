@@ -349,6 +349,11 @@ impl Tool for RunTool {
     }
 }
 
+/// The blocks `docs.insert_diagram` draws. Their entries show how they are written, which a model then does by hand, and badly.
+const DRAWN_FROM_BOXES: [&str; 2] = ["flow", "step-by-step"];
+const HOW_BOXES_ARE_DRAWN: &str = "Boxes and arrows are not written by hand: docs.insert_diagram draws this block from `nodes`, \
+    `edges` and `steps`, with a layout for a phone. Write SVG only for a picture that has no boxes and arrows.";
+
 /// `editor.describe_directive`: the registry's full entry for one `:::` block (what it is for, its arguments in order,
 /// children, accessibility needs and a working example), so the assistant writes a block it has never seen by the book
 /// instead of guessing (docs/AGENT-PLAN.md §34.0.1). The prompt carries one line per directive; this is the rest, on demand.
@@ -388,9 +393,11 @@ impl Tool for DescribeDirective {
                         .join(", ")
                 ))
             })?;
-            Ok(ToolOutput::content(
-                json!({ "directive": name, "entry": text }),
-            ))
+            let mut answer = json!({ "directive": name, "entry": text });
+            if DRAWN_FROM_BOXES.contains(&name) {
+                answer["in_a_draft"] = json!(HOW_BOXES_ARE_DRAWN);
+            }
+            Ok(ToolOutput::content(answer))
         })
     }
 }

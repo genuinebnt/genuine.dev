@@ -4,6 +4,7 @@ import { apart, blocksIn, fieldSays, together } from "../../../lib/agent/blockAs
 import { blockAdded, placesOf } from "../../../lib/agent/blockPlaces";
 import { postOf } from "../../../lib/agent/finished/read";
 import { waitingForOwner } from "../../../lib/agent/reducer";
+import { plainInline } from "../../../lib/ai/answerPreview";
 import type { ToolCall } from "../../../lib/agent/wire";
 import type { Turn } from "./useAssistant";
 import { useTitles } from "./usePoints";
@@ -17,7 +18,7 @@ export type Coming = { key: number; name: string; label: string; now: boolean };
 const MOST = 32;
 /** The words a block goes after, short enough for a button. */
 const near = (words: string) => {
-  const line = words.split("\n")[0].replace(/^[#>\s*-]+/, "").trim();
+  const line = plainInline(words.split("\n")[0].replace(/^[#>\s*-]+/, ""));
   return line.length > MOST ? `${line.slice(0, MOST).trimEnd()}…` : line;
 };
 

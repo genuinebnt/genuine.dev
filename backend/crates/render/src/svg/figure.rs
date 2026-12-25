@@ -57,8 +57,12 @@ const MOST_PHONE_WIDTH: f64 = 400.0;
 
 impl Measure {
     pub(crate) fn fits_a_phone(&self) -> bool {
-        self.width <= MOST_PHONE_WIDTH
+        fits_a_phone(self.width)
     }
+}
+
+pub(crate) fn fits_a_phone(width: f64) -> bool {
+    width <= MOST_PHONE_WIDTH
 }
 
 fn size_properties(drawings: &[Measure], name: &str) -> Option<String> {

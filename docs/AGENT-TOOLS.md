@@ -54,7 +54,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.duplicate` | Proposes copying a document into a new draft with a `-copy` address | every time, except in Auto |  |
 | `docs.insert_block` | Adds a `:::` directive block, such as a callout, a table of tabs or a timeline, or a `code` block, after the block that holds `after` | every time |  |
 | `docs.insert_demo` | Adds a runnable demo (a code block readers can press Run on) after the block that holds `after` | every time |  |
-| `docs.insert_diagram` | Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after` | every time |  |
+| `docs.insert_diagram` | Draws a diagram from nodes and edges and adds it, as a `:::flow` or a `:::step-by-step`, after the block that holds `after` | every time |  |
 | `docs.move_block` | Moves the block that holds `quote` to just after (or before) the block that holds `anchor` | every time |  |
 | `docs.offer_covers` | Gives a post a drawn cover: shows the owner a card with three drawings picked by what the post is about, where they see each one on the post, ask for three others and press the one to use | no |  |
 | `docs.outline` | Lists a document's headings in order with their level, line and the words under each, so a long draft can be read by its shape before any of it is read in full | no |  |

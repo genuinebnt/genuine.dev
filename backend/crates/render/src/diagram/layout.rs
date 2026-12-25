@@ -42,6 +42,8 @@ pub(super) struct Metrics {
     /// Whether the boxes of a layer stand so far apart, top to bottom, that the words of two arrows that answer each other fit side by
     /// side between them. Without it they go one above another.
     answers_beside: bool,
+    /// Whether the words in a box may stand on two lines, which makes a long one half as wide.
+    wraps_boxes: bool,
 }
 
 pub(super) const ROOMY: Metrics = Metrics {
@@ -57,6 +59,7 @@ pub(super) const ROOMY: Metrics = Metrics {
     labels_between: true,
     label_rows: 1,
     answers_beside: true,
+    wraps_boxes: false,
 };
 
 /// For a drawing that would be too wide with that much room.
@@ -79,6 +82,7 @@ pub(super) const COMPACT: Metrics = Metrics {
     labels_between: false,
     label_rows: 1,
     answers_beside: false,
+    wraps_boxes: false,
 };
 
 /// For a phone when boxes round boxes make a drawing too wide even close together.
@@ -87,10 +91,22 @@ pub(super) const STACKED: Metrics = Metrics {
     ..CLOSE
 };
 
+/// For a phone when long names of boxes make it too wide.
+pub(super) const WRAPPED: Metrics = Metrics {
+    wraps_boxes: true,
+    ..ROOMY
+};
+
+pub(super) const STACKED_AND_WRAPPED: Metrics = Metrics {
+    wraps_boxes: true,
+    ..STACKED
+};
+
 #[derive(Clone)]
 pub(super) struct PlacedNode {
     pub id: String,
-    pub label: String,
+    /// The label's lines: one, or two where it is long and the drawing has to be narrow.
+    pub label: Vec<String>,
     pub tone: Tone,
     pub x: f64,
     pub y: f64,
@@ -182,9 +198,41 @@ pub(super) fn label_size(lines: &[String]) -> (f64, f64) {
     )
 }
 
+/// A shorter label than this stays on one line: broken it would be hardly narrower.
+const LEAST_BROKEN: usize = 14;
+
+/// `label` on two lines as equal as its words allow.
+fn halved(label: &str) -> Vec<String> {
+    let longer = |(first, second): &(&str, &str)| first.chars().count().max(second.chars().count());
+    label
+        .match_indices(' ')
+        .map(|(at, _)| (&label[..at], &label[at + 1..]))
+        .min_by_key(longer)
+        .filter(|_| label.chars().count() >= LEAST_BROKEN)
+        .map_or_else(
+            || vec![label.to_owned()],
+            |(first, second)| vec![first.to_owned(), second.to_owned()],
+        )
+}
+
 impl Metrics {
+    fn node_label(&self, label: &str) -> Vec<String> {
+        let label = label.trim();
+        if self.wraps_boxes {
+            halved(label)
+        } else {
+            vec![label.to_owned()]
+        }
+    }
+
     pub(super) fn node_width(&self, label: &str) -> f64 {
-        let wanted = label.trim().chars().count() as f64 * CHAR_WIDTH + self.node_padding;
+        let longest = self
+            .node_label(label)
+            .iter()
+            .map(|line| line.chars().count())
+            .max()
+            .unwrap_or(0);
+        let wanted = longest as f64 * CHAR_WIDTH + self.node_padding;
         (wanted.clamp(self.min_node_width, MAX_NODE_WIDTH) / 2.0).ceil() * 2.0
     }
 }
@@ -334,11 +382,8 @@ fn layout_with(
                     2.0 * (LOOP_REACH + label)
                 })
                 .fold(0.0, f64::max);
-            let answered = if down && !metrics.answers_beside {
-                0.0
-            } else {
-                answered_words(&edges, &outside, &labels, i, down)
-            };
+            let beside = metrics.answers_beside || !down;
+            let answered = words_beside(&edges, &outside, &labels, i, down, beside);
             let (along, across) = if down {
                 (metrics.node_height, (width + around).max(answered))
             } else {
@@ -451,7 +496,7 @@ fn layout_with(
             let width = metrics.node_width(&spec.nodes[i].label);
             PlacedNode {
                 id: spec.nodes[i].id.clone(),
-                label: spec.nodes[i].label.trim().to_owned(),
+                label: metrics.node_label(&spec.nodes[i].label),
                 tone: spec.nodes[i].tone,
                 x: cx - width / 2.0,
                 y: cy - metrics.node_height / 2.0,
@@ -475,7 +520,18 @@ fn layout_with(
         let along = if down { height } else { width };
         ((along / 2.0 + LABEL_CLEARANCE / 2.0) / gaps[layer]).min(0.5)
     };
-    let returns = returns_route(&nodes, &edges, &labels, &outside, down);
+    // Past the boxes, and past the words beside the arrows between two of them.
+    let reach = (0..count)
+        .map(|v| {
+            let half = if down {
+                nodes[v].width
+            } else {
+                nodes[v].height
+            } / 2.0;
+            across[v] + half.max(words_beside(&edges, &outside, &labels, v, down, true) / 2.0)
+        })
+        .fold(f64::MIN, f64::max);
+    let returns = returns_route(&nodes, &edges, &labels, &outside, reach, down);
     let mut routes: Vec<Route> = returns
         .into_iter()
         .enumerate()
@@ -517,19 +573,27 @@ fn layout_with(
                 through.reverse();
             }
             let first_layer = chain.first().map_or(0, |&v| vertices[v].layer);
-            let lane = lane_of(&edges, &outside, e);
+            let ends = [&nodes[from], &nodes[to]];
+            let lane = lane_of(&edges, &outside, &labels, e, ends, down);
+            // Arrows keep apart by the side they come from where there are boxes round boxes, which two that point the same way share.
+            let points_alike = joined_alike(&edges, &outside, e)
+                .iter()
+                .any(|&other| other != e && edges[other] == edges[e]);
+            let at_ends = if spec.groups.is_empty() || points_alike || lane.bow.is_some() {
+                (lane.at_ends, lane.at_ends)
+            } else {
+                let (leaves, arrives) = groups::lanes(e, &edges, &chains, &vertices, &across);
+                (leaves * LANE_OFFSET, arrives * LANE_OFFSET)
+            };
             route(
                 &nodes[from],
                 &nodes[to],
                 &through,
                 down,
                 Passage {
-                    lane,
-                    at_ends: if spec.groups.is_empty() {
-                        (lane, lane)
-                    } else {
-                        groups::lanes(e, &edges, &chains, &vertices, &across)
-                    },
+                    side: lane.side,
+                    at_ends,
+                    bow: lane.bow,
                     label: label_size(&labels[e]),
                     label_along: starts[first_layer]
                         + thickness[first_layer]
@@ -651,35 +715,109 @@ fn layout_with(
     )
 }
 
-/// Two lines in the layers that join the same nodes in opposite directions run side by side, one offset each way; the
-/// sign also says which side of its line a label goes. A return drawn round the outside shares nothing with the line it answers.
-fn lane_of(edges: &[(usize, usize)], outside: &[bool], e: usize) -> f64 {
+/// The edges in the layers that join the same two nodes as `e`, itself included, whichever way each points. A return drawn round the
+/// outside shares nothing with the line it answers.
+fn joined_alike(edges: &[(usize, usize)], outside: &[bool], e: usize) -> Vec<usize> {
     let (a, b) = edges[e];
-    match (0..edges.len()).find(|&other| !outside[other] && edges[other] == (b, a)) {
-        Some(other) if e < other => -1.0,
-        Some(_) => 1.0,
-        None => 0.0,
+    (0..edges.len())
+        .filter(|&other| !outside[other] && a != b)
+        .filter(|&other| edges[other] == (a, b) || edges[other] == (b, a))
+        .collect()
+}
+
+/// How an edge keeps clear of the others that join the same nodes.
+struct Lane {
+    /// Which side of the middle it and its words are on, for one of two: they run close together with their words outside them.
+    side: f64,
+    /// How far from the middle it leaves and arrives, for one of more.
+    at_ends: f64,
+    /// How far from the middle it is half way, for one of more that say something: far enough that each has its own words on it.
+    bow: Option<f64>,
+}
+
+impl Lane {
+    fn alone() -> Self {
+        Self {
+            side: 0.0,
+            at_ends: 0.0,
+            bow: None,
+        }
     }
 }
 
-/// The room for the words on the two arrows that join `node` to one other both ways, which stand on either side of them.
-fn answered_words(
+/// `ends` are the nodes that `e` joins.
+fn lane_of(
+    edges: &[(usize, usize)],
+    outside: &[bool],
+    labels: &[Vec<String>],
+    e: usize,
+    ends: [&PlacedNode; 2],
+    down: bool,
+) -> Lane {
+    let alike = joined_alike(edges, outside, e);
+    let place = alike.iter().position(|&other| other == e).unwrap_or(0);
+    match alike.len() {
+        0 | 1 => Lane::alone(),
+        2 => {
+            let side = if place == 0 { -1.0 } else { 1.0 };
+            Lane {
+                side,
+                at_ends: side * LANE_OFFSET,
+                bow: None,
+            }
+        }
+        count => {
+            let corner = LANE_OFFSET - 1.0;
+            let half = ends
+                .iter()
+                .map(|node| if down { node.width } else { node.height } / 2.0 - corner)
+                .fold(f64::MAX, f64::min);
+            let from_middle = place as f64 - (count - 1) as f64 / 2.0;
+            let apart = (2.0 * LANE_OFFSET).min(2.0 * half / (count - 1) as f64);
+            let rooms: Vec<f64> = alike
+                .iter()
+                .map(|&other| words_across(&labels[other], down))
+                .collect();
+            let before: f64 = rooms[..place].iter().sum();
+            Lane {
+                side: 0.0,
+                at_ends: from_middle * apart,
+                bow: alike
+                    .iter()
+                    .any(|&other| !labels[other].is_empty())
+                    .then(|| before + (rooms[place] - rooms.iter().sum::<f64>()) / 2.0),
+            }
+        }
+    }
+}
+
+/// The room a line with its words on it takes across the layers' axis.
+fn words_across(label: &[String], down: bool) -> f64 {
+    let (width, height) = label_size(label);
+    LANE_GAP + if down { width } else { height }
+}
+
+/// The room for the words on the arrows that join `node` to one other, where there are more than one.
+fn words_beside(
     edges: &[(usize, usize)],
     outside: &[bool],
     labels: &[Vec<String>],
     node: usize,
     down: bool,
+    answers_beside: bool,
 ) -> f64 {
     let half = |e: usize| {
         let (width, height) = label_size(&labels[e]);
         LANE_OFFSET + if down { LABEL_ASIDE + width } else { height }
     };
     (0..edges.len())
-        .filter(|&e| edges[e].0 == node && !outside[e] && lane_of(edges, outside, e) != 0.0)
-        .filter_map(|e| {
-            let back = (edges[e].1, node);
-            let other = (0..edges.len()).find(|&other| !outside[other] && edges[other] == back)?;
-            Some(2.0 * half(e).max(half(other)))
+        .filter(|&e| !outside[e] && (edges[e].0 == node || edges[e].1 == node))
+        .map(|e| joined_alike(edges, outside, e))
+        .map(|alike| match alike.as_slice() {
+            [] | [_] => 0.0,
+            [one, other] if answers_beside => 2.0 * half(*one).max(half(*other)),
+            [_, _] => 0.0,
+            more => more.iter().map(|&e| words_across(&labels[e], down)).sum(),
         })
         .fold(0.0, f64::max)
 }
@@ -1100,26 +1238,49 @@ impl Route {
 const RETURN_DROP: f64 = 30.0;
 const RETURN_STEP: f64 = 24.0;
 
+/// How much deeper than it would be a return goes to pass the words of those inside it.
+const MOST_DEEPER: f64 = 1.5;
+
+/// The words of a return, which the ones around it pass on the outside.
+struct ReturnWords {
+    /// Where their middle is along the layers, and half of how much of that they take.
+    middle: f64,
+    half_along: f64,
+    outer: f64,
+}
+
+impl ReturnWords {
+    /// How far out a return from `start` to `end` has to reach for its line to clear these words. It is less far out near
+    /// its ends than in its middle, so words near an end need more. Nothing when the line does not pass them.
+    fn passed_at(&self, start: f64, end: f64, side: f64) -> Option<f64> {
+        let outer = self.outer + LABEL_CLEAR;
+        [-1.0, 0.0, 1.0]
+            .into_iter()
+            .map(|toward| (self.middle + toward * self.half_along - start) / (end - start))
+            .filter(|share| (0.0..=1.0).contains(share))
+            .map(|share| side + (outer - side) / return_depth(share).max(0.1))
+            .reduce(f64::max)
+    }
+}
+
+/// How far out a return is at `share` of its way along the layers, out of how far it is in its middle.
+fn return_depth(share: f64) -> f64 {
+    // The controls stand straight out from the ends, so the way along is `3t² - 2t³`, whose inverse has a closed form.
+    let t = 0.5 - ((1.0 - 2.0 * share).asin() / 3.0).sin();
+    4.0 * t * (1.0 - t)
+}
+
 /// Edges that run against the layers go round the outside: out of one node's underside (its right side when the layers run down),
 /// along beneath all the nodes and up into the other's. Wider spans swing further out so that nested returns do not cross.
-/// Indexed like the spec's edges; `None` for an edge that stays in the layers.
+/// Indexed like the spec's edges; `None` for an edge that stays in the layers. `reach` is how far out the rest of the drawing comes.
 fn returns_route(
     nodes: &[PlacedNode],
     edges: &[(usize, usize)],
     labels: &[Vec<String>],
     back: &[bool],
+    reach: f64,
     down: bool,
 ) -> Vec<Option<Route>> {
-    let reach = nodes
-        .iter()
-        .map(|node| {
-            if down {
-                node.x + node.width
-            } else {
-                node.y + node.height
-            }
-        })
-        .fold(f64::MIN, f64::max);
     let anchor = |node: &PlacedNode| {
         if down {
             (node.x + node.width, node.y + node.height / 2.0)
@@ -1140,6 +1301,7 @@ fn returns_route(
     let mut out: Vec<Option<Route>> = (0..edges.len()).map(|_| None).collect();
     let mut swing = RETURN_DROP;
     let mut inner_half = 0.0;
+    let mut inside: Vec<ReturnWords> = Vec::new();
     for &e in &ranked {
         let (width, height) = label_size(&labels[e]);
         // Past the return inside it by at least the two labels' halves, so that their words stay apart.
@@ -1150,9 +1312,24 @@ fn returns_route(
         inner_half = half.max(1.0);
         let (from, to) = (anchor(&nodes[edges[e].0]), anchor(&nodes[edges[e].1]));
         // A cubic with both controls `k` out reaches three quarters of `k`, so ask for four thirds of the swing past the node's side.
-        let out_to = reach + swing.max(half + 10.0);
+        let (start, end, side) = if down {
+            (from.1, to.1, from.0.max(to.0))
+        } else {
+            (from.0, to.0, from.1.max(to.1))
+        };
+        let wanted = reach + swing.max(half + 10.0);
+        let out_to = inside
+            .iter()
+            .filter_map(|words| words.passed_at(start, end, side))
+            .fold(wanted, f64::max)
+            .min(side + (wanted - side) * MOST_DEEPER);
+        swing = swing.max(out_to - reach);
+        inside.push(ReturnWords {
+            middle: (start + end) / 2.0,
+            half_along: if down { height } else { width } / 2.0,
+            outer: out_to + half,
+        });
         let (first, second, label_at) = if down {
-            let side = from.0.max(to.0);
             let control = side + (out_to - side) * 4.0 / 3.0;
             (
                 (control, from.1),
@@ -1160,7 +1337,6 @@ fn returns_route(
                 (out_to, (from.1 + to.1) / 2.0),
             )
         } else {
-            let side = from.1.max(to.1);
             let control = side + (out_to - side) * 4.0 / 3.0;
             (
                 (from.0, control),
@@ -1214,19 +1390,24 @@ fn loop_route(node: &PlacedNode, label: &[String], down: bool) -> Route {
     }
 }
 
-/// Where a line sits among others: beside one that joins the same nodes the other way, with its label in the gap it crosses.
+/// Where a line sits among others that join the same nodes ([`Lane`]), with its label in the gap it crosses.
 struct Passage {
-    lane: f64,
-    /// The same where it leaves and where it arrives.
+    side: f64,
+    /// How far from the middle of its node it leaves, and arrives at the other.
     at_ends: (f64, f64),
+    bow: Option<f64>,
     label: (f64, f64),
     /// The middle of that gap, on the layers' axis, before the drawing is shifted into its margin.
     label_along: f64,
 }
 
 const LANE_OFFSET: f64 = 9.0;
+/// Between the words on lines that each have their own.
+const LANE_GAP: f64 = 18.0;
 /// From a line that has another beside it to its words, on its outer side.
 const LABEL_ASIDE: f64 = 4.0;
+/// The same for words over or under their line, which stand on the page's colour: that must not cover the line.
+const LABEL_CLEAR: f64 = 1.5;
 
 /// A smooth line from one node's edge to the other's, through the stand-in points of a long edge.
 fn route(
@@ -1267,16 +1448,31 @@ fn route(
     points.push(anchor(to, last_source));
     let last = points.len() - 1;
     for (i, point) in points.iter_mut().enumerate() {
-        let lane = match i {
+        let aside = match i {
             0 => passage.at_ends.0,
             i if i == last => passage.at_ends.1,
-            _ => passage.lane,
+            _ => passage.side * LANE_OFFSET,
         };
         if down {
-            point.0 += lane * LANE_OFFSET;
+            point.0 += aside;
         } else {
-            point.1 += lane * LANE_OFFSET;
+            point.1 += aside;
         }
+    }
+    // One that passes other layers has a way of its own there already.
+    if let (Some(bow), [start, end]) = (passage.bow, points.as_slice()) {
+        let (from_along, to_along) = if down {
+            (start.1, end.1)
+        } else {
+            (start.0, end.0)
+        };
+        let part = (passage.label_along - from_along) / (to_along - from_along);
+        let middle = if down {
+            (fc.0 + (tc.0 - fc.0) * part + bow, passage.label_along)
+        } else {
+            (passage.label_along, fc.1 + (tc.1 - fc.1) * part + bow)
+        };
+        points.insert(1, middle);
     }
     let segments: Vec<Cubic> = points
         .windows(2)
@@ -1314,13 +1510,13 @@ fn route(
     let (width, height) = passage.label;
     drawn.label_at = if down {
         (
-            on_line.0 + passage.lane * (width / 2.0 + LABEL_ASIDE),
+            on_line.0 + passage.side * (width / 2.0 + LABEL_ASIDE),
             passage.label_along,
         )
     } else {
         (
             passage.label_along,
-            on_line.1 + passage.lane * (height / 2.0),
+            on_line.1 + passage.side * (height / 2.0 + LABEL_CLEAR),
         )
     };
     drawn
