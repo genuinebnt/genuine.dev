@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use sqlx::PgPool;
+use tokio::time::Instant;
 
 use super::answer_with;
 use crate::api::ApiError;
@@ -16,7 +17,7 @@ use crate::infra::{ai, ai_job_votes};
 
 /// The answers the light model gives before the other one is asked to put the last of them right.
 const LIGHT_TRIES: usize = 2;
-/// How long the light model may take over one answer: what is left of a request is enough for the other one to start afresh.
+/// How long the light model has in one request, over all its answers: what is left is enough for the other one to start afresh.
 const LIGHT_BUDGET: Duration = Duration::from_secs(30);
 
 /// Which model an answer is by, told while the owner has the site choose.
@@ -34,6 +35,8 @@ pub(super) struct Hands {
     own: AiSettings,
     light: Option<(AiSettings, SmallJob)>,
     tries: AtomicUsize,
+    /// When the light model's time is up.
+    until: Instant,
     took_over: AtomicBool,
 }
 
@@ -62,6 +65,7 @@ impl Hands {
             own,
             light,
             tries: AtomicUsize::new(0),
+            until: Instant::now() + LIGHT_BUDGET,
             took_over: AtomicBool::new(false),
         }
     }
@@ -84,7 +88,7 @@ impl Hands {
         if let Some(light) = self.light_one() {
             self.tries.fetch_add(1, Ordering::Relaxed);
             let asked = answer_with(light, messages.clone(), files, call);
-            match tokio::time::timeout(LIGHT_BUDGET, asked).await {
+            match tokio::time::timeout_at(self.until, asked).await {
                 Ok(Ok(answer)) => return Ok(answer),
                 Ok(Err(error)) => {
                     tracing::info!(

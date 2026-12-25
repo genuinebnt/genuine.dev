@@ -20,7 +20,7 @@ to learn from their thumbs, "since our usecases are manageable".
   model. So does everything that was not asked about one item: Start a post, a piece from an idea, splitting, reviews, something new at
   the caret.
 - **A light answer that cannot be used is put right by the strong model** (`api/ai/hands.rs`): after two answers the renderer refused, one
-  the editor's own checks turned back, an error, or 30 seconds without an answer.
+  the editor's own checks turned back, an error, or 30 seconds without one that can be used.
 - **The chat starts light and moves up once** (`agent_runtime::starts_small`): before a call that writes a program, an article or more
   than 4,000 characters, after two refused changes, after a change that was claimed and not made, or when the light model does not answer.
   The strong model is asked for that step anew, and stays to the end of the answer.
