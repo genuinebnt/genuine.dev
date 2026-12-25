@@ -1,11 +1,9 @@
-import { kit } from "../kit";
-import type { Look, Pen, Rgb } from "../look";
-
-export const mix = (a: Rgb, b: Rgb, share: number): Rgb => a.map((v, i) => v + (b[i] - v) * share);
+import type { Look, Rgb } from "../look";
+import { paints } from "../paint";
 
 /** The colours of the megacity: blue steel in brown air, with one loud yellow, and red only where something warns. */
 export function megaInks(look: Look) {
-  const { light, tone } = look;
+  const { light } = look;
   const pick = <T>(day: T, night: T): T => (light ? day : night);
   const ink = {
     steel: pick([86, 106, 134], [92, 128, 166]),
@@ -24,15 +22,6 @@ export function megaInks(look: Look) {
     skin: pick([198, 142, 110], [176, 128, 104]),
     lamp: [255, 208, 138],
   } satisfies Record<string, Rgb>;
-  const pens = kit(look, ink.line);
-  /** A colour of the city, on this page. */
-  const c = (colour: Rgb, day = 0.8, night = day) => tone(light ? day : night, colour);
-  /** Light of a colour: by day it is paint. */
-  const shine = (colour: Rgb, alpha: number) => `rgba(${colour},${alpha})`;
-  const box = (g: Pen, x: number, y: number, w: number, h: number, colour: string) => {
-    g.fillStyle = colour;
-    g.fillRect(x, y, w, h);
-  };
-  return { look, light, tone, pick, ink, pens, c, shine, box };
+  return { ...paints(look, ink.line), ink };
 }
 export type Mega = ReturnType<typeof megaInks>;

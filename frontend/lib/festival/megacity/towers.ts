@@ -1,5 +1,6 @@
 import { seeded, smooth, type Pen, type Rand, type Rgb } from "../look";
-import { mix, type Mega } from "./inks";
+import { mix } from "../paint";
+import type { Mega } from "./inks";
 import type { Lens } from "./lens";
 
 /** How a tower is made to look: floors of small windows, bright floors with dark ones between, fins from foot to top, or blocks with deep joints. */

@@ -63,7 +63,7 @@ export function kit(look: Look, ink: Rgb) {
     content();
     g.restore();
   };
-  const disc = (g: Pen, x: number, y: number, rx: number, colour: string, width = 0.5, ry = rx, turn = 0) => {
+  const disc = (g: Pen, x: number, y: number, rx: number, colour: string | CanvasGradient, width = 0.5, ry = rx, turn = 0) => {
     g.beginPath();
     g.ellipse(x, y, rx, ry, turn, 0, TAU);
     g.fillStyle = colour;

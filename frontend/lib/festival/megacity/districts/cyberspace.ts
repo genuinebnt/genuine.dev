@@ -1,6 +1,6 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { HIGH, RIGHT } from "../../vista";
-import { mix } from "../inks";
+import { mix } from "../../paint";
 import { lens } from "../lens";
 import { netrunner } from "../netrunner";
 import type { Town } from "../town";

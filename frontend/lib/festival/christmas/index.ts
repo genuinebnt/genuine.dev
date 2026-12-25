@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
-import { ONE_SCENE, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { firs } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { onFacts } from "../onTools";
@@ -21,6 +21,7 @@ import { garlands, lightString } from "./garland";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { keepsakes } from "./keepsakes";
+import { christmasPages } from "./pages";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
 import { christmasStrip } from "./strip";
@@ -464,4 +465,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, ...alive };
 };
 
-export const christmas: Theme = { make, pages: ONE_SCENE };
+export const christmas: Theme = { make, pages: christmasPages };

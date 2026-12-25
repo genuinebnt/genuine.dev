@@ -1,6 +1,7 @@
 import type { Drawing, Room } from "./costume";
 import type { Pen } from "./look";
 import { at } from "./pen";
+import { PICTURE_LOOP } from "./stage";
 
 /**
  * One picture beside a page's title, from end to end: from `from` to half a `WIDE_PLACE`, with its ground at 0 and nothing over `TALLEST` high.
@@ -8,6 +9,7 @@ import { at } from "./pen";
  */
 export type Vista = {
   view: (g: Pen, from: number) => void;
+  /** What moves in it: `t` goes from 0 to `PICTURE_LOOP` seconds, and then everything is back where it began. */
   moves?: (g: Pen, t: number, from: number) => void;
 };
 
@@ -54,5 +56,5 @@ export function vistaIn(room: Room, { view, moves }: Vista): Drawing | null {
     fade(g.createLinearGradient(0, area.y, 0, area.y + area.h), [[0, 0], [FADES.top / TALLEST, 1], [1, 1]]);
     g.restore();
   };
-  return { area, still: (g) => faded(g, () => view(g, from)), move: moves && ((g, t) => faded(g, () => moves(g, t, from))) };
+  return { area, loop: PICTURE_LOOP, still: (g) => faded(g, () => view(g, from)), move: moves && ((g, t) => faded(g, () => moves(g, t, from))) };
 }

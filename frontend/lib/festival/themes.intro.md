@@ -29,11 +29,14 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still. Beside the Articles title
    it is the other way round: what moves by its nature moves there, slowly, on a phone too.
-   A theme made of many places has another one on each page (`ONE_FOR_EVERY_PAGE` in `themeChoices.ts`; Megacity is the first): `districts` in
-   `worldCostume` has a scene for each page with a title and small things for the cards, the header and the margins of every page. A scene is a
-   `Vista` (`worldTools.ts`), one picture that runs on to the left as far as there is room: what matters is on its last 280 px, the ground is
-   at y 0 and it is 122 high. On a phone the same picture is a strip over the title, and the stylesheet keeps its room (`--fest-strip`). The
-   other themes say `ONE_SCENE` until they have theirs.
+   **Every page has a moving picture of its own beside its title.** `pages` of the theme (its `pages.ts`) names one for each page with a title,
+   and a reader loads only that of the page they are on: each is a module of its own that exports a `MakeOwnPage`. A picture is a `Vista`
+   (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
+   A phone shows it as a strip over the title and sees only the lower 96 of that; the stylesheet keeps the room (`--fest-strip`). What moves in it
+   is even after a minute (`PICTURE_LOOP`). `paint.ts` has its brushes, `folk.ts` its people, and a theme its own colours and small things
+   (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
+   made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
 5. Look at Home as real readers have it: `node scripts/theme-states.mjs <folder> <theme>` shows it with no, some and very many posts read, at

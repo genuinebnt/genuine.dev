@@ -1,6 +1,6 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
 import { RIGHT } from "../../vista";
-import { mix } from "../inks";
+import { mix } from "../../paint";
 import type { Town } from "../town";
 import type { District } from "./district";
 

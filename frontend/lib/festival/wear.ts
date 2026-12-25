@@ -332,7 +332,7 @@ export function wear(make: MakeForPage, { back, front }: Hosts, options: Options
       waited = 0;
       for (const { pen, x, w } of made) {
         pen.clearRect(x, 0, w, h);
-        costume.air(pen, t, airPlace);
+        costume.air(pen, t % costume.period, airPlace);
       }
     };
     time.add(frame);

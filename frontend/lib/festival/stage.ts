@@ -32,6 +32,9 @@ const HELD_IN_THE_HAND_MS = 1000 / 32;
 /** How long it takes everything to come to rest over an article that is being read, and to get going again, in seconds. */
 const TO_REST = 0.8;
 
+/** The seconds after which the picture beside a page's title is back where it began: longer than a costume's own round, because a reader looks at it for longer. */
+export const PICTURE_LOOP = 60;
+
 /**
  * One clock for everything that moves. It runs on elapsed time, so the motion is the same at 60, 120 and 144 Hz, and only
  * while something it draws is on screen; a hidden tab gets no frames from the browser. It slows down and stands while a phone is held
@@ -59,7 +62,8 @@ export function clock(period: number, slowdown: number) {
     last = now;
     pace = Math.min(1, Math.max(0, pace + (resting ? -passed : passed) / TO_REST));
     const elapsed = (passed * pace) / slowdown;
-    shown = (shown + elapsed) % period;
+    // Both a costume's round and a picture's come out even here, so neither jumps.
+    shown = (shown + elapsed) % (period * PICTURE_LOOP);
     for (const frame of frames) frame(shown, elapsed);
     if (frames.size && !(resting && pace === 0)) request = requestAnimationFrame(tick);
   };
@@ -68,6 +72,7 @@ export function clock(period: number, slowdown: number) {
     goOn();
   });
   return {
+    period,
     now: () => shown,
     /** It is drawn once right away, so nothing that moves is missing for a frame. */
     add(frame: Frame) {
@@ -147,7 +152,7 @@ export class Piece {
   }
 
   private paint() {
-    const { still, move, area, movesIn = area } = this.drawing;
+    const { still, move, area, movesIn = area, loop = this.time.period } = this.drawing;
     const add = (over: Area) => {
       const made = canvasOver(over);
       made.canvas.style.left = `${over.x - area.x}px`;
@@ -168,7 +173,7 @@ export class Piece {
     if (!this.moving) return move(pen, 0);
     this.frame = (t) => {
       pen.clearRect(movesIn.x, movesIn.y, movesIn.w, movesIn.h);
-      move(pen, t);
+      move(pen, t % loop);
     };
     this.goOn();
   }

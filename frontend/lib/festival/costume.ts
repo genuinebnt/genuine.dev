@@ -93,8 +93,9 @@ export type Area = { x: number; y: number; w: number; h: number };
 export type Drawing = {
   area: Area;
   still?: (g: Pen) => void;
-  /** `t` is seconds into the costume's loop. */
+  /** `t` is seconds into the costume's loop, or into a `loop` of its own. */
   move?: (g: Pen, t: number) => void;
+  loop?: number;
   /** The part of `area` that `move` stays in, where that is much less: the browser puts together every pixel of a canvas that changes. */
   movesIn?: Area;
   /** What comes once and stays, over `still`: `p` runs from 0 to 1 in `lasts` seconds where it `plays`, and is 1 from the start where not. */
