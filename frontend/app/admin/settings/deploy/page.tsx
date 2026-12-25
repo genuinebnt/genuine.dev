@@ -116,7 +116,7 @@ export default function DeploySettingsPage() {
   const behind = upstream?.behind ?? 0;
   const latest = upstream?.latest ?? null;
   const liveSha = state?.head ?? overview?.build ?? null;
-  const live = shortSha(liveSha);
+  const live = overview ? shortSha(liveSha) : "–";
 
   function ask(target: string, request: Omit<Extract<ConfirmRequest, { strength: "passphrase" }>, "strength" | "run">, via: "agent" | "github" = "agent") {
     setNotice(null);
@@ -184,10 +184,11 @@ export default function DeploySettingsPage() {
   return (
     <SettingsFrame
       section="deploy"
+      waiting={!overview && !unreachable}
       tiles={[
         busy && state?.current
           ? { label: "Deploying", value: shortSha(state.current.sha), small: durationLabel(state.current.started_at, null, now), hot: true, color: "var(--warn)" }
-          : { label: "Live", value: live, small: state?.history[0] ? relativeTime(state.history[0].started_at, now) : "running now", hot: Boolean(liveSha), color: "var(--grn)" },
+          : { label: "Live", value: live, small: state?.history[0] ? relativeTime(state.history[0].started_at, now) : overview ? "running now" : "the site does not answer", hot: Boolean(liveSha), color: "var(--grn)" },
         { label: "Behind master", value: upstream ? behind : "–", small: behind === 1 ? "commit" : "commits" },
       ]}
       aside={

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import PendingHeadline from "../motion/PendingHeadline";
 
 /** One shimmering bar. Sizes are the real content's, so the page does not jump when it arrives. */
@@ -34,7 +34,48 @@ const PageHead = () => (
 );
 
 /** What a screen reader hears instead of the shimmer. */
-const Busy = () => <span className="k-sk-live" role="status">Loading…</span>;
+const Busy = ({ of }: { of?: string }) => <span className="k-sk-live" role="status">{of ? `Loading ${of}…` : "Loading…"}</span>;
+
+/** In place of a list, a table or a panel's figures until the server has answered. `of` tells a screen reader what is on its way; without it nothing is said. */
+export function RowsWaiting({ of, count = 3, height = 38 }: { of?: string; count?: number; height?: number }) {
+  return (
+    <div className="k-wait">
+      {rows(count, height)}
+      {of && <Busy of={of} />}
+    </div>
+  );
+}
+
+/** In place of a page's panels, one under the other. */
+export function PanelsWaiting({ of }: { of: string }) {
+  return (
+    <>
+      {[4, 3].map((count, index) => (
+        <section key={count} className="ly-pn">
+          <Bar width="30%" height={10} />
+          <RowsWaiting of={index === 0 ? of : undefined} count={count} />
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Under the real head of a page that is all figures or cards: its columns, until the server has answered. */
+export function ColumnsWaiting({ of, rail, right = false }: { of: string; rail?: ReactNode; right?: boolean }) {
+  return (
+    <div className={`ly-lay k-wait-lay${right ? "" : " two"}`} aria-busy="true">
+      {rail ?? <aside className="ly-lp" data-panel="left"><Panel rowCount={3} /><Panel rowCount={5} /></aside>}
+      <div className="ly-cp" data-panel-main>
+        <section className="ly-pn">
+          <Bar width="30%" height={10} />
+          <RowsWaiting of={of} count={1} height={200} />
+        </section>
+        <Panel rowCount={5} />
+      </div>
+      {right && <aside className="ly-rp" data-panel="right"><Panel rowCount={3} /><Panel rowCount={4} /></aside>}
+    </div>
+  );
+}
 
 /** Writing, topic and series pages: head, rail, a column of cards, a side panel. */
 function ListSkeleton() {

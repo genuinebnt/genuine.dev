@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
 import { runLoops, type Loops } from "../lib/loops";
 import { applyTheme } from "../lib/theme";
+import { markUnreadPictures } from "../lib/unreadPictures";
 import { helloConsole } from "../lib/consoleHello";
 import { installPressEffects } from "../lib/pressEffects";
 import { watchPresses } from "../lib/pressMotion";
@@ -16,7 +17,7 @@ import ScrollReveal from "./motion/ScrollReveal";
 import { InvalidField } from "./ui/InvalidField";
 import { TooltipLayer } from "./ui/TooltipLayer";
 
-/** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips, lets loops rest off screen and says hello in the console. */
+/** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips, marks pictures that cannot be loaded, lets loops rest off screen and says hello in the console. */
 export default function SiteEnhancements({ brand }: { brand: string }) {
   useEffect(() => {
     // Where the server's page and the browser's differ, React draws the page again without what the boot script wrote on it.
@@ -29,6 +30,7 @@ export default function SiteEnhancements({ brand }: { brand: string }) {
 
   useEffect(() => installPressEffects(), []);
   useEffect(() => watchPresses(), []);
+  useEffect(() => markUnreadPictures(document), []);
   useEffect(() => helloConsole(brand), [brand]);
   const pathname = usePathname();
   const loops = useRef<Loops | null>(null);

@@ -6,6 +6,7 @@ import { listExportedRuns, traceDirective, type ExportedRun } from "../../lib/ag
 import { formatDay } from "../../lib/dates";
 import { Dialog } from "./Dialogs";
 import ErrorNote from "../ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /**
  * "Recorded run" (board A13): the runs exported with "Export for a post", newest first. Picking one writes its `:::trace` block
@@ -36,7 +37,7 @@ export function TraceDialog({ onClose }: { onClose: () => void }) {
     >
       <p className="k-cap">Readers step through the run you pick: what was asked, each step, the tools it called and what it cost. Tool inputs and results, working notes and memory are not in the copy.</p>
       {failed && <ErrorNote>The exported runs could not be loaded.</ErrorNote>}
-      {runs === null && !failed && <span className="k-cap">Loading</span>}
+      {runs === null && !failed && <RowsWaiting of="the exported runs" height={44} />}
       {runs?.length === 0 && <span className="k-cap">Nothing exported yet. Under an answer in the assistant, choose More and then &ldquo;Export for a post&rdquo;; it appears here.</span>}
       <div className="ed-trace-list">
         {runs?.map((run) => (

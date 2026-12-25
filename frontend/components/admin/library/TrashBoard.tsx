@@ -34,6 +34,7 @@ import Segmented from "../../ui/Segmented";
 import FillBar from "../../ui/FillBar";
 import LibraryRail from "./LibraryRail";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import { RowsWaiting } from "../../ui/Skeleton";
 
 const COLUMNS = { "--cols": "70px minmax(0,1fr) minmax(0,.9fr) 90px 130px 178px" } as CSSProperties;
 
@@ -52,8 +53,8 @@ export default function TrashBoard() {
   const confirm = useConfirm();
   const router = useRouter();
   const phone = useMediaQuery(STACKED_QUERY);
-  const [rows, setRows] = useState<LibraryRow[]>([]);
-  const [series, setSeries] = useState<SeriesRecord[]>([]);
+  const [rows, setRows] = useState<LibraryRow[] | null>(null);
+  const [series, setSeries] = useState<SeriesRecord[] | null>(null);
   const [trash, setTrash] = useState<Trash | null>(null);
   const [filter, setFilter] = useState<TrashFilter>("all");
   const [busy, setBusy] = useState(false);
@@ -171,7 +172,7 @@ export default function TrashBoard() {
             {trash === null && loadError ? (
               <LoadError title="The Trash could not be loaded" reason={loadError} onRetry={() => void load()} />
             ) : trash === null ? (
-              <div className="ad-list" aria-busy="true" />
+              <RowsWaiting of="the Trash" count={5} />
             ) : items.length === 0 ? (
               <EmptyState title="The Trash is empty" query="trash" text="A post, comment or image you delete waits here for 30 days, so you can put it back." />
             ) : (

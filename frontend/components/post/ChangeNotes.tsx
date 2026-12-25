@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Slider } from "../ui/Slider";
 import { changeDay, diffPieces, diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
 import { useHighlights } from "../../lib/highlights";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 export function ChangeNoteText({ note }: { note: string }) {
   return (
@@ -75,7 +76,7 @@ function ChangeRow({ slug, change }: { slug: string; change: ChangeEntry }) {
           )}
         </span>
       </div>
-      {open && diff?.status === "loading" && <p className="chg-note">Loading…</p>}
+      {open && diff?.status === "loading" && <RowsWaiting of="the changes" height={14} />}
       {open && diff?.status === "none" && <p className="chg-note">No diff kept for this note.</p>}
       {open && diff?.status === "failed" && <p className="chg-note">Couldn&apos;t load the changes. Try again in a moment.</p>}
       {open && diff?.status === "ready" && <DiffView slug={slug} diff={diff.diff} />}
@@ -119,7 +120,7 @@ function HistorySlider({ slug, changes }: { slug: string; changes: ChangeEntry[]
       <p className="hist-note">
         <b>{changeDay(change.date)}</b> <ChangeNoteText note={change.note} />
       </p>
-      {diff.status === "loading" && <p className="chg-note">Loading…</p>}
+      {diff.status === "loading" && <RowsWaiting of="the changes" height={14} />}
       {diff.status === "ready" && <DiffView slug={slug} diff={diff.diff} />}
       {(diff.status === "none" || diff.status === "failed") && <p className="chg-note">The words for this update are not available.</p>}
     </div>

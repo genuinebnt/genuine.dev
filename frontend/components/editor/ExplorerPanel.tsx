@@ -15,6 +15,8 @@ import { useRowMotion } from "./agent/useRowMotion";
 import type { EditorSession } from "./useEditorSession";
 import { useNowEvery } from "../../hooks/useNowEvery";
 import { formatDay, formatWeekday, DAY_MS } from "../../lib/dates";
+import { RowsWaiting } from "@/components/ui/Skeleton";
+import LoadError from "@/components/admin/LoadError";
 
 function since(iso: string | null, now: number): string {
   if (!iso) return "";
@@ -64,7 +66,7 @@ function dragLink(event: DragEvent, doc: AdminItem) {
  * grouped the way the Library files them. Hovering a row's end pins it; dragging it onto the page links to it.
  */
 export function Explorer({ session, pins, onPin, recent }: { session: EditorSession; pins: string[]; onPin: (slug: string) => void; recent: string[] }) {
-  const { docs, tab, unsaved: dirty } = session;
+  const { docs, docsRead, refreshDocs, tab, unsaved: dirty } = session;
   const tree = useRowMotion(docs);
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
@@ -210,9 +212,11 @@ export function Explorer({ session, pins, onPin, recent }: { session: EditorSess
             {pages.map((doc) => row(doc, ""))}
           </Group>
         )}
-        {shown.length === 0 && (
+        {docsRead === "waiting" && <RowsWaiting of="the files" count={8} height={16} />}
+        {docsRead === "unread" && <LoadError title="The files could not be loaded" reason="The post you are writing is not affected." onRetry={() => void refreshDocs()} />}
+        {docsRead === "read" && shown.length === 0 && (
           <p className="cap" style={{ padding: "8px" }}>
-            {docs.length ? `Nothing matches “${filter.trim()}”.` : "Loading…"}
+            {docs.length ? `Nothing matches “${filter.trim()}”.` : "Nothing written yet."}
           </p>
         )}
       </div>

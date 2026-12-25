@@ -26,6 +26,7 @@ import {
 } from "../../../lib/admin/screens";
 import ErrorNote from "../../ui/ErrorNote";
 import LoadError from "../LoadError";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const VIEWS: { id: Filter["view"]; label: string }[] = [
   { id: "all", label: "All" },
@@ -101,6 +102,7 @@ export default function ScreensPage() {
           </div>
           <div className="ab-tile">
             {problem && (overview ? <ErrorNote>{problem}</ErrorNote> : <LoadError title="The findings could not be loaded" reason={problem} onRetry={load} />)}
+            {!overview && !problem && <RowsWaiting of="the findings" />}
             {overview && !overview.last_run && (
               <div className="ab-card">
                 <span className="ab-k">No run yet</span>

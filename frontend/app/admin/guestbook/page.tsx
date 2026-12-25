@@ -17,6 +17,7 @@ import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { usePageContext } from "../../../hooks/usePageContext";
 import { guestbookContext } from "../../../lib/agent/pageWords";
 import ErrorNote from "../../../components/ui/ErrorNote";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
@@ -117,7 +118,7 @@ export default function AdminGuestbookPage() {
       {notes === null && loadError ? (
         <LoadError title="The guestbook could not be loaded" reason={loadError} onRetry={open} />
       ) : notes === null ? (
-        <p className="k-help">Loading…</p>
+        <RowsWaiting of="the guestbook" height={72} />
       ) : notes.length === 0 ? (
         <EmptyState title="No notes yet" query="guestbook" text="Notes readers leave on the guestbook page wait here until you show them, and ring the bell when they arrive." />
       ) : (

@@ -23,7 +23,7 @@ export function ReaderNotes({ slug }: { slug: string }) {
     let cancelled = false;
     adminChanges(slug)
       .then((list) => !cancelled && setNotes(list))
-      .catch(() => !cancelled && setNotes([]));
+      .catch((error: unknown) => !cancelled && setProblem(failureWords(error, "The notes could not be loaded")));
     return () => {
       cancelled = true;
     };

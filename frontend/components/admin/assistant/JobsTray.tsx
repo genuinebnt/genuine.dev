@@ -14,6 +14,7 @@ import { closeAllLayers } from "../../../lib/layerHistory";
 import FillBar from "../../ui/FillBar";
 import HandoffCard from "./HandoffCard";
 import { onOutsidePress } from "../../../lib/outsidePress";
+import { RowsWaiting } from "@/components/ui/Skeleton";
 
 const ENDINGS: Record<RecentJob["ending"], { word: string; color: string }> = {
   finished: { word: "done", color: "var(--grn)" },
@@ -123,9 +124,10 @@ export function JobsList({ jobs, failed, loaded, onClose }: { jobs: Jobs; failed
       {jobs.recent.map((job) => (
         <Recent key={job.run} job={job} />
       ))}
-      {empty && (
+      {empty && !failed && !loaded && <RowsWaiting of="the assistant’s jobs" count={2} height={44} />}
+      {empty && (failed || loaded) && (
         <p className="none" role="status">
-          {failed ? <ErrorNote>The assistant&apos;s jobs couldn&apos;t be loaded. They will be asked for again in a moment.</ErrorNote> : loaded ? "Nothing is running. Long jobs you ask the assistant for show here with their progress." : "Loading…"}
+          {failed ? <ErrorNote>The assistant&apos;s jobs couldn&apos;t be loaded. They will be asked for again in a moment.</ErrorNote> : "Nothing is running. Long jobs you ask the assistant for show here with their progress."}
         </p>
       )}
     </>
