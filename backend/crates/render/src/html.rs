@@ -43,7 +43,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 49;
+pub const RENDERER_VERSION: i64 = 50;
 
 /// Free to make: the grammars its code is coloured with are loaded once, for every renderer, when the first one is needed.
 pub struct MarkdownRenderer {

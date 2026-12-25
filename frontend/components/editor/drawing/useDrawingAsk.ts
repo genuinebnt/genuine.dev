@@ -214,7 +214,7 @@ export function useDrawingAsk({ editor, getPos, drawing, write }: { editor: Edit
 /** Asks, and says what is to be shown for the answer. */
 async function answered(ask: SeeingAsk, asked: DrawingSource, question: string, part: AskedPart | null, around: string, abandoned: () => boolean, eyes: Eyes): Promise<AskPhase> {
   const answer = await askBlock(ask, loadedRenderer(), asked, question, part, abandoned, eyes);
-  if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], nounOfBlock(asked))} ${UNCHANGED}` };
+  if (!answer.ok) return { name: "idle", note: `${unusable(answer.problems[0], answer.notAs ? `could not be used as ${aNoun(answer.notAs)}` : `does not fit this ${nounOfBlock(asked)}`)} ${UNCHANGED}` };
   const proposal: Checked = { ...answer.proposal, notSaid: numbersNotSaid(asked.name, answer.proposal, around) };
   if (proposal.changes.length === 0) return { name: "idle", say: proposal.answer };
   return motionIsReduced() || proposal.becomes ? ready(proposal) : { name: "show", proposal, shown: 0 };
@@ -230,6 +230,6 @@ function samePart(block: string, part: AskedPart | null): AskedPart | null {
 export const nounOfBlock = ({ name, source }: DrawingSource) => nounOf(kindOf(source) ?? name);
 
 /** Why an answer was thrown away; how it should have been written is between the model and the check. */
-const unusable = (problem: string, noun: string) => (/JSON|neither words/.test(problem) ? "The AI's answer could not be read. Ask again, or in other words." : `The answer does not fit this ${noun}: ${problem.replace(/^`:::[\w-]+`: /, "").replace(/`/g, "").replace(/\.$/, "")}.`);
+const unusable = (problem: string, why: string) => (/JSON|neither words/.test(problem) ? "The AI's answer could not be read. Ask again, or in other words." : `The answer ${why}: ${problem.replace(/^`:::[\w-]+`: /, "").replace(/`/g, "").replace(/\.$/, "")}.`);
 const firstOf = (count: number) => new Set(Array.from({ length: count }, (_, index) => index));
 const ready = (proposal: Checked): AskPhase => ({ name: "ready", proposal, ticked: firstOf(proposal.changes.length), before: false });

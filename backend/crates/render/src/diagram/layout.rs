@@ -37,6 +37,11 @@ pub(super) struct Metrics {
     stacked: bool,
     /// Whether an arrow between layers has room for its words. One that goes round the outside always has.
     labels_between: bool,
+    /// How many labels have room one above another between two layers.
+    label_rows: u8,
+    /// Whether the boxes of a layer stand so far apart, top to bottom, that the words of two arrows that answer each other fit side by
+    /// side between them. Without it they go one above another.
+    answers_beside: bool,
 }
 
 pub(super) const ROOMY: Metrics = Metrics {
@@ -50,6 +55,8 @@ pub(super) const ROOMY: Metrics = Metrics {
     group_name_room: 36.0,
     stacked: false,
     labels_between: true,
+    label_rows: 1,
+    answers_beside: true,
 };
 
 /// For a drawing that would be too wide with that much room.
@@ -70,6 +77,8 @@ pub(super) const COMPACT: Metrics = Metrics {
     group_name_room: 26.0,
     stacked: false,
     labels_between: false,
+    label_rows: 1,
+    answers_beside: false,
 };
 
 /// For a phone when boxes round boxes make a drawing too wide even close together.
@@ -123,6 +132,19 @@ pub(super) struct Layout {
     pub groups: Vec<PlacedGroup>,
 }
 
+impl Layout {
+    /// Whether no words on an arrow are over a box or over those on another.
+    fn words_are_apart(&self) -> bool {
+        let at: Vec<(f64, f64)> = self.edges.iter().map(|edge| edge.label_at).collect();
+        let sizes: Vec<(f64, f64)> = self
+            .edges
+            .iter()
+            .map(|edge| label_size(&edge.label))
+            .collect();
+        !groups::labels_collide(&at, &sizes, &self.nodes)
+    }
+}
+
 /// A real node or a stand-in for a long edge passing through a layer.
 pub(super) struct Vertex {
     pub(super) layer: usize,
@@ -167,7 +189,30 @@ impl Metrics {
     }
 }
 
+/// The most labels that get room one above another. A picture with words over words after that has too many arrows between two layers.
+const MOST_LABEL_ROWS: u8 = 6;
+
+/// Lays `spec` out, with more room for the words on its arrows as long as some are over others.
 pub(super) fn layout(spec: &Spec, metrics: &Metrics) -> Layout {
+    let first = arranged(spec, metrics);
+    if first.words_are_apart() {
+        return first;
+    }
+    (metrics.label_rows + 1..=MOST_LABEL_ROWS)
+        .map(|label_rows| {
+            arranged(
+                spec,
+                &Metrics {
+                    label_rows,
+                    ..*metrics
+                },
+            )
+        })
+        .find(Layout::words_are_apart)
+        .unwrap_or(first)
+}
+
+fn arranged(spec: &Spec, metrics: &Metrics) -> Layout {
     // A return edge goes round the outside only if both its nodes are outermost in their layers; otherwise the nodes between would be in
     // its way, so it is laid out reversed instead, which makes the other nodes leave it room. Each pass only adds edges to that set.
     let mut places = vec![NamePlace::default(); spec.groups.len()];
@@ -272,6 +317,11 @@ fn layout_with(
     let spans = grouped.map(|grouped| grouped.spans).unwrap_or_default();
 
     let down = spec.direction == Direction::Down;
+    let node_gap = if down {
+        metrics.node_gap
+    } else {
+        metrics.node_gap + f64::from(metrics.label_rows - 1) * LABEL_LINE
+    };
     let mut vertices: Vec<Vertex> = (0..count)
         .map(|i| {
             let width = metrics.node_width(&spec.nodes[i].label);
@@ -284,10 +334,15 @@ fn layout_with(
                     2.0 * (LOOP_REACH + label)
                 })
                 .fold(0.0, f64::max);
-            let (along, across) = if down {
-                (metrics.node_height, width + around)
+            let answered = if down && !metrics.answers_beside {
+                0.0
             } else {
-                (width, metrics.node_height + around)
+                answered_words(&edges, &outside, &labels, i, down)
+            };
+            let (along, across) = if down {
+                (metrics.node_height, (width + around).max(answered))
+            } else {
+                (width, (metrics.node_height + around).max(answered))
             };
             Vertex {
                 layer: layers[i],
@@ -340,7 +395,7 @@ fn layout_with(
     }
     let (rooms, across) = if spec.groups.is_empty() {
         reduce_crossings(&mut order, &up, &dn);
-        let across = place_across(&vertices, &order, &up, &dn, metrics.node_gap);
+        let across = place_across(&vertices, &order, &up, &dn, node_gap);
         (Vec::new(), across)
     } else {
         groups::reduce_crossings(&mut order, &up, &dn, &group_of, spec.groups.len());
@@ -353,8 +408,7 @@ fn layout_with(
             down,
             name_places,
         );
-        let gap = metrics.node_gap;
-        let across = groups::place_across(&vertices, &order, &up, &dn, &group_of, &rooms, gap);
+        let across = groups::place_across(&vertices, &order, &up, &dn, &group_of, &rooms, node_gap);
         (rooms, across)
     };
     let room_at =
@@ -384,6 +438,7 @@ fn layout_with(
         } else {
             metrics.layer_gap
         },
+        metrics.label_rows,
         down,
     );
 
@@ -419,6 +474,12 @@ fn layout_with(
         })
         .collect();
 
+    // The part of a gap that a label's middle is away from the boxes at either end of it at the least.
+    let from_a_box = |e: usize, layer: usize| -> f64 {
+        let (width, height) = label_size(&labels[e]);
+        let along = if down { height } else { width };
+        ((along / 2.0 + LABEL_CLEARANCE / 2.0) / gaps[layer]).min(0.5)
+    };
     let returns = returns_route(&nodes, &edges, &labels, &outside, down);
     let mut routes: Vec<Route> = returns
         .into_iter()
@@ -479,12 +540,10 @@ fn layout_with(
                         + thickness[first_layer]
                         + group_room[first_layer].1
                         + gaps[first_layer]
-                            * if down {
-                                along_the_gap(&edges, &outside, &labels, e)
-                            } else {
-                                // Read left to right, lines that share an end have their labels apart already, one above another.
-                                0.5
-                            },
+                            * along_the_gap(&in_layers, &outside, &labels, e).clamp(
+                                from_a_box(e, first_layer),
+                                1.0 - from_a_box(e, first_layer),
+                            ),
                 },
             )
         })
@@ -608,18 +667,46 @@ fn lane_of(edges: &[(usize, usize)], outside: &[bool], e: usize) -> f64 {
     }
 }
 
-/// How far down its gap an edge's label sits. Lines that leave one node together are still close half way, so their
-/// labels go nearer the far end, where they have spread out; lines that arrive together, nearer the start.
-fn along_the_gap(
+/// The room for the words on the two arrows that join `node` to one other both ways, which stand on either side of them.
+fn answered_words(
     edges: &[(usize, usize)],
+    outside: &[bool],
+    labels: &[Vec<String>],
+    node: usize,
+    down: bool,
+) -> f64 {
+    let half = |e: usize| {
+        let (width, height) = label_size(&labels[e]);
+        LANE_OFFSET + if down { LABEL_ASIDE + width } else { height }
+    };
+    (0..edges.len())
+        .filter(|&e| edges[e].0 == node && !outside[e] && lane_of(edges, outside, e) != 0.0)
+        .filter_map(|e| {
+            let back = (edges[e].1, node);
+            let other = (0..edges.len()).find(|&other| !outside[other] && edges[other] == back)?;
+            Some(2.0 * half(e).max(half(other)))
+        })
+        .fold(0.0, f64::max)
+}
+
+/// How far down its gap an edge's label sits. Lines that share their upper node are still close half way, so their labels go
+/// nearer the lower ends, where they have spread out; lines that share their lower node, nearer the upper ones. `in_layers` is an
+/// edge's upper node and its lower one, whichever way its arrow points.
+fn along_the_gap(
+    in_layers: impl Fn(usize) -> (usize, usize),
     outside: &[bool],
     labels: &[Vec<String>],
     e: usize,
 ) -> f64 {
-    let labelled = |other: usize| other != e && !outside[other] && !labels[other].is_empty();
-    let (from, to) = edges[e];
-    let fans_out = (0..edges.len()).any(|other| labelled(other) && edges[other].0 == from);
-    let fans_in = (0..edges.len()).any(|other| labelled(other) && edges[other].1 == to);
+    let (upper, lower) = in_layers(e);
+    let beside: Vec<(usize, usize)> = (0..labels.len())
+        .filter(|&other| !outside[other] && !labels[other].is_empty())
+        .map(in_layers)
+        // The one that answers it has the same ends, and tells nothing about which are apart.
+        .filter(|&ends| ends != (upper, lower))
+        .collect();
+    let fans_out = beside.iter().any(|ends| ends.0 == upper);
+    let fans_in = beside.iter().any(|ends| ends.1 == lower);
     match (fans_out, fans_in) {
         (true, false) => 0.68,
         (false, true) => 0.32,
@@ -838,6 +925,7 @@ fn place_along(
     labels: &[Vec<String>],
     group_room: &[(f64, f64)],
     layer_gap: f64,
+    label_rows: u8,
     down: bool,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let layers = order.len();
@@ -860,7 +948,9 @@ fn place_along(
         let (width, height) = label_size(label);
         let along = if down { height } else { width };
         let gap = &mut gaps[vertices[first].layer];
-        *gap = gap.max(along + 2.0 * LABEL_CLEARANCE);
+        // Read left to right, labels are one above another beside their boxes, and `node_gap` is their room.
+        let rows = if down { f64::from(label_rows) } else { 1.0 };
+        *gap = gap.max(rows * along + 2.0 * LABEL_CLEARANCE);
     }
     let mut starts = Vec::with_capacity(layers);
     let mut cursor = 0.0;
@@ -1132,6 +1222,8 @@ struct Passage {
 }
 
 const LANE_OFFSET: f64 = 9.0;
+/// From a line that has another beside it to its words, on its outer side.
+const LABEL_ASIDE: f64 = 4.0;
 
 /// A smooth line from one node's edge to the other's, through the stand-in points of a long edge.
 fn route(
@@ -1219,7 +1311,7 @@ fn route(
     let (width, height) = passage.label;
     drawn.label_at = if down {
         (
-            on_line.0 + passage.lane * (width / 2.0 + 4.0),
+            on_line.0 + passage.lane * (width / 2.0 + LABEL_ASIDE),
             passage.label_along,
         )
     } else {

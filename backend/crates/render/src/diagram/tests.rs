@@ -209,6 +209,37 @@ fn a_fan_out_puts_the_branches_in_one_layer_without_overlap() {
     );
 }
 
+/// What a sequence of messages becomes: one box that asks several others, each of which answers.
+const ASKS_AND_ANSWERS: &str = r#"{"nodes":[{"id":"stub","label":"Stub"},{"id":"resolver","label":"Recursive resolver"},{"id":"root","label":"Root server"},{"id":"tld","label":"com server"},{"id":"auth","label":"example.com server"}],
+    "edges":[{"from":"stub","to":"resolver","label":"A www.example.com (RD=1)"},{"from":"resolver","to":"root","label":"where is com?"},{"from":"root","to":"resolver","label":"referral: com NS"},
+        {"from":"resolver","to":"tld","label":"where is example.com?"},{"from":"tld","to":"resolver","label":"referral: example.com NS"},{"from":"resolver","to":"auth","label":"A www.example.com"},{"from":"auth","to":"resolver","label":"authoritative answer (AA=1)"}]}"#;
+
+#[test]
+fn words_on_arrows_that_go_both_ways_stay_apart() {
+    for direction in [Direction::Right, Direction::Down] {
+        let asked = Spec {
+            direction,
+            ..spec(ASKS_AND_ANSWERS)
+        };
+        let drawn = draw(&asked).expect("drawn");
+        for compiled in std::iter::once(&drawn.wide).chain(&drawn.narrow) {
+            let over: Vec<&Problem> = compiled
+                .problems
+                .iter()
+                .filter(|problem| problem.message.contains("overlap"))
+                .collect();
+            assert!(over.is_empty(), "{direction:?}: {over:?}");
+        }
+    }
+}
+
+#[test]
+fn a_drawing_a_little_too_wide_is_drawn_closer_before_it_is_turned() {
+    let compiled = compile(&spec(ASKS_AND_ANSWERS)).expect("compiled");
+    assert!(compiled.width <= COLUMN_WIDTH, "{}", compiled.width);
+    assert!(node(&compiled, "stub").x < node(&compiled, "resolver").x);
+}
+
 #[test]
 fn a_spec_that_is_wrong_says_everything_wrong_with_it_at_once() {
     let error = compile(&spec(

@@ -71,7 +71,7 @@ export function numbersNotSaid(name: string, proposal: BlockProposal, text: stri
   });
 }
 
-export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean };
+export type BlockAnswer = { ok: true; proposal: BlockProposal } | { ok: false; problems: string[]; /** The author wants another kind of block, which changes do not make. */ anotherKind?: boolean; /** The other kind it could not be written as. */ notAs?: string };
 
 type AskRenderer = KindRenderer;
 
@@ -120,7 +120,7 @@ async function propose(ask: Ask, renderer: AskRenderer, { name, source }: Asked,
 async function turned(ask: Ask, renderer: AskRenderer, source: string, question: string, { to, bare }: KindAsked, abandoned: () => boolean, say: Eyes["say"]): Promise<BlockAnswer> {
   say(`Writing it as ${aNoun(to)}`);
   const written = await writeKind(ask, renderer, { source, to, question, bare }, abandoned);
-  if (!written.ok) return written;
+  if (!written.ok) return { ...written, notAs: to };
   const { block, missing } = written;
   return {
     ok: true,

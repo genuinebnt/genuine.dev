@@ -1,5 +1,5 @@
 import { blockBody } from "./askLines";
-import { aNoun, BLOCK_KINDS, kindById, kindOf, nameOfKind, } from "./blockKinds";
+import { aNoun, BLOCK_KINDS, kindById, kindOf, nameOfKind } from "./blockKinds";
 import { proposeBlock, type CheckProposed } from "./blockProposal";
 import { targetIds, writeChoreography } from "./choreography";
 import { convertShapeOnly } from "./convert";
@@ -103,7 +103,9 @@ async function problemsOf(renderer: KindRenderer, page: PageChecks, source: stri
   const got = kindOf(block);
   if (!isOfKind(block, kind)) return [`the answer is ${got === null ? "running text" : aNoun(got)}, and not ${aNoun(kind)}`];
   const { diagnostics, html } = renderer.render(block);
-  const problems = [...diagnostics.map(({ message }) => message), ...renderer.proposalProblems(block, source)];
+  // The site lays a flow out, so where its words stand is not the model's to put right: `looksWrong` has it try shorter ones.
+  const offences = renderer.proposalProblems(block, source).filter((offence) => kind !== "flow" || !offence.startsWith("a drawing where "));
+  const problems = [...diagnostics.map(({ message }) => message), ...offences];
   for (const drawn of problems.length > 0 ? [] : mermaidSources(html)) {
     const lint = await page.lint(drawn);
     if (!lint.ok) problems.push(lint.message);

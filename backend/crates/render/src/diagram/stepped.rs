@@ -7,10 +7,11 @@ use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
-use super::layout::{self, Layout, ROOMY, label_size, wrap};
+use super::layout::{Layout, label_size, wrap};
 use super::verify::{Problem, verify};
 use super::{
-    COLUMN_WIDTH, EdgeSpec, NodeSpec, PHONE_WIDTH, Spec, SpecError, emit, running_down, validate,
+    EdgeSpec, NodeSpec, PHONE_WIDTH, Spec, SpecError, across_the_column, emit, narrowest_down,
+    turned_if_narrower, validate,
 };
 
 const MIN_STEPS: usize = 2;
@@ -59,17 +60,10 @@ pub fn compile(told: &SteppedSpec) -> Result<Stepped, SpecError> {
         return Err(SpecError { problems });
     }
 
-    let across = layout::layout(&whole, &ROOMY);
-    let down = layout::layout(&running_down(&whole), &ROOMY);
-    let (wide, narrow) = if across.width <= PHONE_WIDTH {
-        (across, None)
-    } else if down.width >= across.width {
-        (across, None)
-    } else if across.width > COLUMN_WIDTH {
-        (down, None)
-    } else {
-        (across, Some(down))
-    };
+    let wide = across_the_column(&whole).unwrap_or_else(|| turned_if_narrower(&whole));
+    let narrow = (wide.width > PHONE_WIDTH)
+        .then(|| narrowest_down(&whole))
+        .filter(|down| down.width < wide.width);
 
     let mut block = String::from(":::step-by-step\n");
     for (at, step) in told.steps.iter().enumerate() {

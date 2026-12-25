@@ -23,7 +23,7 @@ use crate::svg::figure;
 use crate::types::Diagnostic;
 
 pub use groups::GroupSpec;
-use layout::{CLOSE, COMPACT, Layout, ROOMY, STACKED};
+use layout::{CLOSE, COMPACT, Layout, Metrics, ROOMY, STACKED};
 pub use steps::{StepSpec, part_drawn_as};
 pub use verify::{Problem, Severity};
 
@@ -241,16 +241,14 @@ fn validate(spec: &Spec) -> Result<(), SpecError> {
 /// Lays out `spec` and draws it. `Err` lists what is wrong with the spec; `Ok` may still carry problems with the picture.
 pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
     validate(spec)?;
-    let placed = layout::layout(spec, &ROOMY);
-    if spec.direction == Direction::Down || placed.width <= COLUMN_WIDTH {
-        return Ok(compiled(spec, &placed));
+    if spec.direction == Direction::Down {
+        return Ok(compiled(spec, &layout::layout(spec, &ROOMY)));
     }
-    // One that stays in view while its text is read has no height to spare, so it is drawn closer together before it is turned.
+    if let Some(across) = across_the_column(spec) {
+        return Ok(compiled(spec, &across));
+    }
+    // One that stays in view while its text is read has no height to spare for being turned.
     if spec.follow {
-        let close = layout::layout(spec, &CLOSE);
-        if close.width <= COLUMN_WIDTH {
-            return Ok(compiled(spec, &close));
-        }
         let closest = layout::layout(spec, &COMPACT);
         if closest.width <= COLUMN_WIDTH {
             let mut drawn = compiled(spec, &closest);
@@ -261,13 +259,26 @@ pub fn compile(spec: &Spec) -> Result<Compiled, SpecError> {
             return Ok(drawn);
         }
     }
+    Ok(compiled(spec, &turned_if_narrower(spec)))
+}
+
+/// Left to right in the reading column, closer together when that is what it takes. Turned, arrows that share a box run close together
+/// and their words stand in each other's way, so that comes last.
+fn across_the_column(spec: &Spec) -> Option<Layout> {
+    [&ROOMY, &CLOSE]
+        .into_iter()
+        .map(|metrics| layout::layout(spec, metrics))
+        .find(|across| across.width <= COLUMN_WIDTH)
+}
+
+fn turned_if_narrower(spec: &Spec) -> Layout {
+    let across = layout::layout(spec, &ROOMY);
     let down = layout::layout(&running_down(spec), &ROOMY);
-    let narrower = if down.width < placed.width {
+    if down.width < across.width {
         down
     } else {
-        placed
-    };
-    Ok(compiled(spec, &narrower))
+        across
+    }
 }
 
 fn running_down(spec: &Spec) -> Spec {
@@ -277,24 +288,25 @@ fn running_down(spec: &Spec) -> Spec {
     }
 }
 
-/// Top to bottom for a phone. Boxes round boxes take room of their own there, so when they make it too wide everything is drawn closer,
-/// and then one under another.
-fn narrowest_down(spec: &Spec) -> Result<Compiled, SpecError> {
+/// Top to bottom for a phone: closer together when that is too wide, and then boxes round boxes one under another.
+fn narrowest_down(spec: &Spec) -> Layout {
     let down = running_down(spec);
-    let mut narrowest = compile(&down)?;
-    if spec.groups.is_empty() {
-        return Ok(narrowest);
-    }
-    for metrics in [&CLOSE, &STACKED] {
+    let mut narrowest = layout::layout(&down, &ROOMY);
+    let closer: &[&Metrics] = if spec.groups.is_empty() {
+        &[&CLOSE]
+    } else {
+        &[&CLOSE, &STACKED]
+    };
+    for metrics in closer {
         if narrowest.width <= PHONE_WIDTH {
             break;
         }
-        let closer = compiled(&down, &layout::layout(&down, metrics));
+        let closer = layout::layout(&down, metrics);
         if closer.width < narrowest.width {
             narrowest = closer;
         }
     }
-    Ok(narrowest)
+    narrowest
 }
 
 fn compiled(spec: &Spec, placed: &Layout) -> Compiled {
@@ -356,7 +368,7 @@ pub fn draw(spec: &Spec) -> Result<Drawn, SpecError> {
         match close {
             Some(close) => Some(close),
             // One that would push its own text off the screen keeps its wide layout, which moves sideways to what is read.
-            None => Some(narrowest_down(spec)?).filter(|down| {
+            None => Some(compiled(&running_down(spec), &narrowest_down(spec))).filter(|down| {
                 down.width < wide.width && (!spec.follow || down.height <= FOLLOWING_PHONE_HEIGHT)
             }),
         }
