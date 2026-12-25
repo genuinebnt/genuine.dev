@@ -20,6 +20,7 @@ import {
   type SearchSettings,
 } from "../../../../lib/searchSettings";
 import CloseIcon from "../../../../components/ui/CloseIcon";
+import { KeyWords } from "../../../../components/KeyHint";
 
 const KINDS: { key: keyof SearchSettings["scope"]; label: string; help: string }[] = [
   { key: "posts", label: "Posts", help: "Articles, including series parts." },
@@ -65,7 +66,9 @@ export default function SearchSettingsPage() {
             <Switch on={draft.scope[key]} label={label} onChange={(on) => setDraft((current) => ({ ...current, scope: { ...current.scope, [key]: on } }))} />
           </SettingField>
         ))}
-        <span className="k-help">Pages such as About are always searched. Turning a kind off hides it from search and ⌘K; its own pages stay reachable.</span>
+        <span className="k-help">
+          <KeyWords>Pages such as About are always searched. Turning a kind off hides it from search and ⌘K; its own pages stay reachable.</KeyWords>
+        </span>
       </section>
 
       <section className="ly-pn set-pn">

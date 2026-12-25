@@ -35,7 +35,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (isPublic || gate === "open") {
     return (
       <>
-        <ConnectionBar />
+        <ConnectionBar writing={hasOwnSessionGuard} />
         {!isPublic && !hasOwnSessionGuard && <AdminSessionGuard />}
         {!isPublic && <CaptureDialog />}
         {hasOwnSessionGuard ? children : <PageTransition id={pathname}>{children}</PageTransition>}

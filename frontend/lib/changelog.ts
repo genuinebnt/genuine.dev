@@ -1,22 +1,15 @@
-import { askApi } from "./speed/answers";
+import { getFromApi } from "./api";
 
 /** One change note with the page it belongs to, as `/api/changes` carries it. */
 export type ChangelogItem = { id: string; date: string; note: string; title: string; path: string; topic: string };
 export type ChangelogPage = { items: ChangelogItem[]; next_cursor: string | null };
 
-const EMPTY_PAGE: ChangelogPage = { items: [], next_cursor: null };
-
-/** A page of the changelog, newest first; `topic` keeps one topic's posts. Never throws: an unreachable API reads as empty. */
-export async function fetchChangelog(topic?: string, cursor?: string): Promise<ChangelogPage> {
+/** A page of the changelog, newest first; `topic` keeps one topic's posts. */
+export function fetchChangelog(topic?: string, cursor?: string): Promise<ChangelogPage> {
   const query = new URLSearchParams();
   if (topic) query.set("topic", topic);
   if (cursor) query.set("cursor", cursor);
-  try {
-    const res = await askApi(`/api/changes?${query}`);
-    return res.ok ? ((await res.json()) as ChangelogPage) : EMPTY_PAGE;
-  } catch {
-    return EMPTY_PAGE;
-  }
+  return getFromApi<ChangelogPage>(`/api/changes?${query}`);
 }
 
 /** What this browser remembers of its last look at the changelog: the day, and the newest entry there then. */

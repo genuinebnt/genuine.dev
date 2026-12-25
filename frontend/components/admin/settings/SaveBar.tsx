@@ -1,5 +1,6 @@
 import { useFilledCount } from "../../../lib/actions/fields";
 import { unsavedText } from "../../../lib/admin/settingsDraft";
+import { KeyHint } from "../../KeyHint";
 
 /** The save bar (board 27, M223): sticks to the bottom of the panels while anything in Settings is unsaved. */
 export default function SaveBar({
@@ -28,7 +29,7 @@ export default function SaveBar({
       </button>
       <button type="button" className="set-btn p" onClick={onSave} disabled={saving}>
         {error ? "Try again" : "Save"}
-        <kbd className="set-kbd">⌘S</kbd>
+        <KeyHint className="set-kbd">⌘S</KeyHint>
       </button>
     </div>
   );

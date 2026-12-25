@@ -3,6 +3,7 @@ import type { Node as ProseNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { DiffOp } from "../../../lib/editor/wordDiff";
+import { writtenKeys } from "../../../lib/keyNames";
 
 /**
  * The assistant's presence in the draft (docs/redesign/AgentMotion.dc.html): the ring on the block it is on, the words it
@@ -192,7 +193,7 @@ function proposalOf(doc: ProseNode, proposal: Proposal, presses: ProposalPresses
     if (!stale) {
       const acts = element("div", "k-ai-acts pr-acts");
       const accept = button("Accept ", "go", () => presses?.accept(id));
-      accept.append(element("kbd", "pr-kbd", "⌘↵"));
+      accept.append(element("kbd", "pr-kbd", writtenKeys("⌘↵")));
       acts.append(accept, button("Discard", "", () => presses?.discard(id)));
       if (proposal.waiting > 1) acts.append(button(`Accept all ${proposal.waiting}`, "", () => presses?.acceptAll()));
       return acts;

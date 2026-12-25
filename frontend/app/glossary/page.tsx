@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ExtrasNumeralView } from "../../components/extras/ExtrasNumeralView";
 import { ExtrasPage } from "../../components/extras/ExtrasPage";
 import { GlossaryShelf } from "../../components/glossary/GlossaryShelf";
-import { fetchAppearances, fetchGlossary } from "../../lib/glossary";
+import { fetchAppearances, fetchGlossaryOrThrow } from "../../lib/glossary";
 import { fetchSiteFeatures } from "../../lib/siteTheme";
 import { fetchTopics, topicInk } from "../../lib/topic";
 import { timed } from "../../lib/speed/timed";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default timed(async function Glossary() {
   if (!(await fetchSiteFeatures()).glossary) notFound();
-  const [terms, appearances, topics] = await Promise.all([fetchGlossary(), fetchAppearances(), fetchTopics()]);
+  const [terms, appearances, topics] = await Promise.all([fetchGlossaryOrThrow(), fetchAppearances(), fetchTopics()]);
   return (
     <ExtrasPage
       eyebrow="Glossary"

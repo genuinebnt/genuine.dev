@@ -4,6 +4,7 @@ import { lineIcon } from "../lineIcon";
 import { el } from "./overlays";
 import type { LineRange } from "./ranges";
 import { outlineAt, SymbolIndex, wordAt, type CodeSymbol } from "./symbols";
+import { writtenKeys } from "../keyNames";
 
 /** What the reader gives the code helpers: the project's text and panels, and ways to move around in it. */
 export interface IntelHost {
@@ -138,7 +139,7 @@ export function attachIntel(host: IntelHost): Intel {
       el(
         "div",
         { class: "ft" },
-        ...(here ? [] : [el("button", { type: "button", "data-intel": "def" }, "Go to definition"), el("kbd", {}, "⌘ click")]),
+        ...(here ? [] : [el("button", { type: "button", "data-intel": "def" }, "Go to definition"), el("kbd", {}, writtenKeys("⌘ click"))]),
         el("button", { type: "button", "data-intel": "refs" }, plural(refs, "reference")),
       ),
     );

@@ -290,7 +290,7 @@
   &.drop { border: 2px solid var(--acc); padding: 6px 7px; background: var(--acc-bg); }
   &.drag { opacity: 0.5; }
   &.today { border: 2px solid var(--acc); padding: 6px 7px; box-shadow: 0 0 0 4px var(--acc-bg); .k { color: var(--acc); font-weight: 800; } }
-  &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); }
+  &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); &:focus-visible { outline-color: var(--acc); } }
 }
 .c-key {
   display: grid; grid-template-columns: 34px auto 34px auto 34px auto 34px auto; justify-content: start; gap: 8px 12px; align-items: center;
@@ -383,7 +383,7 @@
 .c-ask { flex: none; align-self: start; }
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .c-when { min-width: 180px; .k-inp { height: 32px; font-size: 12px; } .dtf-open { height: 32px; width: 32px; } }
-.c-drafts { display: grid; gap: 8px; .ly-it { cursor: grab; } }
+.c-drafts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; .ly-it { cursor: grab; } }
 @container room (max-width: 1180px) {
   .c-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .c-sum { grid-template-columns: 1fr 1fr; }

@@ -34,6 +34,7 @@ import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import CloseIcon from "../../ui/CloseIcon";
 import ErrorNote from "../../ui/ErrorNote";
+import { writtenKeys } from "../../../lib/keyNames";
 
 declare module "@tiptap/core" {
   interface EditorEvents {
@@ -237,7 +238,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
       const what = row.kind === "dir" ? `${row.path} and its ${files} files` : row.path;
       const ok = await confirm({
         title: `Delete ${what}?`,
-        body: stepsLost > 0 ? `${stepsLost} walkthrough step${stepsLost === 1 ? "" : "s"} point${stepsLost === 1 ? "s" : ""} at ${files === 1 ? "it" : "these files"} and will go too. You can undo with ${/Mac/.test(navigator.platform) ? "⌘Z" : "Ctrl+Z"}.` : "You can undo this.",
+        body: stepsLost > 0 ? `${stepsLost} walkthrough step${stepsLost === 1 ? "" : "s"} point${stepsLost === 1 ? "s" : ""} at ${files === 1 ? "it" : "these files"} and will go too. You can undo with ${writtenKeys("⌘Z")}.` : "You can undo this.",
         confirmLabel: "Delete",
         danger: true,
       });
@@ -379,8 +380,8 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             <span className="cpe-acts">
               {expanded && (
                 <span className="cp-grp" role="group" aria-label="Tools">
-                  <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip={`Commands (${/Mac/.test(navigator.platform) ? "⌘⇧P" : "Ctrl+Shift+P"})`} onClick={() => setPalette(!palette)}>Commands</button>
-                  <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip={`Find and replace (${/Mac/.test(navigator.platform) ? "⌘⇧H" : "Ctrl+Shift+H"})`} onClick={() => setReplacing(!replacing)}>Replace</button>
+                  <button type="button" className="k-btn xs ghost" aria-label="Command palette" aria-pressed={palette} data-tip="Commands (⌘⇧P)" onClick={() => setPalette(!palette)}>Commands</button>
+                  <button type="button" className="k-btn xs ghost" aria-label="Find and replace" aria-pressed={replacing} data-tip="Find and replace (⌘⇧H)" onClick={() => setReplacing(!replacing)}>Replace</button>
                 </span>
               )}
               <span className="cp-grp" role="group" aria-label="Size">
@@ -389,7 +390,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
                 className={expanded ? "k-btn xs ghost" : "cp-x"}
                 aria-label={expanded ? "Collapse project editor" : "Expand project editor"}
                 aria-pressed={expanded}
-                data-tip={`${expanded ? "Collapse" : "Expand"} (${EXPAND_KEYS()})`}
+                data-tip={`${expanded ? "Collapse" : "Expand"} (${EXPAND_KEYS})`}
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? <><span className="wide">Collapse</span><span className="narrow">Done</span></> : <ExpandIcon />}

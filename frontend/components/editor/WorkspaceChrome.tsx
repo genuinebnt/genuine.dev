@@ -25,6 +25,7 @@ import { runAction } from "../../lib/actions/registry";
 import { plural } from "../../lib/plural";
 import CloseIcon from "../ui/CloseIcon";
 import LineIcon from "../ui/LineIcon";
+import { KeyHint } from "../KeyHint";
 
 const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
@@ -151,7 +152,7 @@ export function DocRow({
         </button>
         <i />
         <button className="k-btn xs" type="button" data-presence="preview" onClick={onPreview} disabled={!initial.slug}>
-          Preview <span className="kb">⌘P</span>
+          Preview <KeyHint as="span" className="kb">⌘P</KeyHint>
         </button>
         {live ? (
           <button className="k-btn go xs" type="button" onClick={() => void runAction("editor.save")} disabled={save.kind === "saving"}>
@@ -410,10 +411,10 @@ export function StatusBar({ session, where, revisions }: { session: EditorSessio
       <span className="sp" />
       <span className={aiModel ? "vio" : undefined}>✦ AI {aiModel ? "on" : "off"}</span>
       <button type="button" onClick={() => void runAction("editor.toggleShortcuts")}>
-        <kbd>⌘/</kbd> shortcuts
+        <KeyHint>⌘/</KeyHint> shortcuts
       </button>
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}>
-        <kbd>⌘K</kbd> commands
+        <KeyHint>⌘K</KeyHint> commands
       </button>
     </div>
   );

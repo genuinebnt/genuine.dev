@@ -21,6 +21,7 @@ import { kindColour } from "./WorkspaceChrome";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { plural } from "../../lib/plural";
+import { KeyWords } from "../KeyHint";
 
 const slugify = (text: string) =>
   text
@@ -432,7 +433,9 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
       </div>
       {options.length === 0 && <span className="gh">Type a page name</span>}
       <div className="ed-foot">
-        <span>⌘K link</span>
+        <span>
+          <KeyWords>⌘K link</KeyWords>
+        </span>
         <span>[[ wiki</span>
       </div>
     </Popover>

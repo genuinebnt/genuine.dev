@@ -203,7 +203,7 @@
 .sn-topics { margin-block-end: 12px; }
 .sn-note {
   display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: start; min-height: 76px;
-  h2 button { gap: 5px; padding: 17px 24px 16px 0; }
+  h2 button { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 17px 24px 16px 0; }
 }
 .sn-day {
   margin: 0; padding: 14px 0 0 26px;

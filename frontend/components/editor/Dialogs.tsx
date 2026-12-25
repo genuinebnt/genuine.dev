@@ -29,6 +29,7 @@ import { BlockIcon } from "./BlockIcon";
 import LineIcon from "../ui/LineIcon";
 import ErrorNote from "../ui/ErrorNote";
 import { RowsWaiting } from "@/components/ui/Skeleton";
+import { KeyHint, KeyWords } from "../KeyHint";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
@@ -171,7 +172,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
               {keys.map((key, index) => (
                 <span key={key}>
                   {index > 0 && " "}
-                  <kbd>{key}</kbd>
+                  <KeyHint>{key}</KeyHint>
                 </span>
               ))}
             </span>
@@ -589,7 +590,11 @@ function EditorToast({ toast, onDismiss }: { toast: Toast; onDismiss: (id: strin
       </span>
       <span>
         {toast.text}
-        {toast.detail && <small>{toast.detail}</small>}
+        {toast.detail && (
+          <small>
+            <KeyWords>{toast.detail}</KeyWords>
+          </small>
+        )}
       </span>
       {toast.action && (
         <button

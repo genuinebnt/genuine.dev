@@ -6,12 +6,14 @@ import { keycaps, type RowAction } from "../../lib/search/rowActions";
 import { KeyHint } from "../KeyHint";
 import { ACTION_ICON, Icon } from "./icons";
 import { onOutsidePress } from "../../lib/outsidePress";
+import { useWrittenKeys } from "../../lib/keyNames";
 
 /** The keys of an action as keycaps: ⇧ ⌘ C. */
 export function Keys({ of }: { of: string }) {
+  const written = useWrittenKeys()(of);
   return (
     <span className="sp-keys">
-      {keycaps(of).map((key) => (
+      {(written === of ? keycaps(of) : written.split("+")).map((key) => (
         <KeyHint key={key}>{key}</KeyHint>
       ))}
     </span>

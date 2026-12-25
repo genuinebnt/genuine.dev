@@ -22,6 +22,7 @@
 .ly-crumb {
   font: 600 var(--fs-crumb) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
   display: flex; gap: 8px; flex-wrap: wrap;
+  > * { min-inline-size: 0; }
   a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
   i { font-style: normal; color: var(--dim); }
 }
@@ -96,9 +97,9 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 }
 
 // Small list cards inside a panel.
-.ly-cards { display: grid; gap: 8px; }
+.ly-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ly-it {
-  position: relative; display: grid; gap: 6px; padding: 13px 15px; border: 1px solid var(--line2); border-radius: 14px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 13px 15px; border: 1px solid var(--line2); border-radius: 14px;
   background: var(--bg); text-align: left; width: 100%; color: inherit; text-decoration: none; font: inherit; cursor: pointer;
   transition: translate 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s, background 0.2s;
   &:hover { translate: 0 -2px; border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
@@ -142,7 +143,7 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 }
 
 // A stepped path: reading order through a series or a book.
-.ly-path { list-style: none; margin: 0; padding: 0; display: grid; }
+.ly-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .ly-ps {
   position: relative; display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 4px; border-radius: 12px;
   text-align: left; width: 100%; color: inherit; text-decoration: none;
@@ -157,7 +158,7 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
     border: 2px solid var(--c, var(--acc)); background: var(--c, var(--acc));
     box-shadow: 0 0 0 5px color-mix(in oklab, var(--c, var(--acc)) 15%, transparent);
   }
-  div { display: grid; min-width: 0; }
+  div { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   b { font-size: 13.5px; font-weight: 600; }
   span { font-size: 12px; color: var(--dim); }
   em { margin-left: auto; font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c, var(--acc)); }

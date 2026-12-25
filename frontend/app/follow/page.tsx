@@ -21,10 +21,10 @@ export default timed(async function Follow() {
     fetchFeedSettings(),
     fetchSiteFeatures(),
     fetchTils(),
-    fetchChangelog(),
+    fetchChangelog().catch(() => null),
     fetchDigestOffer(),
     fetchNewsletterIssues(),
   ]);
   const summaries = Object.fromEntries(posts.map((post) => [post.slug, post.summary ?? ""]));
-  return <FollowPage feeds={feedRows(topics, posts, series, settings.topic_feeds, { tils, changes: changes.items })} email={features.newsletter ? { digest, series, issues, summaries } : null} />;
+  return <FollowPage feeds={feedRows(topics, posts, series, settings.topic_feeds, { tils, changes: changes?.items ?? [] })} email={features.newsletter ? { digest, series, issues, summaries } : null} />;
 });

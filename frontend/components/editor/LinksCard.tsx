@@ -8,6 +8,7 @@ import FillBar from "../ui/FillBar";
 import { linkRange, suggestLinks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import { KeyWords } from "../KeyHint";
 
 type Row = PhraseLink & { id: number; state: "open" | "linked" | "skipped" | "failed" };
 
@@ -88,7 +89,7 @@ export function LinksCard({ session }: { session: EditorSession }) {
                   </button>
                 </div>
               )}
-              {row.state === "linked" && <span className="why">⌘Z takes it back</span>}
+              {row.state === "linked" && <span className="why"><KeyWords>⌘Z takes it back</KeyWords></span>}
             </div>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import { API } from "./api";
+import { PROXY_PATIENCE_MS } from "./speed/answers";
 
 /** A page the owner retired on purpose (`metadata.retired`); the API answers 410 for its address. */
 export type RetiredPage = {
@@ -20,7 +21,7 @@ export async function loadRetired(): Promise<RetiredPage[]> {
   if (cached && Date.now() - cached.fetchedAt < REFRESH_MS) return cached.pages;
   let pages: RetiredPage[] = [];
   try {
-    const res = await fetch(`${API}/api/retired`, { cache: "no-store" });
+    const res = await fetch(`${API}/api/retired`, { cache: "no-store", signal: AbortSignal.timeout(PROXY_PATIENCE_MS) });
     if (res.ok) pages = (await res.json()) as RetiredPage[];
   } catch {
     // Served without the list until the next refresh.
