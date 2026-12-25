@@ -14,6 +14,7 @@ import { Tip } from "../ui/Tip";
 import { dropdownKey } from "../ui/menuKeyboard";
 import { MenuRow } from "../ui/MenuRow";
 import { useFloatingMenu } from "../ui/useFloatingMenu";
+import LineIcon from "../ui/LineIcon";
 
 /** What Snooze offers: how long to leave the card alone. */
 export const SNOOZE_CHOICES = [
@@ -183,7 +184,7 @@ const foldedWords = (folded: FoldedCard) => (folded.what === "did" ? folded.said
 export function InsightFolded({ folded, onUndo }: { folded: FoldedCard; onUndo: () => void }) {
   return (
     <div className="ins-done" role="status">
-      <span aria-hidden="true">✓</span>
+      <LineIcon name="check" size={13} />
       <b>{foldedWords(folded)}</b>
       <button type="button" onClick={onUndo}>
         Undo

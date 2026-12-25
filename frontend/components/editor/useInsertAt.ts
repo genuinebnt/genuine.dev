@@ -15,7 +15,7 @@ export function useInsertAt(session: EditorSession, position: number, to: number
     if (!editor) return null;
     const { from, to: end, changed } = place();
     if (changed) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "The block this was for is gone", detail: "run the tool again where you want it" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "The block this was for is gone", detail: "run the tool again where you want it" });
       return null;
     }
     const size = editor.state.doc.content.size;

@@ -5,6 +5,7 @@ import { addMemory, MAX_MEMORY_CHARS, patchMemory } from "../../../lib/agent/mem
 import { decideRule, habitWords, REASONS, undoRule, type DecidedRule, type Rating, type Reason, type RuleStanding } from "../../../lib/agent/ratings";
 import { failureWords } from "../../../lib/failureWords";
 import { fieldProps } from "../../../lib/fieldKinds";
+import ErrorNote from "../../ui/ErrorNote";
 import { Icon } from "./icons";
 
 /** The two thumbs under an answer. Pressing the one that is pressed takes it back. */
@@ -168,11 +169,7 @@ export function WhyRated({ rating, onRate, onClose }: Props) {
           </div>
         </div>
       )}
-      {failed && (
-        <p className="bad" role="alert">
-          {failed}
-        </p>
-      )}
+      {failed && <ErrorNote>{failed}</ErrorNote>}
     </div>
   );
 }
@@ -267,11 +264,7 @@ function OwnWords({ label, placeholder, said = "", lead = "", always = false, au
           </button>
         </div>
       )}
-      {failed && (
-        <p className="bad" role="alert">
-          {failed}
-        </p>
-      )}
+      {failed && <ErrorNote>{failed}</ErrorNote>}
     </form>
   );
 }

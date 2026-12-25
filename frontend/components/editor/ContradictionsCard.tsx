@@ -8,6 +8,7 @@ import { comparePosts } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { failureWords } from "../../lib/failureWords";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * Check against my other posts (Editor assist board 8): the draft's claims put next to the ones in your other published
@@ -55,9 +56,9 @@ export function ContradictionsCard({ session }: { session: EditorSession }) {
         </p>
       )}
       {failed && (
-        <p className="issue" role="alert">
+        <ErrorNote>
           {failed}
-        </p>
+        </ErrorNote>
       )}
       {report && ordered.length === 0 && (
         <p className="sub">

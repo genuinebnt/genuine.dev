@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import SettingField from "./SettingField";
 import { LIMIT_FIELDS, adminPutRunLimits, adminRunLimits, limitText, readLimit, type LimitName, type RunLimits } from "../../../lib/admin/runLimits";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * How much one run of the owner's agents may use (board "Settings · AI · Assistant", "Limits per run"). A number replaces each
@@ -48,9 +49,9 @@ export function RunLimitsPanel() {
 
   if (!texts) {
     return failure ? (
-      <p className="pk-error" role="alert">
+      <ErrorNote>
         {failure}
-      </p>
+      </ErrorNote>
     ) : null;
   }
 
@@ -81,9 +82,9 @@ export function RunLimitsPanel() {
       ))}
       <p className="set-note">When a limit is reached the run stops and says which. The monthly cap still stops a run whatever is set here.</p>
       {failure && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {failure}
-        </p>
+        </ErrorNote>
       )}
     </section>
   );

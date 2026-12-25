@@ -12,6 +12,7 @@ import FillBar from "../ui/FillBar";
 import { readSources } from "./evidence";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * Claims and sources (Editor assist board 8): every figure, date, version, quote and "studies show" in the draft,
@@ -78,9 +79,9 @@ export function ClaimsCard({ session }: { session: EditorSession }) {
         </>
       )}
       {failed && (
-        <p className="issue" role="alert">
+        <ErrorNote>
           {failed}
-        </p>
+        </ErrorNote>
       )}
       {ordered.length > 0 && (
         <div className="ag-tbl">

@@ -16,12 +16,12 @@ export function RepeatDialog({ session, repeat, onClose }: { session: EditorSess
     const { editor } = session;
     const block = editor?.state.doc.nodeAt(repeat.blockPos);
     if (!editor || block?.textContent !== repeat.here) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "The draft changed since", detail: "nothing was replaced" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "The draft changed since", detail: "nothing was replaced" });
       return onClose();
     }
     const line = `[[${repeat.otherSlug}|Part ${repeat.otherPart}]] explains this.`;
     runAction("editor.putIn", { from: repeat.blockPos, to: repeat.blockPos + block.nodeSize, markdown: line });
-    session.notify({ icon: "✓", tone: "var(--grn)", text: `The paragraph points to part ${repeat.otherPart} now`, detail: "⌘Z takes it back" });
+    session.notify({ icon: "check", tone: "var(--grn)", text: `The paragraph points to part ${repeat.otherPart} now`, detail: "⌘Z takes it back" });
     onClose();
   };
 

@@ -7,6 +7,7 @@ import { toWire } from "../../../lib/codeProject/codec";
 import { startProject, TEMPLATES } from "../../../lib/codeProject/templates";
 import { Dialog } from "../Dialogs";
 import type { EditorSession } from "../useEditorSession";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * "New code project" (board "Start from a template"): six starting points that need only the standard
@@ -92,7 +93,7 @@ export function CodebaseTemplateDialog({ session, onClose }: { session: EditorSe
         )}
         <button type="submit" hidden />
       </form>
-      {error && <span className="k-help err">{error}</span>}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </Dialog>
   );
 }

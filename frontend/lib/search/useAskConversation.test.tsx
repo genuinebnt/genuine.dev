@@ -71,7 +71,7 @@ describe("an earlier conversation opened in ⌘K", () => {
   it("says so when its last question got no answer", async () => {
     getThread.mockResolvedValue({ turns_list: [turn({ status: "failed" })] });
     await act(() => talk.open("t1"));
-    expect(talk.turns.at(-1)?.problem).toMatch(/not finished/);
+    expect(talk.turns.at(-1)?.problem).toEqual({ id: "answer_unfinished" });
   });
 
   it("is not shown when ⌘K was closed before it had loaded", async () => {

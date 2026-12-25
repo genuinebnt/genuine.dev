@@ -27,19 +27,19 @@ export function AnswerCard({ session }: { session: EditorSession }) {
     asked.current = true;
     url.searchParams.delete("answer");
     window.history.replaceState(window.history.state, "", url);
-    waitingOn(initial.slug).then(setRequest, (error) => notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the comment", detail: failureReason(error, "Try again") }));
+    waitingOn(initial.slug).then(setRequest, (error) => notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't load the comment", detail: failureReason(error, "Try again") }));
   }, [initial.slug, notify]);
 
   const comment = request?.comment;
   if (!request || !comment) return null;
-  const failed = (message: string) => notify({ icon: "!", tone: "var(--bad)", text: message });
+  const failed = (message: string) => notify({ icon: "alert", tone: "var(--bad)", text: message });
   const next = async () => {
     try {
       const following = await waitingOn(initial.slug);
       setRequest(following);
       const place = editor && following?.comment ? placeOf(editor.state.doc, following.comment.anchor) : null;
       if (place) runAction("editor.goTo", { ...place, keepFocus: true });
-      if (!following) notify({ icon: "✓", tone: "var(--grn)", text: "Every comment is answered" });
+      if (!following) notify({ icon: "check", tone: "var(--grn)", text: "Every comment is answered" });
     } catch {
       setRequest(null);
     }

@@ -8,6 +8,7 @@ import { plural } from "../../../lib/plural";
 import FillBar from "../../ui/FillBar";
 import { DiffText } from "./FieldDiff";
 import { useBulkEdit } from "./useBulkEdit";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** The bar above a list while rows are selected: how many, and what can be done to them. */
 export function BulkBar({ count, children }: { count: number; children: ReactNode }) {
@@ -76,7 +77,7 @@ export default function BulkEditWithAi({
         />
         <kbd>↵</kbd>
       </div>
-      {edit.tooMany && <p className="ea-err">Select at most {MAX_BULK_ITEMS} at a time: each one is a call.</p>}
+      {edit.tooMany && <ErrorNote tone="warn">Select at most {MAX_BULK_ITEMS} at a time: each one is a call.</ErrorNote>}
 
       {started && (
         <div className="ea-rows">
@@ -96,7 +97,7 @@ export default function BulkEditWithAi({
                 )}
                 {run.status === "failed" && (
                   <div className="ea-brow">
-                    <p className="ea-err" role="alert">{run.message}</p>
+                    <ErrorNote>{run.message}</ErrorNote>
                     <div className="ea-acts"><button type="button" onClick={() => edit.retry(item.id)}>Try again</button></div>
                   </div>
                 )}
@@ -127,7 +128,7 @@ export default function BulkEditWithAi({
         </div>
       )}
 
-      {state.save.phase === "failed" && <p className="ea-err" role="alert">{state.save.message}</p>}
+      {state.save.phase === "failed" && <ErrorNote>{state.save.message}</ErrorNote>}
       {state.save.phase === "saved" && (
         <p className="ea-sub" role="status">
           {toDraft ? "Applied" : "Saved"} {plural(state.save.count, KIND_NOUN[kind].one, KIND_NOUN[kind].many)}

@@ -773,7 +773,7 @@ html.ambient:not([data-contrast="high"]) {
 .cm-tabs { justify-self: start; }
 .cm-send { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cm-note { font: 500 11.5px/1.5 var(--mono); color: var(--dim); }
-.cm-err { margin: 6px 0 0; font-size: 13px; color: var(--bad); }
+.cm-err { margin-block-start: 6px; }
 .cm-pv {
   border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--panel); min-height: 96px;
   .h { height: 24px; padding-inline: 12px; display: flex; align-items: center; border-bottom: 1px solid var(--line2); font: 600 10px var(--mono); letter-spacing: 0.08em; color: var(--dim); }

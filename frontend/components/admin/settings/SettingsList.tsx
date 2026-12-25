@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import LoadError from "../LoadError";
 import EmptyState from "../../ui/EmptyState";
 import { Select } from "../../ui/Select";
 import { Typeahead } from "../../ui/Typeahead";
@@ -22,6 +23,8 @@ export default function SettingsList<T>({
   sorts,
   actions,
   empty,
+  failed,
+  onRetry,
   children,
 }: {
   /** `null` while loading. */
@@ -35,6 +38,9 @@ export default function SettingsList<T>({
   /** Sits right of the filter, for what applies to the selection ("Merge 2"). */
   actions?: ReactNode;
   empty: { title: string; text: string; action?: ReactNode };
+  /** Why the rows could not be read; said in their place, so a failure never reads as "nothing here". */
+  failed?: string | null;
+  onRetry?: () => void;
   children: (item: T) => ReactNode;
 }) {
   const [query, setQuery] = useState("");
@@ -59,6 +65,7 @@ export default function SettingsList<T>({
       },
   );
 
+  if (!items && failed) return <LoadError title={`The ${noun} could not be loaded`} reason={failed} onRetry={() => onRetry?.()} />;
   if (!items || !shown) {
     return (
       <div className="set-list" aria-busy="true" aria-label={`Loading ${noun}`}>

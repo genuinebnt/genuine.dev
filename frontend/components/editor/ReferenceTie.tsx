@@ -4,6 +4,7 @@ import { useState } from "react";
 import { tieFromSelection, tieState } from "../../lib/editor/referenceTies";
 import type { TextQuote } from "../../lib/textQuote";
 import type { Editor } from "@tiptap/react";
+import ErrorNote from "../ui/ErrorNote";
 
 const QUOTE_SHOWN = 80;
 
@@ -47,7 +48,7 @@ export function ReferenceTie({ editor, blocks, cite, onChange }: { editor: Edito
           </button>
         )}
       </div>
-      {problem && <span className="k-help err">{problem}</span>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
     </>
   );
 }

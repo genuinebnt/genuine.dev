@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { limitsLine, type SandboxedTool } from "../../../lib/admin/extend";
 import { shortHash } from "../../../lib/admin/packs";
+import LineIcon from "../../ui/LineIcon";
 
 /**
  * Rung 9 (board A8, plan §58.4): a sandboxed tool is shown to the admin before it is on: what the contract lets it call next to what
@@ -57,11 +58,11 @@ export function SandboxReview({ tools }: { tools: SandboxedTool[] }) {
           </div>
           <div className="ab-list">
             <div>
-              <span className={`ab-chip ${sandbox.readable ? "g" : "b"}`}>{sandbox.readable ? "✓" : "✗"}</span>
+              <span className={`ab-chip ${sandbox.readable ? "g" : "b"}`}><LineIcon name={sandbox.readable ? "check" : "close"} size={11} /></span>
               <span>{sandbox.readable ? `The module reads as WebAssembly: ${sandbox.bytes} bytes, ${sandbox.exports.length} exports` : "The module file is missing or is not WebAssembly"}</span>
             </div>
             <div>
-              <span className={`ab-chip ${sandbox.imports.length === 0 ? "g" : "a"}`}>{sandbox.imports.length === 0 ? "✓" : "i"}</span>
+              <span className={`ab-chip ${sandbox.imports.length === 0 ? "g" : "a"}`}><LineIcon name={sandbox.imports.length === 0 ? "check" : "info"} size={11} /></span>
               <span>{sandbox.imports.length === 0 ? "It imports nothing" : `It imports ${sandbox.imports.join(", ")}; the contract allows only the list above`}</span>
             </div>
             <div>

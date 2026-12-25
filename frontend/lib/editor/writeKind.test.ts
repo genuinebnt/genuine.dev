@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mermaidWords, pickKind, writeKind, type KindRenderer, type PageChecks } from "./writeKind";
+import { changeOfMeaning, mermaidWords, pickKind, writeKind, type KindRenderer, type PageChecks } from "./writeKind";
 
 const CALLS = ":::mermaid\nsequenceDiagram\n  participant A as API\n  participant W as Worker\n  A->>W: push job\n  W-->>A: job done\n:::";
 
@@ -86,5 +86,18 @@ describe("mermaidWords", () => {
     expect(mermaidWords("sequence", CALLS)).toEqual(["API", "Worker", "push job", "job done"]);
     expect(mermaidWords("sequence", "sequenceDiagram\n  Client->>+Server: GET /\n  Server-->>-Client: 200")).toEqual(["Client", "Server", "GET /", "200"]);
     expect(mermaidWords("states", 'stateDiagram-v2\n  state "In line" as Q\n  [*] --> Q\n  Q --> Done : picked')).toEqual(["In line", "[*]", "Done", "picked"]);
+  });
+});
+
+describe("what an answer gives up", () => {
+  const SAYS = ":::mermaid\nsequenceDiagram\n  API->>Worker: push job\n:::";
+  it("is told by the names of a drawing, not by the lines it is written in", () => {
+    expect(changeOfMeaning(renderer(), SAYS, `:::step-by-step\n:::step "The API pushes"\n<svg><text>API</text><text>Worker</text></svg>\n:::\n:::`)).toEqual({ added: [], dropped: ["push job"] });
+  });
+  it("is not told of a paragraph that becomes a drawing", () => {
+    expect(changeOfMeaning(renderer(), "The API pushes a job.", ":::flow\na: API\n:::")).toBeNull();
+  });
+  it("is told by sentences between two kinds of text", () => {
+    expect(changeOfMeaning(renderer(), "One. Two.", "- One.")?.dropped).toEqual(["Two."]);
   });
 });

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { adminAddTerm, adminRemoveTerm, adminUpdateTerm, failureReason } from "../../../lib/admin/client";
 import { hasSession } from "../../../lib/auth";
-import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
+import { fetchGlossaryOrThrow, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
 import EmptyState from "../../../components/ui/EmptyState";
 import EditWithAi from "../../../components/admin/editAi/EditWithAi";
 import BulkEditWithAi, { BulkBar } from "../../../components/admin/editAi/BulkEditWithAi";
@@ -18,6 +18,9 @@ import SuggestedTerms from "@/components/admin/glossary/SuggestedTerms";
 import { answerProposal } from "@/lib/agent/inbox";
 import { useAiGate } from "@/lib/ai/useAiGate";
 import type { TermSuggestion } from "@/lib/admin/termSuggestions";
+import ErrorNote from "../../../components/ui/ErrorNote";
+import LoadError from "../../../components/admin/LoadError";
+import { failureWords } from "../../../lib/failureWords";
 
 type Draft = { term: string; definition: string };
 const EMPTY: Draft = { term: "", definition: "" };
@@ -28,6 +31,7 @@ export default function AdminGlossaryPage() {
   const confirm = useConfirm();
   const router = useRouter();
   const [terms, setTerms] = useState<GlossaryTerm[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [editing, setEditing] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -38,7 +42,14 @@ export default function AdminGlossaryPage() {
   const [answered, setAnswered] = useState(0);
   const suggesting = useAiGate("glossary");
 
-  const load = () => fetchGlossary().then(setTerms);
+  const load = () =>
+    fetchGlossaryOrThrow().then(
+      (next) => {
+        setTerms(next);
+        setLoadError(null);
+      },
+      (error: unknown) => setLoadError(failureWords(error, "Try again in a moment.")),
+    );
   useSiteChanges(["glossary"], load);
 
   useEffect(() => {
@@ -154,13 +165,13 @@ export default function AdminGlossaryPage() {
             </button>
           )}
         </div>
-        {problem && <p className="k-help err">{problem}</p>}
+        {problem && <ErrorNote>{problem}</ErrorNote>}
       </form>
 
       <SuggestedTerms refreshKey={answered} onDefined={load} onEdit={reword} />
 
       {terms === null ? (
-        <p className="k-help">Loading…</p>
+        loadError ? <LoadError title="The terms could not be loaded" reason={loadError} onRetry={() => void load()} /> : <p className="k-help">Loading…</p>
       ) : terms.length === 0 ? (
         <EmptyState
           title="No terms yet"

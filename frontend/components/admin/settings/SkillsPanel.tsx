@@ -13,6 +13,8 @@ import {
 } from "../../../lib/admin/packs";
 import { failureReason } from "../../../lib/admin/client";
 import { Switch } from "./controls";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
 
 /**
  * Skills the assistant can load, with import and export (docs/redesign Agent board, "Bring a skill in, check it, then turn it
@@ -54,7 +56,7 @@ export function SkillsPanel() {
     if (ok) await act(name, () => adminRemoveSkill(name), "That skill couldn't be removed.");
   }
 
-  if (!skills) return error ? <p className="pk-error" role="alert">{error}</p> : null;
+  if (!skills) return error ? <ErrorNote>{error}</ErrorNote> : null;
 
   return (
     <section className="ly-pn set-pn" aria-label="Skills">
@@ -66,7 +68,7 @@ export function SkillsPanel() {
         <b>A skill is words the assistant reads. It can never add a tool or a permission.</b> Import a <code>SKILL.md</code> or a zip with one folder per skill. Each one is checked and kept switched
         off until you turn it on.
       </p>
-      {error && <p className="pk-error" role="alert">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <ul className="pk-list">
         {skills.map((skill) => (
           <li key={skill.name} className="pk-row">
@@ -97,7 +99,7 @@ export function SkillsPanel() {
         <ul className="pk-list" aria-label="What the import came to">
           {lines.map((line) => (
             <li key={line.label} className="pk-row">
-              <span className="pk-name">{line.ok ? "✓" : "✕"} {line.label}</span>
+              <span className="pk-name"><LineIcon name={line.ok ? "check" : "close"} size={12} /> {line.label}</span>
               <span className="pk-meta">{line.why}</span>
             </li>
           ))}

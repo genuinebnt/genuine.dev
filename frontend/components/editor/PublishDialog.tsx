@@ -25,6 +25,7 @@ import { useNowEvery } from "../../hooks/useNowEvery";
 import { plural } from "../../lib/plural";
 import type { EditorSession } from "./useEditorSession";
 import { useSetField } from "./useSetField";
+import ErrorNote from "../ui/ErrorNote";
 
 /** Written when a publish lands, so the share step survives the editor reloading under a new slug. */
 const JUST_PUBLISHED_KEY = "editor-just-published";
@@ -153,9 +154,9 @@ function NotChecked({ session }: { session: EditorSession }) {
         </div>
       ))}
       {failed && (
-        <p className="err" role="alert">
+        <ErrorNote>
           {failed}
-        </p>
+        </ErrorNote>
       )}
       {(doing || gaps.some((gap) => gap.canRun)) && (
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -287,8 +288,8 @@ export function PublishDialog({
     rememberJustPublished(fields.slug, when);
     notify(
       mode === "now"
-        ? { icon: "↑", tone: "var(--grn)", text: `Published “${fields.title}”`, detail: missing.length ? `${missing.length} stub page${missing.length === 1 ? "" : "s"} created` : undefined }
-        : { icon: "◷", tone: "var(--fnc)", text: `Scheduled for ${shortWhen(at)}`, detail: fields.title },
+        ? { icon: "up", tone: "var(--grn)", text: `Published “${fields.title}”`, detail: missing.length ? `${missing.length} stub page${missing.length === 1 ? "" : "s"} created` : undefined }
+        : { icon: "clock", tone: "var(--fnc)", text: `Scheduled for ${shortWhen(at)}`, detail: fields.title },
     );
     setDone({ kind: mode === "now" ? "published" : "scheduled", at: when });
   };
@@ -368,9 +369,9 @@ export function PublishDialog({
         </div>
       </div>
       {error && (
-        <p className="err" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
     </Dialog>
   );
@@ -514,7 +515,7 @@ function SharedStep({ session, done, scheduleAt, url, onClose }: { session: Edit
                   )}
                   <CopyButton text={variant.text} label="Copy text" />
                 </div>
-                {variant.limit === X_POST_LIMIT && length > X_POST_LIMIT && <span className="err">Over the limit: shorten the summary.</span>}
+                {variant.limit === X_POST_LIMIT && length > X_POST_LIMIT && <ErrorNote>Over the limit: shorten the summary.</ErrorNote>}
               </div>
             </div>
             <div className="k-fld">

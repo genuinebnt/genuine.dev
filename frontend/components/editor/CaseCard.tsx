@@ -7,6 +7,8 @@ import { runAction } from "../../lib/actions/registry";
 import { brokenRows, fixLabel, tableRows, trialWords, type Row } from "../../lib/editor/caseTrial";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { caseTrials, type OpenTrial } from "./extensions/caseTrials";
+import ErrorNote from "../ui/ErrorNote";
+import LineIcon from "../ui/LineIcon";
 
 /** The cases tried on the code blocks of the draft, each card under the block it is about. */
 export function CaseCards({ editor }: { editor: Editor | null }) {
@@ -118,7 +120,7 @@ function CaseCard({ editor, open: { pos, trial } }: { editor: Editor; open: Open
           {broken === 1 ? "The one that broke now works" : `The ${broken} that broke now work`} with the change marked in the code above.
         </p>
       )}
-      {fix?.step === "failed" && <p role="alert">{fix.why} Nothing was changed.</p>}
+      {fix?.step === "failed" && <ErrorNote>{fix.why} Nothing was changed.</ErrorNote>}
       <div className="k-ai-acts">
         {fix?.step === "ready" ? (
           <>
@@ -172,14 +174,14 @@ function CaseCard({ editor, open: { pos, trial } }: { editor: Editor; open: Open
   );
 }
 
-const SIGNS = { returned: ["g", "✓", "Works"], refused: ["g", "✓", "Works"], broke: ["x", "!", "Breaks"], not_run: ["", "?", "Not run"] } as const;
+const SIGNS = { returned: ["g", "check", "Works"], refused: ["g", "check", "Works"], broke: ["x", "alert", "Breaks"], not_run: ["", null, "Not run"] } as const;
 
 function CaseRow({ row: { case: one, tried } }: { row: Row }) {
-  const [tone, sign, word] = typeof tried === "object" ? SIGNS[tried.outcome] : [tried === "running" ? "w" : "", "", tried === "running" ? "Running" : "Waiting"];
+  const [tone, sign, word] = typeof tried === "object" ? SIGNS[tried.outcome] : [tried === "running" ? "w" : "", null, tried === "running" ? "Running" : "Waiting"];
   return (
     <li>
       <i className={`ic ${tone}`} role="img" aria-label={word}>
-        {sign}
+        {sign && <LineIcon name={sign} size={11} />}
       </i>
       <div>
         {one.name}

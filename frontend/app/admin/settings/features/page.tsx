@@ -49,7 +49,7 @@ const DEFAULTS: Draft = { features: DEFAULT_SITE_FEATURES, words: DEFAULT_SITE_W
 export default function FeaturesSettingsPage() {
   const { saved, draft, setDraft, reload } = useSettingsForm({
     initial: DEFAULTS,
-    load: () => Promise.all([fetchSiteFeatures(), fetchSiteWords()]).then(([features, words]) => ({ features, words })),
+    load: () => Promise.all([fetchSiteFeatures.stored(), fetchSiteWords.stored()]).then(([features, words]) => ({ features, words })),
     save: async (draft) => {
       if (countChanges(saved.features, draft.features) > 0) await saveSiteFeatures(draft.features);
       if (countChanges(saved.words, draft.words) > 0) await saveSiteWords(draft.words);

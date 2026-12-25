@@ -8,6 +8,7 @@ import FillBar from "../ui/FillBar";
 import type { CodeBlocks, CodeEntry, CodeFix } from "./useCodeBlocks";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 /** Lines of unchanged code kept around a change in a fix's diff. */
 const DIFF_CONTEXT = 1;
@@ -153,9 +154,9 @@ function FixCard({ fix, codeBlocks, target }: { fix: CodeFix; codeBlocks: CodeBl
         </>
       )}
       {fix.phase === "failed" && (
-        <p className="issue" role="alert">
+        <ErrorNote>
           {fix.error}
-        </p>
+        </ErrorNote>
       )}
       {passes && <p className="sub">Round {last.round} ran clean. The diff below is the change to your block; nothing is applied until you accept.</p>}
       {already && <p className="sub">This block passes as it stands now, so there is nothing to fix.</p>}

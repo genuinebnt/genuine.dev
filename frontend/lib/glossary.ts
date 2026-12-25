@@ -8,12 +8,17 @@ export type GlossaryTerm = { id: string; term: string; definition: string; used_
 /** The glossary A to Z; empty when the API is unreachable, like the other listings. */
 export async function fetchGlossary(): Promise<GlossaryTerm[]> {
   try {
-    const res = await askApi("/api/glossary");
-    if (!res.ok) return [];
-    return (await res.json()) as GlossaryTerm[];
+    return await fetchGlossaryOrThrow();
   } catch {
     return [];
   }
+}
+
+/** Like `fetchGlossary`, but a failed fetch throws: the owner's own list must not say "No terms yet" about terms it could not read. */
+export async function fetchGlossaryOrThrow(): Promise<GlossaryTerm[]> {
+  const res = await askApi("/api/glossary");
+  if (!res.ok) throw new Error("The server did not hand the terms over. Try again in a moment.");
+  return (await res.json()) as GlossaryTerm[];
 }
 
 /** A published post that uses a term, with its first sentence that does (`GET /api/glossary/appearances`). */

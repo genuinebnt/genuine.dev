@@ -49,7 +49,7 @@ function applied(reading: SiteReading): SiteReading {
 
 /** Settings → Reading and motion (docs/redesign board 27, M205 and M206). */
 export default function ReadingSettingsPage() {
-  const { saved, draft: reading, set, field, reload } = useSettingsForm({ initial: DEFAULT_SITE_READING, load: () => fetchSiteReading().then(applied), save: (draft) => saveSiteReading(draft).then(() => void applied(draft)), count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
+  const { saved, draft: reading, set, field, reload } = useSettingsForm({ initial: DEFAULT_SITE_READING, load: () => fetchSiteReading.stored().then(applied), save: (draft) => saveSiteReading(draft).then(() => void applied(draft)), count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
 
   const momentField = (key: keyof Moments) => ({
     changed: saved.moments[key] !== reading.moments[key],

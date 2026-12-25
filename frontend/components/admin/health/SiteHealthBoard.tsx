@@ -31,6 +31,7 @@ import AskAiButton from "../../ai/AskAiButton";
 import EmptyState from "../../ui/EmptyState";
 import RefusedNote from "../../ui/RefusedNote";
 import { Select } from "../../ui/Select";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** What the owner did to one finding: ignored it, or took it off the ignore list. */
 type IgnoreChange = { check: Check; slug: string; ignore: boolean };
@@ -140,7 +141,7 @@ export default function SiteHealthBoard() {
         )}
       </div>
 
-      {problem && <p className="k-help err">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
       {refusal && <RefusedNote reason={refusal.reason} onRetry={() => void ignores.retry("ignores")} />}
 
       <div className="sh-set">

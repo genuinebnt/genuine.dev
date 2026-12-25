@@ -6,6 +6,7 @@ import { clockText } from "../../../../lib/agent/progress";
 import { choose, DEPTHS, MAKES, type Choices, type Depth, type Job, type Make } from "../../../../lib/drafting";
 import { areaProps } from "../../../../lib/fieldKinds";
 import { failureWords } from "../../../../lib/failureWords";
+import ErrorNote from "../../../ui/ErrorNote";
 
 function Picks<T extends string>({ label, options, value, onPick, disabled, says }: { label: string; options: { id: T; label: string }[]; value: T | null; onPick: (id: T) => void; disabled: boolean; says?: string }) {
   return (
@@ -65,7 +66,7 @@ export default function Questions({ job, onJob }: { job: Job; onJob: (job: Job) 
           onChange={(event) => setNotes(event.target.value)}
         />
       </div>
-      {problem && <p className="ag-cnt no" role="alert">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
       <div className="row dj-acts">
         <button type="button" className="k-btn go" disabled={busy} onClick={() => void plan({ make, audience, depth, notes })}>
           {busy ? `Planning… ${clockText(now - asked)}` : "Show me the plan"}

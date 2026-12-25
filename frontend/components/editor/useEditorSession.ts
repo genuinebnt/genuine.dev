@@ -96,11 +96,12 @@ import { useSiteChanges } from "../../hooks/useSiteChanges";
 import { DAY_MS } from "../../lib/dates";
 import { failureWords } from "../../lib/failureWords";
 import { plural } from "../../lib/plural";
+import type { MenuIconName } from "../ui/menuIcons";
 
 /** A notice in the corner: what happened, and the one thing you might do about it. */
 export type Toast = {
   id: string;
-  icon: string;
+  icon: MenuIconName;
   tone: string;
   text: string;
   detail?: string;
@@ -198,12 +199,12 @@ export function useEditorSession(initial: EditDoc) {
       wikilink: { onChange: setWikilink },
       images: {
         upload: (file, onProgress) => uploadImage(file, onProgress),
-        onProblem: (fileName, reason) => notify({ icon: "!", tone: "var(--bad)", text: `Couldn't add ${fileName}`, detail: reason }),
+        onProblem: (fileName, reason) => notify({ icon: "alert", tone: "var(--bad)", text: `Couldn't add ${fileName}`, detail: reason }),
       },
       paste: {
         onPasted: ({ blocks, directives, undo }) =>
           notify({
-            icon: "✦",
+            icon: "star",
             tone: "var(--vio)",
             text: `Pasted markdown → ${plural(blocks, "block")}`,
             detail: directives ? `${plural(directives, "directive")} converted` : undefined,
@@ -625,7 +626,7 @@ export function useEditorSession(initial: EditDoc) {
       loadFromServer(live);
       clearEditorAutosave(autosaveKey);
     } catch (error) {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the saved version", detail: failureReason(error, "") });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't load the saved version", detail: failureReason(error, "") });
     }
   }, [initial.slug, workingCopy.pending, closeCopy, loadFromServer, autosaveKey, notify]);
 
@@ -636,7 +637,7 @@ export function useEditorSession(initial: EditDoc) {
       loadFromServer(await adminOpenDoc(initial.slug));
       clearEditorAutosave(autosaveKey);
     } catch (error) {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't load the other version", detail: failureReason(error, "") });
     }
   }, [initial.slug, workingCopy.elsewhere, takeLive, loadFromServer, autosaveKey, notify]);
 
@@ -653,7 +654,7 @@ export function useEditorSession(initial: EditDoc) {
       if (theirs.version) adoptVersion(theirs.version);
       dispatchSave({ type: "edited" });
     } catch (error) {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't check the other version", detail: failureReason(error, "") });
     }
   }, [initial.slug, workingCopy.elsewhere, adoptTheirCopy, adoptVersion, notify, dispatchSave]);
 
@@ -737,7 +738,7 @@ export function useEditorSession(initial: EditDoc) {
       if (kind === "refresh" && by === "the assistant" && followsDraft(initial.slug)) return;
       const who = by === "the assistant" ? "The assistant's" : "Another device's";
       notify({
-        icon: "✦",
+        icon: "star",
         tone: "var(--grn)",
         text: kind === "merged" ? `${who} edit was merged with yours` : `${who} edit is in`,
         detail: taken === 1 ? "1 paragraph changed" : `${taken} paragraphs changed`,
@@ -817,7 +818,7 @@ export function useEditorSession(initial: EditDoc) {
     offeredRestore.current = true;
     const minutes = Math.max(1, Math.round((Date.now() - saved.savedAt) / 60000));
     notify({
-      icon: "↺",
+      icon: "undo",
       tone: "var(--warn)",
       text: `Unsaved changes from ${minutes} min ago`,
       detail: "this device",
@@ -854,7 +855,7 @@ export function useEditorSession(initial: EditDoc) {
       const { slug } = await adminDuplicate(initial.slug);
       router.push(`/admin/edit/${encodeURIComponent(slug)}`);
     } catch (error) {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't duplicate", detail: failureReason(error, "") });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't duplicate", detail: failureReason(error, "") });
     }
   }, [initial.slug, router, notify]);
 
@@ -872,9 +873,9 @@ export function useEditorSession(initial: EditDoc) {
       setFields((current) => ({ ...current, status: "draft", scheduleAt: "" }));
       // A draft has no pending changes beside it: the next autosave writes them into the draft itself.
       if (workingCopy.pending) dispatchSave({ type: "edited" });
-      notify({ icon: "↓", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
+      notify({ icon: "down", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
     } catch (error) {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
     }
   }, [queue, liveElsewhere, workingCopy.pending, notify, adoptVersion, dispatchSave]);
 
@@ -912,7 +913,7 @@ export function useEditorSession(initial: EditDoc) {
     async (instruction: string, text: string, around?: Around, signal?: AbortSignal, pictures?: string[]): Promise<string> => {
       if (!around && aiGate.selectionOnly && !toldPrivate.current) {
         toldPrivate.current = true;
-        notify({ icon: "✦", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
+        notify({ icon: "star", tone: "var(--warn)", text: "Written without reading the draft", detail: "“Send only the selected block” is on in Settings → AI" });
       }
       const { markdown: answer } = await adminAiCompose({
         instruction,
@@ -940,7 +941,7 @@ export function useEditorSession(initial: EditDoc) {
     return answer.trim();
   }, []);
   const aiFailed = useCallback(
-    (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
+    (error: unknown) => notify({ icon: "star", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
     [notify],
   );
   /** Shows a tool's card among the AI tab's results, on top. */

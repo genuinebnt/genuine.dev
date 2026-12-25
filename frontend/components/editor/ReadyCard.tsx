@@ -5,6 +5,7 @@ import type { PassId } from "../../lib/editor/passes";
 import { readinessOf, type Missing } from "../../lib/editor/readiness";
 import type { EditorSession } from "./useEditorSession";
 import type { Passes } from "./usePasses";
+import LineIcon from "../ui/LineIcon";
 
 /** The ring's circumference, so a fraction of it can be drawn as a dash. */
 const RING_RADIUS = 15;
@@ -59,7 +60,7 @@ export function ReadyCard({ session, passes, onPass, missing = [], onJump, onOpe
               aria-label={`${status.label}: ${status.left === 0 ? "nothing left" : `${status.left} left`}${status.state === "skipped" ? ", skipped" : ""}`}
               onClick={() => onPass(status.id)}
             >
-              <b>{status.left === 0 ? "✓" : status.left}</b>
+              <b>{status.left === 0 ? <LineIcon name="check" size={13} /> : status.left}</b>
               <span>{status.short}</span>
             </button>
           ))}

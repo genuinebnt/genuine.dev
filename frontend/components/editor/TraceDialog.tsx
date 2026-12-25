@@ -5,6 +5,7 @@ import { runAction } from "../../lib/actions/registry";
 import { listExportedRuns, traceDirective, type ExportedRun } from "../../lib/agent/client";
 import { formatDay } from "../../lib/dates";
 import { Dialog } from "./Dialogs";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * "Recorded run" (board A13): the runs exported with "Export for a post", newest first. Picking one writes its `:::trace` block
@@ -34,7 +35,7 @@ export function TraceDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <p className="k-cap">Readers step through the run you pick: what was asked, each step, the tools it called and what it cost. Tool inputs and results, working notes and memory are not in the copy.</p>
-      {failed && <span className="k-help err">The exported runs could not be loaded.</span>}
+      {failed && <ErrorNote>The exported runs could not be loaded.</ErrorNote>}
       {runs === null && !failed && <span className="k-cap">Loading</span>}
       {runs?.length === 0 && <span className="k-cap">Nothing exported yet. Under an answer in the assistant, choose More and then &ldquo;Export for a post&rdquo;; it appears here.</span>}
       <div className="ed-trace-list">

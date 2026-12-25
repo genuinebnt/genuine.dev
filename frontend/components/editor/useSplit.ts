@@ -10,6 +10,7 @@ import type { EditorFields } from "../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { defaultSeriesName, fallbackTitle, planSplit, type SplitBlock, type SplitPart } from "../../lib/editor/split";
 import { markdownBetween } from "./useComposer";
+import type { MenuIconName } from "../ui/menuIcons";
 
 /** A part with the title and recap the assistant gave it; the author may change the title before anything is made. */
 export type ProposedPart = SplitPart & { title: string; recap: string };
@@ -45,7 +46,7 @@ export function useSplit(deps: {
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
   holdsForeignWords: () => boolean;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
   const { editor, renderer, fields, holdsForeignWords, notify, aiFailed } = deps;
@@ -118,9 +119,9 @@ export function useSplit(deps: {
     try {
       await undoChange(state.journal);
       setState({ ...state, undone: true });
-      notify({ icon: "↶", tone: "var(--dim)", text: "Split undone", detail: "the drafts and the series are gone" });
+      notify({ icon: "undo", tone: "var(--dim)", text: "Split undone", detail: "the drafts and the series are gone" });
     } catch (error) {
-      notify({ icon: "!", tone: "var(--warn)", text: "That could not be undone", detail: aiErrorMessage(error) });
+      notify({ icon: "alert", tone: "var(--warn)", text: "That could not be undone", detail: aiErrorMessage(error) });
     }
   }, [state, notify]);
 

@@ -12,6 +12,7 @@ import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { blocksAround, markdownBetween } from "./useComposer";
 import { failureWords } from "../../lib/failureWords";
+import type { MenuIconName } from "../ui/menuIcons";
 
 type Range = { from: number; to: number };
 
@@ -64,7 +65,7 @@ export function useSuggest(deps: {
   renderer: MarkdownRenderer;
   ask: (instruction: string, text: string, around?: { before: string; after: string }) => Promise<string>;
   aiFailed: (error: unknown) => void;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
 }) {
   const { editor, renderer, ask, aiFailed, notify } = deps;
   const [state, setState] = useState<SuggestState>({ phase: "idle" });
@@ -132,7 +133,7 @@ export function useSuggest(deps: {
     }
     recordOutcome(SUGGESTED, "accepted");
     setState({ phase: "idle" });
-    notify({ icon: "✦", tone: "var(--vio)", text: "Selection replaced", detail: "⌘Z undoes it" });
+    notify({ icon: "star", tone: "var(--vio)", text: "Selection replaced", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
   const tweak = useCallback(

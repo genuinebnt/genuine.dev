@@ -31,7 +31,7 @@ export function ViewDragProvider({ session, children }: { session: EditorSession
     (view: MovableView, to: PanelSideName) => {
       if (sideOf({ moved }, view) === to) return;
       runAction("editor.moveView", { view, to });
-      notify({ icon: "↔", tone: "var(--acc)", text: `${NAMES[view].replace("✦ ", "")} moved to the ${to} panel`, detail: "drag it back, or ⌥⇧ and an arrow" });
+      notify({ icon: "sideBySide", tone: "var(--acc)", text: `${NAMES[view].replace("✦ ", "")} moved to the ${to} panel`, detail: "drag it back, or ⌥⇧ and an arrow" });
     },
     [moved, notify],
   );

@@ -1377,6 +1377,96 @@
       "to": "prose",
       "route": "model",
       "note": "drops the attribution"
+    },
+    {
+      "from": "sequence",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "the reader plays the messages one at a time"
+    },
+    {
+      "from": "sequence",
+      "to": "flow",
+      "route": "model",
+      "note": "says who talks to whom, not in which order"
+    },
+    {
+      "from": "sequence",
+      "to": "table",
+      "route": "model",
+      "note": "gives each message a row"
+    },
+    {
+      "from": "states",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "the reader plays one way through the states"
+    },
+    {
+      "from": "states",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, for a phone too"
+    },
+    {
+      "from": "mermaid",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, for a phone too"
+    },
+    {
+      "from": "mermaid",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "needs an order to play it in"
+    },
+    {
+      "from": "flow",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "needs an order to play it in"
+    },
+    {
+      "from": "flow",
+      "to": "sequence",
+      "route": "model",
+      "note": "needs the order of the messages"
+    },
+    {
+      "from": "diagram",
+      "to": "flow",
+      "route": "model",
+      "note": "the site lays it out, so what was placed by hand moves"
+    },
+    {
+      "from": "diagram",
+      "to": "step-by-step",
+      "route": "model",
+      "note": "shows its parts one after another"
+    },
+    {
+      "from": "step-by-step",
+      "to": "flow",
+      "route": "model",
+      "note": "one still drawing of all the steps"
+    },
+    {
+      "from": "step-by-step",
+      "to": "steps",
+      "route": "model",
+      "note": "keeps the captions, without the drawing"
+    },
+    {
+      "from": "chart",
+      "to": "table",
+      "route": "model",
+      "note": "gives the numbers as text"
+    },
+    {
+      "from": "table",
+      "to": "chart",
+      "route": "model",
+      "note": "needs a column of numbers"
     }
   ],
   "choices": [

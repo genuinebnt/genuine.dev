@@ -82,6 +82,9 @@ export const CATALOGUE = {
   gave_up: { place: "inline", tone: "warn", cause: "run.gave_up", what: "It could not finish this", means: "{reason}", next: REWORD },
   stopped_early: { place: "inline", tone: "warn", cause: "run.stopped", what: "It stopped before finishing", means: LISTED, next: RETRY },
   answer_unfinished: { place: "inline", tone: "warn", cause: "run.unfinished", what: "That answer was not finished", means: "Your question is kept in the conversation.", next: RETRY },
+  stopped_by_you: { place: "inline", tone: "info", cause: "run.stopped_by_you", what: "You stopped this before it answered", means: "Your question is kept in the conversation.", next: RETRY },
+  no_answer: { place: "inline", tone: "warn", cause: "run.no_answer", what: "The assistant did not answer", means: LISTED, next: RETRY },
+  needs_your_yes: { place: "inline", tone: "info", cause: "run.needs_owner", what: "The assistant needs your OK for something", means: "Open the conversation to answer.", next: { label: "Open the conversation", step: "reopen" } },
   run_fault: { place: "inline", tone: "error", cause: "run.fault", what: "The assistant could not carry on this run", means: LISTED, next: RETRY },
 
   // Starting a run.
@@ -97,6 +100,8 @@ export const CATALOGUE = {
   offline: { place: "inline", tone: "warn", cause: "net.offline", what: "You are offline", means: "Your message did not reach the assistant. It is shown above.", next: RETRY },
   site_unreachable: { place: "inline", tone: "error", cause: "net.unreachable", what: "The assistant could not be reached", means: "Your message may not have arrived. It is shown above.", next: RETRY },
   connection_lost: { place: "inline", tone: "warn", cause: "net.dropped", what: "The connection dropped before the answer finished", means: "The run may still be going on the server, and its answer is kept in the conversation.", next: { label: "Open it again", step: "reopen" } },
+  conversation_not_loaded: { place: "inline", tone: "error", cause: "net.conversation", what: "That conversation could not be loaded", means: "It is kept as it was.", next: RETRY },
+  draft_not_made: { place: "inline", tone: "error", cause: "net.draft", what: "A draft could not be made from that answer", means: "The answer is still here.", next: RETRY },
   timed_out: { place: "inline", tone: "warn", cause: "net.timeout", what: "The request took too long", means: "Nothing was changed by it.", next: RETRY },
   service_unreachable: { place: "inline", tone: "warn", cause: "tool.unreachable", what: "An outside service did not answer", means: "The answer was written without it.", next: RETRY },
   tool_failed: { place: "inline", tone: "warn", cause: "tool.failed", what: "A step did not work", means: "The assistant was told and carried on without it.", next: RETRY },

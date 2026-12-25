@@ -22,11 +22,13 @@ function rectOf(anchor: Anchor): DOMRect | null {
 /** The panel's own size, whatever height it was last squeezed to, without losing where its lists are scrolled. */
 function naturalSize(panel: HTMLElement): { width: number; height: number } {
   const scrollers = [panel, ...panel.querySelectorAll<HTMLElement>("[data-scroll]")].map((element) => [element, element.scrollTop] as const);
-  const squeezed = panel.style.maxHeight;
+  const { maxHeight, left } = panel.style;
   panel.style.maxHeight = "";
+  // From the screen's edge: where it hangs now, the room to its right would hold its width back.
+  panel.style.left = "0";
   // Layout size, not the on-screen box, which the opening animation scales.
   const size = { width: panel.offsetWidth, height: panel.offsetHeight };
-  panel.style.maxHeight = squeezed;
+  Object.assign(panel.style, { maxHeight, left });
   for (const [element, top] of scrollers) element.scrollTop = top;
   return size;
 }

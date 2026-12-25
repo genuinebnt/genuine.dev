@@ -6,10 +6,10 @@ import type { Node } from "@tiptap/pm/model";
 import { adminAiCompose, adminCheckProposal, type AiComposeOut } from "../../lib/admin/client";
 import { aNoun, kindById } from "../../lib/editor/blockKinds";
 import { describeAttempt, verdictOf, type Verdict } from "../../lib/editor/compose";
-import { keepSentence, meaningDelta, type MeaningDelta } from "../../lib/editor/convert";
+import { keepSentence, type MeaningDelta } from "../../lib/editor/convert";
 import { answerThatPasses, type Checking } from "../../lib/editor/proposalChecks";
 import { lintMermaid } from "../../lib/editor/rustTypes";
-import { isOfKind, writeKind } from "../../lib/editor/writeKind";
+import { changeOfMeaning, isOfKind, offencesOf, writeKind } from "../../lib/editor/writeKind";
 import { tryToy } from "../../lib/toy/trial";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { AccessIssue, Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
@@ -18,6 +18,7 @@ import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { failureWords } from "../../lib/failureWords";
+import type { MenuIconName } from "../ui/menuIcons";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
@@ -35,9 +36,8 @@ export type Verify = (answer: string) => string[];
 /**
  * What a run asks beyond the instruction: whether the answer must keep the words, any extra check of it, and, for "turn this into a
  * block", the kind it becomes, which the answer then is or there is none; `bare` when nothing else was asked, so that an exact conversion
- * does it. `words` are the
- * selected words when `target` is wider than the selection, as it is when an ask is repeated. `keptTo` sends an answer that did more
- * than was asked back to the model.
+ * does it. `words` are the selected words when `target` is wider than the selection, as it is when an ask is repeated. `keptTo` sends an
+ * answer that did more than was asked back to the model.
  */
 export type RunOptions = { keepsWords?: boolean; verify?: Verify; block?: string; bare?: boolean; words?: string; keptTo?: KeptTo };
 export type KeptTo = (original: string, answer: string) => string | null;
@@ -51,7 +51,7 @@ export type Checked = {
   verdict: Verdict;
   /** What the answer adds to the draft's accessibility and motion problems (W21). */
   audit: AccessIssue[];
-  /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing. */
+  /** The sentences the answer dropped or added against the text it replaces; `null` when it replaces nothing, or when they cannot be told apart. */
   meaning: MeaningDelta | null;
   /** What the run's own `verify` found in the answer (for example a quote that is not in the code); shown, not blocking. */
   notes: string[];
@@ -72,7 +72,7 @@ function checkAnswer(renderer: MarkdownRenderer, asked: Asked, markdown: string,
   return {
     verdict: verdictOf(diagnostics),
     audit: renderer.accessIssues(inPlace(asked, markdown), inPlace(asked, asked.selection)),
-    meaning: replaces ? meaningDelta(asked.selection, markdown) : null,
+    meaning: replaces ? changeOfMeaning(renderer, asked.selection, markdown) : null,
     notes: asked.verify?.(markdown) ?? [],
   };
 }
@@ -147,7 +147,7 @@ export function useComposer(deps: {
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
   markdown: () => string;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
   const { editor, renderer, fields, markdown, notify, aiFailed } = deps;
@@ -183,7 +183,7 @@ export function useComposer(deps: {
         if (block && written && !written.ok) throw new Error(`It could not be written as ${aNoun(block)}: ${written.problems[0]}`);
         // Before anything previews it: an answer that would run or call out is not shown at all.
         const safe = (answer: AiComposeOut) => {
-          const refused = renderer.proposalProblems(answer.markdown, asked.selection);
+          const refused = offencesOf(renderer, answer.markdown, asked.selection);
           if (refused.length > 0) throw new Error(`The answer was not used: it would have added ${refused.join("; ")}`);
           if (block && !isOfKind(answer.markdown, block)) throw new Error(`The answer was not used: it was not ${aNoun(block)}`);
           return answer;
@@ -202,7 +202,7 @@ export function useComposer(deps: {
         if (ticket !== latest.current) return;
         if (target.mode === "replace" && result.markdown.trim() === asked.selection.trim()) {
           setState({ phase: "idle" });
-          return notify({ icon: "✓", tone: "var(--grn)", text: "Nothing to change", detail: "the model left it as it is" });
+          return notify({ icon: "check", tone: "var(--grn)", text: "Nothing to change", detail: "the model left it as it is" });
         }
         setState({
           phase: "ready",
@@ -260,7 +260,7 @@ export function useComposer(deps: {
     applyAnswer(editor, renderer, target, state.result.markdown, where);
     recordOutcome(COMPOSED, "accepted");
     setState({ phase: "idle" });
-    notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
+    notify({ icon: "star", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
   return { state, run, retry, keep, accept, discard };

@@ -6,6 +6,7 @@ import { providerName } from "@/lib/admin/aiModels";
 import { PRICE_SIDES, adminModelPrices, adminPutModelPrice, priceStanding, priceText, readPrice, usualPrice, type PriceSide, type PricedModel } from "@/lib/admin/prices";
 import { failureWords } from "@/lib/failureWords";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
 
 const nameOf = ({ provider, model }: PricedModel) => `${provider}/${model}`;
 const fieldId = (row: PricedModel, side: PriceSide) => `ai-price-${nameOf(row).replace(/[^a-z0-9-]+/gi, "-")}-${side}`;
@@ -14,9 +15,9 @@ const NOTES: Record<ReturnType<typeof priceStanding>, ReactNode> = {
   known: null,
   assumed: <p className="set-note">Its price is not in the list yet, so it counts like the dearest model of its kind. Type the real one when you know it.</p>,
   missing: (
-    <p className="k-help err" role="status">
+    <ErrorNote>
       No price is known for this model, so what it uses counts as $0 and the monthly cap does not stop it. Fill in both.
-    </p>
+    </ErrorNote>
   ),
 };
 
@@ -94,9 +95,9 @@ export function PricesPanel({ version }: { version: number }) {
         </Fragment>
       ))}
       {failure && (
-        <p className="k-help err" role="alert">
+        <ErrorNote>
           {failure}
-        </p>
+        </ErrorNote>
       )}
     </section>
   );

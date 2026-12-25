@@ -46,6 +46,8 @@ import WorkflowTrigger from "./WorkflowTrigger";
 import WorkflowVersions from "./WorkflowVersions";
 import WorkflowCanvas from "./WorkflowCanvas";
 import { StepList } from "./WorkflowSteps";
+import ErrorNote from "../../ui/ErrorNote";
+import StepMark from "../../ui/StepMark";
 
 /** Settings → Workflows (docs/redesign Agent board, "Workflows · scheduling"): saved routines and when they run. */
 /** A first draft often holds a name the site does not have; the server's own reasons, given back once, mostly settle it. What is still wrong is shown in the editor. */
@@ -167,9 +169,9 @@ export default function WorkflowsPanel() {
           </span>
         </SettingField>
         {error && (
-          <p className="wf-error" role="alert">
+          <ErrorNote>
             {error}
-          </p>
+          </ErrorNote>
         )}
       </section>
 
@@ -352,9 +354,9 @@ function InboundToken({ name, info, onChanged }: { name: string; info: NonNullab
         )}
       </div>
       {error && (
-        <p className="wf-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
     </div>
   );
@@ -364,9 +366,9 @@ function InboundToken({ name, info, onChanged }: { name: string; info: NonNullab
 function DryRunResult({ dry, error, limitMicros }: { dry: DryRun | null; error: string | null; limitMicros?: number | null }) {
   if (error) {
     return (
-      <p className="wf-error" role="alert">
+      <ErrorNote>
         {error}
-      </p>
+      </ErrorNote>
     );
   }
   if (!dry) return null;
@@ -378,7 +380,7 @@ function DryRunResult({ dry, error, limitMicros }: { dry: DryRun | null; error: 
       </div>
       {dry.steps.map((step, index) => (
         <div key={`${step.id}-${index}`} className="wf-dry-step">
-          <i aria-hidden="true">✓</i>
+          <StepMark state="done" />
           <span>
             <b>{step.kind}</b> · {step.summary}
           </span>
@@ -386,9 +388,9 @@ function DryRunResult({ dry, error, limitMicros }: { dry: DryRun | null; error: 
         </div>
       ))}
       {dry.fault && (
-        <p className="wf-error" role="alert">
+        <ErrorNote>
           It stopped here: {dry.fault}
-        </p>
+        </ErrorNote>
       )}
       <p className="wf-why">
         This path would cost {aboutWords(dry.expected_micros)}; the dearest path, {aboutWords(dry.worst_case_micros)}.
@@ -641,9 +643,9 @@ function WorkflowEditor({
       )}
       {(dry || dryError) && <DryRunResult dry={dry} error={dryError} limitMicros={draft.limits.cost_micros_per_month} />}
       {error && (
-        <p className="wf-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       <div className="wf-actions">
         <button type="button" className="k-btn pri" disabled={saving} onClick={() => void save()}>

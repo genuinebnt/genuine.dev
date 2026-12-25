@@ -19,6 +19,7 @@ import { useInsertDrawing } from "./useInsertAt";
 import type { Look } from "./useSecondLook";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import ErrorNote from "../ui/ErrorNote";
 
 type Made = { sketch: Sketch; look: Look; /** Whether it goes into the post. */ wanted: boolean };
 type Result = { made: Made[]; left: string[]; differs: string };
@@ -211,9 +212,9 @@ export function PhotoCard({ session, place, onClose }: { session: EditorSession;
             </>
           )}
           {why && (
-            <div className="issue" role="alert">
+            <ErrorNote>
               {why}
-            </div>
+            </ErrorNote>
           )}
           {photo && (
             <>

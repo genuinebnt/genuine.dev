@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Bar } from "@/components/ui/Skeleton";
 import { previewComment } from "@/lib/discussions";
 import { areaProps } from "@/lib/fieldKinds";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** Write and Preview for a new comment, a reply or an edit. */
 export function CommentForm({
@@ -93,9 +94,9 @@ export function CommentForm({
         </div>
       )}
       {error && (
-        <p className="cm-err" role="alert">
+        <ErrorNote className="cm-err">
           {error}
-        </p>
+        </ErrorNote>
       )}
       <div className="cm-send">
         <button className="k-btn fg" type="submit" disabled={sending}>

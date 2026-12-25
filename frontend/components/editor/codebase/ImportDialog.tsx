@@ -15,6 +15,8 @@ import { Dialog } from "../Dialogs";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import FillBar from "../../ui/FillBar";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
 
 interface ImportDialogProps {
   project: CodeProject;
@@ -211,7 +213,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
           <div className="cpe-imp-detect" aria-label="What was found">
             {analysis.workspace && (
               <div className="r">
-                <i>✓</i>
+                <i><LineIcon name="check" size={13} /></i>
                 <span>The workspace has {plural(analysis.workspace.length, "folder")}. Importing <b>{analysis.workspace.find((w) => w.path === analysis.root)?.name ?? analysis.root}</b>.</span>
                 {analysis.workspace.length > 1 && (
                   <Select
@@ -226,7 +228,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
             )}
             {detected && (
               <div className="r">
-                <i>✓</i>
+                <i><LineIcon name="check" size={13} /></i>
                 <span>
                   <b>{detected.language}</b> from <code>{detected.via}</code>.
                   {detected.entry ? <> Entry <b>{detected.entry}</b>{detected.confirmedBy ? <>, confirmed by <code>{detected.confirmedBy}</code></> : " (a guess)"}.</> : " No entry file found."}
@@ -290,7 +292,7 @@ export function ImportDialog({ project, initial, onClose, onImport }: ImportDial
           )}
         </div>
       )}
-      {error && <span className="k-help err" role="alert">{error}</span>}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </Dialog>
   );
 }

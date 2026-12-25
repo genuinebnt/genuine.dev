@@ -20,6 +20,7 @@ import ItemAssist from "../assistant/ItemAssist";
 import StatusLabel from "../../ui/StatusLabel";
 import { docStatusKind } from "../../../lib/statusLabel";
 import { useChangedMark } from "../../../hooks/useSiteChanges";
+import LineIcon from "../../ui/LineIcon";
 
 /** The Library's list view: one row per document, selectable for the bulk bar. */
 export default function LibraryTable({
@@ -73,7 +74,7 @@ export default function LibraryTable({
               aria-pressed={on}
               aria-label={`Select ${row.title}`}
             >
-              {on ? "✓" : ""}
+              {on && <LineIcon name="check" size={11} />}
             </button>
             <span>
               <StatusLabel kind={docStatusKind(row.status)} />

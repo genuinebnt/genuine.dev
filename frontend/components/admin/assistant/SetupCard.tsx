@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { allDone, loadSetup, setupSteps, type Setup } from "../../../lib/agent/setup";
 import { showUndoToast } from "../../../lib/toast";
+import LineIcon from "../../ui/LineIcon";
 
 const HIDDEN_KEY = "assistant-setup-hidden";
 const TRIED_KEY = "assistant-setup-sample-opened";
@@ -60,7 +61,7 @@ export default function SetupCard() {
       <ol>
         {steps.map((step, index) => (
           <li key={step.id} data-state={step.state}>
-            <i aria-hidden>{step.state === "done" ? "✓" : index + 1}</i>
+            <i aria-hidden>{step.state === "done" ? <LineIcon name="check" size={12} /> : index + 1}</i>
             <div>
               <b>{step.title}</b>
               <span>{step.line}</span>

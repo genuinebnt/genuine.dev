@@ -21,6 +21,7 @@ import {
 } from "../../../lib/socialCard";
 import { deriveTopic, fetchTopics, type Topic } from "../../../lib/topic";
 import { SocialCardArt } from "../../social/SocialCardArt";
+import ErrorNote from "../../ui/ErrorNote";
 
 const LAYOUT_LABEL: Record<SocialLayout, string> = { title: "Title", diagram: "Diagram", quote: "Quote" };
 
@@ -169,7 +170,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
               {fits.linkedin ? "✓ fits LinkedIn" : "too long for LinkedIn"}
             </span>
           </div>
-          {error && <p className="k-help err">{error}</p>}
+          {error && <ErrorNote>{error}</ErrorNote>}
           <button
             className="k-btn xs"
             type="button"

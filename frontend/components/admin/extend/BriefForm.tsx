@@ -6,6 +6,7 @@ import { adminCheckBrief, BRIEF_KEY, EMPTY_BRIEF, isJudged, KINDS, testsFromText
 import { fetchDeployOverview } from "../../../lib/admin/deploy";
 import { Select } from "../../ui/Select";
 import { PrepareDialog } from "./PrepareDialog";
+import LineIcon from "../../ui/LineIcon";
 
 const CHECK_DELAY_MS = 300;
 
@@ -161,7 +162,7 @@ export function BriefForm() {
           <div className="ab-list">
             {checks.map((check) => (
               <div key={check.id}>
-                <span className={`ab-chip ${check.judged ? (check.ok ? "g" : "b") : ""}`}>{check.judged ? (check.ok ? "✓" : "✗") : "–"}</span>
+                <span className={`ab-chip ${check.judged ? (check.ok ? "g" : "b") : ""}`}><LineIcon name={check.judged ? (check.ok ? "check" : "close") : "minus"} size={11} /></span>
                 <span>{check.message}</span>
               </div>
             ))}

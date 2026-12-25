@@ -26,6 +26,7 @@ import { askedOf, changeStamp, isGoing, mayHaveChanged, notLet, waitingForOwner 
 import type { Reply } from "../../../lib/agent/reply";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
+import WaitingLines from "./WaitingLines";
 import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
 import type { ComposerHandle } from "./Composer";
@@ -42,10 +43,7 @@ type BotTurn = Extract<Turn, { role: "bot" }>;
 function Waiting() {
   return (
     <div className="msg ai waiting">
-      <span className="skel" aria-hidden="true">
-        <span style={{ ["--w" as string]: "88%" }} />
-        <span style={{ ["--w" as string]: "62%" }} />
-      </span>
+      <WaitingLines />
     </div>
   );
 }

@@ -18,7 +18,6 @@
 .ans-open svg { width: 13px; height: 13px; }
 .ans-open:hover { background: color-mix(in oklab, var(--tone, var(--acc)) 18%, transparent); }
 .ans-note { margin: 0; font: 400 12.5px/1.5 var(--sans); color: var(--mut); }
-.ans-err { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--bad); }
 .ans-dots { display: inline-flex; gap: 4px; }
 .ans-dots i { inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--tone, var(--acc)); animation: ans-dot 1.2s ease-in-out infinite; } /* motion: a looping three-dot pulse is a texture, not a response to input */
 .ans-dots i:nth-child(2) { animation-delay: 0.15s; } /* motion: the dot's offset in the loop is a position, not a speed */

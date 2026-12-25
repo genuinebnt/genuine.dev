@@ -317,6 +317,45 @@ const MODEL_CONVERSIONS: &[(&str, &str, &str)] = &[
     ("details", "callout", "needs a tone"),
     ("details", "prose", "drops the summary line"),
     ("quote", "prose", "drops the attribution"),
+    (
+        "sequence",
+        "step-by-step",
+        "the reader plays the messages one at a time",
+    ),
+    (
+        "sequence",
+        "flow",
+        "says who talks to whom, not in which order",
+    ),
+    ("sequence", "table", "gives each message a row"),
+    (
+        "states",
+        "step-by-step",
+        "the reader plays one way through the states",
+    ),
+    ("states", "flow", "the site lays it out, for a phone too"),
+    ("mermaid", "flow", "the site lays it out, for a phone too"),
+    ("mermaid", "step-by-step", "needs an order to play it in"),
+    ("flow", "step-by-step", "needs an order to play it in"),
+    ("flow", "sequence", "needs the order of the messages"),
+    (
+        "diagram",
+        "flow",
+        "the site lays it out, so what was placed by hand moves",
+    ),
+    (
+        "diagram",
+        "step-by-step",
+        "shows its parts one after another",
+    ),
+    ("step-by-step", "flow", "one still drawing of all the steps"),
+    (
+        "step-by-step",
+        "steps",
+        "keeps the captions, without the drawing",
+    ),
+    ("chart", "table", "gives the numbers as text"),
+    ("table", "chart", "needs a column of numbers"),
 ];
 
 /// One entry of the matrix.

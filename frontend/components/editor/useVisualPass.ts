@@ -13,6 +13,7 @@ import { diagramHint, hasFigure, invalidReason, layoutReport, remember, visualCa
 import { applyAnswer } from "./applyAnswer";
 import { markdownBetween } from "./useComposer";
 import { outlineOf } from "./useVisual";
+import type { MenuIconName } from "../ui/menuIcons";
 
 const NEVER_KEY = "folio.visualPass.never";
 
@@ -99,7 +100,7 @@ export function useVisualPass(deps: {
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
   markdown: () => string;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
   const { editor, renderer, fields, markdown, notify, aiFailed } = deps;
@@ -179,13 +180,13 @@ export function useVisualPass(deps: {
       if (!place || !place.report.ok) return;
       const block = surveyBlocks(editor.state.doc, renderer).find((one) => one.markdown === place.original);
       if (!block) {
-        notify({ icon: "!", tone: "var(--warn)", text: "That block changed since", detail: "run the visual pass again" });
+        notify({ icon: "alert", tone: "var(--warn)", text: "That block changed since", detail: "run the visual pass again" });
         update(id, { outcome: "skipped", shown: false });
         return;
       }
       applyAnswer(editor, renderer, { mode: "replace", from: block.from, to: block.to }, place.markdown);
       update(id, { outcome: "used", shown: false });
-      notify({ icon: "✦", tone: "var(--vio)", text: "Block replaced", detail: "⌘Z undoes it" });
+      notify({ icon: "star", tone: "var(--vio)", text: "Block replaced", detail: "⌘Z undoes it" });
     },
     [editor, renderer, state, notify, update],
   );

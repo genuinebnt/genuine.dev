@@ -9,6 +9,7 @@ import type { EditorSession } from "./useEditorSession";
 import { mayAccept, targetNow } from "./useComposer";
 import { Rendered } from "./Rendered";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 const CHECKING: Record<Checking, string> = {
   diagram: "Checking the diagram with Mermaid…",
@@ -106,9 +107,9 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
 
       {state.phase === "failed" && (
         <>
-          <p className="sub" role="alert">
+          <ErrorNote>
             {state.message}
-          </p>
+          </ErrorNote>
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={() => composer.retry()}>
               Try again
@@ -124,32 +125,32 @@ export function ComposeCard({ session, column }: { session: EditorSession; colum
         <>
           <p className="sub">{state.summary}</p>
           {state.verdict.kind === "needs-a-look" && (
-            <div className="issue" role="alert">
+            <ErrorNote tone="warn">
               {state.verdict.problems.map((problem) => (
                 <span key={problem}>{problem}</span>
               ))}
               <span>It was shown {state.verdict.problems.length === 1 ? "this" : "these"} and asked to fix {state.verdict.problems.length === 1 ? "it" : "them"}; this is what is left.</span>
-            </div>
+            </ErrorNote>
           )}
           {state.notes.length > 0 && (
-            <div className="issue" role="alert">
+            <ErrorNote tone="warn">
               {state.notes.map((note) => (
                 <span key={note}>{note}</span>
               ))}
-            </div>
+            </ErrorNote>
           )}
           {state.audit.length > 0 && (
-            <div className="issue" role="alert">
+            <ErrorNote tone="warn">
               {state.audit.map((finding) => (
                 <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
               ))}
               <span>You can insert it as it is: Checks will keep reminding you.</span>
-            </div>
+            </ErrorNote>
           )}
           {state.stale && (
-            <div className="issue" role="alert">
+            <ErrorNote tone="warn">
               <span>The draft changed while this was being written, so it was not applied. Try again to write it against what is there now.</span>
-            </div>
+            </ErrorNote>
           )}
           <div className="pv">
             <Rendered proposed markdown={state.result.markdown} />

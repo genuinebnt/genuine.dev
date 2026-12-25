@@ -4,6 +4,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import { useId, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import EditWithAi from "../editAi/EditWithAi";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** The longest description a tag takes (`domain::MAX_TAG_DESCRIPTION`). */
 export const TAG_DESCRIPTION_MAX = 280;
@@ -54,7 +55,7 @@ export default function TagDescription({ tag, saved, onSave }: { tag: string; sa
           </label>
           <textarea {...areaProps("text")} id={id} className="k-inp set-area" rows={2} maxLength={TAG_DESCRIPTION_MAX} value={draft} placeholder="One sentence readers see when they filter by this tag" onChange={(event) => setDraft(event.target.value)} />
           <span className="k-help">{draft.length} of {TAG_DESCRIPTION_MAX}</span>
-          {error && <span className="k-help err" role="alert">{error}</span>}
+          {error && <ErrorNote>{error}</ErrorNote>}
           <div className="ea-tagdesc-acts">
             <button type="button" className="set-btn p" disabled={busy || draft.trim() === saved} onClick={() => void save()}>
               Save

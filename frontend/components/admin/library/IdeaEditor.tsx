@@ -7,6 +7,7 @@ import { failureReason } from "../../../lib/admin/client";
 import { adminUpdateIdea, type Idea } from "../../../lib/contentTools";
 import { fetchTopics, type Topic } from "../../../lib/topic";
 import EditWithAi from "../editAi/EditWithAi";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** The longest note an idea takes (`domain::IdeaDraft`). */
 const NOTE_MAX = 500;
@@ -73,7 +74,7 @@ export default function IdeaEditor({ idea, onSaved, onCancel }: { idea: Idea; on
         <textarea {...areaProps("text")} id={`${id}-note`} className="k-inp set-area" rows={3} maxLength={NOTE_MAX} value={note} placeholder="What the post would say, or where the idea came from" onChange={(event) => setNote(event.target.value)} />
         <span className="k-help">{note.length} of {NOTE_MAX}</span>
       </div>
-      {error && <span className="k-help err" role="alert">{error}</span>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="ea-idea-acts">
         <button type="button" className="k-btn xs go" disabled={busy || !title.trim()} onClick={() => void save()}>
           Save

@@ -16,6 +16,7 @@ import { failureWords } from "../../../lib/failureWords";
 import { useAssistantAsk } from "../../ai/useAssistantAsk";
 import FillBar from "../../ui/FillBar";
 import { useDismiss } from "../../../hooks/useDismiss";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * What the assistant is doing to an item, and what it did (board 28, M277 and M281), under that item's own card or row: a strip
@@ -113,7 +114,7 @@ function Edited({ item }: { item: ItemRef }) {
             );
           })}
           {edited.changes > edited.entries.length && <span className="more">+{edited.changes - edited.entries.length} more</span>}
-          {problem && <span className="err" role="alert">{problem}</span>}
+          {problem && <ErrorNote>{problem}</ErrorNote>}
         </div>
       )}
     </div>

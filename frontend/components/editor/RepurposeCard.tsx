@@ -86,7 +86,7 @@ export function RepurposeCard({ session }: { session: EditorSession }) {
 
   const copied = async (text: string, what: string) => {
     const ok = await copyText(text);
-    session.notify(ok ? { icon: "✓", tone: "var(--grn)", text: `${what} copied` } : { icon: "!", tone: "var(--warn)", text: "Copy was blocked", detail: "select the text and copy it by hand" });
+    session.notify(ok ? { icon: "check", tone: "var(--grn)", text: `${what} copied` } : { icon: "alert", tone: "var(--warn)", text: "Copy was blocked", detail: "select the text and copy it by hand" });
   };
 
   const result = state.name === "ready" ? state.result : null;

@@ -38,12 +38,26 @@ describe("genuine/drawn-icons", () => {
   const findings = (code: string) =>
     new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/drawn-icons": "error" } }).length;
 
-  it.each(["<button> × </button>", '<button>{"⋯"}</button>', '<button>{open ? "▾" : "▸"}</button>', '<a href="/x">›</a>'])("catches %s", (code) => {
+  it.each(["<button> × </button>", '<button>{"⋯"}</button>', '<button>{open ? "▾" : "▸"}</button>', '<a href="/x">›</a>', "<i>✓</i>", '<span>{ok ? "✓" : "✕"}</span>'])("catches %s", (code) => {
     expect(findings(code)).toBe(1);
   });
 
   it.each(["<button><CloseIcon /></button>", "<button>B</button>", "<span>×</span>", "<button>Turn into ▾</button>"])("leaves %s alone", (code) => {
     expect(findings(code)).toBe(0);
+  });
+});
+
+describe("genuine/one-error-line", () => {
+  const findings = (code: string) =>
+    new Linter().verify(code, { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } }, plugins: { genuine: genuine as never }, rules: { "genuine/one-error-line": "error" } }).length;
+
+  it("catches a line written by hand", () => {
+    expect(findings('<p className="my-err" role="alert">{error}</p>')).toBe(1);
+  });
+
+  it("leaves the shared line and a whole card alone", () => {
+    expect(findings("<ErrorNote>{error}</ErrorNote>")).toBe(0);
+    expect(findings('<div className="card" role="alert"><b>It stopped</b></div>')).toBe(0);
   });
 });
 

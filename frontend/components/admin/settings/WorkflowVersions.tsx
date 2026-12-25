@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCompareVersions, adminRestoreVersion, adminWorkflowVersions, whenWords, type Change, type WorkflowVersion } from "../../../lib/admin/workflows";
 import { plural } from "../../../lib/plural";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** One difference as the board draws it: the old line struck red, the new one green. */
 function ChangeLines({ change }: { change: Change }) {
@@ -55,7 +56,7 @@ export default function WorkflowVersions({ name, onRestored }: { name: string; o
     }
   }
 
-  if (!versions) return error ? <p className="wf-error" role="alert">{error}</p> : null;
+  if (!versions) return error ? <ErrorNote>{error}</ErrorNote> : null;
   return (
     <div className="wf-versions" aria-label={`Versions of ${name}`}>
       <b>Versions</b>
@@ -96,9 +97,9 @@ export default function WorkflowVersions({ name, onRestored }: { name: string; o
         </>
       )}
       {error && (
-        <p className="wf-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       <small className="wf-why">Restoring saves the old text as a new version; nothing is lost.</small>
     </div>

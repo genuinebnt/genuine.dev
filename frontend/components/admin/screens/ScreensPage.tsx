@@ -24,6 +24,8 @@ import {
   type ScreenFinding,
   type ScreensOverview,
 } from "../../../lib/admin/screens";
+import ErrorNote from "../../ui/ErrorNote";
+import LoadError from "../LoadError";
 
 const VIEWS: { id: Filter["view"]; label: string }[] = [
   { id: "all", label: "All" },
@@ -95,10 +97,10 @@ export default function ScreensPage() {
 
         <section className="ab-sec">
           <div className="ab-h">
-            Last run <span>{overview?.last_run ? whenText(overview.last_run.ran_at) : "nothing uploaded yet"}</span>
+            Last run <span>{overview && (overview.last_run ? whenText(overview.last_run.ran_at) : "nothing uploaded yet")}</span>
           </div>
           <div className="ab-tile">
-            {problem && <p className="ab-card w">{problem}</p>}
+            {problem && (overview ? <ErrorNote>{problem}</ErrorNote> : <LoadError title="The findings could not be loaded" reason={problem} onRetry={load} />)}
             {overview && !overview.last_run && (
               <div className="ab-card">
                 <span className="ab-k">No run yet</span>

@@ -4,8 +4,9 @@ import { areaProps, fieldProps } from "@/lib/fieldKinds";
 import { useState } from "react";
 import { adminVet, vetBody, VET_TONE, type VetKind, type VetReport } from "../../../lib/admin/extend";
 import { failureReason } from "../../../lib/admin/client";
+import LineIcon from "../../ui/LineIcon";
 
-const MARK = { pass: "✓", warn: "!", fail: "✗", skipped: "–" } as const;
+const MARK = { pass: "check", warn: "alert", fail: "close", skipped: "minus" } as const;
 
 /**
  * Rung 8 (board A8, plan §58.3): something found on the web is read by code before the assistant may even propose it.
@@ -115,7 +116,7 @@ export function VetPanel() {
               {report.checks.map((check, index) => (
                 <div key={index}>
                   <span className={`ab-chip ${VET_TONE[check.state]}`}>
-                    {MARK[check.state]} {check.state}
+                    <LineIcon name={MARK[check.state]} size={11} /> {check.state}
                   </span>
                   <span>{check.text}</span>
                 </div>

@@ -9,6 +9,7 @@ import { applyLabel } from "../../../lib/admin/editWithAiState";
 import FillBar from "../../ui/FillBar";
 import { FieldDiff, UnchangedField } from "./FieldDiff";
 import { tickedCount, useEditWithAi, type EditWithAi as Edit } from "./useEditWithAi";
+import ErrorNote from "../../ui/ErrorNote";
 
 const MAX_INSTRUCTION = 4000;
 
@@ -105,9 +106,9 @@ export function EditAnswer({ edit, kind }: { edit: Edit; kind: EditKind }) {
       )}
 
       {state.phase === "failed" && (
-        <p className="ea-err" role="alert">
+        <ErrorNote>
           {state.message}
-        </p>
+        </ErrorNote>
       )}
 
       {(state.phase === "answered" || state.phase === "applied") && (

@@ -29,12 +29,19 @@ export default function RedirectSettingsPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
 
   const load = useCallback(() => {
-    adminRedirects().then(setRules, () => setError("Couldn't load redirects."));
+    adminRedirects().then(
+      (next) => {
+        setRules(next);
+        setLoadError(null);
+      },
+      (err) => setLoadError(failureReason(err, "Try again in a moment.")),
+    );
   }, []);
   useEffect(load, [load]);
   useSiteChanges(["redirects"], load);
@@ -91,7 +98,7 @@ export default function RedirectSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Redirects</span>
-          <span className="k-pill c k-st-pub">{rules ? plural(rules.length, "rule") : "loading"}</span>
+          {rules && <span className="k-pill c k-st-pub">{plural(rules.length, "rule")}</span>}
         </h5>
         {aiOpen && picked.length > 0 && rules && (
           <BulkEditWithAi
@@ -106,6 +113,8 @@ export default function RedirectSettingsPage() {
           rowKey={(rule) => rule.from}
           haystack={(rule) => `${rule.from} ${rule.to} ${rule.kind}`}
           noun="redirects"
+          failed={loadError}
+          onRetry={load}
           sorts={RULE_SORTS}
           empty={{ title: "No redirects yet", text: "When you change a post's address, the old one can point here." }}
           actions={

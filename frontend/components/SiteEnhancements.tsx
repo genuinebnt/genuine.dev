@@ -13,6 +13,7 @@ import ScrollMemory from "./ScrollMemory";
 import NavigationMotion from "./motion/NavigationMotion";
 import PageLinks from "./motion/PageLinks";
 import ScrollReveal from "./motion/ScrollReveal";
+import { InvalidField } from "./ui/InvalidField";
 import { TooltipLayer } from "./ui/TooltipLayer";
 
 /** Applies the reader's reading preferences (and again whenever they change), installs the press ripple, moves what a press opens and closes, draws tooltips, lets loops rest off screen and says hello in the console. */
@@ -41,6 +42,7 @@ export default function SiteEnhancements({ brand }: { brand: string }) {
   return (
     <>
       <TooltipLayer />
+      <InvalidField />
       <NavigationMotion />
       <PageLinks />
       <ScrollReveal />

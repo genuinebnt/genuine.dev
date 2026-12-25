@@ -392,6 +392,15 @@ const CUT_OFF = {
   "/api/admin/agent/threads/cut-off": CUT_OFF_THREAD,
 };
 
+/** The bar's list of what a row of facts can become. */
+const WITH_FACTS = "/admin/edit/writing-a-lock-free-queue-from-scratch";
+const openTurnInto = async (p) => {
+  await p.locator(".ProseMirror > .node-directive").first().click({ position: { x: 30, y: 14 } });
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: /^Turn into/ }).click();
+  await p.getByRole("menu", { name: "Turn this block into" }).waitFor();
+};
+
 /** ⌘K's own conversation, kept from before the page was loaded: its last answer asks to change a post, which a seeded site has no model for. */
 const KEPT_IN_K = { id: "kept-in-k", title: "Tighten the opening", at: "2026-12-24T10:00:00Z" };
 const KEPT_CHANGE = { id: "c1", tool: "docs.replace_text", args: { slug: EDITS[0][0], quote: EDITS[0][1], replacement: EDITS[0][2] } };
@@ -407,10 +416,12 @@ const KEPT_THREAD = {
     turns_list: [{ run_id: "kept-0", prompt: KEPT_IN_K.title, answer: null, status: "running", created_at: KEPT_IN_K.at }],
   },
 };
-const openKept = async (p) => {
+/** The same conversation when its answer failed. */
+const FAILED_ANSWER = [KEPT_ANSWER[0], { t: "finished", run: { id: "kept-0", state: { state: "failed", kind: "model", class: "server" }, steps: 1, usage: { input_tokens: 0, output_tokens: 0, cost_micros: 0 } } }];
+const openKept = async (p, answer = KEPT_ANSWER) => {
   await p.route("**/api/admin/agent/runs/kept-0/events?*", (route) => {
     // After the change nothing more comes until it is answered, so a later look at the stream is left open.
-    if (route.request().url().endsWith("after=0")) void route.fulfill({ contentType: "application/x-ndjson", body: KEPT_ANSWER.map((frame) => `${JSON.stringify(frame)}\n`).join("") });
+    if (route.request().url().endsWith("after=0")) void route.fulfill({ contentType: "application/x-ndjson", body: answer.map((frame) => `${JSON.stringify(frame)}\n`).join("") });
   });
   await p.evaluate((place) => sessionStorage.setItem("genuine:palette.thread", JSON.stringify(place)), KEPT_IN_K);
   await p.reload();
@@ -1193,6 +1204,23 @@ export const SCREENS = [
       await p.getByRole("dialog").waitFor();
     },
   }),
+  admin("turn-into", WITH_FACTS, { open: openTurnInto }),
+  admin("turned-into", WITH_FACTS, {
+    open: async (p) => {
+      await openTurnInto(p);
+      await p.getByRole("menuitem", { name: "Matrix" }).click();
+      await p.getByRole("button", { name: "Accept" }).waitFor();
+    },
+  }),
+  page("guestbook-unfilled", "/guestbook", {
+    open: async (p) => {
+      // On a phone the page to sign opens from a button of the same name.
+      if (p.viewportSize().width <= PHONE) await p.getByRole("button", { name: "Sign the book" }).click();
+      await p.getByRole("textbox", { name: "Note" }).fill("Hello");
+      await p.getByRole("button", { name: "Sign the book" }).last().click();
+      await p.getByText("This is still empty.").waitFor();
+    },
+  }),
   page("search", "/", {
     open: async (p) => {
       await p.keyboard.press("Control+k");
@@ -1211,6 +1239,22 @@ export const SCREENS = [
     },
   }),
   admin("search-go-on", "/", { mock: KEPT_THREAD, open: openKept }),
+  admin("settings-unread", "/admin/settings/home", {
+    widths: [DESKTOP, PHONE],
+    open: async (p) => {
+      await p.route("**/api/home-layout", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong on the server. Try again in a moment." } }));
+      await p.reload();
+      await p.getByText("These settings could not be loaded").waitFor();
+    },
+  }),
+  admin("search-failed", "/", {
+    mock: KEPT_THREAD,
+    open: async (p) => {
+      await openKept(p, FAILED_ANSWER);
+      await p.getByRole("option", { name: /Tighten the opening/ }).click();
+      await p.getByRole("button", { name: "Retry" }).waitFor();
+    },
+  }),
   admin("search-change", "/", {
     mock: KEPT_THREAD,
     open: async (p) => {

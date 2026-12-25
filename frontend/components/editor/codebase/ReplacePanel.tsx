@@ -9,6 +9,8 @@ import { DEFAULT_SEARCH, MAX_HITS, searchProject, type SearchOptions } from "../
 import { plural } from "../../../lib/plural";
 import { useFocusBack } from "./useFocusBack";
 import CloseIcon from "../../ui/CloseIcon";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
 
 interface ReplacePanelProps {
   project: CodeProject;
@@ -107,7 +109,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
       <div className="sin">
         <input {...fieldProps("code")} value={replacement} onChange={(e) => setReplacement(e.target.value)} placeholder="Replace with" aria-label="Replace with" />
       </div>
-      {problem && <div className="none" role="alert">{problem}</div>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
       <div className="cpe-rep-go">
         <button type="button" className="k-btn xs" disabled={chosen.length === 0 || !!problem} onClick={apply}>
           {everySelected ? "Replace all" : `Replace ${chosen.length} selected`}
@@ -135,7 +137,7 @@ export function ReplacePanel({ project, onClose, onOpenFile, onApply }: ReplaceP
               const from = Math.max(lead, hit.start - 24);
               return (
                 <button key={key} type="button" role="checkbox" aria-checked={on} className="hit" aria-label={`Replace on line ${hit.line} of ${hit.file}`} onClick={() => toggle(key)}>
-                  <span className="ck" aria-hidden="true">{on ? "✓" : ""}</span>
+                  <span className="ck" aria-hidden="true">{on && <LineIcon name="check" size={11} />}</span>
                   <span className="tx">
                     {from > lead ? "…" : ""}
                     {hit.text.slice(from, hit.start)}

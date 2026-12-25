@@ -1,4 +1,5 @@
 import { authed } from "./admin/client";
+import { publicSetting } from "./publicSetting";
 import { askApi } from "./speed/answers";
 
 /** The five animated cover motifs a card can draw (`.cov-*` in `_reading-kit.scss`). */
@@ -38,15 +39,7 @@ export function topicInk(topic: Pick<Topic, "tone" | "color">): string {
   return topic.tone === "acc" ? "var(--acc-base)" : `var(--${topic.tone})`;
 }
 
-export async function fetchTopics(): Promise<Topic[]> {
-  try {
-    const res = await askApi("/api/topics");
-    if (!res.ok) return [];
-    return (await res.json()) as Topic[];
-  } catch {
-    return [];
-  }
-}
+export const fetchTopics = publicSetting<Topic[]>("/api/topics", []);
 
 /** The description of each tag that has one, by tag: shown above the Articles list when a reader filters by it. */
 export async function fetchTagDescriptions(): Promise<Record<string, string>> {

@@ -66,6 +66,7 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
   align-content: start; min-width: 0;
 }
 .ly-cp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+:is(.ly-cp, .ly-rp)[hidden] { display: none; }
 .ly-cp > .k-sech { margin: 10px 0 -2px; }
 
 // Panels, on every page: a reader's, Analytics, the owner's tools.

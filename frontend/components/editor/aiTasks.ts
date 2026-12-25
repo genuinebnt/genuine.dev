@@ -153,8 +153,8 @@ export function runCheckAction(
     case "createPage":
       session
         .createStub(action.target)
-        .then(() => session.notify({ icon: "+", tone: "var(--grn)", text: `Created a draft for ⟦${action.target}⟧`, detail: "the link resolves now" }))
-        .catch(() => session.notify({ icon: "!", tone: "var(--bad)", text: `Couldn't create ⟦${action.target}⟧` }));
+        .then(() => session.notify({ icon: "plus", tone: "var(--grn)", text: `Created a draft for ⟦${action.target}⟧`, detail: "the link resolves now" }))
+        .catch(() => session.notify({ icon: "alert", tone: "var(--bad)", text: `Couldn't create ⟦${action.target}⟧` }));
       return;
     case "linkMention":
       linkRange(session, action);
@@ -175,7 +175,7 @@ export function runCheckAction(
       insertBlocks(session, action.at, action.markdown);
       return;
     case "moveDefinition":
-      if (runAction("editor.moveDefinition", { term: action.term, pos: action.pos, to: action.to }).ok) session.notify({ icon: "↑", tone: "var(--grn)", text: `“${action.term}” is now explained before it is used` });
+      if (runAction("editor.moveDefinition", { term: action.term, pos: action.pos, to: action.to }).ok) session.notify({ icon: "up", tone: "var(--grn)", text: `“${action.term}” is now explained before it is used` });
       return;
     case "goToBlock":
       runAction("editor.goTo", { pos: action.pos });
@@ -236,7 +236,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
   const before = session.markdown();
   const mended = renderer.mendDirectives(before, line);
   if (mended.mended === 0 || mended.markdown === before) {
-    session.notify({ icon: "✓", tone: "var(--dim)", text: "Nothing to fix by rule", detail: "the rest needs the assistant or you" });
+    session.notify({ icon: "check", tone: "var(--dim)", text: "Nothing to fix by rule", detail: "the rest needs the assistant or you" });
     return;
   }
   if (layout.view === "markdown") session.editMarkdown(mended.markdown);
@@ -244,7 +244,7 @@ export function mendDirectives(session: EditorSession, line?: number) {
   session.dispatchSave({ type: "edited" });
   const left = mended.left.length;
   session.notify({
-    icon: "✓",
+    icon: "check",
     tone: "var(--grn)",
     text: `Fixed ${plural(mended.mended, "directive")}`,
     detail: left ? `${left} left for the assistant or you · ⌘Z undoes it` : "⌘Z undoes it",
@@ -436,11 +436,11 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
   const inCode = codeLanguageAt(editor.state.doc, from) !== undefined && editor.state.doc.resolve(from).sameParent(editor.state.doc.resolve(to));
   const { targets, tooMany } = inCode ? { targets: [{ from, to }], tooMany: false } : rewriteTargets(editor.state.doc, from, to);
   if (targets.length === 0) {
-    session.notify({ icon: "✦", tone: "var(--warn)", text: "Nothing to rewrite there", detail: "select some paragraph or heading text" });
+    session.notify({ icon: "star", tone: "var(--warn)", text: "Nothing to rewrite there", detail: "select some paragraph or heading text" });
     return;
   }
-  if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `Rewriting the first ${MAX_REWRITE_BLOCKS} blocks`, detail: "select fewer to choose which" });
-  else if (targets.length > 1) session.notify({ icon: "✦", tone: "var(--vio)", text: `Rewriting ${targets.length} blocks`, detail: "each gets its own diff" });
+  if (tooMany) session.notify({ icon: "star", tone: "var(--warn)", text: `Rewriting the first ${MAX_REWRITE_BLOCKS} blocks`, detail: "select fewer to choose which" });
+  else if (targets.length > 1) session.notify({ icon: "star", tone: "var(--vio)", text: `Rewriting ${targets.length} blocks`, detail: "each gets its own diff" });
 
   let shown = 0;
   let failure: unknown = null;
@@ -481,7 +481,7 @@ export async function requestEdit(session: EditorSession, spec: EditSpec, from: 
     void session.composer.run(spec.instruction, { mode: "replace", from: now.from, to: now.to });
     return;
   }
-  if (unshown.length > 0) session.notify({ icon: "!", tone: "var(--warn)", text: unshown.length === 1 ? "1 suggestion was not shown" : `${unshown.length} suggestions were not shown`, detail: WHY_UNSHOWN[unshown[0]] });
+  if (unshown.length > 0) session.notify({ icon: "alert", tone: "var(--warn)", text: unshown.length === 1 ? "1 suggestion was not shown" : `${unshown.length} suggestions were not shown`, detail: WHY_UNSHOWN[unshown[0]] });
 }
 
 /** One of the strip's four rewrites over a selection. */
@@ -503,7 +503,7 @@ export async function tweakRewrite(session: EditorSession, rewrite: Rewrite, ins
   const next = await proposeRewrite(session, { kind: rewrite.kind, instruction: rewrite.instruction }, rewrite, [...rewrite.tweaks, instruction]);
   if (!next) return;
   if (typeof next === "string") {
-    session.notify({ icon: "!", tone: "var(--warn)", text: "That tweak was not shown", detail: WHY_UNSHOWN[next] });
+    session.notify({ icon: "alert", tone: "var(--warn)", text: "That tweak was not shown", detail: WHY_UNSHOWN[next] });
     return;
   }
   // Accepted or rejected while the model wrote: the answer must not bring the card back.
@@ -529,7 +529,7 @@ export async function continueWriting(session: EditorSession): Promise<void> {
   const { doc, selection } = editor.state;
   const { $to: caret, to: pos } = selection;
   if (!caret.parent.isTextblock || caret.parent.type.name === "codeBlock") {
-    session.notify({ icon: "✦", tone: "var(--warn)", text: "Continue writing needs the cursor in text", detail: "for a block, type / and describe it" });
+    session.notify({ icon: "star", tone: "var(--warn)", text: "Continue writing needs the cursor in text", detail: "for a block, type / and describe it" });
     return;
   }
   const start = sideMarkdown(session, doc, { from: caret.start(), to: pos });
@@ -539,7 +539,7 @@ export async function continueWriting(session: EditorSession): Promise<void> {
   const around = alone ? NOTHING_AROUND : blocksAround(doc, renderer, caret.before(1), caret.before(1));
   const place = { before: joinBlocks(around.before, start), after: joinBlocks(rest, around.after) };
   if (!place.before.trim()) {
-    session.notify({ icon: "✦", tone: "var(--warn)", text: "Nothing to continue yet", detail: "write a first sentence, or type / and describe a block" });
+    session.notify({ icon: "star", tone: "var(--warn)", text: "Nothing to continue yet", detail: "write a first sentence, or type / and describe a block" });
     return;
   }
   await asking(editor, "Continue writing", async ({ signal, mark }) => {
@@ -551,7 +551,7 @@ export async function continueWriting(session: EditorSession): Promise<void> {
     const text = joined(start, answer, rest);
     const content = text.trim() ? inlineAnswer(session, text.trim()) : [];
     if (typeof content === "string" || content.length === 0) {
-      session.notify({ icon: "✦", tone: "var(--dim)", text: "No continuation this time", detail: typeof content === "string" ? "the answer was more than a sentence or two" : "the answer only repeated what is there" });
+      session.notify({ icon: "star", tone: "var(--dim)", text: "No continuation this time", detail: typeof content === "string" ? "the answer was more than a sentence or two" : "the answer only repeated what is there" });
       return;
     }
     editor.commands.showGhost({ pos: now.from, content: [...space(/^\s*/.exec(text)), ...content, ...space(/\s*$/.exec(text))] });

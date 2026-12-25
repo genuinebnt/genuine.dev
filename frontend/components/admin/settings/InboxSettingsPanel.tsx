@@ -6,6 +6,7 @@ import { failureReason } from "../../../lib/admin/client";
 import { adminInboxSettings, adminPutInboxSettings, readCap, type InboxSettings } from "../../../lib/admin/inboxSettings";
 import { Switch } from "./controls";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * What may leave suggestions in the Assistant inbox (board A12): the owner's routines, outside clients, publishing, and how
@@ -48,9 +49,9 @@ export function InboxSettingsPanel() {
 
   if (!saved) {
     return failure ? (
-      <p className="pk-error" role="alert">
+      <ErrorNote>
         {failure}
-      </p>
+      </ErrorNote>
     ) : null;
   }
   return (
@@ -77,9 +78,9 @@ export function InboxSettingsPanel() {
         <input {...fieldProps("number")} id="inbox-cap-input" className="k-inp mono" value={cap} onChange={(event) => setCap(event.target.value)} onBlur={leaveCap} />
       </SettingField>
       {failure && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {failure}
-        </p>
+        </ErrorNote>
       )}
     </section>
   );

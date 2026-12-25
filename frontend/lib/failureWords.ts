@@ -1,3 +1,4 @@
+import { namesARequest } from "./apiFailure";
 import { isNetworkError } from "./connection";
 
 /** The errors a browser or a slip in our own code raises. Their messages speak to a programmer ("Cannot read properties of null"). */
@@ -11,7 +12,7 @@ const NOT_FOR_READERS = [TypeError, ReferenceError, RangeError, SyntaxError];
 export function failureWords<Otherwise>(error: unknown, otherwise: Otherwise): string | Otherwise {
   if (isNetworkError(error)) return "The server could not be reached. Check your connection and try again.";
   if (!(error instanceof Error) || NOT_FOR_READERS.some((kind) => error instanceof kind)) return otherwise;
-  // An aborted request or a full browser store, and a crash inside the renderer: `Error`s too, by classes of the platform.
-  if (error instanceof DOMException || error instanceof WebAssembly.RuntimeError) return otherwise;
+  // An aborted request or a full browser store, a crash inside the renderer, and a failed page read (`GET /api/posts → 500`).
+  if (error instanceof DOMException || error instanceof WebAssembly.RuntimeError || namesARequest(error)) return otherwise;
   return error.message || otherwise;
 }

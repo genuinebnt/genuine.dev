@@ -26,6 +26,8 @@ import {
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import { relativeTime } from "../../../../lib/library";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import ErrorNote from "../../../../components/ui/ErrorNote";
+import LoadError from "../../../../components/admin/LoadError";
 
 const MODES: { value: PublishMode; label: string }[] = [
   { value: "articles-and-code", label: "Articles and code" },
@@ -46,6 +48,7 @@ export default function PublishSettingsPage() {
   const [saved, setSaved] = useState<PublishSettingsView | null>(null);
   const [runs, setRuns] = useState<PublishRun[]>([]);
   const [preview, setPreview] = useState<PublishPreviewEntry[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -60,9 +63,13 @@ export default function PublishSettingsPage() {
     adminPublishPreview().then(setPreview, (err) => setPreviewError(failureReason(err, "The preview needs a working connection.")));
   }, []);
 
-  useEffect(() => {
-    void refresh();
+  const load = useCallback(() => {
+    refresh().then(
+      () => setLoadError(null),
+      (err) => setLoadError(failureReason(err, "Try again in a moment.")),
+    );
   }, [refresh]);
+  useEffect(load, [load]);
   // The history only: the repository form is rebuilt when its settings change, which would drop what is being typed.
   useSiteChanges(["publishing"], () => adminPublishHistory().then(setRuns, () => undefined));
 
@@ -78,14 +85,14 @@ export default function PublishSettingsPage() {
       tiles={[
         {
           label: "Publish",
-          value: !saved?.repo ? "Off" : failing ? "Failing" : "Synced",
-          small: lastOk ? relativeTime(lastOk.started_at, new Date()) : "not synced yet",
+          value: !saved ? "–" : !saved.repo ? "Off" : failing ? "Failing" : "Synced",
+          small: lastOk ? relativeTime(lastOk.started_at, new Date()) : saved ? "not synced yet" : undefined,
           hot: Boolean(saved?.repo) && !failing,
           color: failing ? "var(--bad)" : "var(--grn)",
         },
         { label: "Files in repo", value: preview ? preview.filter((e) => e.state !== "removed").length : "–", small: `${changes} to sync` },
       ]}
-      aside={<HistoryAside runs={runs} />}
+      aside={saved && <HistoryAside runs={runs} />}
     >
       {saved && <RepositoryPanel key={JSON.stringify(saved)} saved={saved} onChanged={refresh} />}
       <section className="ly-pn set-pn">
@@ -93,7 +100,8 @@ export default function PublishSettingsPage() {
           <span>What the repo will contain</span>
           <span className="pub-note">{preview ? `${changes} changes since last sync · ${posts} post entries` : "preview"}</span>
         </h5>
-        <PreviewTree entries={preview} error={previewError} configured={Boolean(saved?.repo)} />
+        {saved && <PreviewTree entries={preview} error={previewError} configured={Boolean(saved.repo)} />}
+        {!saved && loadError && <LoadError title="The publishing settings could not be loaded" reason={loadError} onRetry={load} />}
         <span className="k-help">
           Anything else in the repository is left alone. Pull requests are suggestions you review here; nothing is imported on its own.
         </span>
@@ -231,7 +239,7 @@ function ConnectionTest() {
 
 function PreviewTree({ entries, error, configured }: { entries: PublishPreviewEntry[] | null; error: string | null; configured: boolean }) {
   if (!configured) return <EmptyState title="No repository yet" text="Set a repository above to see what would be published." />;
-  if (error) return <p className="k-help err">{error}</p>;
+  if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!entries) return <p className="k-help">Loading…</p>;
   if (entries.length === 0) return <EmptyState title="No published posts yet" query="posts WHERE status = 'published'" text="Posts appear here once they are published." />;
   return (

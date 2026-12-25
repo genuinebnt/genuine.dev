@@ -1,25 +1,24 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { followAnswer, followQuestion, noAnswer } from "../agent/ask";
+import { followAnswer, followQuestion, noAnswer, notStarted } from "../agent/ask";
 import { AgentRefused, cancelRun, wasAnswered } from "../agent/client";
 import { pageBackground } from "../agent/background";
 import { contextOpen, type OpenPage } from "../agent/context";
 import { rememberedThread } from "../agent/currentThread";
 import { answeredHere, answerWaiting, onAnswered } from "../agent/jobsStore";
-import { sentence } from "../agent/messages";
+import type { Problem } from "../agent/messages";
 import { emptyView, waitingForOwner, type Pending, type RunView } from "../agent/reducer";
 import { getThread, viewFromStored } from "../agent/threads";
-import { aiErrorMessage } from "../editor/aiErrorMessage";
 import { keepPlace, keptPlace, type KeptPlace } from "./keptPlace";
 
-/** One question and its answer. `took` is how long it took, absent for one read back; `problem` is why there is no whole answer. */
-export type AskTurn = { question: string; view: RunView; took?: number; problem?: string };
+/** One question, when it was asked (ms since the epoch), and its answer. `problem` is why there is no whole answer. */
+export type AskTurn = { question: string; at: number; view: RunView; problem?: Problem };
 
 /** What a question is about besides its words. `page` is the page behind the palette, which then hands over what it offers (a draft, a selection); a row is only named. */
 export type AskAbout = { label: string; sentence: string; open?: OpenPage; page: boolean };
 
-type Talk = { thread: string | null; turns: AskTurn[]; /** Its last answer is being written. */ answering: boolean; error: string | null };
+type Talk = { thread: string | null; turns: AskTurn[]; /** Its last answer is being written. */ answering: boolean; error: Problem | null };
 
 const EMPTY: Talk = { thread: null, turns: [], answering: false, error: null };
 const STARTING: RunView = { ...emptyView, status: "streaming" };
@@ -85,7 +84,7 @@ export function useAskConversation() {
   }, [clear]);
 
   /** Follows an answer on the last turn; what it brings after a reset is dropped. */
-  const follow = useCallback(async (listen: (signal: AbortSignal, onView: (view: RunView, thread?: string | null) => void) => Promise<RunView>, started?: number) => {
+  const follow = useCallback(async (listen: (signal: AbortSignal, onView: (view: RunView, thread?: string | null) => void) => Promise<RunView>) => {
     const request = new AbortController();
     running.current = request;
     const show = (change: (now: Talk) => Talk) => {
@@ -94,9 +93,9 @@ export function useAskConversation() {
     show((now) => ({ ...now, answering: true, error: null }));
     try {
       const view = await listen(request.signal, (view, thread) => show((now) => changeLast(thread ? { ...now, thread } : now, { view })));
-      show((now) => changeLast(now, { view, took: started === undefined ? undefined : Math.round(performance.now() - started), problem: problemOf(view) }));
+      show((now) => changeLast(now, { view, problem: problemOf(view) }));
     } catch (error) {
-      show((now) => changeLast(now, { problem: aiErrorMessage(error) }));
+      show((now) => changeLast(now, { problem: notStarted(error) }));
     } finally {
       show((now) => ({ ...now, answering: false }));
       if (running.current === request) running.current = null;
@@ -115,7 +114,7 @@ export function useAskConversation() {
       const thread = shown ? talk.thread : null;
       const title = (shown && talk.turns[0]?.question) || question;
       setShown(true);
-      setTalk((now) => ({ ...now, turns: [...answered(now.turns), { question, view: STARTING }] }));
+      setTalk((now) => ({ ...now, turns: [...answered(now.turns), { question, at: Date.now(), view: STARTING }] }));
       let named = false;
       await follow(async (signal, onView) => {
         const { view } = await followQuestion(
@@ -136,7 +135,7 @@ export function useAskConversation() {
           },
         );
         return view;
-      }, performance.now());
+      });
     },
     [clear, follow, keep, shown, talk.thread, talk.turns],
   );
@@ -147,7 +146,16 @@ export function useAskConversation() {
   const question = last?.question;
   const again = useCallback(
     (options: { smallModel?: boolean } = {}) => {
-      if (question) void send(question, { ...options, about: lastAbout.current });
+      if (!question) return;
+      // One that has gone quiet is let go of first, on the server too, so that it does not answer beside the new one.
+      if (running.current) {
+        const quiet = now.current.turns.at(-1)?.view.runId;
+        if (quiet) void cancelRun(quiet).catch(() => undefined);
+        running.current.abort();
+        running.current = null;
+        setTalk((now) => ({ ...changeLast(now, { problem: { id: "stopped_by_you" } }), answering: false }));
+      }
+      void send(question, { ...options, about: lastAbout.current });
     },
     [question, send],
   );
@@ -183,15 +191,16 @@ export function useAskConversation() {
           ...EMPTY,
           thread: id,
           turns: turns.map((turn): AskTurn => {
-            if (turn.status === "running") return { question: turn.prompt, view: { ...STARTING, runId: turn.run_id } };
+            const at = Date.parse(turn.created_at);
+            if (turn.status === "running") return { question: turn.prompt, at, view: { ...STARTING, runId: turn.run_id } };
             const view = viewFromStored(turn);
-            return { question: turn.prompt, view, problem: turn.answer ? undefined : sentence({ id: "answer_unfinished" }) };
+            return { question: turn.prompt, at, view, problem: turn.answer ? undefined : { id: "answer_unfinished" } };
           }),
         });
         keep({ id, title: title || turns[0]?.prompt || "", at: last?.created_at ?? new Date().toISOString() });
         if (going) await rejoin(last.run_id, id);
       } catch {
-        if (mine === wanted.current) setTalk({ ...EMPTY, error: "Couldn't load that conversation. Try again." });
+        if (mine === wanted.current) setTalk({ ...EMPTY, thread: id, error: { id: "conversation_not_loaded" } });
       }
     },
     [clear, keep, rejoin],
@@ -234,7 +243,7 @@ export function useAskConversation() {
           return false;
         }
         if (!(error instanceof AgentRefused) || error.status !== 404) return true;
-        setTalk((now) => (now.turns.at(-1)?.view.runId === run ? changeLast(now, { problem: sentence({ id: "answer_too_late" }) }) : now));
+        setTalk((now) => (now.turns.at(-1)?.view.runId === run ? changeLast(now, { problem: { id: "answer_too_late" } }) : now));
         return false;
       }
     },
@@ -253,7 +262,7 @@ export function useAskConversation() {
     [rejoin],
   );
 
-  const fail = useCallback((error: string) => setTalk((now) => ({ ...now, error })), []);
+  const fail = useCallback((error: Problem) => setTalk((now) => ({ ...now, error })), []);
 
   return {
     thread: shown ? talk.thread : null,
@@ -261,6 +270,8 @@ export function useAskConversation() {
     error: shown ? talk.error : null,
     sending: shown && talk.answering,
     active: shown && talk.turns.length > 0,
+    /** An earlier conversation is on its way. */
+    loading: shown && talk.thread !== null && talk.turns.length === 0 && !talk.error,
     waiting: shown ? waiting : [],
     /** The conversation the owner can go on with, and how it stands when that is known here. */
     kept: kept && { ...kept, turns: talk.thread === kept.id ? talk.turns : [], stands: talk.thread !== kept.id ? null : waiting.length > 0 ? ("waits" as const) : talk.answering ? ("answering" as const) : null },

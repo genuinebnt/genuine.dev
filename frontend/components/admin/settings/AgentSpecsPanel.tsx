@@ -28,9 +28,12 @@ import {
 import { adminPacks } from "../../../lib/admin/packs";
 import { showToast } from "../../../lib/toast";
 import Segmented from "../../ui/Segmented";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
+import type { MenuIconName } from "../../ui/menuIcons";
 
 const MARK: Record<string, string> = { pass: "y", fail: "n", note: "p" };
-const GLYPH: Record<string, string> = { pass: "✓", fail: "×", note: "!" };
+const GLYPH: Record<string, MenuIconName> = { pass: "check", fail: "close", note: "alert" };
 
 /**
  * Settings → Agent specs (board A11): the form and the TOML show the same spec and either can be edited. Every draft is
@@ -197,7 +200,7 @@ export function AgentSpecsPanel() {
           })}
         </div>
       )}
-      {error && <p className="k-help err" role="alert">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
 
       <div className="ab-g ab-g2">
         <div className="ab-tile">
@@ -262,7 +265,7 @@ export function AgentSpecsPanel() {
               <div style={{ display: "grid", gap: 5 }}>
                 {(report?.checks ?? []).map((check) => (
                   <div className="ab-ck" key={`${check.state}-${check.text}`}>
-                    <i className={MARK[check.state]}>{GLYPH[check.state]}</i>
+                    <i className={MARK[check.state]}>{GLYPH[check.state] && <LineIcon name={GLYPH[check.state]} size={11} />}</i>
                     <span>{check.text}</span>
                     <span />
                   </div>

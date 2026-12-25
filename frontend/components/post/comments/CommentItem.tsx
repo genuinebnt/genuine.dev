@@ -7,6 +7,7 @@ import { commentTime, deleteComment, editComment, type ThreadComment } from "@/l
 import { CommentForm } from "./CommentForm";
 import { useDiscussion } from "./context";
 import { Reactions } from "./Reactions";
+import ErrorNote from "../../ui/ErrorNote";
 
 export function Avatar({ login, own }: { login: string; own?: boolean }) {
   return (
@@ -101,9 +102,9 @@ export function CommentItem({ comment, onReply }: { comment: ThreadComment; onRe
           </div>
         </div>
         {error && (
-          <p className="cm-err" role="alert">
+          <ErrorNote className="cm-err">
             {error}
-          </p>
+          </ErrorNote>
         )}
       </div>
     </div>

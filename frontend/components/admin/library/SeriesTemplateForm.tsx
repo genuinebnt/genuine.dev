@@ -4,6 +4,7 @@ import { fieldProps } from "@/lib/fieldKinds";
 import { useEffect, useState } from "react";
 import { failureReason } from "../../../lib/admin/client";
 import { adminCreateSeriesFromTemplate, adminSeriesTemplates, type SeriesTemplate } from "../../../lib/contentTools";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * "New series from template" (docs/redesign `ContentTools`): pick an outline, name the series, and
@@ -70,7 +71,7 @@ export default function SeriesTemplateForm({ onCreated, onCancel }: { onCreated:
         <label htmlFor="tpl-name">Series name</label>
         <input {...fieldProps("text")} id="tpl-name" className="k-inp" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
       </div>
-      {error && <p className="lb-err" role="alert">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="lb-sform-foot">
         <button type="submit" className="k-btn go xs" disabled={saving || !template || !name.trim()}>
           {template ? `Create series and ${template.parts.length} drafts` : "Create series"}

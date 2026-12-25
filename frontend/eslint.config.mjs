@@ -63,8 +63,9 @@ const eslintConfig = [
     files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "hooks/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}", "lib/plural.ts"],
     plugins: { genuine },
-    rules: { "genuine/no-copied-function": "error", "genuine/use-plural": "error", "genuine/drawn-icons": "error" },
+    rules: { "genuine/no-copied-function": "error", "genuine/use-plural": "error", "genuine/drawn-icons": "error", "genuine/one-error-line": "error" },
   },
+  { files: ["components/ui/ErrorNote.tsx"], rules: { "genuine/one-error-line": "off" } },
   {
     rules: {
       "@next/next/no-page-custom-font": "off",

@@ -7,6 +7,7 @@ import { describeFailure } from "../lib/apiFailure";
 import { reportBrowserError } from "../lib/errorBeacon";
 import { pageTitle } from "../lib/pageTitle";
 import { useServerRecovery } from "../lib/useServerRecovery";
+import LineIcon from "../components/ui/LineIcon";
 
 /**
  * Next's App Router error boundary: catches render errors anywhere under the root layout
@@ -67,7 +68,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
     >
       {failure.kind === "status" && (
         <div className="st-term">
-          <b>✕</b> {failure.request}
+          <b><LineIcon name="close" size={13} /></b> {failure.request}
           <br />
           {failure.status}
         </div>

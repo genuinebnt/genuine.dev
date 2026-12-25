@@ -397,8 +397,8 @@ function linkTo(session: EditorSession, option: LinkOption): { target: string; l
   if (option.kind === "create") {
     session
       .createStub(option.slug)
-      .then(() => session.notify({ icon: "+", tone: "var(--grn)", text: `Created a draft for ⟦${option.slug}⟧` }))
-      .catch(() => session.notify({ icon: "!", tone: "var(--bad)", text: `Couldn't create ⟦${option.slug}⟧` }));
+      .then(() => session.notify({ icon: "plus", tone: "var(--grn)", text: `Created a draft for ⟦${option.slug}⟧` }))
+      .catch(() => session.notify({ icon: "alert", tone: "var(--bad)", text: `Couldn't create ⟦${option.slug}⟧` }));
     return { target: option.slug, label: option.label };
   }
   return { target: option.doc.slug, label: option.doc.title };

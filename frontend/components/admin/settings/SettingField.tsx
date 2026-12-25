@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { FieldContext, type JoinField } from "@/components/ui/fieldControl";
 import { forgetFilled, registerField, undoFilled, useFilled, valueOf, type Control } from "@/lib/actions/fields";
 import { nativeControl } from "@/lib/actions/nativeControl";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * What the row holds, for the assistant: the one control in it. A secret among several makes the row secret, and with several
@@ -102,9 +103,9 @@ export default function SettingField({
         </small>
       )}
       {error && (
-        <small className="set-err" role="alert">
+        <ErrorNote className="set-err">
           {error}
-        </small>
+        </ErrorNote>
       )}
     </div>
   );

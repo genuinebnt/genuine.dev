@@ -12,7 +12,7 @@ describe("failureWords", () => {
     expect(failureWords(new TypeError(message), "It didn’t save.")).toBe("The server could not be reached. Check your connection and try again.");
   });
 
-  it.each([new TypeError("Cannot read properties of null (reading 'id')"), new SyntaxError("Unexpected token '<'"), new DOMException("signal is aborted without reason", "AbortError"), new Error(""), "text", null])("never shows a message meant for a programmer (%s)", (error) => {
+  it.each([new TypeError("Cannot read properties of null (reading 'id')"), new SyntaxError("Unexpected token '<'"), new DOMException("signal is aborted without reason", "AbortError"), new Error(""), new Error("GET /api/posts → 500"), "text", null])("never shows a message meant for a programmer (%s)", (error) => {
     expect(failureWords(error, "It didn’t save.")).toBe("It didn’t save.");
   });
 

@@ -81,6 +81,7 @@ import { usePageContext } from "../../../hooks/usePageContext";
 import { holdsImportedWords } from "../../../lib/imported";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { choicesOf, usePageList } from "@/lib/actions/lists";
+import ErrorNote from "../../ui/ErrorNote";
 
 const PAGE_SIZE = 10;
 
@@ -344,7 +345,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         {/* What was asked for comes first: nothing stands between the search field and what it found. */}
         {shows("week") && collection === "everything" && !narrowed && <WeekCard rows={rows} now={now} />}
         {collection === "everything" && !narrowed && <PinnedOnPhone />}
-        {error && <p className="lb-err" role="alert">{error}</p>}
+        {error && <ErrorNote>{error}</ErrorNote>}
         {collection === "wiki" ? (
           <WikiChapters rows={visible} onError={setError} onSaved={load} />
         ) : collection === "series" ? (
@@ -512,7 +513,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             )}
           </div>
 
-          {error && <p className="lb-err" role="alert">{error}</p>}
+          {error && <ErrorNote>{error}</ErrorNote>}
 
           {selection.length > 0 && view === "list" && (
             <div className="k-bulk lb-row">

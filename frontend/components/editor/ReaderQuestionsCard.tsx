@@ -9,6 +9,7 @@ import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 import { failureWords } from "../../lib/failureWords";
 import { plural } from "../../lib/plural";
+import ErrorNote from "../ui/ErrorNote";
 
 type Phase = { phase: "idle" } | { phase: "asking" } | { phase: "listed"; questions: ReaderQuestion[]; none: boolean } | { phase: "failed"; message: string };
 type Phrased = { text: string; line: string; checked: boolean };
@@ -90,7 +91,7 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
     // The section may have moved while the author answered; its end is looked up again by heading.
     const at = questionSections(editor.state.doc).find((section) => section.heading === question.heading)?.end ?? null;
     if (at === null) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "That section has changed", detail: "ask again to place the answer" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "That section has changed", detail: "ask again to place the answer" });
       return;
     }
     insertBlocks(session, at, text);
@@ -106,7 +107,7 @@ export function ReaderQuestionsCard({ session }: { session: EditorSession }) {
         <p className="sub">What a reader meeting each section cold would ask. You answer in a line; the text stays yours. Up to five questions a run, and none the post already answers.</p>
       )}
       {state.phase === "asking" && <Working label="Reading the post as a newcomer" />}
-      {state.phase === "failed" && <p className="sub" role="alert">{state.message}</p>}
+      {state.phase === "failed" && <ErrorNote>{state.message}</ErrorNote>}
       {state.phase === "listed" && state.questions.length === 0 && <p className="sub">{state.none ? "No section is long enough to ask about yet." : "Nothing a cold reader would stop on, or you have dismissed what there was."}</p>}
       {state.phase === "listed" &&
         state.questions.map((question) => {
