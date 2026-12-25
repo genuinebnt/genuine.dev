@@ -25,7 +25,7 @@ import {
   type TopicCover,
   type TopicTone,
 } from "../../../../lib/topic";
-import { getPosts, type PostItem } from "../../../../lib/api";
+import { getPostsOrThrow, type PostItem } from "../../../../lib/api";
 import { Select } from "@/components/ui/Select";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
@@ -89,7 +89,7 @@ export default function TopicSettingsPage() {
   const { draft, setDraft } = useSettingsForm({
     initial: NO_TOPICS,
     load: async () => {
-      const [topics, published] = await Promise.all([fetchTopics(), getPosts()]);
+      const [topics, published] = await Promise.all([fetchTopics.stored(), getPostsOrThrow()]);
       setPosts(published);
       return topics;
     },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { fieldProps } from "@/lib/fieldKinds";
 import { Select } from "@/components/ui/Select";
 import { AI_PROVIDERS, aiConnected, listProblem, modelRows, pickOf, pickProblem, pickValue, savedPicks, typedRows, type ModelPick } from "@/lib/admin/aiModels";
@@ -13,7 +13,7 @@ import Segmented from "../../ui/Segmented";
 import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
 import { SecretField } from "./controls";
-import { useSettingsDraft } from "./draft";
+import { useSettingsDraft, useSettingsRead } from "./draft";
 import ErrorNote from "../../ui/ErrorNote";
 
 const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };
@@ -88,9 +88,7 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
     void list();
   }, [onConnected, show, list]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useSettingsRead(load);
 
   const mainPick = pickOf(main);
   const readersPick = pickOf(readers);

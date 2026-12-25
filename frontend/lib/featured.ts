@@ -1,20 +1,12 @@
 import { authed } from "./admin/client";
 import { HOME_FEATURED_SLOTS } from "./home";
-import { askApi } from "./speed/answers";
+import { publicSetting } from "./publicSetting";
 
 /** The articles Home features, in the owner's order: the first fills the lead card. */
 export const MAX_FEATURED = 12;
 
 /** Empty on any failure: Home then falls back to the newest posts rather than not rendering. */
-export async function fetchFeatured(): Promise<string[]> {
-  try {
-    const res = await askApi("/api/featured");
-    if (!res.ok) return [];
-    return ((await res.json()) as { slugs: string[] }).slugs;
-  } catch {
-    return [];
-  }
-}
+export const fetchFeatured = publicSetting<{ slugs: string[] }, string[]>("/api/featured", [], (sent) => sent.slugs);
 
 export async function saveFeatured(slugs: string[]): Promise<void> {
   await authed("/api/admin/featured", { method: "PUT", body: JSON.stringify({ slugs }) });

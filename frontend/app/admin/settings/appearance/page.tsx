@@ -13,6 +13,7 @@ import {
   fetchFontSettings,
   fetchSiteLayout,
   fetchSiteTheme,
+  saveSiteTheme,
   saveFontSettings,
   saveSiteLayout,
 } from "../../../../lib/siteTheme";
@@ -24,7 +25,7 @@ import {
   familyOfVariant,
   isLightTheme,
   keepLook,
-  persistSiteTheme,
+  adoptSiteTheme,
   pickableFamilies,
   resolveFamily,
   type DefaultLook,
@@ -96,9 +97,9 @@ function DefaultLookField({ id, light, saved, theme, families, onChange }: { id:
 function AppearancePanel() {
   const { saved, draft: look, setDraft: setLook } = useSettingsForm({
     initial: DEFAULT_LOOK,
-    load: () => Promise.all([fetchSiteTheme(), fetchFontSettings()]).then(([theme, fonts]) => ({ theme, fonts })),
+    load: () => Promise.all([fetchSiteTheme.stored(), fetchFontSettings.stored()]).then(([theme, fonts]) => ({ theme, fonts })),
     save: async ({ theme, fonts }) => {
-      await Promise.all([persistSiteTheme(theme), saveFontSettings(fonts)]);
+      await Promise.all([saveSiteTheme(theme).then(() => adoptSiteTheme(theme)), saveFontSettings(fonts)]);
       applyFonts(fonts);
     },
     count: countPartChanges,
@@ -301,7 +302,7 @@ const SLIDERS: { key: "reading_column" | "left_rail" | "right_rail"; label: stri
 const STEP = 20;
 
 function LayoutPanel() {
-  const { draft: layout, setDraft: setLayout, field } = useSettingsForm({ initial: DEFAULT_SITE_LAYOUT, load: fetchSiteLayout, save: (draft) => saveSiteLayout(draft).then(() => applyLayout(draft)) });
+  const { draft: layout, setDraft: setLayout, field } = useSettingsForm({ initial: DEFAULT_SITE_LAYOUT, load: fetchSiteLayout.stored, save: (draft) => saveSiteLayout(draft).then(() => applyLayout(draft)) });
 
   const indexValue = layout.index_pages === null ? "full" : String(layout.index_pages);
   return (

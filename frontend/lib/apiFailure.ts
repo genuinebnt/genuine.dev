@@ -7,6 +7,9 @@ export type ApiFailure =
 // `lib/api.ts` throws `GET /api/posts → 500`; a down backend surfaces as fetch's TypeError.
 const STATUS_MESSAGE = /^(GET|POST|PUT|PATCH|DELETE) (\S+) → (\d{3})\b/;
 
+/** Whether an error says only which request failed, which helps whoever fixes it and nobody who reads the page. */
+export const namesARequest = (error: Error): boolean => STATUS_MESSAGE.test(error.message);
+
 /** Marks an error of the server's own request. The browser gets none of its words, only this. */
 export const UNREACHABLE = "api-unreachable";
 

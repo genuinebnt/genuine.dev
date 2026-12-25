@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adminEvalCases, adminRunTests, countByState, decideEvalCase, removeRunTest, verdictOf, type EvalCase, type RunTest } from "../../../lib/admin/evalCases";
 import { failureReason } from "../../../lib/admin/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import { showToast } from "../../../lib/toast";
-import ErrorNote from "../../ui/ErrorNote";
+import { useLoadError } from "../../../hooks/useLoadError";
+import LoadError from "../LoadError";
 
 /**
  * The test cases drafted from runs that ended the same way (board A14, plan §63 H3) and from answers marked "This was wrong", each
@@ -14,11 +15,15 @@ import ErrorNote from "../../ui/ErrorNote";
 export function TestCasesPanel() {
   const [cases, setCases] = useState<EvalCase[] | null>(null);
   const [tests, setTests] = useState<RunTest[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    adminEvalCases().then(setCases, () => setFailed(true));
-    adminRunTests().then(setTests, () => setFailed(true));
-  }, []);
+  const { reason, failed, loaded } = useLoadError();
+  const load = useCallback(() => {
+    Promise.all([adminEvalCases(), adminRunTests()]).then(([drafted, saved]) => {
+      setCases(drafted);
+      setTests(saved);
+      loaded();
+    }, failed);
+  }, [failed, loaded]);
+  useEffect(load, [load]);
 
   async function decide(one: EvalCase, state: "kept" | "dismissed") {
     const before = one.state;
@@ -51,7 +56,7 @@ export function TestCasesPanel() {
         <span>Test cases</span>
         {counts && <span className="wri-cap">{counts.proposed} proposed · {counts.kept} kept</span>}
       </h5>
-      {failed && <ErrorNote>Couldn&rsquo;t load the test cases.</ErrorNote>}
+      {reason && <LoadError title="The test cases could not be loaded" reason={reason} onRetry={load} />}
       {cases && cases.length === 0 && <p className="k-cap">When three of your runs in a month end the same way, a test case is drafted here from your newest question that ended that way. An answer you mark with &ldquo;This was wrong&rdquo; becomes one too.</p>}
       {cases?.map((one) => (
         <div className={`ab-card${one.state === "dismissed" ? " dim" : ""}`} key={one.id}>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { Typeahead } from "../../ui/Typeahead";
+import LoadError from "../LoadError";
 import { useDraftSummary } from "./draft";
 import InsightBanner from "./InsightBanner";
 import SaveBar from "./SaveBar";
@@ -35,7 +36,7 @@ export default function SettingsFrame({
 }) {
   const [facts, setFacts] = useState(NO_FACTS);
   const [query, setQuery] = useState("");
-  const { changes, saving, error, unsaved, saveAll, discardAll } = useDraftSummary();
+  const { changes, saving, error, unread, unsaved, saveAll, discardAll, readAgain } = useDraftSummary();
   useUnsavedGuard(unsaved);
   useArriveAtSetting();
   const right = useRailHeight<HTMLElement>();
@@ -75,7 +76,7 @@ export default function SettingsFrame({
           <h1 className="ly-h1">{current.title}</h1>
         </div>
         <SettingsPicker section={section} />
-        {tiles.length > 0 && (
+        {tiles.length > 0 && !unread && (
           <div className="ly-tiles">
             {tiles.map((tile) => (
               <div
@@ -140,12 +141,20 @@ export default function SettingsFrame({
             <FestivalLayer />
           </div>
         </aside>
-        <div className="ly-cp" data-panel-main>
+        {unread && (
+          <div className="ly-cp" data-panel-main>
+            <section className="ly-pn set-pn">
+              <LoadError title="These settings could not be loaded" reason={unread} onRetry={readAgain} />
+            </section>
+          </div>
+        )}
+        {/* Hidden, not taken away: the panels are what reads the settings again. */}
+        <div className="ly-cp" data-panel-main={!unread || undefined} hidden={unread !== null}>
           <InsightBanner section={section} />
           {children}
           {(unsaved || saving) && <SaveBar changes={changes} saving={saving} error={error} onSave={() => void saveAll().catch(() => {})} onDiscard={discardAll} />}
         </div>
-        {aside && <aside ref={right} className="ly-rp" data-panel="right">{aside}<FestivalLayer /></aside>}
+        {aside && <aside ref={right} className="ly-rp" data-panel="right" hidden={unread !== null}>{aside}<FestivalLayer /></aside>}
       </div>
     </div>
   );

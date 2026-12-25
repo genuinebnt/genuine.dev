@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingField from "../../../../components/admin/settings/SettingField";
 import TestAction, { useTestAction } from "../../../../components/admin/settings/TestAction";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsDraft, useSettingsRead } from "../../../../components/admin/settings/draft";
 import { SecretField } from "../../../../components/admin/settings/controls";
 import Segmented from "../../../../components/ui/Segmented";
 import EmptyState from "../../../../components/ui/EmptyState";
@@ -75,7 +75,7 @@ export default function BackupSettingsPage() {
     setSchedule(next.schedule);
     setCopyImages(next.copy_images);
   }, []);
-  useEffect(() => void getBackup().then(adopt).catch((err) => setError(failureReason(err, "The backup settings couldn't be loaded. Reload the page to try again."))), [adopt]);
+  useSettingsRead(() => getBackup().then(adopt));
   // Only what is shown: the form keeps what is being typed.
   useSiteChanges(["backups"], () => getBackup().then(setSettings, () => undefined));
 

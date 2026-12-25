@@ -7,6 +7,8 @@ import { TestCasesPanel } from "./TestCasesPanel";
 
 const { cases, openAssistant } = vi.hoisted(() => ({ cases: vi.fn(), openAssistant: vi.fn() }));
 vi.mock("../../../lib/admin/evalCases", async (original) => ({ ...(await original<object>()), adminEvalCases: cases, adminRunTests: async () => [] }));
+const router = { push: () => undefined };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("../../../lib/agent/dock", () => ({ openAssistant }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -1,6 +1,6 @@
 import { authed } from "./admin/client";
 import { DEFAULT_BRAND } from "./pageTitle";
-import { askApi } from "./speed/answers";
+import { publicSetting } from "./publicSetting";
 
 /** Field names match the JSON wire format directly (`domain::SiteProfile` on
  *  the backend), same convention as `SiteTheme`/`FontSettings` — no
@@ -40,15 +40,7 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
 /** Server default, same "never fail a page render over this" reasoning as
  *  `fetchSiteTheme` — the brand/logo/socials/comments-toggle all need to be
  *  known before first paint, but a fallback beats a broken page. */
-export async function fetchSiteProfile(): Promise<SiteProfile> {
-  try {
-    const res = await askApi("/api/profile");
-    if (!res.ok) return DEFAULT_SITE_PROFILE;
-    return (await res.json()) as SiteProfile;
-  } catch {
-    return DEFAULT_SITE_PROFILE;
-  }
-}
+export const fetchSiteProfile = publicSetting<SiteProfile>("/api/profile", DEFAULT_SITE_PROFILE);
 
 export async function saveSiteProfile(profile: SiteProfile): Promise<void> {
   await authed("/api/admin/profile", { method: "PUT", body: JSON.stringify(profile) });

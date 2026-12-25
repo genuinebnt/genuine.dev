@@ -8,7 +8,7 @@ import SettingsTabs from "../../../../components/admin/settings/SettingsTabs";
 import { DataPanels } from "../../../../components/admin/settings/DataPanels";
 import { RulesPanel } from "../../../../components/admin/settings/RulesPanel";
 import SettingField from "../../../../components/admin/settings/SettingField";
-import { useSettingsDraft } from "../../../../components/admin/settings/draft";
+import { useSettingsDraft, useSettingsRead } from "../../../../components/admin/settings/draft";
 import { AudiencesPanel } from "../../../../components/admin/settings/AudiencesPanel";
 import { ProactivePanel } from "../../../../components/admin/settings/ProactivePanel";
 import { StylePanel } from "../../../../components/admin/settings/StylePanel";
@@ -90,10 +90,8 @@ export default function AiSettingsPage() {
     [modelsChanged],
   );
 
-  useEffect(() => {
-    void adminGetAiFeatures().then(setFeatures);
-    refreshUsage();
-  }, [refreshUsage]);
+  useSettingsRead(() => adminGetAiFeatures().then(setFeatures));
+  useEffect(refreshUsage, [refreshUsage]);
 
   const onCount = features?.features.filter((f) => f.on).length ?? 0;
   const total = features?.features.length ?? 0;
@@ -218,13 +216,13 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
     else onCall();
   }, [onCall]);
 
+  useSettingsRead(load);
   useEffect(() => {
-    void load();
     void follow();
     return () => {
       if (poll.current) clearTimeout(poll.current);
     };
-  }, [load, follow]);
+  }, [follow]);
 
   async function save(apiKey?: string) {
     setSaving(true);
@@ -356,9 +354,7 @@ function ReferenceSearchPanel() {
     setProvider(view.provider);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useSettingsRead(load);
 
   async function save(next: ReferenceSearchProvider, apiKey?: string) {
     setError(null);

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import LoadError from "../../../../components/admin/LoadError";
+import { useLoadError } from "../../../../hooks/useLoadError";
 import FailedEmailsPanel from "../../../../components/admin/settings/FailedEmailsPanel";
 import SentPanel from "../../../../components/admin/settings/SentPanel";
 import SubscribersPanel from "../../../../components/admin/settings/SubscribersPanel";
@@ -122,12 +124,15 @@ export default function NewsletterSettingsPage() {
   // A saved note changes the digest email, so its count re-renders the preview.
   const [noteSaves, setNoteSaves] = useState(0);
 
-  useEffect(() => {
-    void fetchSiteProfile().then((profile) => setSender(profile.brand));
-    void adminDigestSettings()
-      .then(setDigest)
-      .catch(() => {});
-  }, []);
+  useEffect(() => void fetchSiteProfile().then((profile) => setSender(profile.brand)), []);
+  const { reason: digestUnread, failed, loaded } = useLoadError();
+  const loadDigest = useCallback(() => {
+    adminDigestSettings().then((settings) => {
+      setDigest(settings);
+      loaded();
+    }, failed);
+  }, [failed, loaded]);
+  useEffect(loadDigest, [loadDigest]);
   useSiteChanges(["newsletter"], () => adminDigestSettings().then(setDigest, () => undefined));
 
   // The digest email follows the cadence, so a change re-renders it.
@@ -172,6 +177,11 @@ export default function NewsletterSettingsPage() {
         <SubscribersPanel onCounted={setSubscribers} />
         <SentPanel />
       </div>
+      {!digest && digestUnread && (
+        <section className="ly-pn set-pn set-lead">
+          <LoadError title="The digest settings could not be loaded" reason={digestUnread} onRetry={loadDigest} />
+        </section>
+      )}
       {digest && <DigestPanel settings={digest} error={digestError} onChange={(next) => void changeDigest(next)} />}
       <DigestNotePanel goesOut={digest?.enabled ? sendTime(digest.next_send) : null} onSaved={() => setNoteSaves((count) => count + 1)} />
       <section className="ly-pn set-pn set-lead" aria-label="Test email">

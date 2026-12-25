@@ -18,7 +18,7 @@ import { fetchFestivals, saveFestivals } from "../../../../lib/siteTheme";
 
 /** Settings → Festivals (docs/redesign Refresh57): which festivals the site dresses up for, when, and what it wears between them. */
 export default function FestivalSettingsPage() {
-  const { saved, draft: settings, setDraft: setSettings, set, field, reload } = useSettingsForm({ initial: DEFAULT_FESTIVALS, load: fetchFestivals, save: saveFestivals, count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
+  const { saved, draft: settings, setDraft: setSettings, set, field, reload } = useSettingsForm({ initial: DEFAULT_FESTIVALS, load: fetchFestivals.stored, save: saveFestivals, count: (saved, draft) => countChanges(flat(saved), flat(draft)) });
   const [picked, setPicked] = useState<Outfit>(FESTIVALS[0]);
   const [today, setToday] = useState<Day | null>(null);
   const [hour, setHour] = useState(0);

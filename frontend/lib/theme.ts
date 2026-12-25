@@ -3,7 +3,6 @@ import { customAccent } from "./accentCustom";
 import { COMFORT_PREFS_KEY } from "./comfort";
 import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs, revealChange } from "./motion";
 import { BROWSER_COLOR_META_ID, FALLBACK_BROWSER_COLOR } from "./browserColor";
-import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
 import { DEFAULT_SITE_READING, motionAttributes, readingDefaults, type SiteReading } from "./siteReading";
@@ -328,12 +327,11 @@ export function clearPostTopic() {
 }
 
 /**
- * Save the owner's appearance settings, then apply them here. A new default mode, family or accent drops this browser's pick of
- * one, so the owner sees what a new visitor will. The page only changes once the write succeeds.
+ * Applies the owner's appearance settings here once they are saved. A new default mode, family or accent drops this browser's
+ * pick of one, so the owner sees what a new visitor will.
  */
-export async function persistSiteTheme(next: SiteTheme): Promise<void> {
+export function adoptSiteTheme(next: SiteTheme): void {
   const previous = siteTheme();
-  await saveSiteTheme(next);
   window.__siteTheme = published(next);
   if (next.default_mode !== previous.default_mode) writeThemePrefs({ mode: undefined });
   if (next.dark_theme !== previous.dark_theme || next.light_theme !== previous.light_theme) writeThemePrefs({ family: undefined });

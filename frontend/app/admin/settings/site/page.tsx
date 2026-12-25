@@ -26,7 +26,7 @@ const SOCIALS = [
 
 /** Settings → Profile and SEO (docs/redesign `SettingsMore`, the Site panel). */
 export default function SiteSettingsPage() {
-  const { saved, draft: profile, setDraft: setProfile, set, field } = useSettingsForm({ initial: DEFAULT_SITE_PROFILE, load: fetchSiteProfile, save: saveSiteProfile });
+  const { saved, draft: profile, setDraft: setProfile, set, field } = useSettingsForm({ initial: DEFAULT_SITE_PROFILE, load: fetchSiteProfile.stored, save: saveSiteProfile });
   const [cardTitle, setCardTitle] = useState("Your latest post");
 
   useEffect(() => {

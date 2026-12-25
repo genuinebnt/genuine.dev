@@ -33,7 +33,7 @@ function applied(settings: TimeSettings): TimeSettings {
 
 /** Settings → Time and dates (docs/redesign board 27, M209). */
 export default function TimeSettingsPage() {
-  const { draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_TIME_SETTINGS, load: () => fetchTimeSettings().then(applied), save: (draft) => saveTimeSettings(draft).then(() => void applied(draft)) });
+  const { draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_TIME_SETTINGS, load: () => fetchTimeSettings.stored().then(applied), save: (draft) => saveTimeSettings(draft).then(() => void applied(draft)) });
   const [browserZone, setBrowserZone] = useState("");
 
   useEffect(() => setBrowserZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);

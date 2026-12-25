@@ -1239,6 +1239,14 @@ export const SCREENS = [
     },
   }),
   admin("search-go-on", "/", { mock: KEPT_THREAD, open: openKept }),
+  admin("settings-unread", "/admin/settings/home", {
+    widths: [DESKTOP, PHONE],
+    open: async (p) => {
+      await p.route("**/api/home-layout", (route) => route.fulfill({ status: 500, json: { error: "Something went wrong on the server. Try again in a moment." } }));
+      await p.reload();
+      await p.getByText("These settings could not be loaded").waitFor();
+    },
+  }),
   admin("search-failed", "/", {
     mock: KEPT_THREAD,
     open: async (p) => {
