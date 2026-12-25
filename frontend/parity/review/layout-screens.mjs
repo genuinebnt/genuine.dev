@@ -1128,6 +1128,12 @@ export const SCREENS = [
       await p.getByRole("dialog", { name: /the same as part 2/ }).waitFor();
     },
   }),
+  admin("editor-writing-tip", "/admin/edit/writing-a-lock-free-queue-from-scratch", {
+    open: async (p) => {
+      await p.locator(".ProseMirror [data-message]").first().click();
+      await p.getByRole("menuitem", { name: "Turn off this rule" }).waitFor();
+    },
+  }),
   admin("editor-slash-menu", EDITOR, {
     widths: [DESKTOP, PHONE],
     explore: true,

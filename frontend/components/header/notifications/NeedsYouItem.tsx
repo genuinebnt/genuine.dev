@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { groupTitle, needsReading, notificationLook, rowSummary, shortAge, type NotificationGroup } from "../../../lib/admin/notifications";
 import CloseGlyph from "./CloseGlyph";
 import RowActions from "./RowActions";
+import LineIcon from "../../ui/LineIcon";
 
 /** A notification that waits on the owner, with what can be done about it right there. */
 export default function NeedsYouItem({
@@ -35,7 +36,7 @@ export default function NeedsYouItem({
     <div className={`nt-item${look.tone ? ` ${look.tone}` : ""}${leaving ? " out" : ""}`} style={{ "--i": index } as CSSProperties}>
       <div className="nt-in">
         <span className="nt-ico2" aria-hidden="true">
-          {look.icon}
+          <LineIcon name={look.icon} />
         </span>
         <div className="nt-tx">
           <div className="nt-top">

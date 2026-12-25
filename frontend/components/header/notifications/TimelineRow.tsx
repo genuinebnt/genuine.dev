@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { groupTitle, needsReading, notificationLook, rowSummary, type NotificationGroup } from "../../../lib/admin/notifications";
+import LineIcon from "../../ui/LineIcon";
 
 /**
  * One line of the panel's timeline: an update or an earlier notification. A body too long for the row opens whole in the panel;
@@ -24,7 +25,9 @@ export default function TimelineRow({
   const long = single && needsReading(item.body);
   const content = (
     <>
-      <i className="nt-ico">{look.outcome === "er" ? "!" : look.outcome === "ok" ? "✓" : look.icon}</i>
+      <i className="nt-ico">
+        <LineIcon name={look.outcome === "er" ? "alert" : look.outcome === "ok" ? "check" : look.icon} size={13} />
+      </i>
       <span className="nt-tx">
         <span>
           {groupTitle(group)}

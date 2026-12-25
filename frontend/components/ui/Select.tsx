@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { createPortal } from "react-dom";
 import { filterOptions, SEARCHABLE_FROM, stepIndex, typeaheadIndex, type SelectOption } from "@/lib/select";
 import { useFieldControl } from "./fieldControl";
+import LineIcon from "./LineIcon";
 import { useFloatingMenu } from "./useFloatingMenu";
 
 interface SelectProps {
@@ -192,6 +193,7 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
                 >
                   <span>{option.label}</span>
                   {option.detail && <small>{option.detail}</small>}
+                  {option.value === value && <LineIcon name="check" size={15} />}
                 </div>
               ))}
               {shown.length === 0 && <div className="k-opt none">Nothing matches</div>}

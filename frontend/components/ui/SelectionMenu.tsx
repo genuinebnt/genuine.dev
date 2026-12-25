@@ -4,7 +4,7 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { onOutsidePress } from "../../lib/outsidePress";
 import { MenuRow } from "./MenuRow";
-import { useMenuFocus } from "./menuFocus";
+import { takeLostFocus, useMenuFocus } from "./menuFocus";
 import type { MenuIconName } from "./menuIcons";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
 import LineIcon from "./LineIcon";
@@ -32,8 +32,18 @@ interface SelectionMenuProps {
   ariaLabel: string;
   /** Which side of the selection the menu sits on, so "⋯" opens away from the text. */
   side?: "above" | "below";
+  /** Whether "⋯" is open, for a caller whose own list leads back to it; left out, the menu keeps that to itself. */
+  list?: { open: boolean; onOpen: (open: boolean) => void };
   /** Shown under the menu's own rows, e.g. a definition card. */
   children?: ReactNode;
+}
+
+/** Near the top of what scrolls, a list opened upwards would lose its first rows behind whatever stands above it, so it opens downwards. */
+function turnFromTheEdge(list: HTMLElement) {
+  let scroller = list.parentElement;
+  while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+  const edge = Math.max(0, scroller?.getBoundingClientRect().top ?? 0);
+  if (list.getBoundingClientRect().top < edge) list.dataset.turned = "";
 }
 
 /**
@@ -41,17 +51,21 @@ interface SelectionMenuProps {
  * colours, Define). The reader and the editor use this one component so the order is the same in both.
  * The caller floats it and keeps the selection alive: pressing a button must not clear what it acts on.
  */
-export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above", children }: SelectionMenuProps) {
-  const [more, setMore] = useState(false);
+export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above", list, children }: SelectionMenuProps) {
+  const [ownMore, setOwnMore] = useState(false);
+  const more = list?.open ?? ownMore;
+  const setMore = list?.onOpen ?? setOwnMore;
   const moreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!more) return;
     return onOutsidePress((target) => Boolean(moreRef.current?.contains(target)), () => setMore(false));
-  }, [more]);
+  }, [more, setMore]);
   const { opening, takeFocus, onKeyDown } = useMenuFocus();
   const openList = useCallback(
     (menu: HTMLDivElement | null) => {
       takeFocus(menu);
+      takeLostFocus(menu);
+      if (menu) turnFromTheEdge(menu);
       return leaveMotion(menu);
     },
     [takeFocus],
@@ -81,7 +95,7 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
       ))}
       {hasMore && (
         <div ref={moreRef} className="sel-more-wrap">
-          <button type="button" className="more" aria-label="More" aria-haspopup="menu" aria-expanded={more} onClick={(event) => (opening(event), setMore((open) => !open))}>
+          <button type="button" className="more" aria-label="More" aria-haspopup="menu" aria-expanded={more} onClick={(event) => (opening(event), setMore(!more))}>
             <LineIcon name="more" />
           </button>
           {more && (
@@ -92,7 +106,7 @@ export function SelectionMenu({ actions, extras = [], ariaLabel, side = "above",
                 </MenuRow>
               ))}
               {extras.map((extra) => (
-                <MenuRow key={extra.id} icon={extra.icon} glyph={extra.glyph} swatch={extra.swatch} note={extra.expanded === undefined || extra.glyph ? undefined : "▸"} aria-expanded={extra.expanded} onClick={() => choose(extra.onSelect)}>
+                <MenuRow key={extra.id} icon={extra.icon} glyph={extra.glyph} swatch={extra.swatch} note={extra.expanded === undefined || extra.glyph ? undefined : <LineIcon name="next" size={12} />} aria-expanded={extra.expanded} onClick={() => choose(extra.onSelect)}>
                   {extra.label}
                 </MenuRow>
               ))}

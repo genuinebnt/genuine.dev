@@ -13,6 +13,8 @@ import type { Tool } from "../../lib/editor/tools";
 import { dismissTrigger, type TriggerStorage } from "./extensions/suggestions";
 import { linkedWords } from "./linkedWords";
 import { giveLinkForm } from "./linkForms";
+import LineIcon from "../ui/LineIcon";
+import { BlockIcon } from "./BlockIcon";
 import { Popover } from "./Popover";
 import { runTool } from "./runTool";
 import { kindColour } from "./WorkspaceChrome";
@@ -237,7 +239,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
       { kind: "ai" },
       <>
         <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
-          ✦
+          <LineIcon name="star" />
         </span>
         <span>
           <b>
@@ -263,7 +265,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
       { kind: "item", match },
       <>
         <span className="ic" style={{ "--c": match.item.tone ?? "var(--mut)" } as CSSProperties} aria-hidden="true">
-          {match.item.icon}
+          <BlockIcon item={match.item} />
         </span>
         <span>
           <b>
@@ -300,7 +302,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
                 { kind: "action", tool },
                 <>
                   <span className="ic" style={{ "--c": "var(--vio)" } as CSSProperties} aria-hidden="true">
-                    ✦
+                    <LineIcon name="star" />
                   </span>
                   <span>
                     <b>{tool.label}</b>
@@ -363,7 +365,7 @@ function LinkOptionRow({ id, option, on, onPick, onHover }: { id: string; option
       {option.kind === "create" ? (
         <>
           <span className="ic" style={{ "--c": "var(--grn)" } as CSSProperties} aria-hidden="true">
-            W
+            <LineIcon name="plus" />
           </span>
           <span>
             <b>{option.label}</b>
@@ -373,7 +375,7 @@ function LinkOptionRow({ id, option, on, onPick, onHover }: { id: string; option
       ) : (
         <>
           <span className="ic" style={{ "--c": kindColour(option.doc.kind) } as CSSProperties} aria-hidden="true">
-            {option.doc.kind.slice(0, 1).toUpperCase()}
+            <LineIcon name={option.doc.kind === "wiki" ? "book" : "draft"} />
           </span>
           <span>
             <b>

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCopied } from "../ui/useCopied";
+import LineIcon from "../ui/LineIcon";
+import type { MenuIconName } from "../ui/menuIcons";
 import { fieldProps } from "@/lib/fieldKinds";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -46,14 +48,16 @@ export function takeJustPublished(slug: string): number | null {
 }
 
 const SEVERITY_COLOUR: Record<Check["severity"], string> = { error: "var(--bad)", warning: "var(--warn)", note: "var(--dim)" };
-const SEVERITY_MARK: Record<Check["severity"], string> = { error: "×", warning: "!", note: "i" };
+const SEVERITY_MARK: Record<Check["severity"], MenuIconName> = { error: "close", warning: "alert", note: "info" };
 
 function CheckRow({ check, aiReady, aiReason, onFix }: { check: Check; aiReady: boolean; aiReason: string | null; onFix: (check: Check) => void }) {
   const unavailable = Boolean(check.action?.ai) && !aiReady;
   const stub = check.id.startsWith("link-");
   return (
     <div className="ckr" style={{ "--c": SEVERITY_COLOUR[check.severity] } as CSSProperties}>
-      <i>{SEVERITY_MARK[check.severity]}</i>
+      <i>
+        <LineIcon name={SEVERITY_MARK[check.severity]} size={12} />
+      </i>
       <span>
         <b>{check.title}</b>
         <small>{stub ? `${check.detail} · a draft page is created when you publish` : check.detail}</small>
@@ -326,7 +330,9 @@ export function PublishDialog({
         </div>
         {passed.map((item) => (
           <div key={item.id} className="ckr" style={{ "--c": "var(--grn)" } as CSSProperties}>
-            <i>✓</i>
+            <i>
+              <LineIcon name="check" size={12} />
+            </i>
             <span>
               <b>{item.title}</b>
               <small>{item.detail}</small>

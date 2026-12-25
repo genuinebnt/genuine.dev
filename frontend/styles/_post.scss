@@ -1162,7 +1162,7 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
 .sel-menu {
   position: relative; display: flex; align-items: center; gap: 2px; width: max-content; max-width: calc(100vw - 16px); padding: 4px; color: var(--fg);
   @include menu-shell;
-  button {
+  button:not(.k-mi) {
     display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border: 0; border-radius: 9px; background: none;
     font: 500 13px var(--sans); color: var(--fg); text-align: start; white-space: nowrap; cursor: pointer;
     &:hover:not(:disabled), &.on { background: color-mix(in oklab, var(--acc) 16%, transparent); }
@@ -1182,7 +1182,7 @@ mark.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(-
     max-height: min(320px, 50dvh);
     @include menu-shell;
   }
-  &[data-side="above"] .sel-more { inset-block-end: calc(100% + 6px); }
+  &[data-side="above"] .sel-more { inset-block-end: calc(100% + 6px); &[data-turned] { inset-block: calc(100% + 6px) auto; } }
   &[data-side="below"] .sel-more { inset-block-start: calc(100% + 6px); }
 }
 @media (pointer: coarse) {

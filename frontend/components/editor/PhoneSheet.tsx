@@ -19,6 +19,7 @@ import type { PurposeCheck } from "./usePurposeCheck";
 import type { EditorSession } from "./useEditorSession";
 import { useSiteChanges } from "../../hooks/useSiteChanges";
 import { plural } from "../../lib/plural";
+import LineIcon from "../ui/LineIcon";
 
 /** What the phone's bar opens, in the order the board draws them (Refresh21); "Start a post" is there while its flow is under way, as on a wide screen. */
 export type SheetTab = "start" | "ai" | "checks" | "details";
@@ -141,7 +142,7 @@ export function PhoneSheet({
           (sheet.view ? (
             <>
               <button type="button" className="ed-mback" onClick={() => onChange({ ...sheet, view: undefined })}>
-                ‹ Details
+                <LineIcon name="previous" /> Details
               </button>
               <div className="pad">
                 {sheet.view === "outline" && <Outline session={session} check={purposes} />}
