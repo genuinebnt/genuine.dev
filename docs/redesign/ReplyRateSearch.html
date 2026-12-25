@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Reply, rate and search chats</title>
+<meta name="claude:search" content="Three interactive design boards for an AI writing assistant's chat in a blog's admin area: replying to one passage of an older answer, a thumbs up or down with one-press reasons that can become a standing rule, and a chat history search with filter chips. Desktop and phone previews, dark and light.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,p,ul{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--vio);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px 80px}
+header{padding:36px 0 0}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+header p,.lead{margin-top:10px;color:var(--mut);max-width:68ch}
+h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin-top:60px;text-wrap:balance}
+.lead{margin-bottom:20px}
+.note{font-size:14.5px;color:var(--dim);margin-top:14px;max-width:72ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:26px;align-items:start}
+.cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.pan{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden;display:flex;flex-direction:column;height:680px}
+.ph .pan{height:740px;border-radius:30px}
+.hd{display:flex;align-items:center;gap:10px;min-height:59px;padding:6px 18px;border-bottom:1px solid var(--line2);background:var(--panel)}
+.hd b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 24px}.scr::-webkit-scrollbar{display:none}
+.ph .scr{padding:18px 16px}
+.log{position:relative;max-width:660px;margin:0 auto;display:grid;gap:18px}
+.b{height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--line);font-size:13.5px;font-weight:600;background:var(--panel);text-align:center;white-space:nowrap;flex:none}
+.b:hover{background:var(--raise)}.b.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}.b.q{border-color:transparent;background:none;color:var(--mut)}
+.ph .b{height:44px}
+.me{justify-self:end;max-width:88%;background:var(--raise);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:14.5px;display:grid;gap:6px}
+.me .to{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--mut);text-align:start;min-height:26px}
+.ph .me .to{min-height:44px}
+.me .to span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me .to:hover span{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.me .to svg{flex:none;color:var(--vio)}
+.ai{font-size:14.5px;display:grid;gap:9px;color:var(--mut);border-radius:12px;transition:background .3s,box-shadow .3s}.ai strong{color:var(--fg)}
+.ai.lit{background:var(--vio-bg);box-shadow:0 0 0 10px var(--vio-bg)}
+.sel{background:color-mix(in oklab,var(--vio) 32%,transparent);color:var(--fg);border-radius:3px}
+.pop{position:absolute;z-index:4;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);box-shadow:0 12px 30px -12px var(--shadow);font-size:13.5px;font-weight:600;color:var(--fg)}
+.pop svg{color:var(--vio)}.pop:hover{background:var(--raise)}.ph .pop{height:44px}
+.acts{display:flex;gap:2px;align-items:center;flex-wrap:wrap;margin:-8px 0 0 -8px;font-size:13px;font-weight:600;color:var(--dim)}
+.acts button{height:32px;padding:0 8px;border-radius:7px}.acts button:hover{color:var(--fg);background:var(--raise)}
+.ph .acts button{height:44px;min-width:44px;padding:0 9px}
+.ph .er{display:none}
+.th{display:grid;place-items:center;width:34px}.ph .th{width:44px}
+.th[aria-pressed=true]{color:var(--vio)!important;background:var(--vio-bg)}.th[aria-pressed=true] path{fill:color-mix(in oklab,currentColor 30%,transparent)}
+.why{display:grid;gap:11px;border:1px solid var(--line2);border-radius:13px;padding:13px 14px;background:var(--panel);font-size:14px;margin-top:-8px}
+.why>p{color:var(--mut)}.why b{color:var(--fg)}
+.rs{display:flex;flex-wrap:wrap;gap:7px}
+.rs button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);font-size:13.5px;font-weight:500;background:var(--bg)}.ph .rs button{height:44px}
+.rs button:hover{background:var(--raise)}.rs button[aria-pressed=true]{border-color:var(--vio);background:var(--vio-bg);color:var(--fg);font-weight:600}
+.rw{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rw p{flex:1 1 220px}
+.fld{height:38px;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 12px;font-size:14px}.ph .fld,.ph textarea{height:44px;font-size:16px}
+.rule{border:1px solid color-mix(in oklab,var(--vio) 45%,var(--line2));background:var(--vio-bg);border-radius:13px;padding:13px 14px;font-size:14px;display:grid;gap:10px}
+.rule q{quotes:none;display:block;color:var(--fg);font-weight:600;font-size:15px;line-height:1.45}
+.rule small{color:var(--mut);font-size:13.5px}
+.box{margin:0 auto 16px;width:calc(100% - 48px);max-width:660px;border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:10px 12px}
+.ph .box{width:calc(100% - 24px);margin-bottom:12px}
+.att{display:flex;align-items:center;gap:9px;border-radius:9px;background:var(--vio-bg);padding:5px 5px 5px 11px;font-size:13.5px;margin-bottom:8px}
+.att em{font-style:normal;font-weight:600;color:var(--vio);flex:none}.att span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}
+.x{width:30px;height:30px;display:grid;place-items:center;border-radius:7px;flex:none;color:var(--mut)}.x:hover{background:var(--raise);color:var(--fg)}.ph .x{width:44px;height:44px}
+textarea{display:block;width:100%;height:44px;resize:none;border:0;background:none;outline:0;font-size:14.5px;line-height:1.45;padding:2px}
+.tb{display:flex;align-items:center;gap:12px;font:500 13px var(--mono);color:var(--dim)}.tb i{flex:1}
+.send{width:34px;height:34px;border-radius:10px;background:var(--vio);color:var(--on-acc);display:grid;place-items:center}.ph .send{width:44px;height:44px}
+.two{flex:1;display:grid;grid-template-columns:330px minmax(0,1fr);min-height:0}
+.rail{display:flex;flex-direction:column;background:var(--panel);border-inline-end:1px solid var(--line2);min-height:0;position:relative}
+.ph .rail{flex:1;border:0}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 6px;font-size:19px;font-weight:700}
+.sf{padding:12px 12px 8px;display:grid;gap:8px;position:relative;z-index:3}
+.sf .row{display:flex;gap:8px}.sf .fld{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:3px;height:30px;padding-inline:10px 2px;border-radius:8px;background:var(--vio-bg);font-size:13px;font-weight:600;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip small{font-weight:500;font-size:13px;color:var(--mut)}.chip .x{width:26px;height:26px}
+.ph .chip{height:44px}.ph .chip .x{width:40px;height:40px}
+.menu{position:absolute;inset:calc(100% - 4px) 12px auto;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 26px 50px -20px var(--shadow);padding:6px;max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu p{font-size:13px;color:var(--dim);padding:9px 10px 3px;font-weight:600}
+.menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:5px 10px;border-radius:8px;font-size:14px}.ph .menu button{min-height:44px}
+.menu button:hover,.menu button.on{background:var(--raise)}.menu code{font:500 13px var(--mono);color:var(--dim)}
+.tabs{display:flex;gap:4px;padding:0 12px 6px;align-items:center;font:600 13px var(--mono);color:var(--dim)}.tabs span{padding:4px 9px;border-radius:7px}.tabs span:first-child{background:var(--vio-bg);color:var(--vio)}.tabs i{flex:1}
+.rows{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:0 8px 12px}.rows::-webkit-scrollbar{display:none}
+.r{display:grid;width:100%;padding:9px 10px;border-radius:10px;gap:2px}.r:hover,.r.on{background:var(--raise)}
+.r b{font-size:14px;font-weight:600;line-height:1.35}.r span{font-size:13.5px;line-height:1.45;color:var(--mut)}.r small{font:500 13px var(--mono);color:var(--dim)}
+.r mark,.ai mark{background:color-mix(in oklab,var(--vio) 25%,transparent);color:var(--fg);border-radius:3px;padding:0 1px}
+.none{padding:16px 10px;font-size:14px;color:var(--mut);display:grid;gap:12px;justify-items:start}
+.plot{border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:14px}.plot svg{display:block;width:100%;height:auto}
+.fade{color:var(--dim);font-size:13.5px;text-align:center}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.ph{max-width:390px;width:100%;margin-inline:auto}}
+@media(max-width:700px){.desk{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<header><h1>Reply, rate and search chats</h1>
+<p>Three things for the assistant’s chat. All of them work here, so press around. The chats are examples.</p></header>
+
+<h2>Reply to one part of an answer</h2>
+<p class="lead">Select any words in an answer and press Reply. The passage goes along with your next message, so the assistant knows which part you mean, even in an old answer it no longer has in full. More has the same for a whole answer.</p>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-reply="d"></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-reply="p"></div></div></div>
+<p class="note">Try this: press Reply, send, then press the quoted line on your message to jump back to the answer. Your reply always goes to the end of the chat. I left out swiping, because a swipe can’t say which part you mean, and it gets in the way of tables that scroll sideways.</p>
+
+<h2>Thumbs that teach it something</h2>
+<p class="lead">A thumb alone only marks the answer. One more press says why, and that reason can become a rule the assistant follows in new chats. Nothing becomes a rule until you say so, and every rule is on the Memory page to edit or remove.</p>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-rate="d"></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-rate="p"></div></div></div>
+<p class="note">“This was wrong” moves in here as the first reason, and still keeps the question as a test. Pin moves into More to make room. On the phone so does Edit and resend, which gets the row from three lines down to one. Give the same reason about three answers and the assistant asks whether to make it a rule. It learns only how answers should look, never to agree with you.</p>
+
+<h2>Find an old chat by what is in it</h2>
+<p class="lead">Press the search field and pick a filter, or type it: has:drawing, in:, is:, after:. Filters and words work together. A result opens at the answer that matched, not at the end of the chat.</p>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-find="d"></div></div><div class="ph"><div class="cap">Phone, with the filters open</div><div class="pan" data-find="p"></div></div></div>
+<p class="note">Try this: remove a chip, type “cod”, or type “has:”. “In a post” finds chats that started from it and chats that changed it.</p>
+</div>
+<script>{
+const $$=s=>[...document.querySelectorAll(s)],esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ic=(d,s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={re:ic('M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6'),x:ic('M6 6l12 12M18 6 6 18',14),up:ic('M7 11v9H4v-9zM7 11l4-8a2.6 2.6 0 0 1 2.6 3L13 9h5.6a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 17.200 20H7'),send:ic('M12 19V5M6 11l6-6 6 6')};
+I.dn=I.up.replace('<svg','<svg style="transform:rotate(180deg)"');
+const box=(att,draft)=>`<div class="box">${att}<textarea aria-label="Message" placeholder="Message the assistant">${esc(draft)}</textarea><div class="tb"><span>+</span><span>@</span><span>/</span><i></i><button class="send" data-send aria-label="Send">${I.send}</button></div></div>`;
+const acts=(mid)=>`<div class="acts"><button>Copy</button><button>Regenerate</button><button class="er">Edit and resend</button>${mid}<button>More</button></div>`;
+const keep=(p,f)=>{const t=p.querySelector('.scr')?.scrollTop||0;p.innerHTML=f;const s=p.querySelector('.scr');if(s)s.scrollTop=t};
+
+/* reply */
+const first='Length alone says little. A queue of ten thousand quick jobs is fine, and a queue of ten slow ones may not be.';
+const R=new Map($$('[data-reply]').map(p=>[p,{sel:true,to:null,draft:'',sent:[],back:null}]));
+const thumbs=`<button class="th" aria-label="Good answer">${I.up}</button><button class="th" aria-label="Not good">${I.dn}</button>`;
+function drawReply(p){const s=R.get(p);
+ keep(p,`<div class="hd"><b>What is the queue post missing?</b>${s.back!==null?'<button class="b" data-back>Back to where you were</button>':''}</div><div class="scr"><div class="log"><div class="me">What is the queue post missing?</div>
+<div class="ai" data-src><strong>Three things a reader will ask.</strong><span>1. How to tell a busy queue from a stuck one. <span class="${s.sel?'sel':''}" data-first>${first}</span></span><span>2. What to do in the first five minutes. The post explains the cause and then stops.</span><span>3. Where the limit should sit. You mention one, but not how you chose it.</span></div>
+${acts(thumbs)}<div class="me">Suggest a title for the second one</div><div class="ai"><span>“The first five minutes of a stuck queue” says what the section gives the reader.</span></div>${acts(thumbs)}
+${s.sent.map(m=>`<div class="me">${m.to?`<button class="to" data-jump aria-label="Replying to: ${esc(m.to)}. Go to that answer">${I.re}<span>${esc(m.to)}</span></button>`:''}<div>${esc(m.t)}</div></div><div class="ai"><span>${m.to?'For that part: ten thousand thumbnails clear in a minute, but ten video exports can hold everyone up for an hour. That is why you measure how long work waits, not how much is waiting.':'Here is what I would do next.'}</span></div>${acts(thumbs)}`).join('')}</div></div>
+${box(s.to?`<div class="att" role="status"><em>Replying to</em><span>${esc(s.to)}</span><button class="x" data-drop aria-label="Drop the reply">${I.x}</button></div>`:'',s.draft)}`);
+ if(s.sel){const r=p.querySelector('[data-first]').getClientRects();if(r.length)place(p,r[r.length-1],r[0])}}
+function place(p,last,top){p.querySelector('.pop')?.remove();const log=p.querySelector('.log'),o=log.getBoundingClientRect(),phone=p.dataset.reply==='p';
+ const b=document.createElement('button');b.className='pop';b.dataset.reply1='';b.innerHTML=I.re+'Reply';log.append(b);
+ b.style.top=(phone?last.bottom-o.top+8:top.top-o.top-42)+'px';b.style.left=Math.max(0,Math.min(phone?last.left-o.left:top.left-o.left,o.width-b.offsetWidth))+'px'}
+document.addEventListener('mousedown',e=>{if(e.target.closest('.pop'))e.preventDefault()});
+document.addEventListener('selectionchange',()=>{clearTimeout(R.t);R.t=setTimeout(()=>{const g=getSelection(),t=g.toString().trim(),n=g.anchorNode?.parentElement,a=n?.closest('[data-reply] .ai');if(!t||!a||!a.contains(g.focusNode))return;const p=a.closest('[data-reply]'),s=R.get(p);s.sel=false;s.text=t;p.querySelector('.sel')?.classList.remove('sel');const r=g.getRangeAt(0).getClientRects();if(r.length)place(p,r[r.length-1],r[0])},250)});
+
+/* rate */
+const rules={'Too long':'Keep answers short: the answer first, detail only when asked.','Too short':'Give the full answer with its reasons, not only the result.','Too complicated':'Use plain words and explain a term the first time.','Wanted a drawing':'Add a drawing when it shows more than words can.','No drawing needed':'Leave drawings out unless asked for one.','Clear words':'Use plain words and explain a term the first time.','Good example':'Give one concrete example when explaining something.','Liked the drawing':'Add a drawing when it shows more than words can.'};
+const downs=['This was wrong','Too long','Too short','Too complicated','Wanted a drawing','No drawing needed','Something else…'],ups=['Clear words','Good example','Liked the drawing','Something else…'];
+const T=new Map($$('[data-rate]').map(p=>[p,{th:'dn',why:p.dataset.rate==='d'?null:'Too long',rule:false,ask:'open'}]));
+function whyBox(s){const w=s.why,list=s.th==='up'?ups:downs;
+ return `<div class="why"><p>${s.th==='up'?'What was good about it?':'What was off about it?'}</p><div class="rs" role="group" aria-label="Reason">${list.map(r=>`<button data-why="${r}" aria-pressed="${w===r}">${r}</button>`).join('')}</div>${
+ w==='This was wrong'?`<input class="fld" aria-label="What was wrong" placeholder="What was wrong? (optional)"><p>Marked wrong. The question is kept as a test, so you can ask it again later.</p>`:
+ w==='Something else…'?`<input class="fld" aria-label="Your reason" placeholder="Say it in your own words"><div class="rw"><p>It can remember this, in your words.</p><button class="b">Remember it</button></div>`:
+ w&&s.rule?`<div class="rw"><p><b>From now on:</b> ${rules[w]}</p><button class="b" data-rule="0">Undo</button></div>`:
+ w?`<div class="rw"><p>Noted on this answer.</p><button class="b go" data-rule="1">Do this from now on</button></div>`:''}</div>`}
+function drawRate(p){const s=T.get(p),q='Keep answers short: the answer first, detail only when asked.';
+ keep(p,`<div class="hd"><b>How long should a job wait?</b></div><div class="scr"><div class="log"><div class="me">How long should a job wait before I worry?</div>
+<div class="ai"><strong>Worry when the oldest job has waited longer than people expect.</strong><span>For a password email that is a few seconds. For a weekly report it can be an hour. Look at the oldest job, not the average, because the average hides the one that is stuck.</span><span>There are four things to weigh here. The first is how the work arrives, since a burst at nine in the morning looks different from a steady stream. The second is how long one job takes…</span></div>
+${acts(`<button class="th" data-th="up" aria-label="Good answer" aria-pressed="${s.th==='up'}">${I.up}</button><button class="th" data-th="dn" aria-label="Not good" aria-pressed="${s.th==='dn'}">${I.dn}</button>`)}
+${s.th?whyBox(s):''}
+${s.ask==='open'?`<p class="fade">After the third answer you call too long, it asks:</p><div class="rule"><q>${q}</q><small>You said “Too long” about 3 answers this month. Make this a rule for new chats?</small><div class="rw"><button class="b go" data-ask="yes">Make it a rule</button><button class="b" data-ask="no">No, and don’t ask again</button></div></div>`:
+s.ask==='yes'?`<div class="rule"><q>${q}</q><small>Used in new answers from now on. You can edit or remove it on the Memory page.</small><div class="rw"><button class="b" data-ask="open">Undo</button></div></div>`:
+`<div class="rule"><small>It won’t ask about this again.</small><div class="rw"><button class="b" data-ask="open">Undo</button></div></div>`}</div></div>`)}
+
+/* find */
+const F=[['in','Why queues stall','in:why-queues-stall','In a post or series'],['in','Caching in Rust','in:caching-in-rust','In a post or series'],['has','a drawing','has:drawing','Has'],['has','code','has:code','Has'],['has','a file','has:file','Has'],['has','a link','has:link','Has'],['has','a change it made','has:change','Has'],['is','liked','is:liked','Is'],['is','marked wrong','is:wrong','Is'],['is','waiting for you','is:waiting','Is'],['from','the last 7 days','after:7d','Date'],['from','the last 30 days','after:30d','Date'],['on','a day you pick…','on:','Date']];
+const C=[{t:'A picture of a stuck queue',d:2,when:'22 Dec',f:['in:why-queues-stall','has:drawing','has:change','is:liked'],h:'Here is the queue as a line of jobs, with the slow one at the front holding up the rest.'},
+{t:'Opening for the queue post',d:3,when:'21 Dec',f:['in:why-queues-stall','has:change'],h:'A queue is a promise to do something later. It holds as long as later keeps coming.'},
+{t:'How do the caches differ?',d:9,when:'15 Dec',f:['in:caching-in-rust','has:drawing','has:code'],h:'This drawing sets the two caches side by side, with the item each one would throw out next.'},
+{t:'Fix the retry example',d:12,when:'12 Dec',f:['in:why-queues-stall','has:drawing','has:code','is:wrong'],h:'The drawing shows the loop waiting longer after every failure, so a slow job no longer blocks the queue.'},
+{t:'Notes from the paper',d:40,when:'14 Nov',f:['has:file','has:link'],h:'The paper measures how long work waits in the queue, which is the number you want.'}];
+const S=new Map($$('[data-find]').map(p=>[p,p.dataset.find==='d'?{on:['in:why-queues-stall','has:drawing'],q:'',open:false,cur:0}:{on:[],q:'',open:true,cur:null}]));
+const hits=s=>C.filter(c=>s.on.every(k=>k==='after:7d'?c.d<=7:k==='after:30d'?c.d<=30:c.f.includes(k))&&s.q.toLowerCase().split(/\s+/).filter(w=>w&&!/^(in|has|is|after|before|on):/.test(w)).every(w=>(c.t+' '+c.h).toLowerCase().includes(w)));
+const lit=(t,q)=>{const w=q.trim().split(/\s+/).filter(x=>x.length>1&&!x.includes(':'));return w.length?esc(t).replace(new RegExp('('+w.map(x=>x.replace(/[^\p{L}\p{N}]/gu,'')).filter(Boolean).join('|')+')','gi'),m=>m?`<mark>${m}</mark>`:m):esc(t)};
+const offers=s=>{const w=(s.q.split(/\s+/).pop()||'').toLowerCase();return F.filter(f=>!s.on.includes(f[2])&&(!w||f[2].startsWith(w)||f[1].toLowerCase().split(' ').some(x=>x.startsWith(w))||f[1].toLowerCase().startsWith(w)))};
+const chipOf=k=>{const f=F.find(x=>x[2]===k);return `<span class="chip"><small>${f[0]}</small><span>${f[1]}</span><button class="x" data-off="${k}" aria-label="Remove ${f[0]} ${f[1]}">${I.x}</button></span>`};
+const menu=s=>{const o=offers(s);if(!s.open||!o.length)return'';let g='';return `<div class="menu" role="listbox" aria-label="Filters">${o.map((f,i)=>`${f[3]!==g?`<p>${g=f[3]}</p>`:''}<button role="option" class="${i===0&&s.q?'on':''}" data-on="${f[2]}"><span>${f[1][0].toUpperCase()+f[1].slice(1)}</span><code>${f[2]}</code></button>`).join('')}</div>`};
+const list=s=>{const h=hits(s);return h.length?h.map(c=>`<button class="r${s.cur===C.indexOf(c)?' on':''}" data-cur="${C.indexOf(c)}"><b>${lit(c.t,s.q)}</b><span>${lit(c.h,s.q)}</span><small>${c.when}${c.f.includes('is:wrong')?' · marked wrong':c.f.includes('is:liked')?' · liked':''}</small></button>`).join(''):`<div class="none"><p>No chat has all of this${s.on.length?`: ${s.on.map(k=>{const f=F.find(x=>x[2]===k);return f[0]+' '+f[1]}).join(', ')}`:''}${s.q?` “${esc(s.q)}”`:''}.</p>${s.on.length?`<button class="b" data-off="${s.on.at(-1)}">Remove “${(f=>f[0]+' '+f[1])(F.find(x=>x[2]===s.on.at(-1)))}”</button>`:''}<button class="b q" data-clear>Clear the search</button></div>`};
+const pic=`<div class="plot"><svg viewBox="0 0 420 96" role="img" aria-label="A line of jobs held up by a slow one at the front"><g fill="none" stroke="var(--vio)" stroke-width="2">${[0,1,2,3,4].map(i=>`<rect x="${14+i*46}" y="34" width="36" height="28" rx="6" fill="var(--vio-bg)"/>`).join('')}</g><rect x="250" y="24" width="96" height="48" rx="8" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/><text x="298" y="53" text-anchor="middle" fill="var(--fg)" font-size="14" font-family="Inter,sans-serif">slow job</text><path d="M354 48h44m-8-7 8 7-8 7" fill="none" stroke="var(--dim)" stroke-width="2"/></svg></div>`;
+function chatAt(s){const c=C[s.cur];return `<div class="hd"><b>${c.t}</b></div><div class="scr"><div class="log"><p class="fade">4 earlier messages</p><div class="me">${c.f.includes('has:drawing')?'Can you draw it?':'Can you help with this part?'}</div><div class="ai lit"><span>${lit(c.h,s.q)}</span>${s.cur===0?pic:''}</div>${acts(thumbs)}<div class="me">Good. Make the slow job stand out more</div><div class="ai"><span>Done. It is wider now and has its own colour.</span></div><p class="fade">6 later messages</p></div></div>`}
+function rail(p,s){const phone=p.dataset.find==='p';return `<div class="rail">${phone?'<div class="sh">Conversations</div>':''}<div class="sf"><div class="row"><input class="fld" id="find-${p.dataset.find}" aria-label="Search conversations" placeholder="Search conversations" value="${esc(s.q)}" autocomplete="off">${phone?'':'<button class="b go">New chat</button>'}</div>${s.on.length?`<div class="chips">${s.on.map(chipOf).join('')}</div>`:''}<div class="mn">${menu(s)}</div></div><div class="tabs"><span>Chats</span><span>Archived</span><i></i><button class="b q" data-filter aria-expanded="${s.open}">Filter</button></div><div class="rows">${list(s)}</div></div>`}
+function drawFind(p,focus){const s=S.get(p);p.innerHTML=p.dataset.find==='d'?`<div class="two">${rail(p,s)}<div style="display:flex;flex-direction:column;min-height:0">${chatAt(s)}</div></div>`:s.cur===null?rail(p,s):`<div class="hd"><button class="b" data-list>‹ Results</button></div>`+chatAt(s);if(focus){const i=p.querySelector('.fld');i.focus({preventScroll:true});i.setSelectionRange(i.value.length,i.value.length)}}
+const add=(p,k)=>{const s=S.get(p);if(k!=='on:'&&!s.on.includes(k))s.on.push(k);s.q=s.q.replace(/\S*$/,'').trimEnd();s.open=false;drawFind(p,true)};
+document.addEventListener('input',e=>{const p=e.target.closest('[data-find]'),r=e.target.closest('[data-reply]');if(r&&e.target.matches('textarea'))R.get(r).draft=e.target.value;if(p){const s=S.get(p);s.q=e.target.value;s.open=true;drawFind(p,true)}});
+document.addEventListener('keydown',e=>{const p=e.target.closest?.('[data-find]');if(p&&e.target.matches('.fld')){const s=S.get(p);if(e.key==='Enter'){const o=offers(s);if(s.q&&s.open&&o.length&&s.q.includes(':'))add(p,o[0][2]);else{s.open=false;drawFind(p,true)}}else if(e.key==='Backspace'&&!s.q&&s.on.length){s.on.pop();drawFind(p,true)}else if(e.key==='Escape'){s.open=false;drawFind(p,true)}}
+ const r=e.target.closest?.('[data-reply]');if(r&&e.key==='Enter'&&!e.shiftKey&&e.target.matches('textarea')){e.preventDefault();r.querySelector('[data-send]').click()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button'),fp=e.target.closest('[data-find]');
+ for(const[p,s]of S)if(p.dataset.find==='d'&&s.open&&(p!==fp||(!b&&!e.target.matches('.fld')))){s.open=false;drawFind(p)}
+ if(fp&&e.target.matches('.fld')&&!S.get(fp).open){S.get(fp).open=true;drawFind(fp,true);return}
+ if(!b||!b.isConnected)return;const d=b.dataset,rp=b.closest('[data-reply]'),tp=b.closest('[data-rate]');
+ if(rp){const s=R.get(rp),sc=()=>rp.querySelector('.scr'),smooth=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+  if('reply1' in d){s.to=s.sel?first:s.text;s.sel=false;s.draft=s.draft||'Can you say this with an example?';getSelection().removeAllRanges();drawReply(rp);rp.querySelector('textarea').focus({preventScroll:true})}
+  else if('drop' in d){s.to=null;drawReply(rp)}
+  else if('send' in d){if(!s.draft.trim())return;s.sent.push({to:s.to,t:s.draft.trim()});s.to=null;s.draft='';s.sel=false;s.back=null;drawReply(rp);sc().scrollTo({top:1e6,behavior:smooth})}
+  else if('jump' in d){s.back=sc().scrollTop;drawReply(rp);sc().scrollTo({top:0,behavior:smooth});const a=rp.querySelector('[data-src]');a.classList.add('lit');setTimeout(()=>a.classList.remove('lit'),1800)}
+  else if('back' in d){const t=s.back;s.back=null;drawReply(rp);sc().scrollTo({top:t,behavior:smooth})}}
+ else if(tp){const s=T.get(tp);if(d.th){s.th=s.th===d.th?null:d.th;s.why=null;s.rule=false}else if(d.why){s.why=s.why===d.why?null:d.why;s.rule=false}else if(d.rule)s.rule=d.rule==='1';else if(d.ask)s.ask=d.ask;else return;drawRate(tp)}
+ else if(fp){const s=S.get(fp);if(d.on)add(fp,d.on);else if(d.off){s.on=s.on.filter(k=>k!==d.off);drawFind(fp)}else if('clear' in d){s.on=[];s.q='';drawFind(fp)}else if('filter' in d){s.open=!s.open;drawFind(fp,s.open)}else if(d.cur){s.cur=+d.cur;s.open=false;drawFind(fp)}else if('list' in d){s.cur=null;drawFind(fp)}}
+});
+const all=()=>{for(const p of R.keys())drawReply(p)};all();document.fonts?.ready.then(all);
+for(const p of T.keys())drawRate(p);for(const p of S.keys())drawFind(p);
+}</script></body></html>

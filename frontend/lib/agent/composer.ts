@@ -129,8 +129,16 @@ export function filterPosts(posts: PostChoice[], query: string, limit = 8): Post
   return matches.slice(0, limit);
 }
 
-/** A message's `@slug` mentions that name one of `known` slugs: the posts to attach for it. */
-export function mentionedSlugs(text: string, known: string[]): string[] {
-  const found = [...text.matchAll(/(?:^|\s)@([\w-]+)/g)].map((match) => match[1]);
-  return [...new Set(found.filter((slug) => known.includes(slug)))];
+/** What a message names with `@`, each once; an address such as `a@b.dev` is not one. */
+export const mentionsIn = (text: string): string[] => [...new Set([...text.matchAll(/(?:^|\s)@([\w-]+)/g)].map((match) => match[1]))];
+
+/**
+ * The posts to attach for what a message names with `@`. `posts` reads the list, and only when something is named: a message that is sent
+ * again, or kept over a reload, was not typed here, so nothing has asked for the list yet.
+ */
+export async function mentionedSlugs(text: string, posts: () => Promise<PostChoice[]>): Promise<string[]> {
+  const named = mentionsIn(text);
+  if (named.length === 0) return [];
+  const known = new Set((await posts()).map((post) => post.slug));
+  return named.filter((slug) => known.has(slug));
 }

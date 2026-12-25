@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CONTEXT_BUDGET_CHARS,
   applyChoice,
@@ -81,8 +81,16 @@ describe("filterPosts", () => {
 });
 
 describe("mentionedSlugs", () => {
-  it("returns each known slug once and skips text that only looks like a mention", () => {
-    expect(mentionedSlugs("Use @aba-bug-notes and @aba-bug-notes, ask a@b.dev, @nobody", ["aba-bug-notes"])).toEqual(["aba-bug-notes"]);
+  const posts = [{ slug: "aba-bug-notes", title: "The ABA bug", status: "published", kind: "post" }];
+
+  it("returns each known slug once and skips text that only looks like a mention", async () => {
+    expect(await mentionedSlugs("Use @aba-bug-notes and @aba-bug-notes, ask a@b.dev, @nobody", async () => posts)).toEqual(["aba-bug-notes"]);
+  });
+
+  it("does not read the list of posts for a message that names none", async () => {
+    const list = vi.fn().mockResolvedValue(posts);
+    expect(await mentionedSlugs("Write to a@b.dev", list)).toEqual([]);
+    expect(list).not.toHaveBeenCalled();
   });
 });
 

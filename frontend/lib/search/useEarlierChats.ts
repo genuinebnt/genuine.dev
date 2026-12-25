@@ -8,7 +8,7 @@ export function useEarlierChats(wanted: boolean, current: string | null): { chat
   const [chats, setChats] = useState<ThreadSummary[]>([]);
 
   const read = useCallback(() => {
-    listThreads("", "chats").then(setChats, () => undefined);
+    listThreads(null, "chats").then(setChats, () => undefined);
   }, []);
   useEffect(() => {
     if (wanted) read();

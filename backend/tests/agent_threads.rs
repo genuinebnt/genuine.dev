@@ -18,6 +18,7 @@ use genuine_dev::infra::agent::given::LeftOut;
 use genuine_dev::infra::agent::memory;
 use genuine_dev::infra::agent::memory_scope::Scope;
 use genuine_dev::infra::agent::thread_clear::{self, Holds, Parts};
+use genuine_dev::infra::agent::thread_search::{self, Has, Search};
 use genuine_dev::infra::agent::threads::{self, Ending, Listing, Patch, Place};
 use genuine_dev::infra::agent::turn_search;
 use genuine_dev::infra::retrieval::{Meaning, QueryEmbedder};
@@ -1257,6 +1258,153 @@ async fn a_conversation_keeps_what_it_was_started_over() {
         .await
         .expect("list");
     assert_eq!(listed[0].about(), Some(Scope::Post("wal".into())));
+}
+
+async fn note_change(pool: &PgPool, run: Uuid, tool: &str, kind: &str, slug: &str) {
+    sqlx::query(
+        "insert into action_journal (id, run_id, actor, tool, target_kind, target_id, before, after, state) \
+         values ($1, $2, 'assistant', $3, $4, $5, '{}', '{}', 'applied')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(run)
+    .bind(tool)
+    .bind(kind)
+    .bind(slug)
+    .execute(pool)
+    .await
+    .expect("change");
+}
+
+#[tokio::test]
+async fn a_search_with_filters_finds_the_one_turn_that_has_it_all() {
+    let pool = fresh_database().await;
+    let stores = stores(&pool);
+    let queue = threads::create(&stores, "Queue").await.expect("create");
+    threads::set_about(&stores, queue, &Scope::Post("why-queues-stall".into()))
+        .await
+        .expect("set");
+    let drawn = "Here is the queue.\n:::diagram\na\n:::";
+    let picture = turn(&pool, queue, "draw it", drawn, Ending::Finished).await;
+    let tidy = threads::create(&stores, "Tidy").await.expect("create");
+    let code = "The loop:\n```rust\nloop {}\n```\nsee https://docs.rs";
+    let edit = turn(&pool, tidy, "fix the queue", code, Ending::Finished).await;
+    note_change(&pool, edit, "docs.replace_text", "document", "part-two").await;
+    let inserted = turn(&pool, tidy, "and a picture", "Done.", Ending::Finished).await;
+    note_change(&pool, inserted, "docs.insert_diagram", "document", "wal").await;
+    let chart = threads::create(&stores, "Plain").await.expect("create");
+    turn(
+        &pool,
+        chart,
+        "chart?",
+        "```mermaid\na-->b\n```",
+        Ending::Finished,
+    )
+    .await;
+    threads::flag_wrong(&stores, picture, Some("arrows"))
+        .await
+        .expect("flag");
+    sqlx::query("insert into series (id, slug, name) values ($1, 'queues', 'Queues')")
+        .bind(Uuid::from_u128(7))
+        .execute(&pool)
+        .await
+        .expect("series");
+    sqlx::query(
+        "insert into documents (id, slug, kind, title, body_markdown, body_html, status, series_id, series_part) \
+         values ($1, 'part-two', 'post', 'Two', '', '', 'draft', $2, 1)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(Uuid::from_u128(7))
+    .execute(&pool)
+    .await
+    .expect("part");
+
+    let find = async |search: Search| {
+        let filter = search
+            .filter(&pool, &stores, &[chart])
+            .await
+            .expect("filter");
+        let rows = threads::find(&pool, &stores, filter).await.expect("find");
+        let found = rows.into_iter().map(|row| (row.title, row.hit_run));
+        found.collect::<Vec<_>>()
+    };
+    let has = |has: &[Has]| Search {
+        has: has.to_vec(),
+        ..Search::default()
+    };
+    let titles = |found: Vec<(String, Option<Uuid>)>| {
+        found
+            .into_iter()
+            .map(|(title, _)| title)
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        titles(find(has(&[Has::Drawing])).await),
+        ["Plain", "Tidy", "Queue"],
+        "written in the answer or put into a post"
+    );
+    assert_eq!(
+        find(has(&[Has::Code, Has::Link, Has::Change])).await,
+        [("Tidy".to_owned(), Some(edit))],
+        "a mermaid drawing is not code"
+    );
+    assert!(find(has(&[Has::Code, Has::Drawing])).await.is_empty());
+    assert!(find(has(&[Has::File])).await.is_empty());
+
+    let about = |scope: Scope| Search {
+        about: vec![scope],
+        ..Search::default()
+    };
+    let started = Scope::Post("why-queues-stall".into());
+    assert_eq!(titles(find(about(started)).await), ["Queue"]);
+    assert_eq!(
+        titles(find(about(Scope::Post("wal".into()))).await),
+        ["Tidy"]
+    );
+    let series = Scope::Series("queues".into());
+    assert_eq!(
+        titles(find(about(series)).await),
+        ["Tidy"],
+        "one of its posts"
+    );
+
+    let wrong = Search {
+        words: Some(" queue ".to_owned()),
+        marked_wrong: true,
+        ..Search::default()
+    };
+    assert_eq!(find(wrong).await, [("Queue".to_owned(), Some(picture))]);
+    let drawn = threads::find(
+        &pool,
+        &stores,
+        has(&[Has::Drawing])
+            .filter(&pool, &stores, &[])
+            .await
+            .expect("filter"),
+    );
+    let marked: Vec<bool> = drawn
+        .await
+        .expect("find")
+        .iter()
+        .map(|row| row.hit_wrong)
+        .collect();
+    assert_eq!(marked, [false, false, true]);
+    let waiting = Search {
+        needs_you: true,
+        ..Search::default()
+    };
+    assert_eq!(titles(find(waiting).await), ["Plain"]);
+
+    let filter = has(&[Has::Drawing]).filter(&pool, &stores, &[]).await;
+    let alike = [edit, inserted];
+    let alike = thread_search::holding(&pool, &stores, filter.expect("filter"), &alike);
+    let rows = alike.await.expect("holding");
+    assert_eq!(
+        rows.len(),
+        1,
+        "found by meaning, it still has to have a drawing"
+    );
+    assert_eq!(rows[0].hit_run, Some(inserted));
 }
 
 /// The connector's own tests run against the tables its crate makes. The site keeps the ones it had, with checks and

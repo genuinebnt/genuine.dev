@@ -181,6 +181,7 @@ version = "0.1.0"
 dependencies = [
  "agent-core",
  "agent-ports",
+ "regex",
  "serde_json",
  "tokio",
  "uuid",

@@ -11,7 +11,7 @@ export function useRecentThreads(limit: number): ThreadSummary[] {
   const { listVersion } = useAssistantThread();
   useEffect(() => {
     const controller = new AbortController();
-    listThreads("", "chats", controller.signal)
+    listThreads(null, "chats", controller.signal)
       .then((found) => {
         lastKnown = found;
         setRows(found.slice(0, limit));

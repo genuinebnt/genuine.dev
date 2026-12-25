@@ -6,9 +6,10 @@ use agent_core::retrieval::stems;
 use agent_ports::stores::{
     Clearing, Conversation, ConversationChange, ConversationFilter, ConversationId,
     ConversationStore, DueClearing, FoundTurn, Listed, NewTurn, Shelf, StoreFailed, Subject,
-    Summary, Turn, TurnEnd, TurnSearch, TurnState, Wanted, way_to,
+    Summary, Turn, TurnEnd, TurnFilter, TurnSearch, TurnState, Wanted, way_to,
 };
 use agent_ports::{BoxFuture, Clock};
+use regex::Regex;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -126,13 +127,43 @@ impl Kept {
         self.held(id).iter().any(|turn| turn.asked.run == run)
     }
 
-    fn listed(&self, conversation: &Conversation, text: Option<&str>) -> Listed {
-        let own = self
+    /// The turn a conversation is found by, with the words that show it.
+    fn hit(
+        &self,
+        conversation: &Conversation,
+        text: Option<&str>,
+        wanted: &TurnFilter,
+    ) -> Option<(RunId, String)> {
+        if text.is_none() && wanted.is_empty() {
+            return None;
+        }
+        let titled = !wanted.is_empty() && text.is_some_and(|text| in_title(conversation, text));
+        let shown_way: Vec<RunId> = way_to(&self.turns, conversation.last)
+            .iter()
+            .map(|turn| turn.asked.run)
+            .collect();
+        let mut found: Vec<&Turn> = self
             .turns
             .iter()
             .rev()
-            .filter(|turn| turn.conversation == conversation.id);
-        let newest = own.clone().next();
+            .filter(|turn| turn.conversation == conversation.id && fits(turn, wanted))
+            .filter(|turn| titled || text.is_none_or(|text| around(turn, text).is_some()))
+            .collect();
+        found.sort_by_key(|turn| !shown_way.contains(&turn.asked.run));
+        found.first().map(|turn| {
+            let words = text.and_then(|text| around(turn, text));
+            let words = words.unwrap_or_else(|| one_line(shown(turn), 0));
+            (turn.asked.run, words)
+        })
+    }
+
+    fn listed(&self, conversation: &Conversation, filter: &ConversationFilter) -> Listed {
+        let hit = self.hit(conversation, filter.text.as_deref(), &filter.turn);
+        let newest = self
+            .turns
+            .iter()
+            .rev()
+            .find(|turn| turn.conversation == conversation.id);
         let previewed = newest.or_else(|| {
             self.turns
                 .iter()
@@ -142,16 +173,8 @@ impl Kept {
             turns: u32::try_from(self.held(conversation.id).len()).unwrap_or(u32::MAX),
             newest: newest.map(|turn| turn.state),
             preview: previewed.map_or_else(String::new, |turn| one_line(shown(turn), 0)),
-            hit: text.and_then(|text| {
-                own.clone()
-                    .flat_map(|turn| [turn.answer.as_deref(), Some(&turn.asked.question)])
-                    .flatten()
-                    .find_map(|said| {
-                        let at = said.to_lowercase().find(&text.to_lowercase())?;
-                        let before = said.get(..at).map_or(0, |before| before.chars().count());
-                        Some(one_line(said, before.saturating_sub(BEFORE_HIT_CHARS)))
-                    })
-            }),
+            hit_run: hit.as_ref().map(|(run, _)| *run),
+            hit: hit.map(|(_, words)| words),
             conversation: conversation.clone(),
         }
     }
@@ -165,6 +188,40 @@ impl Kept {
                     .is_some_and(|conversation| !conversation.deleted)
         })
     }
+}
+
+fn in_title(conversation: &Conversation, text: &str) -> bool {
+    let title = conversation.title.to_lowercase();
+    title.contains(&text.to_lowercase())
+}
+
+/// The words around `text` in a turn, in its answer first.
+fn around(turn: &Turn, text: &str) -> Option<String> {
+    [turn.answer.as_deref(), Some(turn.asked.question.as_str())]
+        .into_iter()
+        .flatten()
+        .find_map(|said| {
+            let at = said.to_lowercase().find(&text.to_lowercase())?;
+            let before = said.get(..at).map_or(0, |before| before.chars().count());
+            Some(one_line(said, before.saturating_sub(BEFORE_HIT_CHARS)))
+        })
+}
+
+fn fits(turn: &Turn, wanted: &TurnFilter) -> bool {
+    (!wanted.marked_wrong || turn.flag.is_some())
+        && wanted
+            .asked_from_ms
+            .is_none_or(|from| turn.asked_at_ms >= from)
+        && wanted
+            .asked_before_ms
+            .is_none_or(|before| turn.asked_at_ms < before)
+        && wanted.marks.iter().all(|mark| {
+            let written = || {
+                let pattern = Regex::new(mark.answer.as_deref()?).ok()?;
+                Some(pattern.is_match(turn.answer.as_deref()?))
+            };
+            mark.runs.contains(&turn.asked.run) || written() == Some(true)
+        })
 }
 
 /// The answer of a turn, or its question while it has none.
@@ -341,13 +398,22 @@ impl ConversationStore for InMemoryConversations {
                         .as_ref()
                         .is_none_or(|only| only.contains(&conversation.id))
                 })
-                .map(|conversation| kept.listed(conversation, text))
+                .filter(|conversation| {
+                    filter.about.as_ref().is_none_or(|about| {
+                        let holds = |turn: &Turn| {
+                            turn.conversation == conversation.id
+                                && about.runs.contains(&turn.asked.run)
+                        };
+                        let subject = conversation.subject.as_ref();
+                        subject.is_some_and(|subject| about.subjects.contains(subject))
+                            || kept.turns.iter().any(holds)
+                    })
+                })
+                .map(|conversation| kept.listed(conversation, filter))
                 .filter(|listed| {
                     listed.hit.is_some()
-                        || text.is_none_or(|text| {
-                            let title = listed.conversation.title.to_lowercase();
-                            title.contains(&text.to_lowercase())
-                        })
+                        || (filter.turn.is_empty()
+                            && text.is_none_or(|text| in_title(&listed.conversation, text)))
                 })
                 .collect();
             found.sort_by_key(|listed| !listed.conversation.pinned);

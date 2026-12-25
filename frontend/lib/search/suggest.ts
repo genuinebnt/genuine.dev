@@ -13,6 +13,10 @@ export interface Suggestion {
   detail?: string;
   /** Extra words that find this suggestion without being shown. */
   keywords?: string[];
+  /** A heading shown over the first of a run of suggestions that share it. */
+  group?: string;
+  /** What taking it does, for one that is not text for the field. */
+  take?: () => void;
 }
 
 export interface LabelPart {
