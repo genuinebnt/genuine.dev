@@ -24,9 +24,14 @@ describe("checkProject", () => {
     expect(fixed.ok && checkProject(fixed.project)).toEqual([]);
   });
 
-  it("flags a step whose file is gone, and a single-file project", () => {
+  it("flags a step whose file is gone", () => {
     const broken: CodeProject = { ...base, files: [base.files[0]], steps: [{ id: "s1", file: "gone.rs", ranges: [], text: "A." }] };
-    expect(checkProject(broken).map((p) => p.kind)).toEqual(["singleFile", "stepFileMissing"]);
+    expect(checkProject(broken).map((p) => p.kind)).toEqual(["stepFileMissing"]);
+  });
+
+  it("flags a project of one file only when no steps lead through it", () => {
+    const alone: CodeProject = { ...base, files: [base.files[0]], steps: [] };
+    expect(checkProject(alone).map((p) => p.kind)).toEqual(["singleFile"]);
   });
 
   it("flags marker lines past the end and offers to trim them", () => {

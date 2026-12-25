@@ -2,7 +2,7 @@
 
 Unit tests with a fake model cannot show that an AI feature works for the owner. Before an AI change merges, run every
 entry point below through the real UI, against a real provider, on a **long** draft (about 1,500 words with code).
-Nothing here runs in CI: it spends provider money. Record what was run in the PR.
+CI runs one part of this by itself, [the writing check](#the-writing-check); the rest is run by hand, because it spends provider money. Record what was run in the PR.
 
 ## What was missed before (2026-12-19)
 
@@ -226,6 +226,55 @@ diagram is the owner's own: a Mermaid sequence diagram of an executor, a future 
 | `/chart` and `/step-by-step` with `@` a draft | 20 s to the first card, each after the paragraph it is about | The light model failed: the check refused its charts, and it drew the steps by hand |
 | Reply to a passage | Answers that passage only | |
 | Thumbs down, "Too long", made a rule | The next answer to the same question: two sentences instead of a page | The rule's first wording changed nothing |
+
+## A whole post from one idea, run live 2026-12-25
+
+"Timer wheels" went from one sentence to a finished draft in a throwaway copy, on a strong model. Plan, six sections with sources read
+on the web, then changes asked for in the chat. The result reads as a post on a desktop and on a phone, and its three Rust programs build.
+
+| Step | What came back | What got in the way first |
+|---|---|---|
+| Plan and write all of it | 5,700 words with code, nine drawings and four sources in about 9 minutes | The summary was cut inside a word; a section knew only the end of the one before it, so it wrote a stand-in for code that was there |
+| "Use the real wheel there, as one code project, and write a new summary" | 5 steps, 69 s, 33 cents: `main.rs` beside the wheel of the earlier section, which builds and runs | Five steps and no change: a draft is longer than what the assistant is sent, and it had no way to read one section whole |
+| "Add a drawing that plays: a cancelled timer stays in the heap" | 3 steps, 39 s, 30 cents: five steps of the heap, each a right heap | A number in a circle was crossed out by the lines that end there: tints were see-through |
+| Eight more changes, one at a time | All right the first time, 1 to 5 steps, 4 to 25 cents each | |
+
+What stays the author's: one `TODO: you` line asks for a measurement nobody but them can make.
+
+## The writing check
+
+Ten writing jobs, done by a real model and judged by rules, for every change to the assistant before it goes live. The jobs are in
+`frontend/parity/live/writing/jobs.mjs`, the rules in `rules.mjs`, and the post they are asked about in `post.md`. **A fault
+found by hand on a real model becomes a job here**, so it cannot come back unseen.
+
+It uses the API with the same context the editor sends, approves every card, reads the draft afterwards and deletes it. A job is
+tried twice, because a model may do a thing wrong once; a job that fails both times fails the check.
+
+```sh
+# from frontend/, with the API of a TEST database running: it writes the key into that database's settings
+AI_KEY=… AI_PROVIDER=gemini AI_MODEL=… node parity/live/writing-check.mjs
+ONLY="a drawing" TRIES=1 VERBOSE=1 …   # some jobs, once, with the answers
+AT_ONCE=4 …                             # four at a time, for a key that allows it
+```
+
+In CI it is the job "Writing check on a real model". It runs when a change touches the assistant, on the key saved as the secret
+`WRITING_CHECK_KEY` with the variables `WRITING_CHECK_PROVIDER` and `WRITING_CHECK_MODEL`. Without them, or when the provider does
+not answer, it says so and holds nothing up. The key should have a monthly cap at its provider: a round costs about 15 cents on a light model and $1.50 on a strong one.
+
+| Fault the first runs found (2026-12-25, light model) | What was behind it | Now |
+|---|---|---|
+| Eight steps to shorten one paragraph, and no change | The assistant could not read one section of a draft as it is written | `docs.read_section`; three steps |
+| The wrong section named in an answer | The end of a long draft was sent without the heading it stands under | The heading is named where the draft goes on |
+| A chart refused twice | A `:::` too many in the text of a block; then the reviewer called the post's own numbers invented, because it does not see the post | The site takes the extra line out; the reviewer may not fail what it was not shown |
+| A drawing not found by its title | `docs.outline` named only the kinds of blocks | It gives their titles, and a section can be read by the title of a drawing in it |
+| A whole section lost twice in one article | One bad `:::` block made the section fail | What has one repair is repaired; a figure that cannot be drawn leaves a `TODO:` line and the section stays |
+| A summary of 162 characters | A model cannot count characters | The answer says how many it wrote and how many to cut |
+| A program that says `mod wheel;` in one file | Seen only when run, and the site had no sandbox | Found without running it |
+| A long program could not be replaced | A change may quote 4,000 characters, and the refusal said only "smaller" | The refusal names the way that needs no quote (`in_place`), and `docs.insert_demo` has it too |
+| Four searches after an address with noise at its end | "Not a document address" and nothing else | The refusal names the part that is one |
+| A step spent on opening tools that were open | The closed tools stood in a text | They are the only values `run.open_tools` takes |
+| Runs lost when the provider was busy | It turned away one call in three; two retries, and five failures in a minute shut it out although it answered in between | Four retries over half a minute, and an answer clears the count |
+| A walkthrough of one file called wrong | The rule against projects of one file forgot steps | Only without steps |
 
 ## Mocked runs and live runs
 

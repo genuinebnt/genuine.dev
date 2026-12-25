@@ -14,8 +14,8 @@ describe("pick up where I left off", () => {
   });
 
   it("lists the notes to self outside code fences, as written after TODO", () => {
-    const md = "TODO: you check the epoch number\n- TODO add the fix PR link\n```\nTODO not a note\n```\nA TODO in the middle is prose.";
-    expect(notesToSelf(md)).toEqual(["check the epoch number", "add the fix PR link"]);
+    const md = "TODO: you check the epoch number\n- TODO add the fix PR link\n```\nTODO not a note\n```\nA TODO in the middle is prose.\nTODO: check this — the 32 bits\nTODO: you — add your timings";
+    expect(notesToSelf(md)).toEqual(["check the epoch number", "add the fix PR link", "check this — the 32 bits", "add your timings"]);
   });
 
   const draft = "Intro.\n\n## Alert\n\nOne.\n\n## The `cause`\n\nTwo.\n\nThree.\n\n```\n## not a heading\n\nstill code\n```";

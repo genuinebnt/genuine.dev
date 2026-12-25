@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
@@ -98,9 +98,7 @@ async fn plan_status(
 ) -> Result<(String, Value, Value), ToolError> {
     let args: StatusArgs =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     if !matches!(args.status.as_str(), "draft" | "scheduled" | "published") {
         return Err(invalid("`status` is draft, scheduled or published"));
     }
@@ -244,9 +242,7 @@ async fn plan_delete(
 ) -> Result<(String, Value), ToolError> {
     let args: DeleteArgs =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     let Some(doc) = fetch(dispatch, &args.slug).await? else {
         return Err(invalid(format!("there is no document `{}`", args.slug)));
     };

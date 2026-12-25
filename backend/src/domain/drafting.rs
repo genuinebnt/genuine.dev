@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use super::metadata_registry::SUMMARY_MAX;
+
 pub const MAX_IDEA_CHARS: usize = 500;
 const MAX_AUDIENCES: usize = 3;
 pub const MAX_NOTES_CHARS: usize = 40_000;
@@ -13,6 +15,8 @@ pub const MAX_NOTES_CHARS: usize = 40_000;
 pub const MAX_GUIDANCE_CHARS: usize = 1_000;
 const MAX_TITLE_CHARS: usize = 120;
 const MAX_LINE_CHARS: usize = 300;
+/// What a section is about is the writer's whole order for it, so there is room for a paragraph.
+const MAX_ABOUT_CHARS: usize = 1_500;
 const MAX_PARTS: usize = 12;
 const MIN_SECTIONS: usize = 2;
 const MAX_SECTIONS: usize = 12;
@@ -180,8 +184,8 @@ impl Plan {
         let mut titles = BTreeSet::new();
         for part in &mut self.parts {
             part.title = clipped(&part.title, MAX_TITLE_CHARS);
-            part.promise = clipped(&part.promise, MAX_LINE_CHARS);
-            part.summary = clipped(&part.summary, MAX_LINE_CHARS);
+            part.promise = whole_sentences(&part.promise, MAX_LINE_CHARS);
+            part.summary = whole_sentences(&part.summary, SUMMARY_MAX);
             part.tags = lines(&part.tags, MAX_TAGS);
             if part.title.is_empty() || !titles.insert(part.title.to_lowercase()) {
                 return Err("every part needs a title of its own.".to_owned());
@@ -195,7 +199,7 @@ impl Plan {
             let mut headings = BTreeSet::new();
             for section in &mut part.sections {
                 section.title = clipped(&section.title, MAX_TITLE_CHARS);
-                section.about = clipped(&section.about, MAX_LINE_CHARS);
+                section.about = whole_sentences(&section.about, MAX_ABOUT_CHARS);
                 section
                     .blocks
                     .retain(|name| PLAIN_BLOCKS.contains(&name.as_str()) || is_block(name));
@@ -215,6 +219,26 @@ impl Plan {
 fn clipped(text: &str, limit: usize) -> String {
     let one_line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     one_line.chars().take(limit).collect()
+}
+
+/// The sentences of `text` that fit in `limit`: readers see a summary, and one that stops in the middle of a word reads as
+/// broken. A first sentence that is too long by itself ends at a word, with an ellipsis.
+fn whole_sentences(text: &str, limit: usize) -> String {
+    let one_line = clipped(text, usize::MAX);
+    if one_line.chars().count() <= limit {
+        return one_line;
+    }
+    let start = clipped(&one_line, limit);
+    if let Some(end) = [". ", "? ", "! "]
+        .iter()
+        .filter_map(|stop| start.rfind(stop))
+        .max()
+    {
+        return start[..=end].to_owned();
+    }
+    let words = clipped(&one_line, limit.saturating_sub(1));
+    let end = words.rfind(' ').unwrap_or(words.len());
+    format!("{}…", words[..end].trim_end_matches([',', ';', ':']))
 }
 
 fn lines(items: &[String], limit: usize) -> Vec<String> {
@@ -340,6 +364,27 @@ mod tests {
         assert!(judged(&brief, plan(Make::Article, vec![part("One", 1)])).is_err());
         let twins = vec![part("Same", 3), part("same", 3)];
         assert!(judged(&brief, plan(Make::Series, twins)).is_err());
+    }
+
+    #[test]
+    fn a_long_summary_ends_with_a_sentence_and_what_a_section_is_about_is_kept() {
+        let mut long = part("One", 3);
+        long.summary = format!(
+            "A heap orders timers that never run. {}",
+            "word ".repeat(100)
+        );
+        let about = "Say why cancelling costs more than it looks. ".repeat(10);
+        long.sections[0].about.clone_from(&about);
+        long.sections[1].about = "word ".repeat(400);
+
+        let plan = judged(&Brief::default(), plan(Make::Article, vec![long])).expect("fine");
+
+        assert_eq!(
+            plan.parts[0].summary,
+            "A heap orders timers that never run."
+        );
+        assert_eq!(plan.parts[0].sections[0].about, about.trim());
+        assert!(plan.parts[0].sections[1].about.ends_with(" word…"));
     }
 
     #[test]

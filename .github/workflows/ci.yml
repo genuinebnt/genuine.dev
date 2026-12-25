@@ -302,6 +302,7 @@ jobs:
       backend: ${{ steps.diff.outputs.backend }}
       frontend: ${{ steps.diff.outputs.frontend }}
       parity: ${{ steps.diff.outputs.parity }}
+      assistant: ${{ steps.diff.outputs.assistant }}
       lock: ${{ steps.diff.outputs.lock }}
     steps:
       - uses: actions/checkout@v7
@@ -321,8 +322,10 @@ jobs:
           matches "^backend/|^deploy/|^gateway/|^scripts/check-migrations\.py|^scripts/check-agent-crates\.py|^scripts/check-store-sql\.py|scripts/check-agent-invariants\.py|^docs/AGENT-INVARIANTS\.md|$workflow" && backend=true || backend=false
           matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
           matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
+          # What the assistant reads, is told and may do: the parts a scripted model cannot judge.
+          matches "^backend/(src/(infra|api)/(agent|ai|drafting)|src/domain/(block_ops|drafting)|src/app/writing|crates/agent-|crates/render/src/(catalogue|directive))|^frontend/parity/live/writing|$workflow" && assistant=true || assistant=false
           matches 'Cargo\.lock$' && lock=true || lock=false
-          printf 'backend=%s\nfrontend=%s\nparity=%s\nlock=%s\n' "$backend" "$frontend" "$parity" "$lock" | tee -a "$GITHUB_OUTPUT"
+          printf 'backend=%s\nfrontend=%s\nparity=%s\nassistant=%s\nlock=%s\n' "$backend" "$frontend" "$parity" "$assistant" "$lock" | tee -a "$GITHUB_OUTPUT"
 
   # The parity job builds the backend and the frontend and drives a browser, the most expensive thing here, so it
   # runs only on pull requests that touch what it measures, and weekly on master. The job only reports.
@@ -502,6 +505,70 @@ jobs:
             frontend/parity/hidden-out
             frontend/parity/safari-out
 
+  # Ten writing jobs on a real model (docs/AI-LIVE-FLOWS.md). Every other test of the assistant answers with a script, which is
+  # always well formed; this is the one that sees what a model does with a change. It needs the secret WRITING_CHECK_KEY and
+  # the variables WRITING_CHECK_PROVIDER and WRITING_CHECK_MODEL. Without them, or when the key is spent for the day, it says
+  # that nothing was checked and does not stop the pull request.
+  writing-check:
+    name: Writing check on a real model
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.assistant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: folio
+          POSTGRES_PASSWORD: folio
+          POSTGRES_DB: folio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U folio" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HAS_KEY: ${{ secrets.WRITING_CHECK_KEY != '' && vars.WRITING_CHECK_MODEL != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "::warning title=Writing check::Nothing was checked, there is no key (docs/AI-LIVE-FLOWS.md, The writing check)."
+      - uses: actions/checkout@v7
+        if: env.HAS_KEY == 'true'
+      - uses: dtolnay/rust-toolchain@stable
+        if: env.HAS_KEY == 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: env.HAS_KEY == 'true'
+        with:
+          workspaces: backend
+          shared-key: backend-build
+          save-if: false
+      - uses: actions/setup-node@v7
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 24
+      - run: cargo build --locked --bin genuine-dev
+        if: env.HAS_KEY == 'true'
+        working-directory: backend
+      - name: Give the model its jobs
+        if: env.HAS_KEY == 'true'
+        env:
+          DATABASE_URL: postgres://folio:folio@localhost:5432/folio
+          JWT_SECRET: ci-writing-secret-ci-writing-secret
+          ADMIN_PASSWORD: ci-writing-pass
+          PASSPHRASE: ci-writing-pass
+          BIND_ADDR: 127.0.0.1:3001
+          SITE_URL: http://localhost:3107
+          API: http://127.0.0.1:3001
+          AI_KEY: ${{ secrets.WRITING_CHECK_KEY }}
+          AI_PROVIDER: ${{ vars.WRITING_CHECK_PROVIDER }}
+          AI_MODEL: ${{ vars.WRITING_CHECK_MODEL }}
+          REPORT: ${{ github.workspace }}/writing.md
+        run: |
+          (cd backend && env -u AI_KEY ./target/debug/genuine-dev > ../api.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs "$API/api/status" >/dev/null && break; sleep 2; done
+          code=0; node frontend/parity/live/writing-check.mjs || code=$?
+          if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ "$code" = 2 ]; then echo "::warning title=Writing check::Nothing was checked, the model did not answer."; exit 0; fi
+          exit "$code"
+
   images:
     name: Build the images (${{ matrix.name }})
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
@@ -644,7 +711,7 @@ jobs:
   result:
     name: CI result
     if: always() && github.event_name != 'schedule'
-    needs: [changes, backend-lint, backend-test, frontend, frontend-build, audit, parity, layout, images, rust-tools]
+    needs: [changes, backend-lint, backend-test, frontend, frontend-build, audit, parity, layout, writing-check, images, rust-tools]
     runs-on: ubuntu-latest
     steps:
       - run: |

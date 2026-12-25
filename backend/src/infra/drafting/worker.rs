@@ -8,6 +8,7 @@ use std::time::Duration;
 use agent_core::{CallId, ToolErrorClass};
 use agent_ports::{BoxFuture, CancellationToken, Progress, Signal, ToolError};
 use futures_util::StreamExt;
+use render::{MarkdownRenderer, NoLinkTargets, Renderer};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -19,6 +20,7 @@ use super::prompts::{self, SectionAsk};
 use super::sources::{self, Reader, WebReader};
 use super::store::{self, Job, SectionState};
 use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::writing;
 use crate::domain::AiFeature;
 use crate::domain::Slug;
 use crate::domain::drafting::{JobEvent, JobState, Make};
@@ -30,6 +32,7 @@ use crate::infra::agent::drafts_pack;
 use crate::infra::agent::web_pack::Report;
 use crate::infra::ai::{self, Streamed};
 use crate::infra::ai_usage::{self, Call};
+use crate::infra::outline::outline;
 
 /// The job's key on the Background jobs page.
 pub const JOB_KEY: &str = "drafting";
@@ -38,6 +41,8 @@ const SILENCE: Duration = Duration::from_secs(180);
 const DOCS: &str = "/api/admin/docs";
 /// A section shorter than this is an answer that went wrong.
 const MIN_WORDS: usize = 30;
+/// How many answers are asked for before a section goes in without the figure that cannot be drawn, or not at all.
+const TRIES: usize = 2;
 /// How many slugs are tried before a title is given up on.
 const SLUG_TRIES: u32 = 50;
 const FIRST_WAIT: Duration = Duration::from_secs(2 * 60);
@@ -458,8 +463,8 @@ impl Worker {
         Ok(Some(report))
     }
 
-    /// Asks for a section, and once more with the reasons when the answer cannot go into a draft.
-    /// `None` when the job was paused or stopped before the answer was in.
+    /// Asks for a section, and again with the reasons when the answer cannot go into a draft. When the last answer still has a
+    /// figure that cannot be drawn, the section goes in without it. `None` when the job was paused or stopped before the answer was in.
     async fn ask(
         &self,
         job: Uuid,
@@ -467,8 +472,8 @@ impl Worker {
         heading: &str,
         halted: &Notify,
     ) -> Result<Option<String>, Trouble> {
-        let mut reason = String::new();
-        for _ in 0..2 {
+        let mut refused = Refusal::from("");
+        for _ in 0..TRIES {
             let heard = |piece: &str| self.desk.heard(job, piece);
             let answer = tokio::select! {
                 answer = self.writer.write(request.clone(), &heard) => answer?,
@@ -476,7 +481,7 @@ impl Worker {
             };
             match judged(heading, &answer) {
                 Ok(text) => return Ok(Some(text)),
-                Err(why) => reason = why,
+                Err(why) => refused = why,
             }
             request.messages.push(AiMessage {
                 role: Role::Assistant,
@@ -485,14 +490,18 @@ impl Worker {
             request.messages.push(AiMessage {
                 role: Role::User,
                 content: format!(
-                    "That cannot go into the draft: {reason} Write the whole section again."
+                    "That cannot go into the draft: {} Write the whole section again.",
+                    refused.why
                 ),
             });
             if let Some(live) = self.desk.lock().get_mut(&job) {
                 live.text.clear();
             }
         }
-        Err(Trouble::Section(reason))
+        match refused.without_its_figures {
+            Some(text) => Ok(Some(text)),
+            None => Err(Trouble::Section(refused.why)),
+        }
     }
 
     /// The draft of a part, made when its first section is about to be written.
@@ -676,25 +685,35 @@ async fn read_body(dispatch: &dyn AdminDispatch, slug: &str) -> Result<String, A
         .to_owned())
 }
 
-/// The words a reader reads: figures and code are not prose.
+/// The words a reader reads, counted as the post's own page counts them.
 fn prose_words(markdown: &str) -> usize {
-    let mut fenced = false;
-    markdown
-        .lines()
-        .filter(|line| {
-            let start = line.trim_start();
-            if start.starts_with("```") {
-                fenced = !fenced;
-                return false;
-            }
-            !fenced && !start.starts_with('<') && !start.starts_with(":::")
-        })
-        .map(|line| line.split_whitespace().count())
-        .sum()
+    outline(
+        &MarkdownRenderer::new()
+            .render(markdown, &NoLinkTargets)
+            .html,
+    )
+    .words
+}
+
+/// Why an answer cannot go into a draft as it is.
+#[derive(Debug)]
+struct Refusal {
+    why: String,
+    /// The section without the blocks that cannot be drawn, when nothing else is wrong with it.
+    without_its_figures: Option<String>,
+}
+
+impl From<&str> for Refusal {
+    fn from(why: &str) -> Self {
+        Self {
+            why: why.to_owned(),
+            without_its_figures: None,
+        }
+    }
 }
 
 /// A model's answer as a section that can go into a draft, or why it cannot.
-fn judged(heading: &str, answer: &str) -> Result<String, String> {
+fn judged(heading: &str, answer: &str) -> Result<String, Refusal> {
     let mut text = answer.trim();
     // Some models wrap the whole answer in a Markdown fence.
     if let Some(inner) = text
@@ -709,29 +728,27 @@ fn judged(heading: &str, answer: &str) -> Result<String, String> {
         _ => text,
     };
     if prose_words(body) < MIN_WORDS {
-        return Err("it is too short to be a section.".to_owned());
+        return Err("it is too short to be a section.".into());
     }
     let fences = body
         .lines()
         .filter(|line| line.trim_start().starts_with("```"))
         .count();
     if fences % 2 != 0 {
-        return Err("a code block is not closed; the answer may have been cut off.".to_owned());
+        return Err("a code block is not closed; the answer may have been cut off.".into());
     }
     // The heading is the plan's, so a later run can tell the section is there.
-    let text = format!("## {heading}\n\n{body}");
+    let text = writing::mended(&format!("## {heading}\n\n{body}"));
     if text.chars().count() > docs_pack::MAX_APPEND_CHARS {
-        return Err("it is too long for one section; say it in less.".to_owned());
+        return Err("it is too long for one section; say it in less.".into());
     }
-    let mut problems = render::proposal::problems("", &text);
-    problems.extend(
-        render::lint::lint_directives(&text)
-            .into_iter()
-            .map(|issue| format!("line {}: {}. {}", issue.line, issue.title, issue.detail)),
-    );
+    let problems = writing::problems(&text);
     match problems.is_empty() {
         true => Ok(text),
-        false => Err(problems.join(" ")),
+        false => Err(Refusal {
+            why: problems.join(" "),
+            without_its_figures: writing::without_broken_blocks(&text),
+        }),
     }
 }
 
@@ -757,19 +774,21 @@ repaired by replaying the log from the last checkpoint, which is what makes a co
         assert!(
             judged("The log", &script)
                 .expect_err("refused")
+                .why
                 .contains("script")
         );
         let unknown = format!("{WORDS}\n\n:::quiz\nWhy?\n:::");
         assert!(
             judged("The log", &unknown)
                 .expect_err("refused")
+                .why
                 .contains("quiz")
         );
     }
 
     #[test]
     fn prose_is_counted_without_figures_and_code() {
-        let text = "Two words\n:::diagram\n<svg viewBox=\"0 0 1 1\"></svg>\n:::\n```rust\nfn main() {}\n```";
+        let text = "Two words\n\n:::diagram\n<svg viewBox=\"0 0 1 1\"></svg>\n:::\n\n:::flow\napi: The API\nqueue: Job queue\napi -> queue: push\n:::\n\n```rust\nfn main() {}\n```";
         assert_eq!(prose_words(text), 2);
     }
 

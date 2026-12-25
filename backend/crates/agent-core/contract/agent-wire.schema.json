@@ -1653,6 +1653,12 @@
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
+        },
+        "worked_ms": {
+          "description": "How long the run had worked when it last moved, on the same clock as the wall-time limit; once it is over, how long\nit took. 0 in runs recorded before this was kept.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [

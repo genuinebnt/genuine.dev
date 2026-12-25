@@ -29,14 +29,54 @@ pub struct Pricing {
     pub input_micros_per_million: u64,
     /// Millionths of a dollar per million output tokens.
     pub output_micros_per_million: u64,
+    /// Millionths of a dollar per million input tokens read back from a cache.
+    pub cache_read_micros_per_million: u64,
+    /// Millionths of a dollar per million input tokens written to a cache.
+    pub cache_write_micros_per_million: u64,
+}
+
+/// What a request used, as its price is worked out from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Tokens {
+    /// Everything read, the parts a cache gave and took included.
+    pub input: u64,
+    /// Everything written.
+    pub output: u64,
+    /// The part of `input` read back from a cache.
+    pub cache_read: u64,
+    /// The part of `input` kept in a cache for the next request.
+    pub cache_write: u64,
+}
+
+impl From<&rig_core::completion::Usage> for Tokens {
+    /// A counter the provider did not send is 0.
+    fn from(usage: &rig_core::completion::Usage) -> Self {
+        Self {
+            input: usage.input_tokens.unwrap_or(0),
+            output: usage.output_tokens.unwrap_or(0),
+            cache_read: usage.cached_input_tokens.unwrap_or(0),
+            cache_write: usage.cache_creation_input_tokens.unwrap_or(0),
+        }
+    }
 }
 
 impl Pricing {
-    /// What a request costs, in millionths of a dollar. Input read back from a cache counts in full.
-    pub fn cost_micros(self, input_tokens: u64, output_tokens: u64) -> u64 {
-        let input = u128::from(input_tokens) * u128::from(self.input_micros_per_million);
-        let output = u128::from(output_tokens) * u128::from(self.output_micros_per_million);
-        u64::try_from((input + output) / 1_000_000).unwrap_or(u64::MAX)
+    /// What a request costs, in millionths of a dollar.
+    pub fn cost_micros(self, tokens: Tokens) -> u64 {
+        let fresh = tokens
+            .input
+            .saturating_sub(tokens.cache_read)
+            .saturating_sub(tokens.cache_write);
+        let total: u128 = [
+            (fresh, self.input_micros_per_million),
+            (tokens.output, self.output_micros_per_million),
+            (tokens.cache_read, self.cache_read_micros_per_million),
+            (tokens.cache_write, self.cache_write_micros_per_million),
+        ]
+        .into_iter()
+        .map(|(tokens, price)| u128::from(tokens) * u128::from(price))
+        .sum();
+        u64::try_from(total / 1_000_000).unwrap_or(u64::MAX)
     }
 }
 
@@ -342,10 +382,9 @@ pub fn from_rig_response(
     }
 
     let usage = &response.usage;
-    let input_tokens = usage.input_tokens.unwrap_or(0);
-    let output_tokens = usage.output_tokens.unwrap_or(0);
+    let tokens = Tokens::from(usage);
     let cost_micros = match (pricing, &usage.cost) {
-        (Some(pricing), _) => pricing.cost_micros(input_tokens, output_tokens),
+        (Some(pricing), _) => pricing.cost_micros(tokens),
         (None, Some(cost)) => dollars_to_micros(cost.total),
         (None, None) => 0,
     };
@@ -353,11 +392,11 @@ pub fn from_rig_response(
         text,
         calls,
         usage: Usage {
-            input_tokens,
-            output_tokens,
+            input_tokens: tokens.input,
+            output_tokens: tokens.output,
             cost_micros,
-            cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
-            cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
+            cache_read_tokens: tokens.cache_read,
+            cache_write_tokens: tokens.cache_write,
         },
     })
 }

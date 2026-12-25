@@ -106,7 +106,8 @@ const DEMO_LANGUAGES: [&str; 5] = ["rust", "python", "javascript", "go", "shell"
 
 #[derive(Deserialize)]
 struct DemoArgs {
-    after: String,
+    #[serde(flatten)]
+    place: Place,
     language: String,
     code: String,
     #[serde(default)]
@@ -142,8 +143,7 @@ pub(super) fn demo(body: &str, args: &Value) -> Result<Proposed, ToolError> {
         block.push_str("\n\n");
         block.push_str(&fenced("output", &args.output));
     }
-    let edit = block_ops::insert_after(body, &args.after, &block).map_err(refusal)?;
-    Ok((edit, Vec::new()))
+    Ok((args.place.put(body, &block)?, Vec::new()))
 }
 
 /// With fewer there is nothing to scroll through: the drawing and a paragraph say it better.
@@ -485,7 +485,7 @@ fn drawn_svg(block: &str) -> Result<Cow<'_, str>, ToolError> {
 
 /// The tools' argument schemas, beside the types that read them.
 fn in_place_property() -> Value {
-    json!({ "type": "boolean", "description": "True when the new block says what the block at `after` says (text turned into steps, a list into a table): it takes that block's place. Left out, everything stays and the new block comes after it" })
+    json!({ "type": "boolean", "description": "True to put the new block in the place of the block at `after`: text turned into steps, a list into a table, a program or a drawing made anew. Left out, everything stays and the new block comes after it" })
 }
 
 pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
@@ -508,7 +508,7 @@ pub(super) fn block_properties(slug: &Value, after: &Value) -> Value {
 
 pub(super) fn demo_properties(slug: &Value, after: &Value) -> Value {
     json!({
-        "slug": slug, "after": after,
+        "slug": slug, "after": after, "in_place": in_place_property(),
         "language": { "type": "string", "enum": DEMO_LANGUAGES },
         "code": { "type": "string", "description": "The whole program; only the standard library, no network" },
         "output": { "type": "string", "description": "Exactly what it prints; leave out only when the code asserts what it should do" }

@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use super::admin_pack::AdminDispatch;
 use super::code_pack::descriptor;
+use super::code_pack::sandbox_failed;
 use super::docs_pack::{failed, invalid, read_body};
 
 pub const LIST_BLOCKS: &str = "code.list_blocks";
@@ -173,9 +174,7 @@ impl Tool for RunBlock {
             match status {
                 200..=299 => Ok(ToolOutput::content(told(&answer, is_candidate))),
                 400 => Err(invalid(said)),
-                _ => Err(failed(format!(
-                    "the sandbox did not answer ({status}): {said}"
-                ))),
+                _ => Err(failed(sandbox_failed(status, said))),
             }
         })
     }

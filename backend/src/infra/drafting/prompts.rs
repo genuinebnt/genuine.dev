@@ -8,8 +8,8 @@ use crate::domain::drafting::{Brief, Make, PLAIN_BLOCKS, Plan};
 const PLAN_TOKENS: u32 = 6_000;
 /// Room for a long section with a hand-drawn figure in it.
 const SECTION_TOKENS: u32 = 6_000;
-/// How much of the part written so far a section is written after.
-const PREVIOUS_CHARS: usize = 2_500;
+/// How much of the part written so far a section is written after: the whole of a deep article, and the end of a longer one.
+const PREVIOUS_CHARS: usize = 40_000;
 
 /// Words and pictures carry a technical post equally; this is what the owner judges a draft on first.
 const SHOW: &str = "Decide what is better shown than told, and show it: a figure drawn in SVG, a moving or stepped diagram for anything that happens over time, \
@@ -100,7 +100,8 @@ pub fn plan(brief: &Brief, change: Option<(&Plan, &str)>, topics: &[Topic]) -> A
 Answer with only a JSON object: {{\"title\": string, \"make\": \"series\" | \"article\" | \"wiki\", \"topic\": string, \
 \"parts\": [{{\"title\": string, \"promise\": string, \"summary\": string, \"tags\": [string], \
 \"sections\": [{{\"title\": string, \"about\": string, \"blocks\": [string]}}]}}], \"terms\": [string]}}. \
-`promise` is what a reader can do after the part. `terms` are words worth a glossary entry. \
+`promise` is what a reader can do after the part, in one sentence. `summary` stands under the title and in lists: one or two whole sentences, \
+at most 160 characters. `about` is all the writer of a section is told: what it says, what each figure shows, and what is left to another section. `terms` are words worth a glossary entry. \
 `topic` is one of these, or empty: {topics}.",
         words = brief.depth.words_per_section(),
         blocks = block_list(),
@@ -137,6 +138,38 @@ pub struct SectionAsk<'a> {
     pub material: Option<&'a str>,
 }
 
+/// `markdown` with every drawn figure as what it says it shows: the source of one is thousands of characters that tell the
+/// writer of the next section nothing more.
+fn drawings_in_words(markdown: &str) -> String {
+    let mut told = String::with_capacity(markdown.len());
+    let mut rest = markdown;
+    while let Some((before, drawing, after)) = rest.split_once("<svg").and_then(|(before, from)| {
+        let (drawing, after) = from.split_once("</svg>")?;
+        Some((before, drawing, after))
+    }) {
+        let says: String = ["title", "desc"]
+            .iter()
+            .filter_map(|tag| {
+                let (_, from) = drawing.split_once(&format!("<{tag}>"))?;
+                Some(format!(
+                    ": {}",
+                    from.split_once(&format!("</{tag}>"))?.0.trim()
+                ))
+            })
+            .collect();
+        told.push_str(before);
+        told.push_str(&format!("(a drawing{says})"));
+        rest = after;
+    }
+    told.push_str(rest);
+    told
+}
+
+fn end_of(text: &str, chars: usize) -> String {
+    let skipped = text.chars().count().saturating_sub(chars);
+    text.chars().skip(skipped).collect()
+}
+
 /// Asks for one section.
 pub fn section(ask: &SectionAsk<'_>) -> AiRequest {
     let part = &ask.plan.parts[ask.part];
@@ -147,6 +180,8 @@ pub fn section(ask: &SectionAsk<'_>) -> AiRequest {
         "You write one section of a technical blog post in Markdown. Plain, concrete English with short sentences. About {words} words of prose, \
 plus whatever the figures and code need.\n\
 Start with `## {title}` and write only this section. Do not repeat what earlier sections said, do not add a conclusion for the whole piece.\n\
+Keep to the names, numbers and examples the part has used. Code an earlier section gave is not given again and nothing simpler stands in for it: \
+show what is new, and say which of its files it joins.\n\
 {SHOW}\n{HONEST}\n\
 {links} No raw HTML, no scripts, no `<style>`. Colours inside SVG are theme variables such as `var(--acc)`; \
 Give each drawing a `<title>` and a `<desc>` saying what it shows, and name its parts with ids a reader would recognise (`node-log`, `edge-log-page`). \
@@ -171,12 +206,7 @@ Answer with the section's Markdown and nothing else.\n\n{guide}",
         })
         .collect::<Vec<_>>()
         .join("\n");
-    let previous: String = {
-        let chars: Vec<char> = ask.so_far.chars().collect();
-        chars[chars.len().saturating_sub(PREVIOUS_CHARS)..]
-            .iter()
-            .collect()
-    };
+    let previous = end_of(&drawings_in_words(ask.so_far), PREVIOUS_CHARS);
     let mut user = format!(
         "{brief}\n\nThe whole piece, “{piece}”:\n{outline}\n\nYou are writing part {number}, “{part}”, section “{title}”: {about}\nShow it with: {blocks}",
         brief = brief_lines(ask.brief),
@@ -192,7 +222,9 @@ Answer with the section's Markdown and nothing else.\n\n{guide}",
         },
     );
     if !previous.trim().is_empty() {
-        user.push_str(&format!("\n\nThe part so far ends:\n<<<\n{previous}\n>>>"));
+        user.push_str(&format!(
+            "\n\nThe part so far, with its hand-drawn figures in words:\n<<<\n{previous}\n>>>"
+        ));
     }
     if let Some(material) = ask.material {
         user.push_str(&format!(
@@ -206,4 +238,20 @@ Answer with the section's Markdown and nothing else.\n\n{guide}",
         ));
     }
     request(system, user, SECTION_TOKENS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_drawing_is_told_by_what_it_says_it_shows() {
+        let text = "Before.\n<svg viewBox=\"0 0 9 9\"><title>A wheel</title><desc>Eight slots.</desc><g/></svg>\nAfter <svg><g/></svg>";
+
+        assert_eq!(
+            drawings_in_words(text),
+            "Before.\n(a drawing: A wheel: Eight slots.)\nAfter (a drawing)"
+        );
+        assert_eq!(drawings_in_words("<svg never closed"), "<svg never closed");
+    }
 }

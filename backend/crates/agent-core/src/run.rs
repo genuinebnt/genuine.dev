@@ -166,6 +166,10 @@ pub struct Run {
     /// When the run last began to stand still, while it does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused_at: Option<u64>,
+    /// How long the run had worked when it last moved, on the same clock as the wall-time limit; once it is over, how long
+    /// it took. 0 in runs recorded before this was kept.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub worked_ms: u64,
     /// Calls made to a model so far, retries and fallbacks included, so a resumed run keeps its count.
     #[serde(default, skip_serializing_if = "is_zero_count")]
     pub wire_attempts: u32,
@@ -232,6 +236,7 @@ impl Run {
             held: Vec::new(),
             paused_ms: 0,
             paused_at: None,
+            worked_ms: 0,
             wire_attempts: 0,
             failures: BTreeMap::new(),
         }
@@ -261,6 +266,7 @@ impl Run {
         } else if let Some(at) = self.paused_at.take() {
             self.paused_ms += now_ms.saturating_sub(at);
         }
+        self.worked_ms = self.elapsed(now_ms);
     }
 
     fn illegal(&self, event: &Event) -> Reject {
@@ -385,8 +391,11 @@ fn step_while_paused(mut run: Run, event: Event, config: &Config) -> Result<Step
 /// the log), and cancelling is legal in every state.
 pub fn step(run: Run, event: Event, config: &Config) -> Result<Step, Reject> {
     let now_ms = event.now_ms();
+    let was_over = run.state.is_terminal();
     let mut stepped = transition(run, event, config)?;
-    stepped.run.keep_clock(now_ms);
+    if !was_over {
+        stepped.run.keep_clock(now_ms);
+    }
     Ok(stepped)
 }
 

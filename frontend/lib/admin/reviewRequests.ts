@@ -1,5 +1,5 @@
 import { formatDay, DAY_MS } from "../dates";
-import { placeHref } from "../editor/showPlace";
+import { placeHref } from "../editor/placeHref";
 import { plural } from "../plural";
 import { authed } from "./client";
 import { timeAgo } from "./notifications";

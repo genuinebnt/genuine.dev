@@ -6,6 +6,7 @@ import { listJournal, changesOf, undoMany, undoSummary } from "../../../../lib/a
 import { tellPresence } from "../../../../lib/agent/presence/bus";
 import { blocksOf, marksOf, moveJob, sectionsOf, wordsOf, type Job } from "../../../../lib/drafting";
 import { useConfirm } from "../../../ui/ConfirmDialog";
+import { placeHref } from "../../../../lib/editor/placeHref";
 import { failureWords } from "../../../../lib/failureWords";
 import { plural } from "../../../../lib/plural";
 
@@ -18,7 +19,7 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
   const words = job.parts.reduce((sum, part) => sum + wordsOf(part), 0);
   const marks = job.parts.reduce((sum, part) => sum + marksOf(part), 0);
   const failed = sectionsOf(job).filter((section) => section.state === "failed").length;
-  const marked = job.parts.find((part) => marksOf(part) > 0 && part.slug);
+  const marked = job.parts.flatMap((part) => (marksOf(part) > 0 && part.slug ? [{ slug: part.slug }] : []))[0];
   const minutes = job.started_at && job.finished_at ? Math.max(1, Math.round((Date.parse(job.finished_at) - Date.parse(job.started_at)) / 60_000)) : null;
   const page = job.make === "wiki" ? "page" : "part";
   const next = [
@@ -72,13 +73,16 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
         {job.parts.map((part, index) => (
           <div className="draft" key={part.title}>
             <div className="t">
-              <b>
-                {job.parts.length > 1 && `${index + 1} · `}
-                {part.title}
-              </b>
-              <span className="sub">
-                {wordsOf(part).toLocaleString("en")} words{blocksOf(part).length > 0 && ` · ${blocksOf(part).join(", ")}`}
-              </span>
+              {/* One piece has its title and its words above. */}
+              {job.parts.length > 1 && (
+                <>
+                  <b>
+                    {index + 1} · {part.title}
+                  </b>
+                  <span className="sub">{wordsOf(part).toLocaleString("en")} words</span>
+                </>
+              )}
+              <span className="sub">{blocksOf(part).join(", ")}</span>
             </div>
             {marksOf(part) > 0 && <span className="flag">{marksOf(part)} to check</span>}
             {part.slug && (
@@ -109,7 +113,7 @@ export default function DoneView({ job, onJob, say }: { job: Job; onJob: (job: J
         {said && <p className={`ag-cnt ${said.warn ? "no" : "ok"}`} role="status">{said.text}</p>}
         <div className="row dj-acts">
           {marked && (
-            <Link className="k-btn go" href={`/admin/edit/${marked.slug}`}>
+            <Link className="k-btn go" href={placeHref(marked.slug, "TODO:")}>
               Go through {plural(marks, "mark")}
             </Link>
           )}

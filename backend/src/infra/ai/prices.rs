@@ -44,15 +44,12 @@ impl Price {
     }
 
     /// The higher of the two on each side.
-    fn or_dearer(self, other: Option<catalog::Pricing>) -> Self {
+    fn or_dearer(self, other: catalog::Pricing) -> Self {
         let dearer =
             |side: Option<f64>, other: f64| Some(side.map_or(other, |side| side.max(other)));
-        match other {
-            Some(other) => Self {
-                input: dearer(self.input, other.input),
-                output: dearer(self.output, other.output),
-            },
-            None => self,
+        Self {
+            input: dearer(self.input, other.input),
+            output: dearer(self.output, other.output),
         }
     }
 
@@ -91,40 +88,87 @@ fn vendor(provider: AiProviderKind) -> Option<ProviderId> {
     })
 }
 
-/// The list price of a model, both sides empty when it is not in the list.
-fn listed(provider: AiProviderKind, model: &str) -> Price {
-    vendor(provider)
-        .and_then(|vendor| Catalog::builtin().get(vendor, model))
+/// What the client library's list says of a model's price.
+fn in_list(provider: AiProviderKind, model: &str) -> Option<catalog::Pricing> {
+    Catalog::builtin()
+        .get(vendor(provider)?, model)
         .and_then(|found| found.spec.pricing)
-        .map_or_else(Price::default, |pricing| Price {
-            input: Some(pricing.input),
-            output: Some(pricing.output),
-        })
 }
 
-/// What an unlisted model is taken to cost: the most that a current model of its kind does, or of its provider when it is
-/// the first of a kind. A model is often used before the list knows it, and at nothing it would run past the monthly cap.
-/// Empty for a provider without a list ([`vendor`]).
-fn assumed(provider: AiProviderKind, model: &str) -> Price {
+/// The list price of a model, both sides empty when it is not in the list.
+fn listed(provider: AiProviderKind, model: &str) -> Price {
+    in_list(provider, model).map_or_else(Price::default, |pricing| Price {
+        input: Some(pricing.input),
+        output: Some(pricing.output),
+    })
+}
+
+/// The prices of the models an unlisted one is taken to be like: the current ones of its kind, or all of its provider when it
+/// is the first of a kind. None for a provider without a list ([`vendor`]).
+fn alike(provider: AiProviderKind, model: &str) -> Vec<catalog::Pricing> {
     let Some(vendor) = vendor(provider) else {
-        return Price::default();
+        return Vec::new();
     };
-    let current = || {
-        Catalog::builtin()
-            .iter()
-            .filter(|spec| spec.provider == vendor && !spec.deprecated)
-    };
+    let current: Vec<(Vec<&str>, catalog::Pricing)> = Catalog::builtin()
+        .iter()
+        .filter(|spec| spec.provider == vendor && !spec.deprecated)
+        .filter_map(|spec| Some((kind_of(&spec.id), spec.pricing?)))
+        .collect();
     let kind = kind_of(model);
-    let mut dearest = Price::default();
-    for spec in current().filter(|spec| kind_of(&spec.id) == kind) {
-        dearest = dearest.or_dearer(spec.pricing);
+    let is_of_a_kind = current.iter().any(|(other, _)| *other == kind);
+    current
+        .into_iter()
+        .filter(|(other, _)| !is_of_a_kind || *other == kind)
+        .map(|(_, pricing)| pricing)
+        .collect()
+}
+
+/// What an unlisted model is taken to cost: the most that a model like it does. A model is often used before the list knows
+/// it, and at nothing it would run past the monthly cap.
+fn assumed(provider: AiProviderKind, model: &str) -> Price {
+    alike(provider, model)
+        .into_iter()
+        .fold(Price::default(), Price::or_dearer)
+}
+
+/// What a token read back from a cache, and one written to it, costs as a share of a plain one. An assistant's run reads its
+/// conversation from the cache at every step, so counting those in full stops it at a third of what it may spend.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct CacheShares {
+    read: f64,
+    write: f64,
+}
+
+impl CacheShares {
+    const IN_FULL: Self = Self {
+        read: 1.0,
+        write: 1.0,
+    };
+
+    /// `None` for a model that costs nothing to read. A side the list does not give counts in full.
+    fn of(pricing: catalog::Pricing) -> Option<Self> {
+        let share = |side: Option<f64>| side.map_or(1.0, |price| price / pricing.input);
+        (pricing.input > 0.0).then(|| Self {
+            read: share(pricing.cache_read),
+            write: share(pricing.cache_write),
+        })
     }
-    if dearest.is_empty() {
-        for spec in current() {
-            dearest = dearest.or_dearer(spec.pricing);
-        }
+
+    /// Those of `model`, or the highest of the models like it.
+    fn for_model(provider: AiProviderKind, model: &str) -> Self {
+        let known = match in_list(provider, model) {
+            Some(own) => vec![own],
+            None => alike(provider, model),
+        };
+        known
+            .into_iter()
+            .filter_map(Self::of)
+            .reduce(|one, other| Self {
+                read: one.read.max(other.read),
+                write: one.write.max(other.write),
+            })
+            .unwrap_or(Self::IN_FULL)
     }
-    dearest
 }
 
 /// A model's name without its version: `claude-opus-5-5` and `claude-opus-4-8` are one kind.
@@ -160,9 +204,12 @@ fn charged_at(provider: AiProviderKind, model: &str, own: Price) -> Option<Prici
     else {
         return None;
     };
+    let cache = CacheShares::for_model(provider, model);
     Some(Pricing {
         input_micros_per_million: micros(input),
         output_micros_per_million: micros(output),
+        cache_read_micros_per_million: micros(input * cache.read),
+        cache_write_micros_per_million: micros(input * cache.write),
     })
 }
 
@@ -264,10 +311,13 @@ mod tests {
         }
     }
 
+    /// With a cache read at a tenth of `input` and written at a quarter more, as Anthropic asks for it.
     fn charge(input: u64, output: u64) -> Option<Pricing> {
         Some(Pricing {
             input_micros_per_million: input,
             output_micros_per_million: output,
+            cache_read_micros_per_million: input / 10,
+            cache_write_micros_per_million: input / 4 * 5,
         })
     }
 
@@ -321,6 +371,15 @@ mod tests {
     }
 
     #[test]
+    fn what_a_new_model_reads_from_a_cache_costs_what_it_does_for_the_models_like_it() {
+        let provider = AiProviderKind::Anthropic;
+        let new = charged_at(provider, "claude-sonnet-99", Price::default()).expect("a price");
+
+        assert!(new.cache_read_micros_per_million * 5 < new.input_micros_per_million);
+        assert!(new.cache_write_micros_per_million > new.input_micros_per_million);
+    }
+
+    #[test]
     fn a_compatible_servers_model_has_a_price_only_when_the_owner_gives_both_sides() {
         let provider = AiProviderKind::OpenAiCompatible;
         let half = Price {
@@ -332,7 +391,13 @@ mod tests {
         assert_eq!(charged_at(provider, "gpt-5", half), None);
         assert_eq!(
             charged_at(provider, "gpt-5", price(1.0, 4.0)),
-            charge(1_000_000, 4_000_000)
+            Some(Pricing {
+                input_micros_per_million: 1_000_000,
+                output_micros_per_million: 4_000_000,
+                cache_read_micros_per_million: 1_000_000,
+                cache_write_micros_per_million: 1_000_000,
+            }),
+            "nothing is known of what its cache costs"
         );
     }
 

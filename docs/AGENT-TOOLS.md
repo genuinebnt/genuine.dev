@@ -4,7 +4,7 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 
 ## Tools
 
-119 tools in 34 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
+120 tools in 34 packs. A pack or a single tool can be switched off in Settings, Packs and agents. None publishes, deletes or sends without a yes. "After outside text" means: alone, unless the run has read words the owner did not write. With "Turn on and tell me" switched on in Settings, AI, changes to preferences are made without a card and listed with Undo.
 
 ### `admin`
 
@@ -61,11 +61,12 @@ Written by a test from the code: do not edit it by hand, run `just agent-docs`. 
 | `docs.passages` | Finds the passages that answer a question in everything the owner has written, drafts and scheduled posts included, by its words and its meaning | no |  |
 | `docs.propose_replace_everywhere` | Looks for the same words in the text of every post, wiki page and note, and leaves one suggestion per line that says them in the owner's inbox | no |  |
 | `docs.propose_replace_text` | Leaves a proposal to change one passage in the owner's inbox and goes on: nothing is changed, no card is shown and you do not wait | no |  |
+| `docs.read_section` | Reads one section of a document as it is written: every word, all of its code (a code project with its files) and the source of its figures | no |  |
 | `docs.remove_change_note` | Proposes removing a change note from a published post | every time |  |
 | `docs.replace_text` | Proposes changing one passage: the exact words to replace and what to put there | every time, except in Auto |  |
 | `docs.review` | One report on a document before it is published: opens the page behind each cited claim and compares what it says, puts its figures next to the owner's other posts and shows both sentences where they differ, runs its runnable code, and applies the rules of docs.check | no |  |
 | `docs.set_directive_args` | Changes the arguments on the opening line of the directive that holds `quote`, keeping its name and what is inside it | every time |  |
-| `docs.set_metadata` | Proposes a document's title (up to 200 characters), summary (up to 400), tags (up to 12, lower case) and the alt text of its images, in one change the owner sees before and after and must allow | every time |  |
+| `docs.set_metadata` | Proposes a document's title (up to 200 characters), summary (up to 160, where search results cut it), tags (up to 12, lower case) and the alt text of its images, in one change the owner sees before and after and must allow | every time |  |
 | `docs.set_social` | Proposes a post's social card, the image that shows when its link is shared: the layout (title, diagram or quote), an optional shorter title (at most 120 characters) and, for the quote layout, the line to quote (at most 280) | every time |  |
 | `docs.set_status` | Proposes publishing a document now, scheduling it for a time, or moving it back to a draft, leaving its content as it is | every time |  |
 | `docs.split_section` | Starts a new section at the block that holds `quote`, with a heading just before it | every time |  |

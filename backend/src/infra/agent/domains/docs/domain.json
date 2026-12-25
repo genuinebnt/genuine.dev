@@ -182,6 +182,17 @@
       }
     },
     {
+      "name": "docs.read_section",
+      "tier": "T1",
+      "effect": "read",
+      "audiences": [
+        "admin"
+      ],
+      "bind": {
+        "kind": "host"
+      }
+    },
+    {
       "name": "docs.check",
       "tier": "T0",
       "effect": "read",

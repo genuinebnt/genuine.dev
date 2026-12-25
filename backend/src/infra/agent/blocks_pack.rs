@@ -32,9 +32,14 @@ pub const INSERT_DIAGRAM: &str = "docs.insert_diagram";
 pub const CHANGE_DIAGRAM: &str = "docs.change_diagram";
 pub const ANIMATE: &str = "docs.animate_diagram";
 pub const OUTLINE: &str = "docs.outline";
+pub const READ_SECTION: &str = "docs.read_section";
 
 const TIMEOUT_MS: u32 = 20_000;
 const OUTPUT_CAP_BYTES: u32 = 8 * 1024;
+/// Room for a section with a code project or a hand-drawn figure in it, which is what a change to one has to be copied from.
+const SECTION_BYTES: usize = 24 * 1024;
+/// The same as JSON: quotes and line ends take two characters there.
+const SECTION_CAP_BYTES: u32 = 40 * 1024;
 
 #[derive(Clone, Copy)]
 enum Operation {
@@ -337,6 +342,53 @@ impl Tool for Outline {
     }
 }
 
+struct ReadSection {
+    descriptor: ToolDescriptor,
+    dispatch: Arc<dyn AdminDispatch>,
+}
+
+#[derive(Deserialize)]
+struct ReadSectionArgs {
+    slug: String,
+    section: String,
+    #[serde(default)]
+    from_line: Option<usize>,
+}
+
+impl Tool for ReadSection {
+    fn descriptor(&self) -> &ToolDescriptor {
+        &self.descriptor
+    }
+
+    fn call<'a>(
+        &'a self,
+        _context: ToolContext,
+        args: Value,
+    ) -> BoxFuture<'a, Result<ToolOutput, ToolError>> {
+        Box::pin(async move {
+            let args: ReadSectionArgs =
+                serde_json::from_value(args).map_err(|error| invalid(error.to_string()))?;
+            let body = read_body(&*self.dispatch, &args.slug).await?;
+            let read = block_ops::section_text(&body, &args.section, args.from_line, SECTION_BYTES)
+                .ok_or_else(|| invalid(no_such_section(&body, &args.section)))?;
+            Ok(ToolOutput::content(json!(read)))
+        })
+    }
+}
+
+/// Names the headings there are, so the next call can be right without another read.
+fn no_such_section(body: &str, asked: &str) -> String {
+    let (_, sections) = block_ops::outline(body);
+    let titles: Vec<String> = sections
+        .iter()
+        .map(|section| format!("“{}”", section.title))
+        .collect();
+    format!(
+        "there is no heading “{asked}”; the headings are: {}",
+        titles.join(", ")
+    )
+}
+
 fn descriptor(
     name: &str,
     description: &str,
@@ -368,7 +420,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
     let slug = json!({ "type": "string", "description": "The document's slug" });
     let quote = json!({ "type": "string", "description": "A few exact words from inside the block, copied character for character; it must appear once in the document" });
     let after = json!({ "type": "string", "description": "A few exact words from inside the block it goes after, copied character for character" });
-    let shared = "The owner sees the change and must allow it; on a live post it goes into the pending changes, which the owner publishes. Read the document first (admin.read docs.get, or docs.outline for its headings).";
+    let shared = "The owner sees the change and must allow it; on a live post it goes into the pending changes, which the owner publishes. Read the section first (docs.outline for the headings, then docs.read_section).";
     let operation =
         |name: &str, text: &str, mut properties: Value, required: &[&str], operation| {
             properties["why"] = docs_pack::why_property();
@@ -471,6 +523,23 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
                 &["slug"],
                 EffectClass::Read,
             )?,
+            dispatch: dispatch.clone(),
+        }),
+        Arc::new(ReadSection {
+            descriptor: ToolDescriptor {
+                output_cap_bytes: SECTION_CAP_BYTES,
+                ..descriptor(
+                    READ_SECTION,
+                    "Reads one section of a document as it is written: every word, all of its code (a code project with its files) and the source of its figures. Read it before you change something in it, so the words you quote are exact.",
+                    json!({
+                        "slug": slug,
+                        "section": { "type": "string", "description": "The heading's words, as docs.outline lists them; empty for the text before the first heading" },
+                        "from_line": { "type": "integer", "description": "Only to read on in a long section: the `next_line` the last call gave" }
+                    }),
+                    &["slug", "section"],
+                    EffectClass::Read,
+                )?
+            },
             dispatch,
         }),
     ])
@@ -526,7 +595,7 @@ mod tests {
         assert_eq!(
             rest["shows"],
             json!([
-                { "section": "Drawn", "blocks": ["flow"] },
+                { "section": "Drawn", "blocks": ["flow “Parts”"] },
                 { "section": "Coded", "blocks": ["code"] },
             ])
         );

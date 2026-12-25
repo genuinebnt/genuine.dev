@@ -17,7 +17,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::AdminDispatch;
 use super::admin_pack::WriteVerb;
 use super::docs_pack::{failed, invalid};
@@ -47,9 +47,7 @@ async fn plan(
 ) -> Result<(String, Value, Value), ToolError> {
     let args: Args =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     let at = OffsetDateTime::parse(&args.scheduled_at, &Rfc3339)
         .map_err(|_| invalid("`scheduled_at` is not a time; write it like 2026-12-24T09:00:00Z"))?;
     if at <= OffsetDateTime::now_utc() {
@@ -156,9 +154,7 @@ async fn plan_due(
 ) -> Result<(String, Value, Value), ToolError> {
     let args: DueArgs =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     let wanted = match args
         .due
         .as_deref()

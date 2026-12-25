@@ -16,7 +16,8 @@ cent, 69 calls and 1.4 million tokens went through (found by the readiness check
   dearest of its provider when it is the first of a kind. Settings says so, and the owner can type the real price.
 - A compatible server's model has no price until the owner gives one, and Settings says that the cap does not stop it.
 - `Call::charged` hands the price to the two places that turn an answer into a cost (`usage_of`, `RigModel::with_pricing`), so the log,
-  the cap, a run's budget and Analytics agree. Text read back from a cache counts in full there.
+  the cap, a run's budget and Analytics agree. Text read from a cache or written to it costs the share of the input price that the list gives for
+  the model, or for the models like it (added 2026-12-25: counted in full, an ordinary change to a long post ran into a run's limit).
 - The assistant cannot reach the route: a wrong price would let it past the cap.
 
 ## Why

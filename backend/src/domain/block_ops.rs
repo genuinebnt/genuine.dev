@@ -340,7 +340,7 @@ pub struct Section {
     pub line: usize,
     /// Words in the blocks under it, before the next heading of any level.
     pub words: usize,
-    /// What it holds that is not running text, in order: a directive's name, `code`, `table` or `picture`.
+    /// What it holds that is not running text, in order: a directive's name with its title, `code`, `table` or `picture`.
     pub shows: Vec<String>,
 }
 
@@ -375,7 +375,76 @@ pub fn outline(body: &str) -> (usize, Vec<Section>) {
     (intro_words, sections)
 }
 
-/// The name of what a block shows besides running text.
+/// Part of a section, as it is written.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct SectionText {
+    pub title: String,
+    /// 1-based line of the document that `markdown` begins on.
+    pub line: usize,
+    pub markdown: String,
+    /// The line to read on from when the section is longer than what was asked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_line: Option<usize>,
+}
+
+/// The source of the section under the heading `title`, with the smaller headings below it, from its heading or from
+/// `from_line`: whole lines, at most `max_bytes` of them and at least one. An empty title is the text before the first
+/// heading, and the title of a block is the section that holds it. `None` when there is neither.
+pub fn section_text(
+    body: &str,
+    title: &str,
+    from_line: Option<usize>,
+    max_bytes: usize,
+) -> Option<SectionText> {
+    let (_, sections) = outline(body);
+    let plain = |text: &str| text.trim_start_matches('#').trim().to_lowercase();
+    let (title, first, next_heading) = if plain(title).is_empty() {
+        (String::new(), 1, sections.first())
+    } else {
+        let holds_the_block = |section: &Section| {
+            let named = format!("“{}”", plain(title));
+            section
+                .shows
+                .iter()
+                .any(|shown| shown.to_lowercase().ends_with(&named))
+        };
+        let at = sections
+            .iter()
+            .position(|section| plain(&section.title) == plain(title))
+            .or_else(|| sections.iter().position(holds_the_block))?;
+        let own = &sections[at];
+        let next = sections[at + 1..]
+            .iter()
+            .find(|section| section.level <= own.level);
+        (own.title.clone(), own.line, next)
+    };
+    let past_the_end = next_heading.map_or(usize::MAX, |section| section.line);
+    let start = from_line.unwrap_or(first).max(first);
+    let mut markdown = String::new();
+    let mut next_line = None;
+    for (index, line) in body.split_inclusive('\n').enumerate() {
+        let number = index + 1;
+        if number < start {
+            continue;
+        }
+        if number >= past_the_end {
+            break;
+        }
+        if !markdown.is_empty() && markdown.len() + line.len() > max_bytes {
+            next_line = Some(number);
+            break;
+        }
+        markdown.push_str(line);
+    }
+    Some(SectionText {
+        title,
+        line: start,
+        markdown: markdown.trim_end().to_owned(),
+        next_line,
+    })
+}
+
+/// The name of what a block shows besides running text, with the title it was given: an ask names a drawing by its title.
 fn shown_by(block: &str) -> Option<String> {
     let first = block.trim_start();
     if let Some(directive) = first.strip_prefix(":::") {
@@ -383,7 +452,14 @@ fn shown_by(block: &str) -> Option<String> {
             .trim_start_matches(':')
             .split_whitespace()
             .next()?;
-        return Some(name.to_owned());
+        let title = directive
+            .lines()
+            .next()
+            .and_then(|line| line.split('"').nth(1));
+        return Some(match title {
+            Some(title) if !title.trim().is_empty() => format!("{name} “{}”", title.trim()),
+            _ => name.to_owned(),
+        });
     }
     let kind = match first {
         _ if first.starts_with("```") || first.starts_with("~~~") => "code",
@@ -530,6 +606,38 @@ mod tests {
         assert_eq!(
             move_block(DOC, "A note.", "With two paragraphs.", true).unwrap_err(),
             BlockError::SameBlock
+        );
+    }
+
+    #[test]
+    fn a_section_is_found_by_the_title_of_a_drawing_in_it() {
+        let body = "## One\n\nWords.\n\n## Two\n\n:::flow \"The timer thread\"\na -> b\n:::\n";
+
+        assert_eq!(outline(body).1[1].shows, ["flow “The timer thread”"]);
+        let read = section_text(body, "the timer thread", None, 1000).expect("a section");
+        assert_eq!(read.title, "Two");
+    }
+
+    #[test]
+    fn a_section_is_read_as_it_is_written_up_to_the_next_heading_of_its_level() {
+        let body = "Opening.\n\n## One\n\n```sh\n# not a heading\n```\n\n### Under it\n\nMore.\n\n## Two\n\nEnd.\n";
+        let read = |title, from, max| section_text(body, title, from, max);
+
+        let one = read("## one", None, 1_000).expect("found");
+        assert_eq!((one.line, one.next_line), (3, None));
+        assert_eq!(
+            one.markdown,
+            "## One\n\n```sh\n# not a heading\n```\n\n### Under it\n\nMore."
+        );
+        assert_eq!(read("", None, 1_000).expect("found").markdown, "Opening.");
+        assert_eq!(read("Three", None, 1_000), None);
+
+        let start = read("One", None, 14).expect("found");
+        assert_eq!(start.next_line, Some(6));
+        let rest = read("One", start.next_line, 1_000).expect("found");
+        assert_eq!(
+            rest.markdown,
+            "# not a heading\n```\n\n### Under it\n\nMore."
         );
     }
 

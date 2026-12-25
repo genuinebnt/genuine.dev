@@ -212,15 +212,32 @@ pub fn block_markdown(name: &str, args: &Map<String, Value>, body: &str) -> Resu
         opening.push(' ');
         opening.push_str(&written);
     }
-    let markdown = format!("{opening}\n{}\n:::", body.trim_matches('\n'));
-    let (_, problems) = directive::parse(&markdown);
-    match problems.first() {
-        Some(problem) => Err(format!(
-            "the block does not close properly: {}",
-            problem.message
-        )),
-        None => Ok(markdown),
-    }
+    let closed = |inside: &str| {
+        let markdown = format!("{opening}\n{}\n:::", inside.trim_matches('\n'));
+        let (_, problems) = directive::parse(&markdown);
+        problems.is_empty().then_some(markdown)
+    };
+    // A model writes the block's own lines too, although it is asked for the inside alone.
+    let whole = body
+        .trim()
+        .strip_suffix(":::")
+        .and_then(|inside| inside.split_once('\n'))
+        .filter(|(first, _)| {
+            first
+                .strip_prefix(":::")
+                .and_then(|rest| rest.split_whitespace().next())
+                == Some(spec.name)
+        });
+    let body = whole.map_or(body, |(_, inside)| inside);
+    closed(body)
+        .or_else(|| closed(body.trim().strip_suffix(":::")?))
+        .ok_or_else(|| {
+            format!(
+                "`body` is only what goes inside the block: the site writes the line that opens `:::{}` and the `:::` that \
+                 closes it. A `:::` inside `body` only opens or closes a smaller block in it",
+                spec.name
+            )
+        })
 }
 
 #[cfg(test)]
@@ -264,6 +281,22 @@ mod tests {
             }
         }
         forms
+    }
+
+    #[test]
+    fn a_body_written_with_its_own_opening_and_closing_lines_is_still_one_block() {
+        let args = serde_json::json!({ "title": "Reach" });
+        let written = |body: &str| block_markdown("chart", args.as_object().unwrap(), body);
+        let rows = "Level | Ticks\nLevel 0 | 7";
+        let alone = written(rows).unwrap();
+
+        assert_eq!(written(&format!("{rows}\n:::")).unwrap(), alone);
+        assert_eq!(
+            written(&format!(":::chart \"Reach\"\n{rows}\n:::\n")).unwrap(),
+            alone
+        );
+        let refused = written(&format!("{rows}\n:::@about a chart")).unwrap_err();
+        assert!(refused.contains("only what goes inside"), "{refused}");
     }
 
     #[test]
@@ -354,7 +387,7 @@ mod tests {
         assert!(err("callout", json!({ "colour": "red" }), "x").contains("takes no argument"));
         assert!(err("aside", json!({ "emoji": "🦀" }), "x").contains("needs the argument `name`"));
         assert!(err("eyebrow", json!({}), "x").contains("not a directive this site has"));
-        assert!(err("callout", json!({}), "x\n:::\n:::").contains("does not close"));
+        assert!(err("callout", json!({}), "x\n:::\n:::").contains("only what goes inside"));
     }
 
     #[test]

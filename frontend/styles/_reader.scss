@@ -183,6 +183,12 @@ html[data-word-spacing="wider"] { #{$reader-prose} { word-spacing: 0.16em; } }
     .fig-tall { display: block; max-block-size: none; }
   }
 }
+// A shape filled with a tint hides what runs under it, as paper does: a line is drawn to the middle of a circle, and through a
+// see-through one it crosses out the number in it.
+.fig-strip svg {
+  @each $hue in fnc, vio, grn, warn, bad { --#{$hue}-bg: color-mix(in srgb, var(--#{$hue}) 13%, var(--bg)); }
+  --acc-bg: color-mix(in oklab, var(--acc) var(--acc-mix), var(--bg));
+}
 // A line that joins two things carries the meaning of a drawing, and `--line` is a tone for frames: at 1.3 to 1 the boxes float
 // without their links. A hairline is a grid, and a dashed line without a head is a link that is not there yet; both stay quiet.
 .fig-strip :is(path, line, polyline)[stroke="var(--line)"]:is([marker-end], :not([stroke-dasharray], [stroke-width^="0."])) {

@@ -26,6 +26,12 @@ describe("runStatus", () => {
     expect(at(looked).doing).toBe("Waiting for the model");
   });
 
+  it("says how long a finished run worked, the model's own time included", () => {
+    const looked = reduce(running, { t: "tool_done", call: "c1", ok: true, ms: 13 });
+    const run = { id: "r1", state: { state: "done" as const }, steps: 2, usage: { input_tokens: 0, output_tokens: 0, cost_micros: 0 }, worked_ms: 41_000 };
+    expect(at(reduce(looked, { t: "finished", run })).endedAt).toBe(41_000);
+  });
+
   it("says what a running tool is on, with its note and count", () => {
     const view = reduce(running, { t: "progress", call: "c1", note: "reading matches", done: 3, total: 8 });
     expect(at(view).doing).toBe("Searching the site for “wal” · reading matches · 3 of 8");

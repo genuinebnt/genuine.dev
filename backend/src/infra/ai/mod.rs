@@ -18,7 +18,7 @@ pub mod senses;
 pub mod tools;
 pub mod warm;
 
-use agent_model_rig::Pricing;
+use agent_model_rig::{Pricing, Tokens};
 use futures_util::stream::{BoxStream, StreamExt};
 use rig_agent::agent::MultiTurnStreamItem;
 use rig_agent::run::response::PromptError;
@@ -379,22 +379,17 @@ pub struct Completed {
 /// The provider's counters as the usage log stores them; an unreported counter is 0. `charged` is what the model costs when
 /// its list price does not stand ([`prices::charged`]).
 pub(crate) fn usage_of(usage: &rig_core::completion::Usage, charged: Option<Pricing>) -> AiUsage {
-    let (input_tokens, output_tokens) = (
-        usage.input_tokens.unwrap_or(0),
-        usage.output_tokens.unwrap_or(0),
-    );
+    let tokens = Tokens::from(usage);
     AiUsage {
-        input_tokens,
-        output_tokens,
+        input_tokens: tokens.input,
+        output_tokens: tokens.output,
         cost_usd: match charged {
             // Millionths of a dollar fit a float exactly far beyond any real cost.
-            Some(pricing) => {
-                Some(pricing.cost_micros(input_tokens, output_tokens) as f64 / 1_000_000.0)
-            }
+            Some(pricing) => Some(pricing.cost_micros(tokens) as f64 / 1_000_000.0),
             None => usage.cost.as_ref().map(|cost| cost.total),
         },
-        cache_read_tokens: usage.cached_input_tokens.unwrap_or(0),
-        cache_write_tokens: usage.cache_creation_input_tokens.unwrap_or(0),
+        cache_read_tokens: tokens.cache_read,
+        cache_write_tokens: tokens.cache_write,
     }
 }
 

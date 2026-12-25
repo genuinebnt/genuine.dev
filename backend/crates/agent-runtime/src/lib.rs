@@ -1528,8 +1528,8 @@ fn last_request(messages: &[Message]) -> String {
         .unwrap_or_default()
 }
 
-/// How many times a call that failed before it said anything is tried again: a provider hiccup twice, a rate limit
-/// four times, because a per-minute limit (a free key) clears within a minute and the run is worth waiting for.
+/// How many times a call that failed before it said anything is tried again: a provider hiccup and a rate limit
+/// four times each, because a per-minute limit (a free key) clears within a minute and the run is worth waiting for.
 fn retries_for(class: ErrorClass, asked_ms: Option<u64>) -> u32 {
     match class {
         // A limit that resets further off than this is not the per-minute one (a free key's day is spent, say), and the
@@ -1553,8 +1553,9 @@ const BUDGET_RECHECK_EVERY: Duration = Duration::from_secs(20);
 const MAX_WIRE_ATTEMPTS_PER_RUN: u32 = 30;
 /// The same ceiling for one step: room for a route of two models to wait out a rate limit, and no more.
 const MAX_WIRE_ATTEMPTS_PER_STEP: u32 = 10;
-/// Two retries after a passing fault: a busy free model often refuses twice in a row, and one retry lost whole runs.
-const MODEL_RETRIES: u32 = 2;
+/// Retries after a passing fault. A busy free model turned away one call in three (2026-12-25): with two retries a run of
+/// fifteen steps was lost about as often as not, and a refused call costs nothing.
+const MODEL_RETRIES: u32 = 4;
 /// The most times one tool call is made when it keeps failing for a passing reason (plan §56).
 const MAX_TOOL_TRIES: u32 = 3;
 const TOOL_RETRY_AFTER: Duration = Duration::from_millis(500);
@@ -1568,8 +1569,8 @@ const MAX_RATE_LIMIT_WAIT_MS: u64 = 65_000;
 /// The longest a provider may ask a rate-limited call to wait and still be worth trying again.
 const MAX_RATE_LIMIT_HINT_MS: u64 = 120_000;
 
-/// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, 4 s...; a rate limit
-/// without a hint waits 5 s, 10 s, 20 s, 40 s so that four tries span a minute.
+/// How long to wait before retry number `attempt` (from 1): what the provider asked for, or 2 s, 4 s, 8 s, 16 s; a rate
+/// limit without a hint waits 5 s, 10 s, 20 s, 40 s so that four tries span a minute.
 fn retry_wait(class: ErrorClass, asked_ms: Option<u64>, attempt: u32) -> Duration {
     let (fallback, cap) = if class == ErrorClass::RateLimited {
         (
@@ -1577,7 +1578,7 @@ fn retry_wait(class: ErrorClass, asked_ms: Option<u64>, attempt: u32) -> Duratio
             MAX_RATE_LIMIT_WAIT_MS,
         )
     } else {
-        (2_000 * u64::from(attempt), MAX_RETRY_WAIT_MS)
+        (2_000 * (1u64 << (attempt - 1).min(3)), MAX_RETRY_WAIT_MS)
     };
     Duration::from_millis(asked_ms.unwrap_or(fallback).clamp(250, cap))
 }

@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::{failed, invalid};
 use super::journal;
@@ -147,9 +147,7 @@ async fn fetch_snapshot(
     dispatch: &dyn AdminDispatch,
     slug: &str,
 ) -> Result<Option<Value>, ToolError> {
-    if !safe_segment(slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(slug)?;
     let (status, doc) = dispatch
         .get(format!("{DOCS}/{slug}"))
         .await

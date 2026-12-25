@@ -19,6 +19,7 @@ export type NextStep =
   | "retry"
   | "retry_small"
   | "reword"
+  | "go_on"
   | "new_chat"
   | "reopen"
   | "ai_settings"
@@ -49,10 +50,12 @@ export type Entry = {
 
 const RETRY: Button = { label: "Retry", step: "retry" };
 const REWORD: Button = { label: "Edit the question", step: "reword" };
+const GO_ON: Button = { label: "Go on", step: "go_on" };
 const AI_SETTINGS: Button = { label: "Open AI settings", step: "ai_settings" };
 const AI_KEY: Button = { label: "Open AI settings", step: "ai_key" };
 const SMALL: Button = { label: "Use small model", step: "retry_small" };
 const LISTED = "Anything it already changed is listed under the answer.";
+const MORE = `“Go on” takes it up where it stopped, with as much again. ${LISTED}`;
 const KEPT = `Your message is kept. ${LISTED}`;
 
 export const CATALOGUE = {
@@ -72,10 +75,10 @@ export const CATALOGUE = {
   circuit_open: { place: "banner", tone: "warn", cause: "wait.circuit_open", what: "The model keeps failing", means: "Your run is waiting and goes on by itself when the model answers again. Nothing is lost.", next: { label: "Stop the run", step: "stop" }, also: AI_SETTINGS },
 
   // A run that stopped itself.
-  max_steps: { place: "inline", tone: "warn", cause: "run.max_steps", what: "It used all its steps before finishing", means: LISTED, next: RETRY, also: REWORD },
-  wall_time: { place: "inline", tone: "warn", cause: "run.wall_time", what: "It ran out of time before finishing", means: LISTED, next: RETRY, also: REWORD },
-  token_limit: { place: "inline", tone: "warn", cause: "run.tokens", what: "It reached this run’s size limit before finishing", means: LISTED, next: REWORD },
-  cost_limit: { place: "inline", tone: "warn", cause: "run.cost", what: "It reached this run’s spending limit before finishing", means: LISTED, next: REWORD },
+  max_steps: { place: "inline", tone: "warn", cause: "run.max_steps", what: "It used all its steps before finishing", means: MORE, next: GO_ON, also: REWORD },
+  wall_time: { place: "inline", tone: "warn", cause: "run.wall_time", what: "It ran out of time before finishing", means: MORE, next: GO_ON, also: REWORD },
+  token_limit: { place: "inline", tone: "warn", cause: "run.tokens", what: "It reached this run’s size limit before finishing", means: MORE, next: GO_ON, also: REWORD },
+  cost_limit: { place: "inline", tone: "warn", cause: "run.cost", what: "It reached this run’s spending limit before finishing", means: MORE, next: GO_ON, also: REWORD },
   tools_failing: { place: "inline", tone: "error", cause: "run.consecutive_tool_errors", what: "Its tools kept failing, so it stopped", means: LISTED, next: RETRY },
   same_failure: { place: "inline", tone: "error", cause: "run.repeated_failure", what: "The same step failed three times, so it stopped", means: `“{tool}” could not finish. ${LISTED}`, next: RETRY },
   going_in_circles: { place: "inline", tone: "warn", cause: "run.stagnation", what: "It was going in circles, so it stopped", means: LISTED, next: REWORD },

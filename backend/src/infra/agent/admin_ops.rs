@@ -3,6 +3,8 @@
 //! with its reason. A test reads the router's source and fails when an `/admin` route is in none of them, so a new endpoint
 //! cannot ship without the assistant being given it or told no.
 
+use agent_core::ToolErrorClass;
+use agent_ports::ToolError;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -1318,6 +1320,27 @@ pub(super) fn safe_segment(value: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '~'))
         && value != "."
         && value != ".."
+}
+
+/// Refuses a `slug` that no document can have. A small model now and then runs on past the end of one, so the part that could be
+/// an address is named: without it the model goes looking for a document it was given.
+pub(super) fn document_address(slug: &str) -> Result<(), ToolError> {
+    if safe_segment(slug) {
+        return Ok(());
+    }
+    let start: String = slug
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .collect();
+    let meant = if safe_segment(&start) {
+        format!(": send `{start}` alone if that is the one you mean")
+    } else {
+        String::new()
+    };
+    Err(ToolError {
+        class: ToolErrorClass::InvalidInput,
+        message: format!("`slug` is not a document address{meant}"),
+    })
 }
 
 /// The names of `path`'s placeholders, in order.

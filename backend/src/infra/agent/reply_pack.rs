@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::admin_ops::safe_segment;
+use super::admin_ops::document_address;
 use super::admin_pack::{AdminDispatch, WriteVerb};
 use super::docs_pack::invalid;
 use super::journal;
@@ -64,9 +64,7 @@ impl Planned {
 async fn plan(dispatch: &dyn AdminDispatch, args: &Value) -> Result<Planned, ToolError> {
     let args: Args =
         serde_json::from_value(args.clone()).map_err(|error| invalid(error.to_string()))?;
-    if !safe_segment(&args.slug) {
-        return Err(invalid("`slug` is not a document address"));
-    }
+    document_address(&args.slug)?;
     let parent = args.id.to_string();
     let Some(found) = locate(dispatch, &args.slug, &parent).await? else {
         return Err(invalid(format!(
