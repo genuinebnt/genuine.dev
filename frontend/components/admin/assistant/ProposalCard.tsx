@@ -12,6 +12,8 @@ import { useDialOnCard } from "./DialOnCard";
 import OpenFindings from "./OpenFindings";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { useReword } from "./useReword";
+import OrAs from "./OrAs";
+import type { BlockPlace } from "./useBlockPlaces";
 import WhatChanges from "./WhatChanges";
 
 /** Why an answer is asked for again when the server gave no reason. */
@@ -35,6 +37,7 @@ export default function ProposalCard({
   inChat = true,
   title,
   byKey = false,
+  place,
   onAllow,
   onRefuse,
   onTryAgain,
@@ -57,6 +60,8 @@ export default function ProposalCard({
   title?: string;
   /** ⌘↵ accepts it, in a place where no other card waits and the keys mean nothing else. */
   byKey?: boolean;
+  /** The change is one new block: the card is that block, drawn, with where it goes on its button. */
+  place?: BlockPlace;
   /** `words` are the owner's, when they edited the change first. */
   onAllow: (words?: string) => void;
   onRefuse: () => void;
@@ -66,6 +71,7 @@ export default function ProposalCard({
   onAskChange?: (words: string) => void;
 }) {
   const said = describeCall(call);
+  const change = said.change ?? (place && `Change the ${place.label.toLowerCase()}: `);
   const reword = useReword(call, editable);
   const dial = useDialOnCard(call.tool);
   const checks = useBrowserChecks([reword.call])(reword.call);
@@ -85,21 +91,22 @@ export default function ProposalCard({
     return () => window.removeEventListener("keydown", onKey);
   }, [byKey]);
   return (
-    <div className="ag-pd" role="group" aria-label={title ?? said.title}>
+    <div className={place ? "ag-pd ag-place" : "ag-pd"} role="group" aria-label={title ?? said.title}>
       <div className="h">
-        <span>{title ?? said.title}</span>
+        <span>{place?.label ?? title ?? said.title}</span>
+        {place && <small>{place.from}</small>}
         {inChat && dial.label}
       </div>
       {inChat && dial.opened}
       {reword.field}
-      {!reword.field && <WhatChanges call={reword.call} said={said} className="q" />}
+      {!reword.field && <WhatChanges call={reword.call} said={said} className="q" block={place?.name} />}
       {live && <p className="note">{LIVE_POST}</p>}
       <BasedOn askers={[asker]} />
       <OpenFindings findings={checks.finding ? [...(findings ?? []), checks.finding] : findings} />
       {unsent && <RefusedNote reason={unsent.reason ?? NOT_SENT} onRetry={unsent.answer === "accept" ? () => onAllow(reword.words) : onRefuse} />}
       <div className="k-ai-acts">
         <button className="go" type="button" disabled={blocked} data-tip={said.allow} onClick={() => onAllow(reword.words)}>
-          {said.accept ?? "Accept"}
+          {place?.insert ?? said.accept ?? "Accept"}
           {byKey && (
             <>
               <KeyHint>⌘</KeyHint>
@@ -115,8 +122,8 @@ export default function ProposalCard({
         <button type="button" data-tip={said.refuse} onClick={onRefuse}>
           Reject
         </button>
-        {onAskChange && said.change && !unsent && (
-          <button type="button" onClick={() => onAskChange(said.change!)}>
+        {onAskChange && change && !unsent && (
+          <button type="button" onClick={() => onAskChange(change)}>
             Ask for a change
           </button>
         )}
@@ -125,6 +132,7 @@ export default function ProposalCard({
             Try again
           </button>
         )}
+        {place && !unsent && <OrAs name={place.name} onPick={place.onAs} />}
       </div>
     </div>
   );

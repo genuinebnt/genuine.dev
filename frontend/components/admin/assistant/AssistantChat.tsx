@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { useViewport } from "../../../hooks/useViewport";
 import { FestivalLayer } from "../../FestivalLayer";
 import { useAssistantThread } from "./AssistantProvider";
-import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
+import { askedOf, changeStamp, isGoing, mayHaveChanged, notLet, waitingForOwner } from "../../../lib/agent/reducer";
 import { separatorLabel, startsNewStretch } from "../../../lib/agent/chatText";
 import { SentWith } from "./FileCard";
 import { SentWords } from "./PointedAt";
@@ -25,6 +25,10 @@ import { plural } from "../../../lib/plural";
 import Composer, { type Aim, type ComposerHandle } from "./Composer";
 import RunLine from "./RunLine";
 import PageProposal from "./PageProposal";
+import ProposalCard from "./ProposalCard";
+import ComingBlocks from "./ComingBlocks";
+import { WrittenAs } from "./OrAs";
+import { useBlockPlaces } from "./useBlockPlaces";
 import PartialCard from "./PartialCard";
 import InLine, { isInLine, messageState } from "./InLine";
 import PlanCard from "./PlanCard";
@@ -73,6 +77,7 @@ function Bot({
   onAim,
   onReply,
   onWrite,
+  onSay,
   onDecide,
   drafting,
 }: {
@@ -89,6 +94,8 @@ function Bot({
   onReply: (reply: Reply) => void;
   /** Puts words in the message box for the owner to finish. */
   onWrite: (text: string) => void;
+  /** Adds words to this run while it goes, or sends them. */
+  onSay: (text: string) => Promise<void>;
   onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>;
   /** The cards of the drafting jobs this answer offered. */
   drafting?: ReactNode;
@@ -97,6 +104,7 @@ function Bot({
   const { stop, keepWaiting, send } = useAssistantThread();
   const streaming = view.status === "streaming";
   const asked = waitingForOwner(view);
+  const places = useBlockPlaces(turn);
   useSourcesAhead(view);
   return (
     <div className={`bot${streaming ? " working" : ""}`}>
@@ -118,30 +126,41 @@ function Bot({
         {streaming && <PartialCard cards={view.partials} />}
         {view.text && (
           <div data-run={view.runId}>
-            <RichAnswer text={view.text} streaming={streaming} />
+            <RichAnswer text={view.text} streaming={streaming} placed={places.coming.length > 0} />
           </div>
         )}
+        {last && places.asked && places.written.length > 0 && !isGoing(view) && <WrittenAs names={places.written} onSay={(text) => void onSay(text)} />}
         {turn.planned && view.status === "done" && view.text && last && (
           <Closable name={`plan ${view.runId}`} folded="The plan is ready to run">
             <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />
           </Closable>
         )}
-        {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && <WaitingLines />}
+        {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && places.coming.length === 0 && <WaitingLines />}
         <WaitingCards
+          oneByOne={places.asked}
           calls={asked.map((item) => item.call)}
           askedOf={(call) => askedOf(view, call)}
-          card={(call) => (
-            <PageProposal call={call} asker={askedOf(view, call)} checks={view.checks?.[call.id]} unsent={asked.find((item) => item.call === call)?.unsent} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onAskChange={(words) => {
-              void onDecide(call.id, false);
-              onWrite(words);
-            }} />
-          )}
+          card={(call) => {
+            const unsent = asked.find((item) => item.call === call)?.unsent;
+            const place = places.placeOf(call, { say: onSay, refuse: (id) => onDecide(id, false) });
+            const answer = {
+              call,
+              asker: askedOf(view, call),
+              onAllow: (words?: string) => void onDecide(call.id, true, words),
+              onRefuse: () => void onDecide(call.id, false),
+              onAskChange: (words: string) => {
+                void onDecide(call.id, false);
+                onWrite(words);
+              },
+            };
+            if (!place) return <PageProposal {...answer} checks={view.checks?.[call.id]} unsent={unsent} />;
+            return <ProposalCard {...answer} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} place={place} />;
+          }}
           onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
         />
+        <ComingBlocks coming={places.coming} />
         {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} />}
-        {view.denied.length > 0 && (
-          <p className="ag-cnt">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>
-        )}
+        {notLet(view).length > 0 && <p className="ag-cnt">Couldn&apos;t use: {notLet(view).join(", ")}</p>}
         <CoverOffers view={view} />
         {drafting}
         {ENDINGS[view.status] && <p className="ag-cnt">{ENDINGS[view.status]}</p>}
@@ -301,7 +320,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                       <div className={state === "waiting" ? "me wait" : "me"}>
                         {turn.reply && <QuotedLine reply={turn.reply} />}
                         <SentWith files={turn.files} />
-                        <SentWords text={turn.text} />
+                        <SentWords text={turn.text} files={turn.files} />
                       </div>
                     ) : (
                       <Bot
@@ -315,6 +334,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                         onAim={(at, text) => composer.current?.goOnFrom(at, text)}
                         onReply={replyTo}
                         onWrite={(text) => composer.current?.setDraft(text)}
+                        onSay={async (text) => composer.current?.say(text)}
                         onDecide={(call, approve, words) => decide(turn.id, call, approve, words)}
                         drafting={drafting.jobs.get(turn.view.runId ?? "")?.map((id) => <DraftingCard key={id} id={id} stamp={drafting.stamp} say={(text) => composer.current?.submit(text)} />)}
                       />

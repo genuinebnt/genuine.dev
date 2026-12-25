@@ -14,12 +14,15 @@ import CoverOffers from "./covers/CoverOffers";
 import { SentWith } from "./FileCard";
 import { SentWords } from "./PointedAt";
 import ProposalCard from "./ProposalCard";
+import ComingBlocks from "./ComingBlocks";
+import { WrittenAs } from "./OrAs";
+import { useBlockPlaces } from "./useBlockPlaces";
 import RunCard from "./RunCard";
 import RunLine from "./RunLine";
 import QuotedLine from "./QuotedLine";
 import ReplyToSelection from "./ReplyToSelection";
 import Speaker from "./Speaker";
-import { askedOf, changeStamp, isGoing, mayHaveChanged, waitingForOwner } from "../../../lib/agent/reducer";
+import { askedOf, changeStamp, isGoing, mayHaveChanged, notLet, waitingForOwner } from "../../../lib/agent/reducer";
 import type { Reply } from "../../../lib/agent/reply";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
@@ -48,6 +51,7 @@ function Waiting() {
 function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, onDecide, onTryAgain, onRunPlan, onChanged, aboutSelection, composer, drafting }: { drafting?: ReactNode; turn: BotTurn; number: number; last: boolean; /** A later message was answered. */ over: boolean; composer?: RefObject<ComposerHandle | null>; steps: Steps; onStop: () => void; onKeepWaiting?: () => void; onRetry: () => void; onDecide: (call: string, approve: boolean, words?: string) => Promise<boolean>; onTryAgain: (call: string) => void; onRunPlan?: () => void; onChanged?: () => void; aboutSelection?: { fix: () => void; source: () => void } }) {
   const { view } = turn;
   const asked = waitingForOwner(view);
+  const places = useBlockPlaces(turn);
   useSourcesAhead(view);
   return (
     <>
@@ -70,10 +74,11 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
       {view.status === "streaming" && <PartialCard cards={view.partials} />}
       {view.text && (
         <div className="msg ai" data-run={view.runId}>
-          <RichAnswer text={view.text} streaming={view.status === "streaming"} />
+          <RichAnswer text={view.text} streaming={view.status === "streaming"} placed={places.coming.length > 0} />
         </div>
       )}
-      {!view.text && view.status === "streaming" && !view.held && view.pending.length === 0 && <Waiting />}
+      {composer && last && places.asked && places.written.length > 0 && !isGoing(view) && <WrittenAs names={places.written} onSay={(text) => void composer.current?.say(text)} />}
+      {!view.text && view.status === "streaming" && !view.held && view.pending.length === 0 && places.coming.length === 0 && <Waiting />}
       {turn.planned && onRunPlan && last && view.status === "done" && view.text && (
         <Closable name={`plan ${view.runId}`} folded="The plan is ready to run">
           <PlanCard estimate={view.estimate} busy={false} onRun={onRunPlan} />
@@ -90,23 +95,26 @@ function Bot({ turn, number, last, over, steps, onStop, onKeepWaiting, onRetry, 
         </div>
       )}
       {composer && view.text && view.status === "done" && (
-        <AnswerActions turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} onReply={(reply) => composer.current?.replyTo(reply)} />
+        <AnswerActions narrow turn={turn} last={last} onAskAgain={(place) => composer.current?.submit(turn.prompt, place)} onAim={(at, text) => composer.current?.goOnFrom(at, text)} onReply={(reply) => composer.current?.replyTo(reply)} />
       )}
       <WaitingCards
+        oneByOne={places.asked}
         calls={asked.map((item) => item.call)}
         askedOf={(call) => askedOf(view, call)}
         card={(call) => {
           const unsent = asked.find((item) => item.call === call)?.unsent;
-          return <ProposalCard call={call} asker={askedOf(view, call)} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} onAskChange={composer && ((words) => {
+          const place = composer && places.placeOf(call, { say: async (text) => composer.current?.say(text), refuse: (id) => onDecide(id, false) });
+          return <ProposalCard call={call} place={place ?? undefined} asker={askedOf(view, call)} findings={view.checks?.[call.id]} unsent={unsent && { answer: unsent }} onAllow={(words) => void onDecide(call.id, true, words)} onRefuse={() => void onDecide(call.id, false)} onTryAgain={() => onTryAgain(call.id)} onAskChange={composer && ((words) => {
             void onDecide(call.id, false);
             composer.current?.setDraft(words);
           })} />;
         }}
         onAnswer={(call, approve, words) => onDecide(call.id, approve, words)}
       />
+      <ComingBlocks coming={places.coming} />
       {/* Right where the cards were, so Undo is there as soon as the change is made. */}
       {view.runId && mayHaveChanged(view) && <Changes runs={[view.runId]} live={isGoing(view)} stamp={changeStamp(view)} onAdded={onChanged} />}
-      {view.denied.length > 0 && <p className="note">Couldn&apos;t use: {view.denied.map((item) => item.call.tool).join(", ")}</p>}
+      {notLet(view).length > 0 && <p className="note">Couldn&apos;t use: {notLet(view).join(", ")}</p>}
       <CoverOffers view={view} />
       {drafting}
       {ENDINGS[view.status] && <p className="note">{ENDINGS[view.status]}</p>}
@@ -175,7 +183,7 @@ export default function Transcript({
               <SentWith files={turn.files} />
               <div className={`msg me${state === "waiting" ? " wait" : ""}`}>
                 {turn.reply && <QuotedLine reply={turn.reply} />}
-                <SentWords text={turn.text} />
+                <SentWords text={turn.text} files={turn.files} />
               </div>
             </Fragment>
           );

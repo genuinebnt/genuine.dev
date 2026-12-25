@@ -1508,7 +1508,8 @@ proposal cards in order. The reader-facing companion stays separate (no history,
   Auto-apply); **quality tier** (small, balanced, best) with a cost estimate before sending. Sending while a run is going **queues** the
   message (it is shown as queued and can be cancelled); Esc stops the current run.
 - **Message actions.** Copy; **edit and resend** and **regenerate** (each creates a branch, shown as "‹ 2/3 ›"); pin; reply to it or to
-  words selected in it (2026-12-24, `docs/redesign/ReplyRateSearch.html`); quote into the draft; turn into a memory; "this was wrong" (stores the run as a candidate eval case). Branches are a tree through
+  words selected in it (2026-12-24, `docs/redesign/ReplyRateSearch.html`); quote into the draft; turn into a memory; thumbs with a reason, "this was wrong" among them (stores the
+  run as a candidate eval case; the others can become a rule, 2026-12-25, `docs/redesign/ReplyRateSearch.html`). Branches are a tree through
   `parent_message_id`; the run log already supports forking (§14, §15).
 - **Context drawer.** Shows exactly what the model was given: pinned memories, the document, the selection, retrieved posts, the style
   sheet, with a token meter. You can remove an item and re-send. When older turns are summarised to fit, the transcript says so and
@@ -3039,7 +3040,8 @@ and can stop.
 
 **71.3b Pointing and asking for blocks in a message** (asked by the owner 2026-12-24, board `redesign/ChatBlocks.html` approved 2026-12-25)
 - [x] (2026-12-25, `lib/agent/pointAt.ts`, `domain/parts.rs`, ADR 2026-12-25-the-words-of-a-message-are-what-it-points-at) P1 `@` points at a post, a series, or a section or drawing in a post, and the message carries it as it is when it is sent
-- [ ] P1 `/chart` and the other blocks inside a sentence, each with Data, Style and Where
+- [x] (2026-12-25, `lib/agent/blockAsk.ts`, `render::catalogue::asked`, ADR 2026-12-25-the-fields-of-a-block-are-lines-of-the-message) P1 `/chart` and the other blocks inside a sentence, each with Data, Style and Where. Not tried with a real model
+- [x] (2026-12-25, `lib/agent/blockPlaces.ts`, `useBlockPlaces.ts`) P1 The answer as drawn: a place for each block asked for that fills with the real one, Insert, Ask for a change, and "or as" another kind. Not tried with a real model
 
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
 Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.

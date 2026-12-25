@@ -20,7 +20,7 @@ export type ChatFilter =
 export type ChatSearch = { words: string; filters: ChatFilter[] };
 
 const HAS = { drawing: "a drawing", code: "code", file: "a file", link: "a link", change: "a change it made" } as const;
-const IS = { wrong: "marked wrong", waiting: "waiting for you" } as const;
+const IS = { liked: "liked", wrong: "marked wrong", waiting: "waiting for you" } as const;
 const LAST_DAYS = [7, 30];
 
 const isKey = <T extends object>(names: T, name: string): name is keyof T & string => Object.hasOwn(names, name);

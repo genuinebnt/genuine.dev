@@ -48,15 +48,14 @@ export function FileCard({ file, picture, sent, onRemove }: { file: Shown; /** W
   );
 }
 
-/** A picture the server keeps, read when it is shown: only the signed-in owner may open it, so an address will not do. */
-export function KeptFile({ file, onRemove }: { file: SentFile; onRemove?: () => void }) {
+/** Where a picture the server keeps can be shown from, read when it is needed: only the signed-in owner may open it, so an address will not do. */
+export function useKeptPicture(id: string | null): string | undefined {
   const [picture, setPicture] = useState<string>();
-  const shows = isPicture({ name: file.name, type: file.media_type });
   useEffect(() => {
-    if (!shows) return;
+    if (!id) return;
     const controller = new AbortController();
     let address: string | undefined;
-    void readFile(file.id, controller.signal)
+    void readFile(id, controller.signal)
       .then((blob) => {
         if (controller.signal.aborted) return;
         address = URL.createObjectURL(blob);
@@ -67,7 +66,13 @@ export function KeptFile({ file, onRemove }: { file: SentFile; onRemove?: () => 
       controller.abort();
       if (address) URL.revokeObjectURL(address);
     };
-  }, [file.id, shows]);
+  }, [id]);
+  return picture;
+}
+
+/** A file the server keeps. */
+export function KeptFile({ file, onRemove }: { file: SentFile; onRemove?: () => void }) {
+  const picture = useKeptPicture(isPicture({ name: file.name, type: file.media_type }) ? file.id : null);
   return <FileCard file={file} picture={picture} onRemove={onRemove} />;
 }
 

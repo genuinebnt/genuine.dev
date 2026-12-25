@@ -68,7 +68,19 @@ export default function ClearSessionDialog({ thread, onExport, onClose }: { thre
   const any = Object.values(parts).some(Boolean);
   return createPortal(
     <Scrim ref={leaveMotion} onClose={() => !clearing && onClose()}>
-      <div ref={dialogRef} className="ed-dialog narrow" role="dialog" aria-modal="true" aria-labelledby="clear-session-title">
+      <div
+        ref={dialogRef}
+        className="ed-dialog narrow"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="clear-session-title"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || clearing) return;
+          // Not for the chat behind it, where Escape stops a run or closes the pane.
+          event.stopPropagation();
+          onClose();
+        }}
+      >
         <div className="mh">
           <b id="clear-session-title">Clear a session</b>
         </div>

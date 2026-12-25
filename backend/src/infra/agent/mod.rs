@@ -3,6 +3,7 @@
 
 pub mod admin_ops;
 pub mod admin_pack;
+pub mod answer_ratings;
 pub mod artifacts;
 pub mod asm_pack;
 pub mod assistant;

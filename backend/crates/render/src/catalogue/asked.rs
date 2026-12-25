@@ -222,6 +222,32 @@ pub fn asked_blocks() -> Vec<AskedBlock> {
     drawn.chain(others).collect()
 }
 
+/// How the assistant reads a message that asks for blocks: what each name means, and the lines the message box writes under the
+/// words for what was filled in (`frontend/lib/agent/blockAsk.ts`).
+pub fn asked_guide() -> String {
+    let (told, own): (Vec<_>, Vec<_>) = asked_blocks().into_iter().partition(|block| {
+        block
+            .is
+            .is_some_and(|is| is != format!("`:::{}`", block.name))
+    });
+    let told: Vec<_> = told
+        .iter()
+        .map(|block| format!("/{} is {}", block.name, block.is.unwrap_or_default()))
+        .collect();
+    let own: Vec<_> = own.iter().map(|block| format!("/{}", block.name)).collect();
+    format!(
+        "A `/name` in the owner's message asks for that block, about the words it stands with: one block for each, in the order they \
+         come, and no others. {}. {} are the blocks of those names.\n\
+         Under the message, lines that begin \"Blocks asked for:\" say more about the first, second, … `/name`. `data` is what it shows: \
+         quoted words are the numbers or rows themselves, `picture` names the attached picture to read it from, and an @ the part of a \
+         post to take it from. `style` is how it should look; `like` an @ means the colours and wording of that block. `where` is its \
+         place in the post: `at the cursor`, or `after` or at the `end of` what an @ names, for which you are given the words to put it \
+         after. What is not said there is yours to choose. Use every number as it was given, and never repeat these lines in an answer or a post.",
+        told.join("; "),
+        own.join(", "),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +265,20 @@ mod tests {
             json,
             "frontend/lib/agent/askedBlocks.generated.json is stale: run `UPDATE_GENERATED=1 cargo test -p genuine-render catalogue`"
         );
+    }
+
+    #[test]
+    fn the_assistant_is_told_what_every_name_means() {
+        let guide = asked_guide();
+
+        for block in asked_blocks() {
+            assert!(
+                guide.contains(&format!("/{}", block.name)),
+                "{}",
+                block.name
+            );
+        }
+        assert!(guide.contains("/sequence is `:::mermaid` holding a `sequenceDiagram`"));
     }
 
     #[test]
