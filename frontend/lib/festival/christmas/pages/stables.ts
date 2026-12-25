@@ -209,10 +209,12 @@ export const stables: MakeOwnPage = (look) => {
         const there = u < 0.5;
         const x = -170 + 240 * (there ? smooth(u * 2.4 - 0.1) : 1 - smooth((u - 0.5) * 2.4 - 0.1));
         const going = Math.abs(Math.sin(u * TAU)) > 0.24;
-        const way = there ? 1 : -1;
-        if (!light) glow(g, x + way * 9, -14, 34, ink.lamp, 0.6);
+        // It turns round at both ends, and the lantern swings over with it.
+        const hand = Math.max(-1, Math.min(1, Math.sin(u * TAU) * 24));
+        const way = hand < 0 ? -1 : 1;
+        if (!light) glow(g, x + hand * 9, -14, 34, ink.lamp, 0.6);
         somebody(g, x, -0.6, 18 * way, elf(2), { near: 0.95, far: 0.2, step: going ? Math.sin(t * TAU) * 0.6 : 0.1 });
-        plate(g, x + way * 9 - 1.8, -12.4, 3.6, 5, 0.8, light ? c(ink.cream) : "rgb(255,226,150)", 0.5);
+        plate(g, x + hand * 9 - 1.8, -12.4, 3.6, 5, 0.8, light ? c(ink.cream) : "rgb(255,226,150)", 0.5);
         // Dust of hay in the light.
         const q = seeded(29);
         for (let i = 0; i < 34; i++) {
