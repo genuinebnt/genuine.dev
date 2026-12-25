@@ -27,6 +27,7 @@ import { TURN_MARKS } from "./turnMarks";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import LineIcon from "../ui/LineIcon";
+import { blockMark } from "./BlockIcon";
 
 /** The space between the bar and its block. */
 const GAP = 8;
@@ -89,7 +90,7 @@ function TurnMenu({ session, pos, node, close }: { session: EditorSession; pos: 
           <div key={option.item.id}>
             {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
             <MenuRow
-              glyph={option.item.icon}
+              {...blockMark(option.item)}
               tone={option.item.tone ?? "var(--vio)"}
               note={option.item.hint.split(",")[0]}
               disabled={!session.aiModel}
@@ -227,17 +228,17 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
         )}
         {asks && (
           <button type="button" className={`k-btn xs ghost ask${askOpen ? " on" : ""}`} aria-haspopup={inPlace ? undefined : "dialog"} aria-expanded={askOpen} disabled={!canAsk} data-tip={canAsk ? undefined : (session.aiReason ?? undefined)} onClick={toggleAsk}>
-            ✦ Ask
+            <LineIcon name="star" size={14} /> Ask
           </button>
         )}
         {hasSource && (
           <button type="button" className={`k-btn xs ghost${sourceOpen ? " on" : ""}`} onClick={() => void (sourceOpen ? editor.chain().closeSource().focus().run() : runAction("editor.openCode", { pos, window: phone }))}>
-            {sourceOpen ? "✕ Close" : "Edit source"}
+            {sourceOpen ? "Close source" : "Edit source"}
           </button>
         )}
         {turns && (
           <button type="button" className={`k-btn xs ghost${menu === "turn" ? " on" : ""}`} aria-haspopup="menu" aria-expanded={menu === "turn"} onClick={() => toggle("turn")}>
-            Turn into ▾
+            Turn into <LineIcon name="unfold" size={12} />
           </button>
         )}
         <button

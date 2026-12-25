@@ -77,14 +77,14 @@
     &::placeholder { color: var(--dim); }
   }
   .k-opt {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 8px;
-    font: 400 13.5px var(--sans); color: var(--mut); cursor: pointer;
+    display: flex; align-items: center; gap: 11px; min-block-size: 34px; padding: 6px 10px; border-radius: 8px;
+    font: 500 13.5px/1.35 var(--sans); color: var(--fg); cursor: pointer;
     &.mono { font-family: var(--mono); font-size: 12.5px; }
-    small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
-    &.on { background: color-mix(in oklab, var(--acc) 12%, transparent); color: var(--fg); }
-    &[aria-selected="true"] { color: var(--acc); font-weight: 600; }
+    small { margin-inline-start: auto; font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap; }
+    &.on { background: var(--raise); }
+    > svg { color: var(--acc); &:not(small + svg) { margin-inline-start: auto; } }
     &.none { color: var(--dim); cursor: default; }
-    @media (pointer: coarse) { align-items: center; min-block-size: 44px; }
+    @media (pointer: coarse) { min-block-size: 44px; }
   }
 }
 // In a dropdown a description that has no room beside its option stands under it, never over the edge.

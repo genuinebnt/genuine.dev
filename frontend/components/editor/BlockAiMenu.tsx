@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { blockAiActions, blockAnswerProblem, blockInstruction, explainQuestion, type BlockAiAction } from "../../lib/editor/blockMenu";
 import { askAboutSelection } from "./askAbout";
 import { fixDirectiveArguments } from "./blockAssist";
+import LineIcon from "../ui/LineIcon";
 import { moveInMenu } from "../ui/menuFocus";
 import type { EditorSession } from "./useEditorSession";
 
@@ -70,7 +71,9 @@ export function BlockAiMenu({ session, pos, node }: { session: EditorSession; po
               choose(action);
             }}
           >
-            <i>✦</i>
+            <i>
+              <LineIcon name="star" />
+            </i>
             <span>{action.label}</span>
           </button>
         ))}

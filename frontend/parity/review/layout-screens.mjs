@@ -919,6 +919,14 @@ export const SCREENS = [
       await p.locator(".rdl-panel:not(.rdl-menu)").waitFor();
     },
   }),
+  page("article-listen", MVCC, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".rdl-fab").click();
+      await p.getByRole("menuitem", { name: "Listen" }).click();
+      await p.getByRole("button", { name: "Back to Reading tools" }).waitFor();
+    },
+  }),
   page("appearance", "/", {
     widths: WIDE,
     open: async (p) => {
@@ -1159,6 +1167,12 @@ export const SCREENS = [
       await p.locator(".ed-sheet:visible").getByRole("button", { name: /Clarity/ }).click();
       await p.getByRole("button", { name: /compare$/i }).click();
       await p.getByRole("dialog", { name: /the same as part 2/ }).waitFor();
+    },
+  }),
+  admin("editor-writing-tip", "/admin/edit/writing-a-lock-free-queue-from-scratch", {
+    open: async (p) => {
+      await p.locator(".ProseMirror [data-message]").first().click();
+      await p.getByRole("menuitem", { name: "Turn off this rule" }).waitFor();
     },
   }),
   admin("editor-slash-menu", EDITOR, {

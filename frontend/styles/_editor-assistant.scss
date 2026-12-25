@@ -37,7 +37,7 @@
   // "Turn into" brings its own list, which in here is the menu's content rather than a second box inside it.
   .k-fld { margin: 0; }
   .k-fld-l { padding: 10px 10px 0; }
-  .ed-rows .mi { padding-inline: 10px; border-radius: 8px; }
+  .ed-rows .mi { padding-inline: 10px; border-radius: 8px; font: 500 13.5px/1.35 var(--sans); color: var(--fg); &:is(:hover, :focus-visible) { background: var(--raise); outline: 0; } }
 }
 // The block bar sits at the column's end, so what it opens lines up with that edge.
 .ed-ws .ed-bar .ag-menu { inset-inline: auto 0; top: calc(100% + 8px); }
@@ -314,7 +314,7 @@
     display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px; border-radius: 10px; width: 100%; text-align: start; font: 500 15px var(--sans); color: var(--fg);
     svg { width: 18px; height: 18px; color: var(--vio); flex: none; }
     .ic { width: 18px; flex: none; text-align: center; font: 600 11px var(--mono); color: var(--c, var(--vio)); }
-    small { margin-inline-start: auto; font: 500 11.5px var(--mono); color: var(--dim); }
+    small { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; font: 500 11.5px var(--mono); color: var(--dim); svg { width: 13px; height: 13px; color: inherit; } }
     &:disabled { opacity: 0.45; }
     &.hd { min-height: 30px; margin-top: 8px; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
     &.back { color: var(--mut); }

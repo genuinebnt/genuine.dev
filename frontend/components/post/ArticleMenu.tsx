@@ -22,6 +22,7 @@ export function ArticleMenu({
   epubFile,
   linkLabel,
   markdownLabel,
+  from,
   onContents,
   onOpen,
   onFocus,
@@ -41,6 +42,8 @@ export function ArticleMenu({
   /** The copy rows say how the copy went, so the list stays open under them. */
   linkLabel: string;
   markdownLabel: string;
+  /** What the reader has just come back from: its row has the focus again. */
+  from?: string | null;
   onContents: () => void;
   onOpen: (panel: ArticlePanel) => void;
   onFocus: () => void;
@@ -51,7 +54,11 @@ export function ArticleMenu({
 }) {
   const progress = useScrollProgress();
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true }), []);
+  const opened = useRef(from);
+  useEffect(() => {
+    const row = ref.current?.querySelector<HTMLElement>(`[data-opens="${opened.current}"]`) ?? ref.current?.querySelector<HTMLElement>("[role=menuitem]");
+    row?.focus({ preventScroll: true });
+  }, []);
   return (
     <div ref={ref} className="rdl-panel rdl-menu" role="menu" aria-label="This article" onKeyDown={(event) => dropdownKey(event, ref.current, onClose)}>
       {headings.length > 0 && (
@@ -60,18 +67,18 @@ export function ArticleMenu({
         </MenuRow>
       )}
       {canListen && (
-        <MenuRow icon="listen" note={listening ? "playing" : readingMin && `${readingMin} min`} onClick={() => onOpen("listen")}>
+        <MenuRow icon="listen" note={listening ? "playing" : readingMin && `${readingMin} min`} data-opens="listen" onClick={() => onOpen("listen")}>
           Listen
         </MenuRow>
       )}
-      <MenuRow icon="highlight" note={highlights || undefined} onClick={() => onOpen("highlights")}>
+      <MenuRow icon="highlight" note={highlights || undefined} data-opens="highlights" onClick={() => onOpen("highlights")}>
         Highlights
       </MenuRow>
-      <MenuRow icon="star" onClick={() => onOpen("companion")}>
+      <MenuRow icon="star" data-opens="companion" onClick={() => onOpen("companion")}>
         {canAsk ? "Ask about this article" : "Reading companion"}
       </MenuRow>
       <MenuDivider />
-      <MenuRow icon="text" onClick={() => onOpen("settings")}>
+      <MenuRow icon="text" data-opens="settings" onClick={() => onOpen("settings")}>
         Text and page
       </MenuRow>
       <MenuRow icon="focus" keys="F" role="menuitemcheckbox" aria-checked={focused} onClick={onFocus}>

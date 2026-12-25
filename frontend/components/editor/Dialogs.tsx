@@ -25,6 +25,7 @@ import { plural } from "../../lib/plural";
 import { Scrim } from "../ui/Scrim";
 import { Working } from "../admin/assistant/Progress";
 import CloseIcon from "../ui/CloseIcon";
+import { BlockIcon } from "./BlockIcon";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
@@ -475,7 +476,9 @@ export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: 
                         onMouseMove={() => at !== active && setPicked(at)}
                         onClick={() => onInsert(item)}
                       >
-                        <i aria-hidden="true">{item.icon}</i>
+                        <i aria-hidden="true">
+                          <BlockIcon item={item} size={14} />
+                        </i>
                         <span>
                           <Marked text={item.label} mark={mark} />
                         </span>

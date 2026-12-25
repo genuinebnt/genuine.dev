@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import LineIcon from "../ui/LineIcon";
 import { ProgressLine } from "../ui/ProgressLine";
 import { SPEEDS } from "../../lib/readAloud";
@@ -9,12 +10,13 @@ import type { ReadAloud } from "./useSpeech";
 const UNITS = { paragraph: { word: "paragraph", mark: "¶" }, sentence: { word: "sentence", mark: "Sentence" } };
 
 /** The Listen panel (ReaderPlus board): play or pause, where the voice is, speed, and skips. */
-export function ListenPanel({ listen, unit = "paragraph", className = "rdl-panel" }: { listen: ReadAloud; unit?: keyof typeof UNITS; className?: string }) {
+export function ListenPanel({ listen, unit = "paragraph", back, className = "rdl-panel" }: { listen: ReadAloud; unit?: keyof typeof UNITS; back?: ReactNode; className?: string }) {
   const { word, mark } = UNITS[unit];
   const started = listen.count > 0;
   const percent = started ? Math.round((listen.index / listen.count) * 100) : 0;
   return (
     <div className={`${className} rdl-listen ls`} role="group" aria-label="Listen">
+      {back}
       <div className="ls-top">
         <button className="ls-play" type="button" aria-label={listen.playing ? "Pause" : "Play"} onClick={listen.toggle}>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

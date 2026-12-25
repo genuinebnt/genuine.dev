@@ -22,7 +22,8 @@
   // The system palette takes the shade away.
   @media (forced-colors: active) { &:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }
 }
-.k-mi-line { inline-size: auto; block-size: 0; margin: 6px 10px; border: 0; border-block-start: 1px solid var(--line2); }
+// `[class]` puts it above the rule an article draws between its parts, where a menu opens inside the text.
+.k-mi-line[class] { inline-size: auto; block-size: 0; margin: 6px 10px; border: 0; border-block-start: 1px solid var(--line2); }
 :is(.k-mi-line, .k-mi-group) + .k-mi-line, .k-mi-line:is(:first-child, :last-child) { display: none; }
 .k-mi-group { padding: 7px 10px 5px; font: 600 10.5px/1.2 var(--mono); letter-spacing: 0.06em; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

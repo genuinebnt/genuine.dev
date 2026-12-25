@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FestivalLayer } from "./FestivalLayer";
 import { getNavigation, type Heading, type PostNavItem } from "../lib/api";
 import { useSignedIn } from "../lib/auth/useSignedIn";
@@ -24,6 +24,7 @@ import { ExportHighlights, HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
 import { ListenPanel } from "./post/ListenPanel";
+import { PanelBack } from "./post/PanelBack";
 import { FONTS, LINES } from "./post/readingOptions";
 import { ListenBar } from "./reader/ListenBar";
 import { PhoneReader } from "./reader/PhoneReader";
@@ -130,13 +131,14 @@ function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void;
  * The Aa panel. Zen swaps Font and Lines for the page colour and its own switches (Zen board); the rest is shared.
  * `position` is left out in a phone's sheet, which has no pill to put back. `finer` leaves out what a phone's `TextSheet` has already.
  */
-function ReadingSettings({ prefs, position, finer = false, className = "rdl-panel" }: { prefs: ReadingPrefs; position?: PillPosition; finer?: boolean; className?: string }) {
+function ReadingSettings({ prefs, position, finer = false, back, className = "rdl-panel" }: { prefs: ReadingPrefs; position?: PillPosition; finer?: boolean; back?: ReactNode; className?: string }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
   const zen = prefs.focusMode;
   // `site` shows as whichever mode the reader is already in.
   const page = prefs.zenPage === "site" ? (isLightTheme() ? "day" : "night") : prefs.zenPage;
   return (
     <div className={className} role="group" aria-label="Reading settings">
+      {back}
       <div className="k-lab">Reading</div>
       <ReadingPresets prefs={prefs} />
       {!finer && (
@@ -306,7 +308,7 @@ export function ReadingTools({
   const [panel, setPanel] = useState<PanelName | null>(null);
   const phone = useReadingBar();
   const [outline, setOutline] = useState(false);
-  // On a phone a panel opened from another one takes its place in the same sheet, with a way back to it.
+  // A panel opened from another one takes its place, with a way back to it.
   const [cameFrom, setCameFrom] = useState<PanelName | null>(null);
   // On a phone a panel is a sheet over the page; on a larger screen it is a popover beside the pill.
   const sheetView = outline ? "contents" : phone ? panel : null;
@@ -412,13 +414,14 @@ export function ReadingTools({
   /** One of the pill's panels: `shell` is the popover's class beside the pill, or the plain one inside a phone's sheet. */
   const drawPanel = (name: PanelName, shell: "rdl-panel" | "rdl-tool") => {
     const position = shell === "rdl-panel" ? placement.position : undefined;
+    const back = shell === "rdl-panel" && cameFrom === "menu" ? <PanelBack onBack={() => openFrom(name, "menu")} /> : undefined;
     switch (name) {
       case "menu":
         return <SheetMenu actions={actions} />;
       case "text":
         return <TextSheet prefs={prefs} onMore={() => openFrom("text", "settings")} />;
       case "settings":
-        return <ReadingSettings prefs={prefs} position={position} finer={shell === "rdl-tool"} className={shell} />;
+        return <ReadingSettings prefs={prefs} position={position} finer={shell === "rdl-tool"} back={back} className={shell} />;
       case "appearance":
         return (
           <div className={shell}>
@@ -443,15 +446,17 @@ export function ReadingTools({
             onForgetPicked={selection.forget}
             position={position}
             onJump={shell === "rdl-tool" ? (id) => leaveSheetFor(() => jumpToHeading(id)) : undefined}
+            back={back}
             className={shell}
           />
         );
       case "listen":
-        return <ListenPanel listen={listen} className={shell} />;
+        return <ListenPanel listen={listen} back={back} className={shell} />;
       case "highlights":
         return (
           <HighlightsPanel
             slug={slug}
+            back={back}
             className={shell}
             onPick={(id) => {
               if (shell === "rdl-tool") return leaveSheetFor(() => jumpToHighlight(id));
@@ -503,7 +508,8 @@ export function ReadingTools({
             linkLabel={linkLabel}
             markdownLabel={markdownLabel}
             onContents={() => (setPanel(null), setOutline(true))}
-            onOpen={setPanel}
+            from={cameFrom}
+            onOpen={(name) => openFrom("menu", name)}
             onFocus={() => (setPanel(null), writeReadingPrefs({ focusMode: !prefs.focusMode }))}
             onCopyLink={copyLink}
             onCopyMarkdown={() => void copyMarkdown()}
@@ -522,6 +528,7 @@ export function ReadingTools({
           {...placement.handlers}
           onClick={() => {
             if (placement.consumeDragClick()) return;
+            setCameFrom(null);
             setPanel(panel ? null : "menu");
           }}
         >

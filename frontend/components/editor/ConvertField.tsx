@@ -6,13 +6,16 @@ import { runAction } from "../../lib/actions/registry";
 import { soleImage } from "../../lib/editor/blocks";
 import { CONVERSION_MATRIX, SHAPE_LABEL, conversionInstruction, convertShapeOnly, meaningDelta, shapeOf, type Conversion, type MeaningDelta, type Shape } from "../../lib/editor/convert";
 import { moveInMenu } from "../ui/menuFocus";
+import LineIcon from "../ui/LineIcon";
+import type { MenuIconName } from "../ui/menuIcons";
+import { BLOCK_ICONS } from "./BlockIcon";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 
 type Proposal = { to: Shape; markdown: string; note: string; delta: MeaningDelta };
 
-/** The glyph a shape shows in the menu (board "Turn into"). */
-const SHAPE_ICON: Record<string, string> = { matrix: "▦", stack: "▥", grid: "◫", "icon-cards": "★", numbers: "1.", bullets: "•", cards: "▤", timeline: "◷", signals: "◈", "meta-pills": "◖", callout: "❡", details: "▸", quote: "”", prose: "¶", code: "</>", "code-project": "▤" };
+/** How a shape is marked in the menu: as its block is in the insert lists, which know two of them by another name. */
+const SHAPE_ICONS: Readonly<Record<string, MenuIconName>> = { ...BLOCK_ICONS, prose: "paragraph", "code-project": "folder" };
 
 /** The Markdown of one top-level block: a directive's own source, or what the codec writes for a list. */
 export function blockSource(session: EditorSession, node: Node): string {
@@ -99,7 +102,7 @@ export function ConvertField({ session, pos, node, label = "Turn into" }: { sess
   if (exact.length === 0 && (!aiModel || modelWritten.length === 0)) return null;
   const row = (conversion: Conversion, note: string, onClick?: () => void) => (
     <button key={conversion.to} type="button" role="menuitem" className={`mi${onClick ? "" : " dis"}`} disabled={!onClick} onClick={onClick}>
-      <i>{SHAPE_ICON[conversion.to] ?? "▢"}</i>
+      <i>{conversion.to === "numbers" ? "1." : <LineIcon name={SHAPE_ICONS[conversion.to] ?? "blocks"} />}</i>
       <span>{SHAPE_LABEL[conversion.to]}</span>
       <small>{note}</small>
     </button>

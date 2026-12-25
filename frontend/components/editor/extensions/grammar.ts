@@ -8,7 +8,9 @@ import { disabledStyleRules, setStyleRule } from "../../../lib/editor/styleSetti
 import { glossaryTerms, knownGlossaryTerms } from "../../../lib/editor/glossaryTerms";
 import { blockPassages, wordsInBlock } from "../../../lib/editor/blockProse";
 import { ignoreIdAt, readIgnored, rememberIgnored, styleRuleName } from "../../../lib/editor/ignoredIssues";
+import { lineIcon } from "../../../lib/lineIcon";
 import { onOutsidePress } from "../../../lib/outsidePress";
+import type { MenuIconName } from "../../ui/menuIcons";
 import { blockMarks, type BlockIssue } from "./blockMarks";
 
 export type GrammarOptions = {
@@ -91,18 +93,20 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
     const openPopover = (rect: DOMRect, flagged: Flagged) => {
       closePopover();
       popover = document.createElement("div");
-      popover.className = "ed-pop ed-list";
-      popover.style.maxWidth = "300px";
-      const message = document.createElement("span");
-      message.className = "gh";
-      message.style.textTransform = "none";
-      message.style.letterSpacing = "0";
+      popover.className = "ed-pop ed-list ed-advice";
+      popover.role = "menu";
+      popover.ariaLabel = flagged.message;
+      const message = document.createElement("p");
       message.textContent = flagged.message;
       popover.appendChild(message);
-      const addButton = (label: string, run: () => void) => {
+      const addButton = (icon: MenuIconName, label: string, run: () => void) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = label;
+        button.role = "menuitem";
+        button.className = "k-mi";
+        const name = document.createElement("span");
+        name.textContent = label;
+        button.append(lineIcon(icon), name);
         button.onmousedown = (event) => event.preventDefault();
         button.onclick = () => {
           closePopover();
@@ -110,21 +114,21 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
         };
         popover?.appendChild(button);
       };
-      const addAction = (label: string, run: () => Promise<void> | void) =>
-        addButton(label, () => void Promise.resolve(run()).then(() => storage.recheck()));
+      const addAction = (icon: MenuIconName, label: string, run: () => Promise<void> | void) =>
+        addButton(icon, label, () => void Promise.resolve(run()).then(() => storage.recheck()));
       const { style, fix, rule } = flagged;
       if (style?.sentence && fix === null) {
         const { sentence } = style;
-        addAction("Rewrite the sentence", () => storage.fixSentence(sentence, flagged.message));
+        addAction("star", "Rewrite the sentence", () => storage.fixSentence(sentence, flagged.message));
       }
-      if (fix !== null) addButton(style ? "Fix it" : `Change to “${fix}”`, () => flagged.replaceWith(fix));
-      addAction("Ignore", () => {
+      if (fix !== null) addButton("check", style ? "Fix it" : `Change to “${fix}”`, () => flagged.replaceWith(fix));
+      addAction("hide", "Ignore", () => {
         const ignored = readIgnored();
         ignored.add(flagged.ignoreKey);
         rememberIgnored(ignored);
       });
-      if (flagged.kind === "spelling") addAction("Add to dictionary", () => adminGrammarAddWord(flagged.words.trim()));
-      addAction("Turn off this rule", () => (style ? setStyleRule(rule as StyleKind, false) : adminGrammarSetRule(rule, false)));
+      if (flagged.kind === "spelling") addAction("book", "Add to dictionary", () => adminGrammarAddWord(flagged.words.trim()));
+      addAction("close", "Turn off this rule", () => (style ? setStyleRule(rule as StyleKind, false) : adminGrammarSetRule(rule, false)));
       document.body.appendChild(popover);
       // Under the words, or over them where the window ends, and never past its side.
       const { offsetWidth: width, offsetHeight: height } = popover;
