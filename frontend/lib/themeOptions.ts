@@ -129,6 +129,10 @@ export const THEME_OPTIONS = {
     animals: on("Animals", "The deer and the birds that moved in."),
     flowers: pick("Flowers", "Between the stones.", { few: "Few", normal: "Normal", many: "Many" }, "normal"),
   },
+  megacity: {
+    cat: on("Giant cat", "Made of light, on Home and at the footer."),
+    traffic: pick("Flying cars", "Between the towers on Home.", { few: "Few", normal: "Normal", many: "Many" }, "normal"),
+  },
 } satisfies Record<Outfit, Record<string, ThemeOption>>;
 
 export type OwnChoices = Record<string, boolean | string>;

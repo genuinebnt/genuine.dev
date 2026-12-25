@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
-import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { around, edge, ONE_SCENE, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { firs } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { onFacts } from "../onTools";
@@ -363,6 +363,7 @@ export const christmas: MakeCostume = (look, moving) => {
     tools: glassBall,
     lost: lostInTheSnow,
     empty: lostInTheSnow,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     search: snowySearch,
     lead: snowyLead,

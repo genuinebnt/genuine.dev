@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
@@ -225,6 +225,7 @@ export const spring: MakeCostume = (look, moving) => {
     ring: branchRing,
     tools: lanternButton,
     strip,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, grounds.besideTitle(part), moving, smaller(petals, 9, 0.8)),
     lost: grounds.adrift,
     empty: grounds.adrift,

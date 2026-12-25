@@ -6,7 +6,8 @@ import { twoDigits } from "../dates";
 import type { Place } from "../themeChoices";
 import { PHONE_QUERY } from "../phone";
 import { CONTROLS, DRAWN, contentsOf, hasEdge, pageScroll, placeOf, windowSize, type PagePlace } from "./measure";
-import { rightOfWords, roomIn } from "./room";
+import { rightOfWords, roomIn, roomWithin, stripOver } from "./room";
+import { sitePageAt } from "./sitePage";
 
 /** The lines beside the names of sections. */
 const LINES = ".k-sech .rule, .pa-part > i, .post-rule";
@@ -29,6 +30,8 @@ const READ = [ARTICLE, END, SERIES, PANEL].join();
 /** Where only the first of a stack is dressed while the owner has it calm. Every card at the side is dressed all the time. */
 const CALM = [ARTICLE, END, SERIES].join();
 const NOT_READ = `:not(:is(${READ}) *)`;
+/** What a phone has at the foot of the window. */
+const AT_FOOT = ".dock, .rdr-bar";
 /** The parts of a page a festival takes to, by what they are. */
 const PARTS: [PartKind, string][] = [
   ["tile", "main .ly-tl"],
@@ -44,9 +47,12 @@ const PARTS: [PartKind, string][] = [
   ["parts", "main :is(.sr-parts, .sq-parts)"],
   ["tools", ".rdl-fab"],
   LOST,
-  ["bar", ".dock, .rdr-bar"],
+  ["bar", AT_FOOT],
   // The Articles page: a computer's title row over the insights, a phone's filter row over the newest post.
   ["shelf", "main :is(.ly-head:has(+ .wri-ins), .pa-tools:has(+ .pa-list .pa-lead .pa-cv))"],
+  // Every other page: a computer's title row or its large card, and what a phone's page begins with.
+  ["place", "main :is(.ly-head:not(:has(+ .wri-ins)), .hero-pn, .xt-head, .su)"],
+  ["place", "main :is(.pa-head, .php-page > .pa-top:first-child)"],
 ];
 /** The admin's: on its panels and beside its titles, and none of it on a button, in a table or a chart, or on the text being written. */
 const ADMIN_PARTS: [PartKind, string][] = [
@@ -97,6 +103,7 @@ const SWITCH_OF: Record<Exclude<PartKind, "panel" | "card">, Place> = {
   ring: "ring",
   medal: "finished",
   shelf: "articles",
+  place: "places",
   heading: "admin",
   calendar: "admin",
   day: "admin",
@@ -112,9 +119,12 @@ const SWITCH_OF: Record<Exclude<PartKind, "panel" | "card">, Place> = {
   mark: "logo",
   date: "logo",
 };
+/** The title on a phone's Articles page. */
+const OF_ARTICLES = ":has(+ .pa-tools)";
 function switchOf(kind: PartKind, element: Element): Place {
   if (kind === "panel") return element.closest(".sp-sheet") ? "search" : "assistant";
   if (kind === "card") return element.closest(ARTICLE) ? "blocks" : "cards";
+  if (kind === "place" && element.matches(OF_ARTICLES)) return "articles";
   return SWITCH_OF[kind];
 }
 
@@ -200,17 +210,30 @@ const LAIN_ON = new Set<PartKind>(["card", "tile", "bar", "button"]);
 /** The parts whose drawing goes behind the words of the box they are in (`FestivalLayer behind`). */
 const BEHIND = new Set<PartKind>(["strip", "empty", "lead"]);
 /** The parts with a scene beside a title. */
-export const BESIDE_TITLE = new Set<PartKind>(["shelf", "heading", "calendar"]);
+export const BESIDE_TITLE = new Set<PartKind>(["shelf", "place", "heading", "calendar"]);
 /** The line under a phone's tabs, which stand so close over it that someone going along it would be hidden behind them. */
 const UNDER_TABS = ".hdr.paged > .k-line";
 /** Cards that have something on them already: a finished post has its medal, and the scene beside a title stands on the card under it. */
 const TAKEN = "section.done";
+/** Titles that do not stand in a row of their own: in a page's large card, or right on the page. */
+const NO_ROW = ".hero-pn, .su";
+/** The room beside a title. A phone that keeps a strip free over the title has it there, and then the controls under that title have none of their own. */
+function roomBeside(row: HTMLElement) {
+  const place = placeOf(row);
+  const strip = stripOver(row, place);
+  if (strip) return strip;
+  const title = row.matches(".pa-tools") ? (row.previousElementSibling as HTMLElement | null) : null;
+  if (title && stripOver(title, place)) return null;
+  return row.matches(NO_ROW) ? roomWithin(row, place) : roomIn(row, place);
+}
 
 function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>): Found[] {
   const onPhone = window.matchMedia(PHONE_QUERY).matches;
   const elements = all.map(([kind, where]) => [kind, (typeof where === "string" ? Array.from(document.querySelectorAll<HTMLElement>(where)) : where).filter((element) => !off.has(switchOf(kind, element)))] as const);
   const beside = elements.filter(([kind]) => BESIDE_TITLE.has(kind)).flatMap(([, rows]) => rows);
-  const rooms = new Map(beside.map((row) => [row, roomIn(row, placeOf(row))]));
+  const rooms = new Map(beside.map((row) => [row, roomBeside(row)]));
+  const page = sitePageAt(location.pathname);
+  const main = document.querySelector("main");
   const taken = new Set<Element>([...rooms.values()].flatMap((found) => found?.ground ?? []));
   return elements.flatMap(([kind, those]) =>
     those.map((element, index) => {
@@ -222,8 +245,9 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const rows = kind === "parts" ? rowsOf(element, place) : [];
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
-      return { kind, element, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    }).filter(({ element, box }) => !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+      return { kind, element, page, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, margin: kind === "bar" && main && element.matches(AT_FOOT) ? marginsOf(main).right : null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
+    // A card that is a phone page's title has the strip on its edge.
+    }).filter(({ element, box }) => !(kind === "card" && rooms.get(element)?.room.isStrip) && !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 
@@ -328,14 +352,20 @@ export type PageAir = Air & {
   /** Tells it that the page was scrolled. `clear` is asked about hundreds of flakes in each frame, so it does not look by itself. */
   follow: () => void;
 };
-/** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
-export function measureAir(main: Element, home: boolean): PageAir {
-  const { w, h } = windowSize();
+/** What stands on that is as high as this. */
+const ON_FOOT = 24;
+/** The box a page's words are in, and the margins beside it. */
+function marginsOf(main: Element) {
   const page = [...main.querySelectorAll(".ly-page, .php-page:not([data-side]), .hp")].find((each) => each.checkVisibility()) ?? main;
   const at = placeOf(page);
   const style = getComputedStyle(page);
-  const left = at.left + parseFloat(style.paddingLeft);
-  const right = w - (at.left + at.width - parseFloat(style.paddingRight));
+  return { left: at.left + parseFloat(style.paddingLeft), right: windowSize().w - (at.left + at.width - parseFloat(style.paddingRight)) };
+}
+/** Finds the page's empty places: its margins, the gaps beside an article, and the ground behind Home's cards. */
+export function measureAir(main: Element, home: boolean): PageAir {
+  const { w, h } = windowSize();
+  const { left, right } = marginsOf(main);
+  const foot = [...document.querySelectorAll(AT_FOOT)].find((each) => each.checkVisibility());
   const article = main.querySelector(".post-main");
   const column = article && placeOf(article);
   const gaps = column && column.left > left + 60 ? [[column.left - 26, column.left - 4], [column.left + column.width + 4, column.left + column.width + 26]] : [];
@@ -352,6 +382,7 @@ export function measureAir(main: Element, home: boolean): PageAir {
   const reachOf = (margin: number) => Math.min(margin - 1, DRIFTS);
   const margins = [left < NARROWEST ? null : { from: 0, to: reachOf(left) }, right < NARROWEST ? null : { from: w - reachOf(right), to: w }];
   const air: PageAir = {
+    page: sitePageAt(location.pathname),
     home,
     reading: gaps.length > 0,
     margins,
@@ -369,6 +400,7 @@ export function measureAir(main: Element, home: boolean): PageAir {
     },
     w,
     h,
+    ends: foot ? h - placeOf(foot).height - ON_FOOT : h,
     left,
     right,
     clear: (x, y) => {

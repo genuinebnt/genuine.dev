@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
@@ -317,6 +317,7 @@ export const nightSky: MakeCostume = (look, moving) => {
     ring: orbit,
     tools: planetButton,
     strip,
+    place: ONE_SCENE,
     shelf: site.besideTitle,
     lost: site.offTheChart,
     empty: site.offTheChart,

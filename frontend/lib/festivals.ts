@@ -122,6 +122,7 @@ export const SCENERY_NAME: Record<Scenery, string> = {
   clockwork: "Clockwork city",
   library: "Endless library",
   overgrown: "Overgrown city",
+  megacity: "Megacity",
   seasons: "Seasons",
   plain: "Plain",
   turns: "Take turns",
@@ -151,6 +152,7 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   clockwork: () => import("./festival/clockwork").then((m) => m.clockwork),
   library: () => import("./festival/library").then((m) => m.library),
   overgrown: () => import("./festival/overgrown").then((m) => m.overgrown),
+  megacity: () => import("./festival/megacity").then((m) => m.megacity),
 };
 export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
 

@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
@@ -278,6 +278,7 @@ export const winter: MakeCostume = (look, moving) => {
     rule: lines[own.line],
     ring: iceRing,
     tools: snowGlobe,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     lost: hut.nobodyIn,
     empty: hut.nobodyIn,

@@ -4,7 +4,13 @@ import { ownOf, setOption } from "./themeOptions";
 
 describe("the switches of a theme's parts", () => {
   it("come on, but for the line beside a series", () => {
-    expect([...placesOff({}, "christmas")]).toEqual(["beside"]);
+    expect(placesOf("christmas").filter((place) => !isOn({}, "christmas", place))).toEqual(["beside"]);
+  });
+
+  it("have none for other pages where a theme has one scene, and the page keeps no room for more", () => {
+    expect(placesOf("megacity")).toContain("places");
+    expect(placesOf("christmas")).not.toContain("places");
+    expect([...placesOff({}, "christmas")]).toEqual(["places", "beside"]);
   });
 
   it("have none for being calmer where that looks the same: there every card is dressed", () => {
@@ -21,8 +27,8 @@ describe("the switches of a theme's parts", () => {
   });
 
   it("name to the stylesheet only what the page itself makes ready for", () => {
-    const themes = switchPart(switchPart({}, "deep", "cards", false), "deep", "home", false);
-    expect(layoutOff(themes, "deep")).toBe("home");
+    const themes = switchPart(switchPart({}, "megacity", "cards", false), "megacity", "home", false);
+    expect(layoutOff(themes, "megacity")).toBe("home");
   });
 });
 

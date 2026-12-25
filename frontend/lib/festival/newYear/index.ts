@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
@@ -271,6 +271,7 @@ export const newYear: MakeCostume = (look, moving) => {
     ring: clock,
     tools: pocketWatch,
     strip,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, besideTitle(part), moving, smaller(confetti, 9, 0.7)),
     lost: morningAfter,
     empty: morningAfter,

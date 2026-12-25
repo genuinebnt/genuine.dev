@@ -1,3 +1,4 @@
+import { clear, comingFrom } from "../kit";
 import { TAU, haze, seeded, smooth, type Pen } from "../look";
 import { nightStars, THIN, isCorner, type Place, type Stand, type WorldTools } from "../worldTools";
 import type { OvergrownCity } from "./city";
@@ -19,7 +20,6 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
   const { streetSign, shelter, rack, bookBox, streetClock, deer, fox, hedgehog, mushrooms } = city;
   const { light, tone } = look;
   const { form, plate, at, label } = pens;
-  const clear = (colour: string) => colour.replace("rgb(", "rgba(").replace(")", ",0)");
   /** A colour that is gone at both ends of a stretch. */
   const thin = (g: Pen, x: number, w: number, colour: string, end = Math.min(THIN * 1.2, w * 0.3)) => {
     const G = g.createLinearGradient(x, 0, x + w, 0);
@@ -262,12 +262,7 @@ export function overgrownPlaces(plants: OvergrownPlants, garden: OvergrownGarden
       const from = phone ? 0 : w * 0.1;
       const y = (top + h) / 2 - (phone ? 6 : 10);
       const mid = phone ? w - 84 : Math.min(w - 260, besideNumber + 30);
-      const comes = (colour: string) => {
-        const G = g.createLinearGradient(from, 0, from + w * 0.26, 0);
-        G.addColorStop(0, clear(colour));
-        G.addColorStop(1, colour);
-        return G;
-      };
+      const comes = comingFrom(g, from, w * 0.26);
       land(g, from + w * 0.06, w * 1.1, y + 2, 38 * s);
       g.fillStyle = comes(c(ink.moss, 0.42, 0.24));
       g.fillRect(from, y, w, h - y);

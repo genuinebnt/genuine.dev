@@ -1,4 +1,4 @@
-import { PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -286,6 +286,7 @@ export const halloween: MakeCostume = (look, moving) => {
     ring: readingMoon,
     tools: pumpkinButton,
     strip,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7)),
     lost: site.nobodyHome,
     empty: site.nobodyHome,

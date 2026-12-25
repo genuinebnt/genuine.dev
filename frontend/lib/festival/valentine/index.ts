@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -301,6 +301,7 @@ export const valentine: MakeCostume = (look, moving) => {
     ring: roseRing,
     tools: seal,
     strip,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65)),
     lost: garden.undelivered,
     empty: garden.undelivered,

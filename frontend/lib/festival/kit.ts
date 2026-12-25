@@ -23,6 +23,16 @@ export const fadingEnds = (g: Pen, w: number, colour: Rgb, alpha: number) => alo
 /** The ground under a footer: strongest at both ends, where the things stand, and thin behind the words. */
 export const strongEnds = (g: Pen, w: number, colour: Rgb, alpha: number) => alongLine(g, w, colour, [[0, alpha], [0.24, alpha * 0.5], [0.5, alpha * 0.22], [0.76, alpha * 0.5], [1, alpha]]);
 
+/** The same colour, seen through completely: where a wash ends. */
+export const clear = (colour: string) => colour.replace("rgb(", "rgba(").replace(")", ",0)");
+/** Ground that comes from nothing at `from` and is all there `over` further on, in one colour after the other. */
+export const comingFrom = (g: Pen, from: number, over: number) => (colour: string) => {
+  const along = g.createLinearGradient(from, 0, from + over, 0);
+  along.addColorStop(0, clear(colour));
+  along.addColorStop(1, colour);
+  return along;
+};
+
 /** The pens one world is drawn with: every outline in `ink`, every colour moved from the page's own ground. */
 export function kit(look: Look, ink: Rgb) {
   const { light, tone } = look;

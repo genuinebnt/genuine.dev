@@ -1,6 +1,7 @@
 import type { Icon } from "./icon";
 import { seeded, type Box, type Look, type Pen } from "./look";
 import type { Sign } from "./sign";
+import type { SitePage } from "./sitePage";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
 export type PartKind =
@@ -22,6 +23,8 @@ export type PartKind =
   | "day"
   /** The room beside the Articles page's title, standing on the card under it. */
   | "shelf"
+  /** The room beside the title of any other page, or over it on a phone. */
+  | "place"
   /** What opens over a page: ⌘K, the assistant. */
   | "panel"
   /** ⌘K itself, whose top edge has room over it for something to stand on. */
@@ -43,6 +46,8 @@ export type PartKind =
 export type Part = {
   kind: PartKind;
   element: HTMLElement;
+  /** The page it is on, for a theme that has other things on each. */
+  page: SitePage;
   /** Its own box, with x and y at 0: a drawing never needs to know where on the page the part is. */
   box: Box;
   /** Which of its kind it is, so neighbours do not look alike. */
@@ -61,11 +66,14 @@ export type Part = {
   rows: { y: number; read: boolean }[];
   /**
    * For the row a page's title stands in: the stretch beside the title with nothing in it, how far down the ground is, and how far over the
-   * ground that row begins. A scene keeps to `w`, at the end of the row; `free` is how wide it would be without that limit.
+   * ground that row begins. A scene keeps to `w`, at the end of the row; `free` is how wide it would be without that limit. In a page's large
+   * card the room `isDeep`: a scene fills its height, and what is too much at the left fades out towards the words. A phone has a `isStrip`, from edge to edge.
    */
-  room: { x: number; w: number; floor: number; tall: number; free: number } | null;
+  room: Room | null;
   /** For a fact over ⌘K's rows: the row they stand in, from its own left edge, and how many come after it. */
   row: { x: number; w: number; after: number } | null;
+  /** For a phone's bar at the foot of the window, which the page scrolls away under: how wide the page's margin beside its words is. */
+  margin: number | null;
   /** How much is free over it: up to the box above it, or over the header to the edge of the window. */
   roomOver: () => number;
   /** Whether a stretch of it holds no words, for what hangs into a card. */
@@ -76,6 +84,7 @@ export type Part = {
   isClearOver: (area: Area) => boolean;
 };
 
+export type Room = { x: number; w: number; floor: number; tall: number; free: number; isDeep?: true; isStrip?: true };
 export type Area = { x: number; y: number; w: number; h: number };
 
 /** One drawing: `area` is the canvas it needs, measured from the part's top left corner. */
@@ -107,6 +116,8 @@ export type Strip = { from: number; to: number };
 export type Air = {
   w: number;
   h: number;
+  /** Where what comes down a margin has to be gone: a phone's bar at the foot of the window has something standing on it there. */
+  ends: number;
   /** The width of the page's own margins. */
   left: number;
   right: number;
@@ -116,6 +127,7 @@ export type Air = {
   sides: (Strip | null)[];
   /** Whether that is beside an article. */
   reading: boolean;
+  page: SitePage;
   /** Whether the page has Home's scene, in sight or not. */
   home: boolean;
   /** Whether Home's scene is in sight, so that anything may drift in front of it. */
@@ -148,6 +160,8 @@ export const NO_DAY = {
   moon: leftOut("Its day goes by the moon, so it is kept in the settings (`MOVING`)."),
   stars: leftOut("Meteors come on several nights of the year, and the calendar has no one day for them."),
 };
+/** Until every theme has a scene for each page, one stands beside the title of Articles. */
+export const ONE_SCENE = leftOut("It has one scene for a title, beside that of Articles.");
 /** Home's words begin right under its other corner. */
 export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page or spins a web there has a place over the headline.");
 export type Dress = (part: Part) => Drawing | null;

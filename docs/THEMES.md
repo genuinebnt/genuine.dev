@@ -20,7 +20,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 1. Name it in `frontend/lib/outfits.ts`; the type checker then asks for its name, its colour, its icon, its words and its drawings. A
    world is also a `Scenery` in `backend/src/domain/festivals.rs`.
 2. Draw it in a folder of its own under `frontend/lib/festival/`. Its Home scene has a dawn and a dusk: the sky is `twilight`, with the
-   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. In the light look lamps burn only at dusk and dawn. A world is made with `worldOf` and `worldTools`, which ask for each of
+   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. In the light look lamps burn only at dusk and dawn. A world is made with `worldCostume` and `worldTools`, which ask for each of
    its drawings by name. Its `alive.ts` has what makes it live:
    - `tale`: something in Home's scene that is a little further along every day of a festival, or every week of a world. Every chapter
      has to look different in both looks.
@@ -29,6 +29,11 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still. Beside the Articles title
    it is the other way round: what moves by its nature moves there, slowly, on a phone too.
+   A theme made of many places has another one on each page (`ONE_FOR_EVERY_PAGE` in `themeChoices.ts`; Megacity is the first): `districts` in
+   `worldCostume` has a scene for each page with a title and small things for the cards, the header and the margins of every page. A scene is a
+   `Vista` (`worldTools.ts`), one picture that runs on to the left as far as there is room: what matters is on its last 280 px, the ground is
+   at y 0 and it is 122 high. On a phone the same picture is a strip over the title, and the stylesheet keeps its room (`--fest-strip`). The
+   other themes say `ONE_SCENE` until they have theirs.
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
 5. Look at Home as real readers have it: `node scripts/theme-states.mjs <folder> <theme>` shows it with no, some and very many posts read, at
@@ -40,7 +45,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 ## What every theme fills in
 
 - The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
-- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
+- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `place`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
 
 ## Festivals
 
@@ -576,13 +581,39 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Assistant:** A flower whose leaves come out one by one while it works
 - **Its own options:** Robot (on); Animals (on); Flowers (Few, **Normal**, Many).
 
+### Megacity
+
+- **Home:** Streets to the horizon and a cat of light as high as forty floors; each post read lights more homes
+- **Over the days:** Somebody builds a rocket on the roof, a piece a week, until it flies
+- **Hidden on Home:** A dark window with a cursor blinking in it
+- **Dawn and dusk:** The towers light up floor by floor, then the streets between them
+- **Cards and buttons:** Every page has its own: a cat on the cooling fans, a rocket, lanterns, a netrunner, a hen, a frog; they wake when you point
+- **Blocks in articles:** A pipe round the corner of code and callouts, with something that belongs to the page on top
+- **Progress ring:** The ring of a space station; its windows light up as you read
+- **Articles:** A court with hundreds of homes and no floor in sight, with bridges and a lift, beside the title
+- **Other pages:** Each a district: space port, a town in a ring in orbit, old market, cyberspace, harbour, towns, a town under glass, metro, sign yard, painted wall, building site, post, power station
+- **Progress line:** The city grows behind a train as you read, up to the lift to orbit
+- **Search:** A netrunner at work on its edge, whom you send to find it; the city in the cards
+- **Section lines:** The city’s high line, with a train on it, a part of a rocket, a boat under glass or a courier, by the page
+- **Line beside a series:** The lift to orbit, with a stop at each part; the cabin waits at the next one
+- **Finished post:** A space station closes round the medal, and two ships come in
+- **Error pages:** The desert outside, the city small on the horizon, and a warning board by the road
+- **Footer:** Towers at one end, the desert and its lift to orbit at the other
+- **In the margins:** Another thing on every page: flying cars, socks off a line, lanterns, paper boats, balloons
+- **Logo and tab:** Headphones with cat ears on your picture, a tower and a cat on the tab and on the logo, which is yellow, red and cyan
+- **Menu colours:** Articles in yellow, Series in red, Wiki in cyan, Explore in violet
+- **Admin:** The vault by the Library, a station in orbit by the Calendar; nothing moves
+- **Assistant:** The city on one side and cyberspace on the other; two lights go round the star while it works
+- **Its own options:** Giant cat (on); Flying cars (Few, **Normal**, Many).
+
 ## Left out, and why
 
-- `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
-- `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `place`: It has one scene for a title, beside that of Articles. (Christmas, New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
+- `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
-- `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
-- `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
+- `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)

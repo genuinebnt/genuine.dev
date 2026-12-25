@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -54,6 +54,7 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     lost: place.lost,
     empty: place.lost,
     // No petal starts over the dragon: up there it would hang alone in an empty sky.
+    place: ONE_SCENE,
     shelf: (each) => withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75)),
     heading: place.besideLibrary,
     calendar: place.besideCalendar,

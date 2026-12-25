@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { doesAt } from "../../components/admin/settings/festivals/does";
 import { contrastRatio, parseHex } from "../contrast";
-import { PLACES, placesOf, type Place } from "../themeChoices";
+import { ONE_FOR_EVERY_PAGE, PLACES, placesOf, type Place } from "../themeChoices";
 import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
@@ -15,6 +15,7 @@ import { hourAt, type Hour } from "./hour";
 import { drawIcon } from "./icon";
 import { ICONS } from "./icons";
 import { lookOf } from "./look";
+import { TITLED, type SitePage } from "./sitePage";
 
 /**
  * The types make every theme fill in every part of `Costume`. This checks what a type cannot: that each part really draws something, and
@@ -68,13 +69,13 @@ const partOf = (kind: PartKind, index: number): Part => ({
   kind,
   element: { matches: () => false, querySelector: () => null } as unknown as HTMLElement,
   box: { x: 0, y: 0, w: kind === "avatar" ? 34 : 620, h: kind === "avatar" ? 34 : kind === "parts" ? 700 : 150, r: 12 },
-  index, sheetX: 400, isBlock: false, isCalm: false, share: 0.6, fresh: false,
+  index, page: "home", sheetX: 400, isBlock: false, isCalm: false, share: 0.6, fresh: false,
   rows: [60, 180, 300].map((y, i) => ({ y, read: i < 2 })),
   room: { x: 200, w: 400, floor: 150, tall: 140, free: 400 },
   row: { x: 0, w: 620, after: index },
-  roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
+  margin: null, roomOver: () => 90, isEmpty: () => true, isBare: () => true, isClearOver: () => true,
 });
-const AIR: Air = { w: 1440, h: 900, left: 120, right: 120, margins: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], sides: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], reading: false, home: true, overScene: true, clear: () => "margin" };
+const AIR: Air = { w: 1440, h: 900, ends: 900, left: 120, right: 120, margins: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], sides: [{ from: 0, to: 44 }, { from: 1396, to: 1440 }], page: "home", reading: false, home: true, overScene: true, clear: () => "margin" };
 const FOOTER = { w: 1440, field: { x: 900, y: 80, w: 400, h: 60, r: 10 }, bars: [{ x: 200, y: 260, w: 12, h: 40, r: 2 }], ground: 300, isLow: false };
 /** The parts that an option of some theme is about. */
 const WITH_OPTIONS = ["card", "rule", "avatar", "lost", "parts"] as const satisfies PartKind[];
@@ -154,6 +155,20 @@ describe.each(THEMES)("the theme %s", (theme) => {
       const costume = costumes.get(theme)!(light, undefined, undefined, true);
       const scene = drawnFor(costume.parts.shelf)!({ ...partOf("shelf", 0), room: { ...stretch, floor: 150, tall: 140 } })!;
       expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => scene.move?.(g, share * costume.period))))).toBe(true);
+    }
+  });
+
+  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme))("has another scene and other small things on every page, and each scene moves", () => {
+    for (const light of [true, false]) {
+      const { parts, air, period } = costumes.get(theme)!(light, undefined, undefined, true);
+      const wide = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
+      const beside = TITLED.map((page) => drawnFor(parts.place)!({ ...partOf("place", 0), page, room: wide })!);
+      expect(allDiffer(beside.map(({ still }) => notesFrom((g) => still!(g))))).toBe(true);
+      for (const { move } of beside) expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * period))))).toBe(true);
+      const pages: SitePage[] = ["home", "articles", "post", ...TITLED];
+      const onCards = (page: SitePage) => notesFrom((g) => [0, 1, 2, 3].forEach((index) => dressed(parts, { ...partOf("card", index), page })?.still?.(g)));
+      expect(allDiffer(pages.map(onCards))).toBe(true);
+      expect(allDiffer(pages.map((page) => notesFrom((g) => air(g, 1, { ...AIR, page }))))).toBe(true);
     }
   });
 
@@ -246,6 +261,8 @@ it("docs/THEMES.md says what the themes have (`npx vitest run lib/festival/theme
   await expect(guide()).toMatchFileSnapshot(path.join(FRONTEND, "../docs/THEMES.md"));
 });
 
+/** How high the strip is that a phone's page keeps for its scene. */
+const STRIP = 92;
 /** The page takes these colours from the stylesheet, so that they are right from the first paint and no script has to run for them. */
 const colourStyles = () =>
   [
@@ -254,7 +271,7 @@ const colourStyles = () =>
       const { light, dark } = ICONS[theme].colours;
       const set = (names: string[]) => names.map((name, i) => `--${name}: light-dark(${light[i]}, ${dark[i]});`).join(" ");
       const where = (place: Place) => `html[data-festival="${theme}"]:not([data-festival-off~="${place}"])`;
-      return [`${where("menu")} { ${set(["area-writing", "area-series", "area-wiki", "area-explore"])} }`, `${where("logo")} { ${set(["mark-a", "mark-b", "mark-c"])} }`];
+      return [`${where("menu")} { ${set(["area-writing", "area-series", "area-wiki", "area-explore"])} }`, `${where("logo")} { ${set(["mark-a", "mark-b", "mark-c"])} }`, ...(ONE_FOR_EVERY_PAGE.includes(theme) ? [`${where("places")} { --fest-strip: ${STRIP}px; }`] : [])];
     }),
     "",
   ].join("\n");

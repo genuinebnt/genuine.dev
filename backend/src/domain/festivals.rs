@@ -176,6 +176,8 @@ pub enum Scenery {
     Library,
     /// A city that plants have taken back.
     Overgrown,
+    /// A city without an end, and another part of it on every page.
+    Megacity,
     /// Winter, spring and autumn, each in its own days.
     #[default]
     Seasons,
