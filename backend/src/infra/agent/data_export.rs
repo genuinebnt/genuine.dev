@@ -67,8 +67,8 @@ async fn conversations(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppEr
     .await?;
     let mut files = BTreeMap::new();
     for (id, title, started) in threads {
-        let turns: Vec<(String, Option<String>)> = sqlx::query_as(
-            "select prompt, answer from agent_thread_turns
+        let turns: Vec<(Option<String>, String, Option<String>)> = sqlx::query_as(
+            "select reply_quote, prompt, answer from agent_thread_turns
              where run_id in (select w.run_id from agent_turns_of($1) w) order by created_at",
         )
         .bind(id)
@@ -147,10 +147,19 @@ fn conversation_path(id: Uuid, title: &str, started: OffsetDateTime) -> String {
 }
 
 /// The owner's questions as quotes, the answers as written: the same shape as the chat's own Export button.
-fn transcript(title: &str, turns: &[(String, Option<String>)]) -> String {
+/// Each turn is the words it replied to, the question and the answer.
+fn transcript(title: &str, turns: &[(Option<String>, String, Option<String>)]) -> String {
     let mut text = format!("# {title}\n");
-    for (prompt, answer) in turns {
+    for (quote, prompt, answer) in turns {
         text.push('\n');
+        for line in quote.iter().flat_map(|quote| quote.lines()) {
+            text.push_str("> > ");
+            text.push_str(line);
+            text.push('\n');
+        }
+        if quote.is_some() {
+            text.push_str(">\n");
+        }
         for line in prompt.trim().lines() {
             text.push_str("> ");
             text.push_str(line);
@@ -191,14 +200,15 @@ mod tests {
     fn a_conversation_reads_as_questions_quoted_and_answers_plain() {
         let turns = [
             (
+                None,
                 "Why a ring?\nAnd how big?".to_owned(),
                 Some("It never grows.\n".to_owned()),
             ),
-            ("And then".to_owned(), None),
+            (Some("never grows".to_owned()), "And then".to_owned(), None),
         ];
         assert_eq!(
             transcript("Rings", &turns),
-            "# Rings\n\n> Why a ring?\n> And how big?\n\nIt never grows.\n\n> And then\n"
+            "# Rings\n\n> Why a ring?\n> And how big?\n\nIt never grows.\n\n> > never grows\n>\n> And then\n"
         );
     }
 

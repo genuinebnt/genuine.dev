@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug};
 use genuine_dev::infra::agent::findings::TookIn;
-use genuine_dev::infra::agent::threads::{self, Ending};
+use genuine_dev::infra::agent::reply::{self, Reply};
+use genuine_dev::infra::agent::threads::{self, Asked, Ending};
 use genuine_dev::infra::content_backup::{export, import};
 use genuine_dev::infra::repo::PgContentRepository;
 use genuine_dev::infra::seed_control;
@@ -396,11 +397,27 @@ async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_c
         .await
         .unwrap()
         .unwrap();
-    answered(&source, copy, Some(two), "three").await;
+    let three = Uuid::now_v7();
+    let about = Reply {
+        run: one,
+        quote: Some("an answer".to_owned()),
+    };
+    let held = stores(&source);
+    let passage = reply::passage(&held, copy, &about).await.unwrap();
+    let asked = Asked {
+        replies_to: passage.map(|passage| passage.of),
+        ..Asked::of("three")
+    };
+    threads::begin_turn_after(&held, copy, three, Some(two), asked)
+        .await
+        .unwrap();
+    finish(&source, three).await;
     let backup = export::snapshot(&source).await.unwrap();
 
     let restored = fresh_database().await;
     import::import(&restored, &backup, true).await.unwrap();
+    let replied = reply::of(&stores(&restored), three).await.unwrap();
+    assert_eq!(replied, Some(about));
     assert_eq!(shown(&restored, thread).await, ["one", "two"]);
     assert_eq!(shown(&restored, copy).await, ["one", "two", "three"]);
 
@@ -428,19 +445,18 @@ async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_c
 
 async fn answered(pool: &PgPool, thread: Uuid, after: Option<Uuid>, prompt: &str) -> Uuid {
     let run = Uuid::now_v7();
-    threads::begin_turn_after(&stores(pool), thread, run, after, prompt, &[])
+    threads::begin_turn_after(&stores(pool), thread, run, after, Asked::of(prompt))
         .await
         .unwrap();
-    threads::end_turn(
-        &stores(pool),
-        run,
-        "an answer",
-        Ending::Finished,
-        &TookIn::default(),
-    )
-    .await
-    .unwrap();
+    finish(pool, run).await;
     run
+}
+
+async fn finish(pool: &PgPool, run: Uuid) {
+    let took = TookIn::default();
+    threads::end_turn(&stores(pool), run, "an answer", Ending::Finished, &took)
+        .await
+        .unwrap();
 }
 
 async fn shown(pool: &PgPool, thread: Uuid) -> Vec<String> {

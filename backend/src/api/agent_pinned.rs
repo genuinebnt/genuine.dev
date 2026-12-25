@@ -16,6 +16,7 @@ use super::state::RunPool;
 use super::{ApiError, AppState};
 use crate::infra::agent::files;
 use crate::infra::agent::pinned_answers::{self, Pinned, PinnedAnswer};
+use crate::infra::agent::reply;
 use crate::infra::agent::stores::Stores;
 
 const PINNED: &str = "/admin/agent/pinned";
@@ -94,6 +95,7 @@ async fn ask_again(
         "thread": card.thread_id,
         "instead_of": run,
         "files": kept,
+        "reply_to": reply::of(&stores, run).await?,
         "mode": "ask",
     });
     put_in_line(&pool, &stores, user.user_id, Uuid::now_v7(), &request).await?;

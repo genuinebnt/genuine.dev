@@ -262,8 +262,8 @@ pub async fn lay_down(
         .await?;
     }
     sqlx::query(
-        "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, given, outside_text)
-         select $2, $3, after_run, prompt, given, outside_text from agent_thread_turns where run_id = $1",
+        "insert into agent_thread_turns (run_id, thread_id, after_run, prompt, reply_to, reply_quote, given, outside_text)
+         select $2, $3, after_run, prompt, reply_to, reply_quote, given, outside_text from agent_thread_turns where run_id = $1",
     )
     .bind(old)
     .bind(new.0)

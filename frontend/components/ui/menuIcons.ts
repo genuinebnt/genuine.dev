@@ -51,6 +51,7 @@ export const MENU_ICONS = {
   palette: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 0v12M8 5h4.5M8 8h6M8 11h4.5",
   share: "M8 10V2.5M5 5.2 8 2.3l3 2.9M3 8.5v5h10v-5",
   pin: "M5.5 2.5h5M6.3 2.5v4L4 9.5h8L9.7 6.5v-4M8 9.5v4.3",
+  reply: "M6 4.5 2.5 8 6 11.5M2.5 8h7a4 4 0 0 1 4 4",
   chat: "M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z",
   undo: "M6 4 3 7l3 3M3 7h6.5a3.5 3.5 0 0 1 0 7H7",
   pause: "M5.5 3.5v9M10.5 3.5v9",

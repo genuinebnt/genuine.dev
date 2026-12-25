@@ -6,6 +6,7 @@ import { searchParams, type ChatSearch } from "./chatFilters";
 import type { SentFile } from "./files";
 import type { Given } from "./given";
 import type { RunView } from "./reducer";
+import type { Reply } from "./reply";
 import type { StoredWaiting } from "./waiting";
 
 /** A conversation as the history list shows it. */
@@ -56,7 +57,7 @@ export const aboutWord = (scope: ThreadSummary["about_scope"]) => (scope === "do
 export type ThreadView = "chats" | "archived" | "deleted";
 
 /** One question and its answer, as the server stored them. */
-export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The posts it offered covers for, by slug. */ covers?: string[]; /** Its run changed something, so there are changes to list under the answer. */ changed?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[] };
+export type StoredTurn = { run_id: string; prompt: string; answer: string | null; status: "running" | "finished" | "failed" | "stopped"; created_at: string; flagged?: boolean; flag_note?: string; /** Its run held words the owner did not write, which the answer may repeat; known once the turn has ended. */ outside_text?: boolean; /** The posts it offered covers for, by slug. */ covers?: string[]; /** Its run changed something, so there are changes to list under the answer. */ changed?: boolean; /** The runs asked at this same point, oldest first, this one among them. */ versions?: string[]; given?: Given[]; files?: SentFile[]; reply_to?: Reply | null };
 
 export type ThreadDetail = ThreadSummary & {
   /** The turns of the way the conversation now goes. */

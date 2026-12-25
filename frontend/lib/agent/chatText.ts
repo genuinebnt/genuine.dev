@@ -20,13 +20,15 @@ export function separatorLabel(at: number, now: Date): string {
   return `${day} · ${formatTime(moment, { local: true })}`;
 }
 
-type Said = { role: "me"; text: string } | { role: "bot"; text: string };
+type Said = { role: "me"; text: string; /** The words of an earlier answer it replied to. */ quote?: string } | { role: "bot"; text: string };
 
-/** A conversation as Markdown the owner can keep: their questions as quotes, the answers as written. */
+const quoted = (text: string, mark: string) => text.trim().split("\n").map((line) => `${mark} ${line}`);
+
+/** A conversation as Markdown the owner can keep: their questions as quotes, what one replied to as a quote inside it, the answers as written. */
 export function transcriptMarkdown(title: string, turns: Said[]): string {
   const body = turns
     .filter((turn) => turn.text.trim())
-    .map((turn) => (turn.role === "me" ? turn.text.trim().split("\n").map((line) => `> ${line}`).join("\n") : turn.text.trim()))
+    .map((turn) => (turn.role === "me" ? [...(turn.quote ? [...quoted(turn.quote, "> >"), ">"] : []), ...quoted(turn.text, ">")].join("\n") : turn.text.trim()))
     .join("\n\n");
   return `# ${title}\n\n${body}\n`;
 }

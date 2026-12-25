@@ -1507,8 +1507,8 @@ proposal cards in order. The reader-facing companion stays separate (no history,
   `/review`, `/rewrite`, `/cover`, `/remember`, `/run`, `/forget`); paste or drop an image (alt text, critique); **mode** (Ask, Edit,
   Auto-apply); **quality tier** (small, balanced, best) with a cost estimate before sending. Sending while a run is going **queues** the
   message (it is shown as queued and can be cancelled); Esc stops the current run.
-- **Message actions.** Copy; **edit and resend** and **regenerate** (each creates a branch, shown as "‹ 2/3 ›"); pin; quote into the
-  draft; turn into a memory; "this was wrong" (stores the run as a candidate eval case). Branches are a tree through
+- **Message actions.** Copy; **edit and resend** and **regenerate** (each creates a branch, shown as "‹ 2/3 ›"); pin; reply to it or to
+  words selected in it (2026-12-24, `docs/redesign/ReplyRateSearch.html`); quote into the draft; turn into a memory; "this was wrong" (stores the run as a candidate eval case). Branches are a tree through
   `parent_message_id`; the run log already supports forking (§14, §15).
 - **Context drawer.** Shows exactly what the model was given: pinned memories, the document, the selection, retrieved posts, the style
   sheet, with a token meter. You can remove an item and re-send. When older turns are summarised to fit, the transcript says so and

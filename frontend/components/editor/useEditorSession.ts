@@ -75,6 +75,7 @@ import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
 import { isConnectionDown, isNetworkError, markConnectionDown, subscribeConnection } from "../../lib/connection";
 import type { StyleKind } from "../../lib/editor/styleChecks";
+import type { Reply } from "../../lib/agent/reply";
 import { reportTyping } from "../../lib/agent/typing";
 import { draftForNewPost, type JournalEntry } from "../../lib/agent/journal";
 import { editorExtensions } from "./extensions";
@@ -995,9 +996,9 @@ export function useEditorSession(initial: EditDoc) {
    */
   const sendAssistant = assistant.send;
   const sendChat = useCallback(
-    (message: string, shown: string = message) => {
+    (message: string, shown: string = message, reply?: Reply | null) => {
       restoreContext(DRAFT_CHIP);
-      return sendAssistant(message, { context: pageContext(), shown, open: contextOpen() });
+      return sendAssistant(message, { context: pageContext(), shown, reply: reply ?? undefined, open: contextOpen() });
     },
     [sendAssistant],
   );

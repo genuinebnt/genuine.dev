@@ -26,7 +26,7 @@
 .ag-cb .hd .sp{flex:1}
 .ag-cb .fd{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 0 8px;display:grid;gap:20px;align-content:start;position:relative}
 .ag-cb .fd::-webkit-scrollbar{display:none}
-.ag-cb .col{width:min(720px,100% - 40px);margin:0 auto;display:grid;gap:20px}
+.ag-cb .col{position:relative;width:min(720px,100% - 40px);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .ag-cb .day{justify-self:center;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .ag-cb .me{justify-self:end;max-width:78%;padding:10px 14px;border-radius:16px 16px 4px 16px;background:var(--raise);color:var(--fg);font-size:14px;line-height:1.6}
 .ag-cb .me .at{display:inline-flex;align-items:center;height:20px;padding:0 7px;margin:0 2px;border-radius:6px;background:color-mix(in oklab,var(--vio) 14%,var(--raise));color:var(--vio);font:600 11.5px var(--mono)}
@@ -184,7 +184,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ibx:disabled { opacity: 0.4; cursor: default; }
 .ag-ibx[aria-expanded="true"] { background: color-mix(in oklab, var(--vio) 14%, transparent); color: var(--vio); }
 .ag-dk-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.ag-dk-main .bd { flex: 1; min-height: 0; padding: 14px; display: grid; gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ag-dk-main .bd { flex: 1; min-height: 0; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ag-dk-main .bd::-webkit-scrollbar { display: none; }
 .ag-dk-main .ctx { display: flex; gap: 8px; align-items: center; font: 500 12px var(--mono); color: var(--dim); }
 .ag-dk-main .ctx .k-chip { color: var(--fg); background: none; cursor: pointer; }
@@ -206,7 +206,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 :is(.ag-dk-main, .ag-tr) .msg.ai .ag-ans { color: var(--fg); }
 // The headings only a screen reader hears are placed on it: on a box further out they lie below the scrolled conversation,
 // and the whole phone editor could slide up under its own top bar.
-.ag-tr { position: relative; display: grid; gap: 12px; }
+.ag-tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 :is(.ag-dk-main, .ag-tr) .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
 :is(.ag-dk-main, .ag-tr) .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
 .ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }
@@ -836,6 +836,36 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz .att { animation: k-up var(--dur) var(--ease) both; }
 .cz .att .tp { font: 600 11px var(--mono); color: var(--c); }
 .cz .att .q { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--mut); }
+// What the next message replies to (docs/redesign/ReplyRateSearch.html).
+.cz .att.re {
+  flex-wrap: nowrap; gap: 9px; padding-block: 5px; padding-inline: 11px 5px; border-radius: 9px; background: var(--vio-bg);
+  .tp { flex: none; font: 600 13px var(--sans); color: var(--vio); }
+  .q { font-size: 13px; }
+  button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--mut); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+  button:hover { background: var(--raise); color: var(--fg); }
+}
+// The same on the message once it is sent: one line that goes to the answer.
+.ag-re {
+  display: flex; align-items: center; gap: 7px; max-inline-size: 100%; min-height: 26px; padding: 0; border: 0; background: none; font: 500 13px var(--sans); color: var(--mut); text-align: start; cursor: pointer;
+  svg { flex: none; color: var(--vio); }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &:hover span { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+}
+// Beside words selected in an answer. It lies in the conversation, so it scrolls with them.
+.ag-re-to {
+  position: absolute; z-index: 4; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 12px 30px -12px var(--shadow); font: 600 13.5px var(--sans); color: var(--fg); cursor: pointer; animation: k-pop-in var(--dur) var(--ease) both; transition: background var(--dur-fast) var(--ease);
+  svg { color: var(--vio); }
+  &:hover { background: var(--raise); }
+}
+.ag-back { flex: none; height: 28px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); font: 600 12px var(--sans); color: var(--fg); white-space: nowrap; cursor: pointer; animation: k-up var(--dur) var(--ease) both; transition: background var(--dur-fast) var(--ease); }
+.ag-back:hover { background: var(--raise); }
+.ed-ai-comp > .ag-back { justify-self: center; }
+// A panel's title bar has no room for it: there it lies over the top of the conversation, in the space left above the answer.
+.ag-dk-main > .ag-back { position: absolute; inset-block-start: 8px; inset-inline: 0; z-index: 4; width: max-content; margin-inline: auto; border-color: var(--line); box-shadow: 0 10px 24px -12px var(--shadow); }
+@media (pointer: coarse) {
+  .cz .att.re button { width: 44px; height: 44px; }
+  .ag-re, .ag-re-to, .ag-back { min-height: 44px; }
+}
 .cz .atch .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 9px; border: 1px solid var(--line2); border-radius: 6px; background: var(--raise); font: 500 11.5px var(--mono); color: var(--mut); animation: k-up var(--dur) var(--ease) both; }
 .cz .atch .chip.post { color: var(--vio); }
 .cz .atch .chip .nm { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

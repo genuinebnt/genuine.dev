@@ -5,7 +5,7 @@
 
 /** The kinds the owner can take out; the server knows them by the same names. */
 export type Removable = "style_sheet" | "memories" | "earlier" | "found";
-export type GivenKind = Removable | "page" | "files";
+export type GivenKind = Removable | "page" | "files" | "reply";
 export type Given = { kind: GivenKind; count: number; chars: number; names: string[] };
 
 const WORDS: Record<GivenKind, { one: string; many?: (count: number) => string; about: string }> = {
@@ -14,9 +14,12 @@ const WORDS: Record<GivenKind, { one: string; many?: (count: number) => string; 
   earlier: { one: "This conversation", many: (count) => `This conversation (${count})`, about: "earlier questions and answers" },
   found: { one: "What it looked up", many: (count) => `What it looked up (${count})`, about: "results its tools brought back" },
   files: { one: "Files", many: (count) => `Files (${count})`, about: "what you attached, here and just before" },
+  reply: { one: "What you replied to", about: "sent with that message only" },
   page: { one: "The page and posts", about: "sent with that message only" },
 };
 const ORDER = Object.keys(WORDS) as GivenKind[];
+/** These go with one message because the owner put them there, so there is nothing to take out of the conversation. */
+const SENT_WITH_ONE: readonly GivenKind[] = ["page", "files", "reply"];
 
 /** Sizes are the characters the server counted. The board draws tokens, but only the model's provider can count those. */
 const grouped = (count: number) => count.toLocaleString("en-US");
@@ -34,7 +37,7 @@ export function rowsOf(given: Given[], leftOut: readonly string[]): GivenRow[] {
     const out = leftOut.includes(kind);
     if (!item && !out) return [];
     const { one, many, about } = WORDS[kind];
-    return [{ kind, label: item && many ? many(item.count) : one, about, size: item?.chars ? characters(item.chars) : null, names: item?.names ?? [], out, removable: kind !== "page" && kind !== "files" }];
+    return [{ kind, label: item && many ? many(item.count) : one, about, size: item?.chars ? characters(item.chars) : null, names: item?.names ?? [], out, removable: !SENT_WITH_ONE.includes(kind) }];
   });
 }
 

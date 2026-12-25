@@ -19,7 +19,7 @@ use agent_runtime::{Runtime, Tools};
 use agent_store_postgres::{
     CONVERSATIONS_MIGRATION_SQL, GroupedRunStore, LEDGER_MIGRATION_SQL, MEMORIES_MIGRATION_SQL,
     MIGRATION_SQL, PROPOSALS_MIGRATION_SQL, PgConversations, PgLedger, PgMemories, PgProposals,
-    PgRunStore, RecordWriter,
+    PgRunStore, REPLIES_MIGRATION_SQL, RecordWriter,
 };
 use agent_testkit::{
     FakeClock, FnTool, RecordingSink, ScriptedAdmission, ScriptedInbox, ScriptedModel, conformance,
@@ -108,6 +108,7 @@ async fn migrate_template(server_url: &str, template: &str) {
         PROPOSALS_MIGRATION_SQL,
         CONVERSATIONS_MIGRATION_SQL,
         MEMORIES_MIGRATION_SQL,
+        REPLIES_MIGRATION_SQL,
     ] {
         sqlx::raw_sql(sql)
             .execute(&pool)

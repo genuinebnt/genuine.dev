@@ -1,4 +1,5 @@
 import type { ChatMode } from "../agent/composer";
+import type { Reply } from "../agent/reply";
 import type { NamesOf } from "./commands";
 import { always, done, NOTHING, type Action } from "./types";
 
@@ -16,6 +17,8 @@ export type ChatSurface = {
   togglePin: () => void;
   /** Pins the last answer to the admin home; null while there is no finished one. */
   pinAnswer: (() => void) | null;
+  /** Makes the next message a reply to an answer or some words of it, the last finished answer when none is named; null while there is none. */
+  reply: ((to: Partial<Reply>) => void) | null;
   setPaused: (paused: boolean) => void;
   copy: () => void;
   archive: () => void;
@@ -57,6 +60,14 @@ const pinAnswer: ChatAction = {
   run: (chat) => (chat.pinAnswer?.(), done()),
 };
 
+const reply: ChatAction<{ run?: string; quote?: string }> = {
+  id: "chat.reply",
+  tier: "T1",
+  input: { type: "object", properties: { run: { type: "string" }, quote: { type: "string" } }, additionalProperties: false },
+  enabled: (chat) => (chat.reply ? true : "There is no finished answer yet."),
+  run: (chat, to) => (chat.reply?.(to), done()),
+};
+
 const pause: ChatAction = {
   id: "chat.pause",
   tier: "T1",
@@ -78,7 +89,7 @@ const archive: ChatAction = { id: "chat.archive", tier: "T1", input: NOTHING, en
 const remove: ChatAction = { id: "chat.remove", tier: "T3", input: NOTHING, enabled: started, run: (chat) => (chat.remove(), done()) };
 
 /** Every action of the chat. None is a tool: the assistant does not steer the conversation it is in. */
-export const CHAT_ACTIONS = { setMode, planFirst, attach, speak, newChat, showHistory, download, stop, pin, pinAnswer, pause, resume, copy, archive, remove };
+export const CHAT_ACTIONS = { setMode, planFirst, attach, speak, newChat, showHistory, download, stop, pin, pinAnswer, reply, pause, resume, copy, archive, remove };
 
 type InputOf<A> = A extends { run: (surface: never, input: infer Input, origin: never) => unknown } ? Input : never;
 /** What each action of the chat takes, by the action's id. */
@@ -102,6 +113,7 @@ export const CHAT_NAMES: NamesOf<ChatInputs> = {
   "chat.copy": [{ id: "copy", label: "Go on in a copy of this conversation", keywords: ["fork", "duplicate", ...about] }],
   "chat.pin": [{ id: "pin", label: "Pin or unpin this conversation", keywords: about }],
   "chat.pinAnswer": [{ id: "pin-answer", label: "Pin this answer to your home", sub: "to ask it again there", keywords: ["card", "question", ...about] }],
+  "chat.reply": [{ id: "reply", label: "Reply to the last answer", sub: "or select some words of any answer", keywords: ["quote", "answer", ...about] }],
   "chat.archive": [{ id: "archive", label: "Archive this conversation", keywords: about }],
   "chat.remove": [{ id: "delete", label: "Delete this conversation", sub: "kept for 30 days", keywords: ["remove", ...about] }],
   "chat.download": [{ id: "export", label: "Download this conversation as Markdown", keywords: about }],

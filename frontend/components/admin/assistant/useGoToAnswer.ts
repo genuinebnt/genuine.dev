@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { motionIsReduced } from "../../../lib/motion";
+import { scrollerOf } from "../../../lib/scroller";
 import { showToast } from "../../../lib/toast";
 import { useAssistantThread } from "./AssistantProvider";
+import type { ChatRoom } from "./useAssistant";
 
 /** Left free above the answer, so the end of its question shows too. */
 const ROOM_ABOVE = 44;
@@ -9,9 +12,12 @@ const DRAWING_MS = 2000;
 /** As long as the light in _assistant.scss. */
 const LIT_MS = 2400;
 
+/** How far `part` is below the top edge of `box`. */
+const below = (box: HTMLElement, part: HTMLElement) => part.getBoundingClientRect().top - box.getBoundingClientRect().top;
+
 /** Keeps `answer` at the top of `box` until what is above it has been drawn or the owner moves the chat themselves. */
 function holdAtTop(box: HTMLElement, answer: HTMLElement): () => void {
-  const align = () => void (box.scrollTop += answer.getBoundingClientRect().top - box.getBoundingClientRect().top - ROOM_ABOVE);
+  const align = () => void (box.scrollTop += below(box, answer) - ROOM_ABOVE);
   align();
   const drawing = new ResizeObserver(align);
   for (const part of box.children) drawing.observe(part);
@@ -26,19 +32,55 @@ function holdAtTop(box: HTMLElement, answer: HTMLElement): () => void {
   return stop;
 }
 
-/** Lights `answer` for a moment and puts the reading place there, so a screen reader goes on from it as well. */
+/** Slides `box` until `part` is `at` pixels below its top edge. */
+const slide = (box: HTMLElement, part: HTMLElement, at: number) => box.scrollBy({ top: below(box, part) - at, behavior: motionIsReduced() ? "instant" : "smooth" });
+
+/** Puts the reading place on `part`, so a screen reader goes on from there as well. */
+const readFrom = (part: HTMLElement) => part.focus({ preventScroll: true });
+
+/** Lights `answer` for a moment. */
 function light(answer: HTMLElement) {
   answer.dataset.lit = "";
   window.setTimeout(() => delete answer.dataset.lit, LIT_MS);
   answer.tabIndex = -1;
-  answer.focus({ preventScroll: true });
+  readFrom(answer);
 }
 
-/** Takes the chat in `feed` to the answer a conversation was opened at. `letGo` stops it from following its own end. */
-export function useGoToAnswer(feed: RefObject<HTMLElement | null>, letGo: () => void) {
-  const { target, reached, turns, showVersion, openThread, thread } = useAssistantThread();
+/** Tells `left` when `part` has gone out of sight in `box`, and `back` when it is seen again. */
+function watchLeaving(box: HTMLElement, part: HTMLElement, left: () => void, back: () => void): () => void {
+  let gone = false;
+  const sight = new IntersectionObserver(
+    (seen) => {
+      const inView = seen.at(-1)?.isIntersecting ?? true;
+      if (!inView && !gone) {
+        gone = true;
+        left();
+      } else if (inView && gone) {
+        sight.disconnect();
+        back();
+      }
+    },
+    { root: box },
+  );
+  sight.observe(part);
+  return () => sight.disconnect();
+}
+
+/**
+ * Takes the chat in `feed` to an answer: the one a conversation was opened at, or the one a quoted line of this chat replies
+ * to. From a quoted line there is a way back while that line is out of sight. `letGo` stops the chat from following its own end.
+ */
+export function useGoToAnswer(feed: RefObject<HTMLElement | null>, room: ChatRoom, letGo: () => void) {
+  const { target, reached, turns, showVersion, openThread, thread, setWayBack } = useAssistantThread();
   const stop = useRef<(() => void) | undefined>(undefined);
-  useEffect(() => () => stop.current?.(), []);
+  const forget = useCallback(() => {
+    stop.current?.();
+    stop.current = undefined;
+    setWayBack((way) => (way?.room === room ? null : way));
+  }, [room, setWayBack]);
+  // The way back belongs to the conversation that was on screen.
+  const conversation = thread?.id;
+  useEffect(() => forget, [conversation, forget]);
 
   const show = useCallback(
     async (id: string, run: string) => {
@@ -49,18 +91,31 @@ export function useGoToAnswer(feed: RefObject<HTMLElement | null>, letGo: () => 
   );
 
   useEffect(() => {
-    const box = feed.current;
-    if (!target || !box) return;
+    if (!target || !feed.current) return;
+    const { run, from } = target;
+    // A conversation opened from the list is shown by the page or the panel; the editor's tab only follows its own lines.
+    if (from ? !feed.current.contains(from) : room === "editor") return;
     reached();
-    const answer = box.querySelector<HTMLElement>(`[data-run="${CSS.escape(target)}"]`);
+    const box = scrollerOf(feed.current);
+    const answer = feed.current.querySelector<HTMLElement>(`[data-run="${CSS.escape(run)}"]`);
     if (answer) {
       letGo();
-      stop.current?.();
-      stop.current = holdAtTop(box, answer);
+      forget();
+      if (from) {
+        const at = below(box, from);
+        const go = () => {
+          slide(box, from, at);
+          readFrom(from);
+        };
+        stop.current = watchLeaving(box, from, () => setWayBack({ room, go }), forget);
+        slide(box, answer, ROOM_ABOVE);
+      } else {
+        stop.current = holdAtTop(box, answer);
+      }
       light(answer);
-    } else if (thread && !turns.some((turn) => turn.role === "bot" && turn.view.runId === target)) {
+    } else if (thread && !turns.some((turn) => turn.role === "bot" && turn.view.runId === run)) {
       const failed = () => showToast({ tone: "error", text: "That version could not be opened. Try again." });
-      showToast({ tone: "info", text: "That answer is in another version of this chat.", action: { label: "Show it", run: () => void show(thread.id, target).catch(failed) } });
+      showToast({ tone: "info", text: "That answer is in another version of this chat.", action: { label: "Show it", run: () => void show(thread.id, run).catch(failed) } });
     }
-  }, [target, reached, feed, letGo, turns, thread, show]);
+  }, [target, reached, feed, room, letGo, forget, turns, thread, show, setWayBack]);
 }

@@ -3,6 +3,8 @@
 import Composer, { type ComposerHandle } from "../admin/assistant/Composer";
 import ContextChips from "../admin/assistant/ContextChips";
 import Transcript from "../admin/assistant/Transcript";
+import { useGoToAnswer } from "../admin/assistant/useGoToAnswer";
+import WayBack from "../admin/assistant/WayBack";
 import { Working } from "../admin/assistant/Progress";
 import { useEditorState } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -27,6 +29,8 @@ import { READERS } from "./ReviewCard";
 import { openPhotoDrawing, runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 
+const stay = () => undefined;
+
 /** "2 to fix, 1 to look at, 3 notes": what waits in Checks, on the row that opens it. */
 function checksHint(checks: EditorSession["checks"]): string {
   const { blockers, advice, notes } = readinessOf(checks);
@@ -49,6 +53,9 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
   const end = useRef<HTMLSpanElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const composer = useRef<ComposerHandle>(null);
+  const tab = useRef<HTMLDivElement>(null);
+  // Nothing follows the end here by itself: only a new message or answer brings it into view.
+  useGoToAnswer(tab, "editor", stay);
 
   // A new message, a change to answer, a finished answer and its Undo are brought into view above the composer.
   const toEnd = useCallback(() => end.current?.scrollIntoView({ block: "nearest" }), []);
@@ -142,7 +149,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
   const commands = useCallback(() => commandsNow.current(), []);
 
   return (
-    <div className="ed-ai">
+    <div className="ed-ai" ref={tab}>
       <PendingProposals session={session} />
       <div className="ed-ai-ctx">
         <span className="cap">What it is given</span>
@@ -172,11 +179,11 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
           onStop={stop}
           onResume={resume}
           onKeepWaiting={keepWaiting}
-          onRetry={(prompt) => void sendChat(prompt)}
-          nextSteps={(prompt) => ({
+          onRetry={(prompt, reply) => void sendChat(prompt, prompt, reply)}
+          nextSteps={(prompt, reply) => ({
             retry_small: () => {
               armSmallModel();
-              void sendChat(prompt);
+              void sendChat(prompt, prompt, reply);
             },
             reword: () => composer.current?.setDraft(prompt),
             new_chat: newChat,
@@ -200,6 +207,7 @@ export function AiTab({ session, phone = false }: { session: EditorSession; phon
       <span className="ed-ai-end" ref={end} />
 
       <div className="ed-ai-comp">
+        <WayBack room="editor" />
         <Composer ref={composer} variant={phone ? "phone" : "dock"} background={pageBackground} commands={commands} globalKeys={false} disabled={!aiModel} />
         <span className="cap">
           The same conversation as the Assistant page

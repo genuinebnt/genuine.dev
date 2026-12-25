@@ -3,6 +3,7 @@ import { ownerFetch } from "../auth/session";
 import type { ChatMode } from "./composer";
 import type { Background, OpenPage } from "./context";
 import type { Step } from "./reducer";
+import type { Reply } from "./reply";
 import type { Place } from "./waiting";
 import { takeFrames } from "./stream";
 import type { Finding, Frame } from "./wire";
@@ -53,10 +54,10 @@ const RECONNECT_DELAYS_MS = [500, 1_000, 2_000];
 const placed = (place?: Place) => (!place ? {} : "after" in place ? { after: place.after } : { instead_of: place.insteadOf });
 
 /** What a message starts a run with. */
-export type StartRequest = { prompt: string; thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; place?: Place; /** Ids of the files that go with it. */ files?: string[] };
+export type StartRequest = { prompt: string; thread: string | null; context?: Background; open?: OpenPage; mode?: ChatMode; planFirst?: boolean; smallModel?: boolean; place?: Place; /** Ids of the files that go with it. */ files?: string[]; reply?: Reply };
 
 export const startBody = (request: StartRequest) =>
-  JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined, ...placed(request.place) });
+  JSON.stringify({ prompt: request.prompt, thread: request.thread, context: request.context?.text, context_outside: request.context?.outside ?? false, open: request.open, mode: request.mode, plan_first: request.planFirst || undefined, small_model: request.smallModel || undefined, files: request.files?.length ? request.files : undefined, reply_to: request.reply, ...placed(request.place) });
 
 /**
  * Starts a run (the next turn of `thread`, or of a new conversation) and hands each frame to `onFrame` as it arrives. The
