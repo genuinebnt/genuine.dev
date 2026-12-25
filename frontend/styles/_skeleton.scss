@@ -9,7 +9,7 @@
 @keyframes waiting { from { transform: translateX(-84%); } to { transform: translateX(84%); } }
 @media (prefers-reduced-motion: reduce) { .k-sk::after { animation: none; } }
 // In place of a list or a panel's figures. An answer that is there at once never shows it: a flash of grey is worse than none.
-.k-wait { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; animation: k-fade-in var(--dur-fast) 120ms both; }
+.k-wait { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; animation: k-fade-in var(--dur-fast) var(--dur-fast) both; }
 .ly-page > .k-wait { margin-block-start: 16px; }
 // The email's own colours, not the page's: a dark mail client stands on a light page too.
 .set-wait { padding: 24px; .k-sk { background: color-mix(in oklab, var(--cl-fg) 10%, var(--cl-bg)); } }
