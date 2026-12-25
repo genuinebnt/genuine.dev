@@ -24,7 +24,7 @@ import { getThread, patchThread, viewFromStored, type StoredTurn, type ThreadDet
 import { parseRunCommand, runFromChat } from "../../../lib/admin/workflowRun";
 
 /** `at` is when the turn was asked (ms since the epoch); the day separators and the export read it. */
-export type Turn = { id: number; role: "me"; text: string; at: number; /** Slugs of the posts that went with it. */ posts?: string[]; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
+export type Turn = { id: number; role: "me"; text: string; at: number; files?: SentFile[] } | { id: number; role: "bot"; prompt: string; view: RunView; at: number; /** This message asked for a plan before anything runs. */ planned?: boolean; /** The runs asked at this same point, oldest first; more than one when the conversation went another way too. */ versions?: string[]; /** What the model was given with it. */ given?: Given[] };
 
 export type OpenThread = { id: string; title: string; pinned: boolean; /** What the owner took out of what the model is given here. */ leftOut: string[]; contextLimit: number };
 
@@ -259,7 +259,7 @@ export function useAssistant() {
 
   /** Puts the message and the answer to come on screen, and returns the answer's turn. */
   const show = useCallback(
-    ({ text, posts, files, place }: Outgoing, view: RunView, { shown, planned }: { shown?: string; planned?: boolean } = {}): number => {
+    ({ text, files, place }: Outgoing, view: RunView, { shown, planned }: { shown?: string; planned?: boolean } = {}): number => {
       const me = nextId.current++;
       const bot = nextId.current++;
       void loadEstimate()
@@ -267,7 +267,7 @@ export function useAssistant() {
         .catch(() => undefined);
       setTurns((all) => [
         ...upTo(all, place),
-        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), posts: posts?.length ? posts.map((post) => post.slug) : undefined, files: files?.length ? files : undefined },
+        { id: me, role: "me", text: shown?.trim() || text, at: Date.now(), files: files?.length ? files : undefined },
         { id: bot, role: "bot", prompt: text, view, at: Date.now(), planned: planned || undefined },
       ]);
       return bot;

@@ -528,6 +528,17 @@ const attachFiles = async (p) => {
   await p.locator(".cz-file").first().waitFor();
 };
 
+/** A message that points at a section and at a series, with the menu open on what is inside a post. */
+const pointAtParts = async (p) => {
+  const box = p.locator(".cz textarea");
+  await box.fill("Compare @crafting-a-parser-lexer#");
+  await p.getByRole("option", { name: /^All of it/ }).waitFor();
+  await p.getByRole("option").nth(1).click();
+  await box.pressSequentially("with @crafting-a-parser-lexer#not-there and @series/crafting-a-parser-in-rust in @crafting-a-parser-lexer#");
+  await p.locator(".cz-pt.gone").waitFor();
+  await p.getByRole("option", { name: /^All of it/ }).waitFor();
+};
+
 /** The pages where a festival has drawings of its own besides Home, and the admin's. */
 const dressed = (festival) => {
   const name = festival.replaceAll("_", "-");
@@ -738,6 +749,7 @@ export const SCREENS = [
     },
   }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
+  admin("assistant-pointing", "/admin/assistant", { mock: HEARING, open: pointAtParts }),
   admin("assistant-listening", "/admin/assistant", {
     mock: HEARING,
     open: async (p) => {

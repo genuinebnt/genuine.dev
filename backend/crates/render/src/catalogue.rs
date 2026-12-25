@@ -14,6 +14,7 @@ use crate::types::Diagnostic;
 
 mod ai_actions;
 mod arguments;
+mod asked;
 mod conversions;
 mod evals;
 mod manifest;
@@ -21,6 +22,7 @@ mod manifest;
 pub use arguments::{ArgumentRule, RULES as ARGUMENT_RULES, broken_by as broken_arguments};
 
 pub use ai_actions::{AiAction, ai_actions};
+pub use asked::{AskedBlock, asked_blocks};
 pub use conversions::{
     ArgumentChoices, CHOICES, Conversion, Route, SHAPES, ShapeSpec, choice_problems, conversions,
     page_only_directives, shape_named,

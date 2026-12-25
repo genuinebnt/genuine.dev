@@ -3037,6 +3037,10 @@ and can stop.
 - [x] (2026-12-24, `fields.test.ts`, `secretFields.test.ts`) P1 A password, a key or a sign-in field is said to exist and is never read or filled, and a test holds every form to it
 - [ ] P2 A run waits while the tab it works in is hidden
 
+**71.3b Pointing and asking for blocks in a message** (asked by the owner 2026-12-24, board `redesign/ChatBlocks.html` approved 2026-12-25)
+- [x] (2026-12-25, `lib/agent/pointAt.ts`, `domain/parts.rs`, ADR 2026-12-25-the-words-of-a-message-are-what-it-points-at) P1 `@` points at a post, a series, or a section or drawing in a post, and the message carries it as it is when it is sent
+- [ ] P1 `/chart` and the other blocks inside a sentence, each with Data, Style and Where
+
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
 Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.
 - [x] (2026-12-24, `infra/ai_usage/notices.rs`, `infra/agent/run_notices.rs`; tests/ai_usage_page.rs, tests/domain_events.rs) P1 The owner hears about trouble with the assistant without looking: spending at 80 and 100 per cent of the month, and runs that keep failing. Through the notifications that exist, each once
