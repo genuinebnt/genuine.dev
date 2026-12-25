@@ -85,7 +85,8 @@
 .ag-cb .rec .ag-cnt{padding:0 2px 6px}
 .ag-cb .rec button{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:var(--mut);font-size:13px;text-align:start}
 .ag-cb .rec button:hover{background:var(--raise)}
-.ag-cb .rec button span:last-child{margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
+.ag-cb .rec button span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-cb .rec button span:last-child{flex:none;margin-inline-start:auto;font:500 11px var(--mono);color:var(--dim)}
 .ag-page { padding: 18px 20px; }
 // The chat sizes itself to the window, so the page's own block padding would only push it under the dock.
 main.page:has(.ag-page) { padding-block: 0; }

@@ -116,6 +116,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const [everyBlock, setEveryBlock] = useState(false);
   const [aim, setAim] = useState<Aim | null>(null);
   const [caret, setCaret] = useState(0);
+  /** Where the caret was last sent; a new object each time, so the same place can be asked for twice. */
+  const [caretGoal, setCaretGoal] = useState<{ at: number } | null>(null);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [notice, setNotice] = useStamped<string>();
@@ -194,13 +196,14 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const points = usePoints(draft, { listing: mentioning !== null, also, onError: noPosts });
 
   /** Puts the focus in the box with the caret at `at`. */
-  const caretTo = useCallback((at: number) => {
-    requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(at, at);
-      setCaret(at);
-    });
-  }, []);
+  const caretTo = useCallback((at: number) => setCaretGoal({ at }), []);
+  // With the new words and not a frame later: a key pressed right after a choice would land where the caret was.
+  useLayoutEffect(() => {
+    if (!caretGoal) return;
+    box.current?.focus();
+    box.current?.setSelectionRange(caretGoal.at, caretGoal.at);
+    setCaret(caretGoal.at);
+  }, [caretGoal]);
 
   const finishChoice = useCallback((replacement: string, at: Trigger) => {
     const next = applyChoice(draft, at, replacement);
@@ -270,7 +273,8 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const around = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!trigger && !field) return;
-    return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => {
+    // The box holds the menu and what opens it; the plain ground between them is beside both.
+    return onOutsidePress((target) => Boolean(around.current?.contains(target) && target.closest(".cz-menu, [data-block], textarea, button")), () => {
       if (trigger) setDismissed(triggerKey(trigger));
       setField(null);
     });
