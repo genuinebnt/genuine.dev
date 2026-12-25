@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { say, type NextStep, type Problem, type Tone } from "../../../lib/agent/messages";
 import { settingsFor } from "../../../lib/ai/gate";
+import LineIcon from "../../ui/LineIcon";
+import type { MenuIconName } from "../../ui/menuIcons";
+import Chevron from "./Chevron";
 
 /** What a screen can do about a message; a button for a step it cannot do is left off. */
 export type Steps = Partial<Record<NextStep, () => void>>;
@@ -16,11 +19,11 @@ const LINKS: Partial<Record<NextStep, string>> = {
   sign_in: "/admin/login",
 };
 
-const LOOK: Record<Tone, { mod: string; mark: string }> = {
-  ok: { mod: "", mark: "✓" },
-  info: { mod: " i", mark: "↻" },
-  warn: { mod: " w", mark: "!" },
-  error: { mod: " e", mark: "×" },
+const LOOK: Record<Tone, { mod: string; mark: MenuIconName }> = {
+  ok: { mod: "", mark: "check" },
+  info: { mod: " i", mark: "retry" },
+  warn: { mod: " w", mark: "alert" },
+  error: { mod: " e", mark: "alert" },
 };
 
 /**
@@ -33,7 +36,9 @@ export default function Notice({ problem, steps = {}, banner = false }: { proble
   const buttons = [entry.next, entry.also].flatMap((button) => (button && (LINKS[button.step] || steps[button.step]) ? [button] : []));
   return (
     <div className={`ag-ts${look.mod}${banner ? " banner" : ""}`} role={entry.tone === "error" ? "alert" : "status"}>
-      <i aria-hidden="true">{look.mark}</i>
+      <i aria-hidden="true">
+        <LineIcon name={look.mark} size={11} />
+      </i>
       <span>
         <b>{entry.what}</b>
         {entry.means}
@@ -56,7 +61,10 @@ export default function Notice({ problem, steps = {}, banner = false }: { proble
         </span>
       )}
       <details>
-        <summary>Details</summary>
+        <summary>
+          Details
+          <Chevron />
+        </summary>
         <code>
           {entry.cause}
           {problem.detail ? ` · ${problem.detail}` : ""}

@@ -9,6 +9,7 @@ import { usePhone } from "../../lib/phone";
 import Sheet from "../ui/Sheet";
 import RichAnswer from "./RichAnswer";
 import CloseIcon from "../ui/CloseIcon";
+import ErrorNote from "../ui/ErrorNote";
 
 const SPARK = "M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z";
 
@@ -47,9 +48,9 @@ function Body({ session, onClose }: { session: PanelSession; onClose: () => void
           )}
           {body && <RichAnswer text={body} streaming={answer.phase === "streaming"} links={session.links} headings={session.headings} />}
           {answer.phase === "failed" && (
-            <p className="ans-err" role="alert">
+            <ErrorNote>
               {answer.message}
-            </p>
+            </ErrorNote>
           )}
           <div className="ans-cap">
             <span>{busy ? "Writing…" : body ? metaLine(body) : ""}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import SettingsList, { SettingsRow } from "../../../../components/admin/settings/SettingsList";
 import { failureReason } from "../../../../lib/admin/client";
@@ -22,8 +22,9 @@ export default function SettingsHistoryPage() {
       (rows) => {
         setNow(new Date());
         setChanges(rows);
+        setError(null);
       },
-      () => setError("Couldn't load the history."),
+      (err) => setError(failureReason(err, "Try again in a moment.")),
     );
   }, []);
   useEffect(load, [load]);
@@ -46,13 +47,14 @@ export default function SettingsHistoryPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Recent changes</span>
-          {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
         </h5>
         <SettingsList
           items={changes}
           rowKey={(change) => change.id}
           haystack={(change) => `${SETTING_LABEL[change.key] ?? change.key} ${describeChange(change.before, change.after).join(" ")}`}
           noun="changes"
+          failed={error}
+          onRetry={load}
           empty={{ title: "Nothing changed yet", text: "Each save on a settings page is listed here, newest first, with what it replaced." }}
         >
           {(change) => {

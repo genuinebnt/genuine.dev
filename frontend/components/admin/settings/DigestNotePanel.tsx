@@ -5,6 +5,7 @@ import { adminDigestNote, adminPutDigestNote, failureReason, type DigestNote } f
 import { formatDay } from "../../../lib/dates";
 import { areaProps, fieldProps } from "../../../lib/fieldKinds";
 import EditWithAi from "../editAi/EditWithAi";
+import ErrorNote from "../../ui/ErrorNote";
 
 const SUBJECT_MAX = 120;
 const INTRO_MAX = 600;
@@ -30,7 +31,7 @@ export default function DigestNotePanel({ goesOut, onSaved }: { goesOut: string 
       .catch(() => setError("The note didn't load. Reload the page to try again."));
   }, []);
 
-  if (!saved) return error ? <p className="k-help err">{error}</p> : null;
+  if (!saved) return error ? <ErrorNote>{error}</ErrorNote> : null;
 
   const changed = subject !== saved.subject || intro !== saved.intro;
   const written = subject.trim() !== "" || intro.trim() !== "";
@@ -107,9 +108,9 @@ export default function DigestNotePanel({ goesOut, onSaved }: { goesOut: string 
         {intro.length} of {INTRO_MAX} · shown above the posts, plain text
       </span>
       {error && (
-        <span className="k-help err" role="alert">
+        <ErrorNote>
           {error}
-        </span>
+        </ErrorNote>
       )}
       <div className="ea-digest-acts">
         <button type="button" className="set-btn p" disabled={busy || !changed} onClick={() => void save({ subject, intro })}>

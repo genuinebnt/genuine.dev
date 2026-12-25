@@ -28,7 +28,7 @@ export function MeaningMap({
   neighbours: string[];
 }) {
   if (!map) {
-    return <EmptyState title="The map didn't load" text="The page list couldn't be fetched, so there is nothing to place. Reload to try again." />;
+    return <EmptyState failed title="The map didn't load" text="The page list couldn't be fetched, so there is nothing to place. Reload to try again." />;
   }
   const byTopic = map.model === "topics";
   const near = new Set(neighbours);

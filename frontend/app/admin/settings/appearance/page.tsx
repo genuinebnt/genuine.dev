@@ -40,6 +40,7 @@ import { Select } from "@/components/ui/Select";
 import { Slider } from "@/components/ui/Slider";
 import { PALETTE_BY_KEY } from "@/lib/themePalettes";
 import { LayoutPreview } from "@/components/admin/settings/LayoutPreview";
+import LineIcon from "../../../../components/ui/LineIcon";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
@@ -186,7 +187,7 @@ function AppearancePanel() {
                   data-tip={isDefault(family.key) ? "A default theme is always offered" : undefined}
                   onClick={() => toggleReaderFamily(family.key)}
                 >
-                  {on && "✓ "}
+                  {on && <LineIcon name="check" size={12} />}
                   {family.name}
                 </button>
               );

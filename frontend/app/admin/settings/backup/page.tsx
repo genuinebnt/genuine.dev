@@ -31,6 +31,7 @@ import { relativeTime } from "../../../../lib/library";
 import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
 import { formatDateTime } from "../../../../lib/dates";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
+import ErrorNote from "../../../../components/ui/ErrorNote";
 
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
 
@@ -74,7 +75,7 @@ export default function BackupSettingsPage() {
     setSchedule(next.schedule);
     setCopyImages(next.copy_images);
   }, []);
-  useEffect(() => void getBackup().then(adopt).catch(() => setError("couldn't load")), [adopt]);
+  useEffect(() => void getBackup().then(adopt).catch((err) => setError(failureReason(err, "The backup settings couldn't be loaded. Reload the page to try again."))), [adopt]);
   // Only what is shown: the form keeps what is being typed.
   useSiteChanges(["backups"], () => getBackup().then(setSettings, () => undefined));
 
@@ -96,7 +97,7 @@ export default function BackupSettingsPage() {
     try {
       adopt(await saveBackup({ repo, token, schedule, copy_images: copyImages }));
     } catch (err) {
-      setSaveError(failureReason(err, "not saved"));
+      setSaveError(failureReason(err, "This was not saved. Try again."));
       throw err;
     } finally {
       setSaving(false);
@@ -109,7 +110,7 @@ export default function BackupSettingsPage() {
     try {
       await downloadExport(what === "images");
     } catch (err) {
-      setError(failureReason(err, "couldn't prepare the download"));
+      setError(failureReason(err, "The download could not be prepared. Try again."));
     } finally {
       setDownloading(null);
     }
@@ -124,7 +125,7 @@ export default function BackupSettingsPage() {
       setNotice(run.ok ? (run.files_changed ? `Backed up: ${run.files_changed} files changed.` : "Nothing changed since the last backup.") : null);
       adopt(await getBackup());
     } catch (err) {
-      setError(failureReason(err, "couldn't back up"));
+      setError(failureReason(err, "The backup did not run. Try again."));
     } finally {
       setStarting(false);
     }
@@ -136,7 +137,7 @@ export default function BackupSettingsPage() {
     try {
       setReport(await previewBackupImport());
     } catch (err) {
-      setError(failureReason(err, "couldn't read the backup"));
+      setError(failureReason(err, "The backup could not be read. Try again."));
     }
   }
 
@@ -149,7 +150,7 @@ export default function BackupSettingsPage() {
         `Imported ${done.new_documents.length} items${done.problems.length ? `; ${done.problems.length} could not be read` : ""}.${done.new_images ? ` ${done.new_images} images are coming back now.` : ""}`,
       );
     } catch (err) {
-      setError(failureReason(err, "couldn't import"));
+      setError(failureReason(err, "Nothing was imported. Try again."));
     } finally {
       setImporting(false);
     }
@@ -200,7 +201,7 @@ export default function BackupSettingsPage() {
               <RunRow key={run.id} run={run} />
             ))}
           </section>
-          <DrillList drills={drills.overview?.drills ?? []} />
+          <DrillList drills={drills.overview?.drills} />
           <section className="ly-pn">
             <h5 className="ly-pnh">
               <span>What is copied</span>
@@ -258,9 +259,9 @@ export default function BackupSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Schedule</span>
-          {error && <span className="k-pill c" style={BAD}>{error}</span>}
           {!error && notice && <span className="k-pill c k-st-pub">{notice}</span>}
         </h5>
+        {error && <ErrorNote>{error}</ErrorNote>}
         <SettingField
           id="backup-schedule"
           label="Back up"
@@ -347,7 +348,7 @@ export default function BackupSettingsPage() {
             <p>Import only adds what is missing. It never overwrites or deletes anything you have now.</p>
           </div>
           {report.problems.map((problem) => (
-            <p key={problem} className="k-help err">{problem}</p>
+            <ErrorNote key={problem}>{problem}</ErrorNote>
           ))}
           <div className="set-actions">
             <button className="set-btn" type="button" onClick={() => setReport(null)}>

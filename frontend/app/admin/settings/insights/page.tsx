@@ -9,6 +9,7 @@ import { actedText, adminInsightPrefs, detectorGroups, detectorLabel, setInsight
 import Disclosure from "../../../../components/ui/Disclosure";
 import { usePhone } from "../../../../lib/phone";
 import { showToast } from "../../../../lib/toast";
+import LoadError from "../../../../components/admin/LoadError";
 
 /**
  * Settings → Insights (docs/redesign `Refresh38` G): one switch per check, saved at once, with how often its cards were
@@ -23,7 +24,13 @@ export default function InsightsSettingsPage() {
   const phone = usePhone();
 
   const load = useCallback(() => {
-    adminInsightPrefs().then(setChecks, () => setError("Couldn't load the checks."));
+    adminInsightPrefs().then(
+      (next) => {
+        setChecks(next);
+        setError(null);
+      },
+      (err) => setError(failureReason(err, "Try again in a moment.")),
+    );
   }, []);
   useEffect(load, [load]);
 
@@ -71,8 +78,9 @@ export default function InsightsSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Checks</span>
-          <span className="wri-cap">{checks ? `${checks.length} checks · ${on} on` : error ?? "Loading"}</span>
+          <span className="wri-cap">{checks ? `${checks.length} checks · ${on} on` : error ? "" : "Loading"}</span>
         </h5>
+        {!checks && error && <LoadError title="The checks could not be loaded" reason={error} onRetry={load} />}
         {phone ? (
           <div>
             {groups.map((group) => {

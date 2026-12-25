@@ -49,7 +49,7 @@ export function TightenCard({ session, section, heading, onClose }: { session: E
     if (!editor || phase.name !== "ready") return;
     const { from, to, source } = sectionNow();
     if (source !== sent.current) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "The section changed since", detail: "press Try again to tighten the new text" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "The section changed since", detail: "press Try again to tighten the new text" });
       return;
     }
     runAction("editor.putIn", { from, to, markdown: phase.markdown });

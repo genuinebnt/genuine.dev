@@ -14,6 +14,7 @@ import { Typeahead } from "../ui/Typeahead";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { filterShelf, wikiPagePath } from "../../lib/wiki";
 import { FestivalLayer } from "../FestivalLayer";
+import LineIcon from "../ui/LineIcon";
 
 /** The Wiki board's left rail: every book, the open one showing its pages in reading order. */
 export default function WikiRail({
@@ -90,7 +91,7 @@ export default function WikiRail({
                           >
                             <span>{pageNumber.get(page.slug)}</span>
                             {page.title}
-                            {read.has(page.slug) && !current && <em>✓</em>}
+                            {read.has(page.slug) && !current && <em><LineIcon name="check" size={12} /></em>}
                           </Link>
                         </li>
                       );

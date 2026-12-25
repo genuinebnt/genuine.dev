@@ -12,6 +12,7 @@ import { useFloatingMenu } from "./useFloatingMenu";
 import { Scrim } from "./Scrim";
 import { formatDay, weekColumn, weekOrder, weekdayName } from "@/lib/dates";
 import LineIcon from "./LineIcon";
+import ErrorNote from "./ErrorNote";
 
 // The week starts on the owner's chosen day (Monday by default, as the board draws it).
 const weekdayLetters = () => weekOrder().map((weekday) => weekdayName(weekday)[0]);
@@ -290,9 +291,9 @@ export function DateTimeField({ id, value, onChange, ariaLabel, className, autoF
         </button>
       </div>
       {unread && (
-        <span id="dtf-unread" className="dtf-unread" role="alert">
+        <ErrorNote id="dtf-unread">
           Couldn’t read that. Try “{sample}”.
-        </span>
+        </ErrorNote>
       )}
       {previewValue ? (
         <span className="dtf-chip s" aria-live="polite">

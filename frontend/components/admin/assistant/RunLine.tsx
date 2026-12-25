@@ -25,6 +25,8 @@ export default function RunLine({
   view: shown,
   askedAt,
   label,
+  words = (text) => text,
+  goesOn = true,
   onKeepWaiting,
   onRetry,
   onStop,
@@ -32,6 +34,10 @@ export default function RunLine({
   view: RunView;
   askedAt: number;
   label?: string;
+  /** Rewrites what a step is called for the place that shows it: an address as the title of its page. */
+  words?: (text: string) => string;
+  /** The conversation of this page can be taken up again from a step of this run. */
+  goesOn?: boolean;
   /** What the owner may do about a stalled run (board 22d); without them the line only reports it. */
   onKeepWaiting?: () => void;
   onRetry?: () => void;
@@ -43,10 +49,12 @@ export default function RunLine({
   if (unread) return unread;
   if (view.status !== "streaming" && view.steps.length === 0 && !view.run) return null;
 
-  const over = !isGoing(view);
+  const branches = goesOn && !isGoing(view);
+  const status = runStatus(view, { askedAt, heardAt, waitingSince });
+  const named = { ...status, doing: words(status.doing), steps: status.steps.map((step) => ({ ...step, label: words(step.label) })) };
 
   return (
-    <Progress status={runStatus(view, { askedAt, heardAt, waitingSince })} label={label} onKeepWaiting={onKeepWaiting} onRetry={onRetry} onStop={isGoing(view) ? onStop : undefined} openAtFirst={read} actions={goOnWhereItEnded(view)} stepAction={over ? (id) => goOnFrom(view, id) : undefined}>
+    <Progress status={named} label={label} onKeepWaiting={onKeepWaiting} onRetry={onRetry} onStop={isGoing(view) ? onStop : undefined} openAtFirst={read} actions={goesOn && goOnWhereItEnded(view)} stepAction={branches ? (id) => goOnFrom(view, id) : undefined}>
       {view.steered && view.steered.length > 0 && (
         <div className="said" aria-label="What you added to this run">
           {view.steered.map((text, index) => (

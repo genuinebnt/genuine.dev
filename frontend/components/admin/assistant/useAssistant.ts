@@ -15,7 +15,8 @@ import { readPageContent } from "../../../lib/agent/pageContent";
 import type { SentFile } from "../../../lib/agent/files";
 import { loadEstimate } from "../../../lib/agent/estimate";
 import { emptyView, isGoing, reduce, type Action, type RunView } from "../../../lib/agent/reducer";
-import { refusalProblem, type Problem } from "../../../lib/agent/messages";
+import { notStarted } from "../../../lib/agent/ask";
+import { refusalProblem } from "../../../lib/agent/messages";
 import type { Frame } from "../../../lib/agent/wire";
 import type { Given } from "../../../lib/agent/given";
 import { answeredHere, answerWaiting, onAnswered } from "../../../lib/agent/jobsStore";
@@ -209,8 +210,7 @@ export function useAssistant() {
         if (controller.signal.aborted) {
           apply(turn, { t: "connection_lost" });
         } else {
-          const problem: Problem = error instanceof AgentRefused ? refusalProblem(error.status, error.message) : { id: navigator.onLine ? "site_unreachable" : "offline" };
-          apply(turn, { t: "refused", problem });
+          apply(turn, { t: "refused", problem: notStarted(error) });
         }
       } finally {
         release();

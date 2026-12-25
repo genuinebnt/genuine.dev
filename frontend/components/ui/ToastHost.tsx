@@ -4,12 +4,14 @@ import { leaveMotion } from "@/lib/leaveMotion";
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { TOAST_WITH_ACTION_MS, dismissToast, getToasts, holdToast, releaseToast, subscribeToasts, type Toast } from "../../lib/toast";
 import CloseIcon from "./CloseIcon";
+import LineIcon from "./LineIcon";
+import type { MenuIconName } from "./menuIcons";
 
 const NONE: Toast[] = [];
-const TONES: Record<Toast["tone"], { colour: string; icon: string }> = {
-  ok: { colour: "var(--grn)", icon: "✓" },
-  info: { colour: "var(--fnc)", icon: "i" },
-  error: { colour: "var(--bad)", icon: "!" },
+const TONES: Record<Toast["tone"], { colour: string; icon: MenuIconName }> = {
+  ok: { colour: "var(--grn)", icon: "check" },
+  info: { colour: "var(--fnc)", icon: "info" },
+  error: { colour: "var(--bad)", icon: "alert" },
 };
 
 /** The stack for `showToast`, mounted once in the root layout. Uses the board's `.k-toast`. */
@@ -46,7 +48,9 @@ function ToastItem({ toast }: { toast: Toast }) {
       onFocus={hold}
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && release()}
     >
-      <span className="ic" aria-hidden="true">{TONES[toast.tone].icon}</span>
+      <span className="ic" aria-hidden="true">
+        <LineIcon name={TONES[toast.tone].icon} size={15} />
+      </span>
       <span>
         {toast.text}
         {toast.detail && <small>{toast.detail}</small>}

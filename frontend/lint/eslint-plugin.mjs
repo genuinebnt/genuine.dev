@@ -115,25 +115,44 @@ const editsRunActions = {
 };
 
 /** Characters that stand for a drawing the site has: a cross, dots, chevrons, a triangle, a pencil, two sheets, a pair of arrows. */
-const TYPED_ICON = /^(?:[×✕✖⋯…‹›▾▸▴◂✎⧉⤢⤡↑↓←→↩↪↻↺+＋−⋮⌕«»]|⋮⋮)$/;
+const TYPED_ICON = /^(?:[✓✔✗×✕✖⋯…‹›▾▸▴◂✎⧉⤢⤡↑↓←→↩↪↻↺+＋−⋮⌕«»]|⋮⋮)$/;
+/** Also refused where they stand in front of words, as the mark of a check or a step. */
+const TYPED_MARK = /^[✓✔✕✖✗]$/;
+const PRESSED = ["a", "button", "Link"];
+const MARKS = ["em", "i", "span"];
 
 const drawnIcons = {
-  meta: { type: "suggestion", schema: [], messages: { typed: "“{{character}}” as the whole of a button takes its size and weight from whatever font is there: use LineIcon or CloseIcon." } },
+  meta: { type: "suggestion", schema: [], messages: { typed: "“{{character}}” takes its size and weight from whatever font is there: use LineIcon, CloseIcon or StepMark." } },
   create(context) {
     return {
       JSXElement(node) {
-        if (!["a", "button", "Link"].includes(node.openingElement.name.name)) return;
+        const { name } = node.openingElement.name;
+        if (!PRESSED.includes(name) && !MARKS.includes(name)) return;
+        const refused = PRESSED.includes(name) ? TYPED_ICON : TYPED_MARK;
         const said = node.children.filter((child) => child.type !== "JSXText" || child.value.trim() !== "");
         const only = said.length === 1 ? said[0] : null;
         const inBraces = only?.type === "JSXExpressionContainer" ? only.expression : null;
         const typed = [only?.type === "JSXText" ? only : null, ...(inBraces?.type === "ConditionalExpression" ? [inBraces.consequent, inBraces.alternate] : [inBraces])];
-        const icon = typed.map((part) => (typeof part?.value === "string" ? part.value.trim() : "")).find((words) => TYPED_ICON.test(words));
+        const icon = typed.map((part) => (typeof part?.value === "string" ? part.value.trim() : "")).find((words) => refused.test(words));
         if (icon) context.report({ node, messageId: "typed", data: { character: icon } });
       },
     };
   },
 };
 
-const plugin = { rules: { "drawn-icons": drawnIcons, "edits-run-actions": editsRunActions, "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
+/** An error line written by hand. Fifteen looks of the same line came from writing one wherever something could fail. */
+const oneErrorLine = {
+  meta: { type: "suggestion", schema: [], messages: { line: "An error line is an ErrorNote (components/ui/ErrorNote.tsx), which gives it its icon, colour and room for a button." } },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        if (!["em", "p", "small", "span"].includes(node.name.name)) return;
+        if (node.attributes.some((attribute) => attribute.name?.name === "role" && attribute.value?.value === "alert")) context.report({ node, messageId: "line" });
+      },
+    };
+  },
+};
+
+const plugin = { rules: { "one-error-line": oneErrorLine, "drawn-icons": drawnIcons, "edits-run-actions": editsRunActions, "no-copied-function": noCopiedFunction, "use-plural": usePlural } };
 
 export default plugin;

@@ -154,7 +154,7 @@
     transition: background-size var(--dur-fast) var(--ease);
   }
 }
-.gb-form .k-help { margin: 8px 0 0; min-height: 1.4em; }
+.gb-form :is(.k-help, .k-err) { margin: 8px 0 0; min-height: 1.4em; }
 .gb-book header { display: flex; align-items: baseline; gap: 10px; }
 .gb-book time { font: 500 11px var(--mono); color: var(--dim); }
 .gb-month {

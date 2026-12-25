@@ -372,9 +372,6 @@ $light-selectors: ();
 }
 $light-selector: list.join($light-selectors, (), $separator: comma);
 
-// The tick, dot or number in front of one step of a run.
-@mixin step-mark { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font: 700 8px var(--mono); font-style: normal; color: var(--on-acc); background: var(--grn); }
-
 // The words an answer or a card is about.
 @mixin quoted-words { padding: 8px 10px; border-inline-start: 2px solid var(--vio); background: var(--raise); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
 

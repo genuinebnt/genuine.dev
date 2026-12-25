@@ -7,6 +7,7 @@ import FillBar from "../ui/FillBar";
 import { InlineMarkdown } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 const LETTERS = ["A", "B", "C"];
 
@@ -84,9 +85,9 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
 
       {state.phase === "failed" && (
         <>
-          <p className="sub" role="alert">
+          <ErrorNote>
             {state.message}
-          </p>
+          </ErrorNote>
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={suggest.retry}>
               Try again
@@ -99,9 +100,9 @@ export function SuggestCard({ session, column }: { session: EditorSession; colum
       )}
 
       {state.phase === "ready" && state.stale && (
-        <div className="issue" role="alert">
+        <ErrorNote tone="warn">
           <span>The text changed while this was being written, so nothing was applied. Ask again to write against what is there now.</span>
-        </div>
+        </ErrorNote>
       )}
 
       {state.phase === "ready" && !mixing && (

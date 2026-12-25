@@ -18,15 +18,15 @@ export async function runCite(session: EditorSession, { from, to }: { from: numb
   const plan = planCite(selected, linkedAddressIn(editor.state.doc, from, to), rows);
 
   if (plan.state === "none") {
-    notify({ icon: "?", tone: "var(--warn)", text: "Select a link, a DOI or an arXiv id", detail: "or words that carry a link" });
+    notify({ icon: "pointer", tone: "var(--warn)", text: "Select a link, a DOI or an arXiv id", detail: "or words that carry a link" });
     return;
   }
   if (plan.state === "listed") {
-    notify({ icon: "✓", tone: "var(--grn)", text: "Already in your references", detail: plan.url });
+    notify({ icon: "check", tone: "var(--grn)", text: "Already in your references", detail: plan.url });
     return;
   }
   if (rows.length >= REFERENCE_LIMITS.count) {
-    notify({ icon: "!", tone: "var(--warn)", text: `A post lists at most ${REFERENCE_LIMITS.count} references` });
+    notify({ icon: "alert", tone: "var(--warn)", text: `A post lists at most ${REFERENCE_LIMITS.count} references` });
     return;
   }
 
@@ -36,7 +36,7 @@ export async function runCite(session: EditorSession, { from, to }: { from: numb
   try {
     answer = item ? (await adminLookupReferences([item]))[0] : undefined;
   } catch (error) {
-    notify({ icon: "!", tone: "var(--bad)", text: "The lookup did not answer", detail: failureReason(error, "Try again in a moment.") });
+    notify({ icon: "alert", tone: "var(--bad)", text: "The lookup did not answer", detail: failureReason(error, "Try again in a moment.") });
     return;
   }
   const found = answer?.status === "found";
@@ -44,7 +44,7 @@ export async function runCite(session: EditorSession, { from, to }: { from: numb
   const draft = { ...draftFromFound(reference, answer), cite: tie?.cite ?? null };
   runAction("editor.setFields", { fields: { references: [...rows, draft] } });
   notify({
-    icon: "“",
+    icon: "quote",
     tone: found ? "var(--fnc)" : "var(--warn)",
     text: found ? `Added “${draft.title}”` : "Added, but its title could not be read",
     detail: [tie ? `tied to ¶ ${tie.paragraph}` : "not tied to a passage", found ? null : "check the title in References"].filter(Boolean).join(" · "),

@@ -75,6 +75,7 @@ import type { Anchor } from "../../../hooks/useBeside";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 import LineIcon from "../../ui/LineIcon";
+import ErrorNote from "../../ui/ErrorNote";
 
 type View = "month" | "week" | "year" | "list";
 
@@ -604,7 +605,7 @@ export default function PublishingCalendar() {
           </div>
         )}
 
-        {error && <p className="lb-err" role="alert">{error}</p>}
+        {error && <ErrorNote>{error}</ErrorNote>}
         <InsightLines insights={insights} />
 
         <div className="c-layout" ref={layout}>

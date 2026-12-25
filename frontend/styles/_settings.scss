@@ -214,9 +214,9 @@
   display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 10px; padding: 9px 0;
   border-top: 1px solid var(--line2); font-size: 13px;
   &:first-of-type { border-top: 0; }
-  i { font: 700 12px var(--mono); font-style: normal; color: var(--grn); }
+  .k-step { margin-block-start: 2px; }
   small { grid-column: 2; color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
-  &.bad i, &.bad small { color: var(--bad); }
+  &.bad small { color: var(--bad); }
 }
 // Live rows against restored rows.
 .set-diff {
@@ -257,7 +257,7 @@
   > .set-was { grid-column: 1 / -1; min-width: 0; margin-block-start: 6px; font-size: 12.5px; overflow-wrap: anywhere; s { color: var(--mut); } }
   // A text field or area takes the full row, under the label.
   &.wide { grid-template-columns: minmax(0, 1fr); > .c { grid-row: auto; grid-column: 1; margin-block-start: 6px; } > .c > * { flex: 1 1 auto; min-width: 0; } > .c > .set-btn { flex: none; align-self: start; margin-block-start: 2px; } }
-  > .set-err { grid-column: 1 / -1; margin-block-start: 4px; font: 500 11.5px var(--sans); color: var(--bad); }
+  > .set-err { grid-column: 1 / -1; margin-block-start: 4px; }
   .k-inp { height: 30px; font-size: 12.5px; border-radius: 8px; padding: 0 10px; }
   .k-select { width: auto; min-width: 140px; height: 30px; padding: 0 10px; font-size: 12.5px; }
 }
@@ -535,7 +535,6 @@
 
 // Settings → Workflows (board 28): routines the assistant runs on a schedule or when something happens.
 .wf-why { font: 500 12px var(--sans); color: var(--dim); }
-.wf-error { font: 600 12px var(--sans); color: var(--bad); }
 .wf-empty { font: 500 12px var(--sans); color: var(--dim); padding: 14px; border: 1px dashed var(--line2); border-radius: 10px; }
 .wf-card { display: grid; gap: 10px; }
 .wf-head { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; .k-select { inline-size: auto; } }
@@ -612,7 +611,6 @@
 .wf-dry-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 9px 12px; font: 500 11.5px var(--mono); color: var(--dim); }
 .wf-dry-h b { color: var(--fg); font-weight: 600; }
 .wf-dry-step { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 28px; padding: 4px 12px; border-top: 1px solid var(--line2); font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
-.wf-dry-step i { @include step-mark; }
 .wf-dry-step small { font: 500 11px var(--mono); color: var(--dim); }
 .wf-dry .wf-why { padding: 8px 12px 10px; border-top: 1px solid var(--line2); }
 .wf-money { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -644,7 +642,6 @@
 .rc-none { margin: 0; padding: 12px; font: 400 13px var(--sans); color: var(--dim); }
 .rc-retry { border: 0; background: transparent; font: 600 12px var(--sans); color: var(--fg); text-decoration: underline; cursor: pointer; }
 @media (max-width: 640px) { .rc-st { grid-template-columns: 1fr; } .rc-r { grid-template-columns: minmax(0, 1fr) auto; &.th { display: none; } span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } } }
-.pk-error { font: 600 12px var(--sans); color: var(--bad); }
 .pk-count { font: 600 11px var(--mono); color: var(--dim); }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
 .pk-card { display: grid; gap: 8px; align-content: start; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); }

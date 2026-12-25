@@ -8,6 +8,7 @@ import { changeDay } from "../../lib/changes";
 import { ChangeNoteText } from "../post/ChangeNotes";
 import { failureWords } from "../../lib/failureWords";
 import CloseIcon from "../ui/CloseIcon";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * "Notes for readers" on a live document: the lines its readers see under "What changed"
@@ -59,7 +60,7 @@ export function ReaderNotes({ slug }: { slug: string }) {
           Add
         </button>
       </form>
-      {problem && <p className="cap ed-notes-err">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
       {notes?.map((note) => (
         <div key={note.id} className="ed-note">
           <b>{changeDay(note.date)}</b>

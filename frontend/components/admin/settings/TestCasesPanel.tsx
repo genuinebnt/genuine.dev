@@ -5,6 +5,7 @@ import { adminEvalCases, adminRunTests, countByState, decideEvalCase, removeRunT
 import { failureReason } from "../../../lib/admin/client";
 import { openAssistant } from "../../../lib/agent/dock";
 import { showToast } from "../../../lib/toast";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * The test cases drafted from runs that ended the same way (board A14, plan §63 H3) and from answers marked "This was wrong", each
@@ -50,7 +51,7 @@ export function TestCasesPanel() {
         <span>Test cases</span>
         {counts && <span className="wri-cap">{counts.proposed} proposed · {counts.kept} kept</span>}
       </h5>
-      {failed && <p className="k-help err">Couldn&rsquo;t load the test cases.</p>}
+      {failed && <ErrorNote>Couldn&rsquo;t load the test cases.</ErrorNote>}
       {cases && cases.length === 0 && <p className="k-cap">When three of your runs in a month end the same way, a test case is drafted here from your newest question that ended that way. An answer you mark with &ldquo;This was wrong&rdquo; becomes one too.</p>}
       {cases?.map((one) => (
         <div className={`ab-card${one.state === "dismissed" ? " dim" : ""}`} key={one.id}>

@@ -3,6 +3,7 @@
 import { copyWithToast } from "../../lib/copyCheck";
 import { leaveMotion } from "@/lib/leaveMotion";
 import { fieldProps } from "@/lib/fieldKinds";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { FestivalLayer } from "../FestivalLayer";
@@ -65,7 +66,6 @@ import { useRunAction } from "../../lib/useRunAction";
 import { useAskPublish } from "../../hooks/useAskPublish";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { ActionPanel, ActionRows, Keys } from "./ActionPanel";
-import { AskPanel } from "./AskPanel";
 import { Icon } from "./icons";
 import { capitalised, GroupHead, PaletteRow, rowText, topicOf } from "./PaletteRow";
 import { PaletteCards } from "./PaletteCards";
@@ -81,6 +81,10 @@ import { usePaletteResize } from "../../hooks/usePaletteResize";
 import EmptyState from "../ui/EmptyState";
 import Sheet from "../ui/Sheet";
 import { Scrim } from "../ui/Scrim";
+
+const loadAskPanel = () => import("./AskPanel").then((module) => module.AskPanel);
+/** The owner's answers, which a reader's ⌘K never shows; loaded with the question box, before there is an answer. */
+const AskPanel = dynamic(loadAskPanel, { ssr: false });
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
@@ -170,6 +174,7 @@ export default function SearchPalette({
   // A leading `>` is the commands scope typed from the keyboard.
   const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
   const askGate = useAiGate("agent", signedIn);
+  useEffect(() => void (asking && loadAskPanel()), [asking]);
 
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -508,6 +513,11 @@ export default function SearchPalette({
     dispatch({ type: "type", query: "" });
   }
 
+  function reword(question: string) {
+    dispatch({ type: "type", query: question });
+    inputRef.current?.focus();
+  }
+
   const openPage = (href: string) => void closeTopLayer().then(() => router.push(href));
 
   /** Hands the conversation to the assistant's own window, where it goes on from here. */
@@ -580,7 +590,7 @@ export default function SearchPalette({
     const question = lastTurn?.question ?? "";
     adminSave({ slug: "", kind: "post", title: titleOf(question, content), summary: "", status: "draft", scheduled_at: null, body: content, cover_image: null, series: null, metadata: {} }).then(
       ({ slug }) => openPage(`/admin/edit/${slug}`),
-      () => talk.fail("Couldn't create a draft from that answer. Try again."),
+      () => talk.fail({ id: "draft_not_made" }),
     );
   }
 
@@ -916,8 +926,8 @@ export default function SearchPalette({
           {rows}
         </ul>
       </div>
-    ) : asking && (talking || talk.error) ? (
-      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} />
+    ) : asking && (talking || talk.loading || talk.error) ? (
+      <AskPanel talk={talk} pages={documents} onOpenPage={openPage} onReword={reword} />
     ) : (
       <div data-own-motion="" className={`sp-main${beside ? " pv" : ""}${bare && cards.length > 0 ? " has-cards" : ""}`}>
         {bare && cards.length > 0 && (
@@ -977,7 +987,7 @@ export default function SearchPalette({
       <span className="sp-foot-l">
         {inTalk && changesWaiting > 0 ? (
           "Waits for your yes"
-        ) : asking ? (
+        ) : phone && sending ? null : asking ? (
           <>
             <Icon name="chat" />
             {talking ? "Saved in History" : `Answers from ${documents.length} pages`}

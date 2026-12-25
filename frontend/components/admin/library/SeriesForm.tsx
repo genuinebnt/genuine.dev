@@ -20,6 +20,7 @@ import type { FormValues } from "../../../lib/admin/editWithAi";
 import EditWithAi from "../editAi/EditWithAi";
 import { rebaseDraft } from "../../../lib/admin/settingsDraft";
 import CloseIcon from "../../ui/CloseIcon";
+import ErrorNote from "../../ui/ErrorNote";
 
 const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad", "dashed"];
 
@@ -219,7 +220,7 @@ export default function SeriesForm({
                   + {nextStep(outcome.diagram).kind}
                 </button>
               </div>
-              {problems[i] && <span className="k-help err">{problems[i]}</span>}
+              {problems[i] && <ErrorNote>{problems[i]}</ErrorNote>}
             </fieldset>
           ))}
           {outcomes.length < OUTCOME_LIMITS.outcomes && (

@@ -40,6 +40,7 @@ import Segmented from "../../ui/Segmented";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { plural } from "../../../lib/plural";
 import { choicesOf, usePageList } from "@/lib/actions/lists";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** Where the page stacks its columns: the details open in a sheet instead of under a long grid. */
 const STACKED_QUERY = "(max-width: 900px)";
@@ -270,7 +271,7 @@ function ImageDetails({ asset, busy, onDiscard }: { asset: MediaAsset; busy: boo
           Looking…
         </p>
       ) : uses === "unread" ? (
-        <p className="k-help err">Where it is used could not be read.</p>
+        <ErrorNote>Where it is used could not be read.</ErrorNote>
       ) : uses.length === 0 ? (
         <p className="k-help">Nowhere, not even in an older version.</p>
       ) : (

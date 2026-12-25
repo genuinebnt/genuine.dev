@@ -23,6 +23,8 @@ import type { Busy } from "./useStartPost";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import CloseIcon from "../../ui/CloseIcon";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
 
 /**
  * "Start a post" (docs/redesign/StartPost1-Flow, StartPost2-Draft, StartPost3-Phone): the entry card on an empty draft, the progress
@@ -131,7 +133,7 @@ export function StartStrip({ session }: { session: EditorSession }) {
           return (
             <div key={step} role="listitem" aria-current={state === "on" ? "step" : undefined} className={state === "done" || state === "skipped" ? "done" : state === "on" ? "on" : undefined}>
               <span className={`ab-k ${state === "on" ? "a" : state === "todo" ? "" : "g"}`}>
-                {state === "done" ? "✓ " : state === "skipped" ? "– " : ""}
+                {state === "done" ? <LineIcon name="check" size={11} /> : state === "skipped" ? "– " : ""}
                 {at + 1}
               </span>
               <b>{STEP_NAME[step]}</b>
@@ -195,7 +197,7 @@ function DoneMeter({ results, name }: { results: NeedResult[]; name: string }) {
       <div className="sp-checks">
         {results.map((result) => (
           <div key={result.need.id} className="ab-ck">
-            <i className={result.state === "present" ? "y" : result.state === "partial" ? "p" : "n"}>{result.state === "present" ? "✓" : result.state === "partial" ? "·" : ""}</i>
+            <i className={result.state === "present" ? "y" : result.state === "partial" ? "p" : "n"}>{result.state === "present" ? <LineIcon name="check" size={11} /> : result.state === "partial" ? "·" : ""}</i>
             <span>{result.need.label}</span>
             <span className="ab-m">{result.state === "present" ? (result.where ?? "") : result.state === "partial" ? "draft" : result.state === "unchecked" ? "not checked" : "missing"}</span>
           </div>
@@ -251,7 +253,7 @@ function RecipeEditor({ session, recipe, onClose }: { session: EditorSession; re
       <b>Also needs</b>
       <span className="ab-m">Each is met by a heading that says it, and shows in the done meter.</span>
       {lines(needs, setNeeds, "Extra need", MAX_EXTRA_NEEDS)}
-      {(problem || failure) && <span className="ab-m" role="alert">{failure ?? problem}</span>}
+      {(problem || failure) && <ErrorNote>{failure ?? problem}</ErrorNote>}
       <div className="ab-btns">
         <button type="button" className="ab-btn pri sm" disabled={saving || problem !== null} onClick={() => void save(changeFor(shipped, skeleton, needs))}>
           {saving ? "Saving…" : "Save recipe"}
@@ -618,7 +620,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
               )}
             </div>
           )}
-          {pasteProblem && <span className="ab-m" role="alert">{pasteProblem}</span>}
+          {pasteProblem && <ErrorNote>{pasteProblem}</ErrorNote>}
           <div className="ab-btns">
             <button ref={choose} type="button" className="ab-btn" disabled={busy !== null} onClick={() => files.current?.click()}>
               Choose files
@@ -677,7 +679,7 @@ function MaterialStep({ session }: { session: EditorSession }) {
                 </div>
               </div>
               <textarea {...areaProps("text")} className="sp-box sp-answer" rows={3} aria-label="Your answer" placeholder="Type your answer…" value={answer} onChange={(event) => setAnswer(event.target.value)} />
-              {answerProblem && <span className="ab-m" role="alert">{answerProblem}</span>}
+              {answerProblem && <ErrorNote>{answerProblem}</ErrorNote>}
               <div className="ab-btns">
                 <button type="button" className="ab-btn sm pri" disabled={answer.trim() === "" || answerProblem !== null || busy !== null} onClick={() => reply("answer")}>
                   Answer
@@ -798,7 +800,7 @@ function DraftStep({ session }: { session: EditorSession }) {
         {outline.map((section, index) => (
           <div key={`${section.title}-${index}`}>
             <span className={`ab-chip ${states[index] === "accepted" ? "g" : states[index] === "proposed" ? "a" : ""}`}>
-              {states[index] === "accepted" ? "✓" : states[index] === "skipped" ? "–" : "§"}
+              {states[index] === "accepted" ? <LineIcon name="check" size={11} /> : states[index] === "skipped" ? "–" : "§"}
               {index + 1}
             </span>
             <span>{section.title}</span>

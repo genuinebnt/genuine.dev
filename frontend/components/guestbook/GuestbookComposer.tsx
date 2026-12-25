@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import { avatarColor, initials } from "../../lib/avatar";
 import { areaProps, fieldProps } from "../../lib/fieldKinds";
 import { leaveGuestbookNote, leaveNoteProblem, MAX_REPLY as MAX_NOTE, type PendingNote } from "../../lib/guestbook";
+import ErrorNote from "../ui/ErrorNote";
 
 /** Ways to begin; each only changes the prompt on the empty page. */
 const STARTERS = [
@@ -81,9 +82,13 @@ export function GuestbookComposer({ onSent }: { onSent: (note: PendingNote) => v
           Sign the book
         </button>
       </div>
-      <p className={problem ? "k-help err" : "k-help ok"} role="status">
-        {problem ?? (sent ? "Thanks. It shows once I have read it." : "")}
-      </p>
+      {problem ? (
+        <ErrorNote>{problem}</ErrorNote>
+      ) : (
+        <p className="k-help ok" role="status">
+          {sent ? "Thanks. It shows once I have read it." : ""}
+        </p>
+      )}
     </form>
   );
 }

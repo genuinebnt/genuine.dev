@@ -16,6 +16,7 @@ import { useLoadError } from "../../../hooks/useLoadError";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { usePageContext } from "../../../hooks/usePageContext";
 import { guestbookContext } from "../../../lib/agent/pageWords";
+import ErrorNote from "../../../components/ui/ErrorNote";
 
 /** Guestbook notes: a note shows on `/guestbook` once approved; the email stays here. */
 export default function AdminGuestbookPage() {
@@ -111,7 +112,7 @@ export default function AdminGuestbookPage() {
         {notes && <span className="k-pill">{waiting.length} waiting</span>}
       </div>
 
-      {problem && <p className="k-help err">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
 
       {notes === null && loadError ? (
         <LoadError title="The guestbook could not be loaded" reason={loadError} onRetry={open} />

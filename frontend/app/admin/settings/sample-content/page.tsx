@@ -25,7 +25,7 @@ export default function SampleContentSettingsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => void getSampleContent().then(setOverview).catch(() => setError("couldn't load")), []);
+  const load = useCallback(() => void getSampleContent().then(setOverview).catch(() => setError("The sample content could not be read. Reload the page to try again.")), []);
   useEffect(load, [load]);
   useSiteChanges(["settings", "documents"], load);
 
@@ -36,7 +36,7 @@ export default function SampleContentSettingsPage() {
       setOverview(await setSampleContent(enabled));
       setImpact(null);
     } catch (err) {
-      setError(failureReason(err, "couldn't change it"));
+      setError(failureReason(err, "That was not changed. Try again."));
     } finally {
       setBusy(false);
     }
@@ -48,7 +48,7 @@ export default function SampleContentSettingsPage() {
     try {
       setImpact(await previewHidingSampleContent());
     } catch (err) {
-      setError(failureReason(err, "couldn't preview"));
+      setError(failureReason(err, "The preview did not load. Try again."));
     }
   }
 

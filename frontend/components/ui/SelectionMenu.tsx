@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { onOutsidePress } from "../../lib/outsidePress";
 import { MenuRow } from "./MenuRow";
 import { takeLostFocus, useMenuFocus } from "./menuFocus";
+import { scrollEdges } from "./scrollRoom";
 import type { MenuIconName } from "./menuIcons";
 import { arrangeActions, type SelectionAction } from "../../lib/selectionMenu";
 import LineIcon from "./LineIcon";
@@ -40,10 +41,7 @@ interface SelectionMenuProps {
 
 /** Near the top of what scrolls, a list opened upwards would lose its first rows behind whatever stands above it, so it opens downwards. */
 function turnFromTheEdge(list: HTMLElement) {
-  let scroller = list.parentElement;
-  while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
-  const edge = Math.max(0, scroller?.getBoundingClientRect().top ?? 0);
-  if (list.getBoundingClientRect().top < edge) list.dataset.turned = "";
+  if (list.getBoundingClientRect().top < scrollEdges(list).top) list.dataset.turned = "";
 }
 
 /**

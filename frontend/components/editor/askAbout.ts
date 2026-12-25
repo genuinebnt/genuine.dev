@@ -21,7 +21,7 @@ export function askAboutSelection(session: EditorSession, kind: SelectionKind, r
     outside: session.holdsForeignWords(),
     suggestFix: (answer) => {
       const found = locateQuote(editor.state.doc, quote, range);
-      if (!found) return session.notify({ icon: "!", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });
+      if (!found) return session.notify({ icon: "alert", tone: "var(--warn)", text: "The text moved or changed", detail: "select it again to ask for the fix" });
       const format = kind === "code" ? "Answer with the new code only, no fence." : "Keep any Markdown in it. Answer with the new text only.";
       void requestEdit(session, { kind: "Fix", instruction: `An assistant said this about the text: """${answer.slice(0, 2000)}""". Change the text so that is fixed, keeping everything else. ${format}` }, found.from, found.to).catch(session.aiFailed);
     },
@@ -35,5 +35,5 @@ export function askAboutSelection(session: EditorSession, kind: SelectionKind, r
  */
 export function answerAboutSelection(session: EditorSession, kind: SelectionKind, range: { from: number; to: number }, asked: string, panelOn: boolean): void {
   if (panelOn) return askAboutSelection(session, kind, range, asked);
-  session.notify({ icon: "✦", tone: "var(--warn)", text: "The assistant answers questions, and it is off", detail: "switch it on in Settings, or say what to change" });
+  session.notify({ icon: "star", tone: "var(--warn)", text: "The assistant answers questions, and it is off", detail: "switch it on in Settings, or say what to change" });
 }

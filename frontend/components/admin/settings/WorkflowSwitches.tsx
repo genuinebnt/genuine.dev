@@ -7,6 +7,7 @@ import { failureReason } from "../../../lib/admin/client";
 import { adminWorkflowSwitches, browserZone, quietWords, zoneOptions, type WorkflowSwitches } from "../../../lib/admin/workflows";
 import { Switch } from "./controls";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
 
 const QUIET_FIRST = { from: "22:00", to: "07:00" };
 
@@ -113,9 +114,9 @@ export default function WorkflowSwitchesPanel({ saved, onSaved }: { saved: Workf
         </span>
       </SettingField>
       {error && (
-        <p className="wf-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       {changed && (
         <div className="wf-actions">

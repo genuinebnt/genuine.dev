@@ -88,7 +88,7 @@ export default function AiUsage() {
             data?.connected && <Segments className="aiu-view" label="View" names={VIEWS} value={view.view} onChange={(name) => show({ view: name })} />
           }
         />
-        {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !data.connected && (
           <section className="ly-pn aiu-none">
             <EmptyState

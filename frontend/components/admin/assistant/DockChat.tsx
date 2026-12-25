@@ -26,6 +26,7 @@ import { useGoToAnswer } from "./useGoToAnswer";
 import { useHandedRequest } from "./useHandedRequest";
 import { useStamped } from "./useStamped";
 import CloseIcon from "../../ui/CloseIcon";
+import ErrorNote from "../../ui/ErrorNote";
 
 const FIND_A_SOURCE = "Find a source for the selected text. Use the site's own posts and the web tools you have; give the link and say how well it supports the claim. Do not invent a reference: if you find none, say so.";
 
@@ -111,9 +112,9 @@ export default function DockChat({ phone }: { phone: boolean }) {
         {attached && <div className="ag-quote">“{attached.quote.length > 240 ? `${attached.quote.slice(0, 239)}…` : attached.quote}”</div>}
         {notice && (
           <Closable name={`said ${notice.at}`}>
-            <div className="err" role="alert">
+            <ErrorNote>
               {notice.what}
-            </div>
+            </ErrorNote>
           </Closable>
         )}
         {restoring && turns.length === 0 && <Restoring />}

@@ -19,11 +19,13 @@ import {
   type DigestSettings,
   type EmailPreview,
   type EmailTemplate,
+  failureReason,
 } from "../../../../lib/admin/client";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile } from "../../../../lib/siteProfile";
 import { formatDay, getTimeSettings } from "../../../../lib/dates";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { plural } from "../../../../lib/plural";
+import ErrorNote from "../../../../components/ui/ErrorNote";
 
 const TEMPLATES: { value: EmailTemplate; label: string }[] = [
   { value: "new-post", label: "New post" },
@@ -133,9 +135,7 @@ export default function NewsletterSettingsPage() {
   useEffect(() => {
     setError(null);
     setPreview(null);
-    adminEmailPreview(template).then(setPreview, () =>
-      setError(template === "confirm" ? "Couldn't render this email." : "Publish a post to preview this email."),
-    );
+    adminEmailPreview(template).then(setPreview, (err) => setError(failureReason(err, "This email couldn't be drawn. Try again.")));
   }, [template, cadence, noteSaves]);
 
   async function changeDigest(next: Pick<DigestSettings, "enabled" | "cadence">) {
@@ -181,7 +181,7 @@ export default function NewsletterSettingsPage() {
         <SendTest key={template} template={template} sendsTo={preview?.test_to ?? undefined} />
       </section>
       {error ? (
-        <p className="k-help err">{error}</p>
+        <ErrorNote>{error}</ErrorNote>
       ) : (
         <div className="set-em">
           <MailClient scheme="lt" sender={sender} preview={preview} />

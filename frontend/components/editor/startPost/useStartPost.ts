@@ -12,6 +12,7 @@ import { fetchRecipeChanges, NO_CHANGES, saveRecipeChanges, withChanges, type Re
 import { isPostKind, type PostKindId, type Recipe } from "../../../lib/editor/startPost/recipes";
 import { blankReference, kindForUrl } from "../../../lib/references";
 import { applyAnswer } from "../applyAnswer";
+import type { MenuIconName } from "../../ui/menuIcons";
 
 /** What the flow is waiting on from the server; one call at a time. */
 export type Busy = "facts" | "question" | "outlines" | "section" | "promise" | "source" | null;
@@ -31,7 +32,7 @@ export function useStartPost(deps: {
   fields: () => EditorFields;
   markdown: () => string;
   aiReady: boolean;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   onActiveChange: (active: boolean) => void;
 }) {
   const { tab, editor, renderer, fields, markdown, notify, onActiveChange } = deps;
@@ -164,13 +165,13 @@ export function useStartPost(deps: {
     (reference: SourceReference) => {
       const references = fields().references;
       if (references.some((existing) => existing.url === reference.url)) {
-        notify({ icon: "✓", tone: "var(--grn)", text: "Already in the references", detail: reference.title });
+        notify({ icon: "check", tone: "var(--grn)", text: "Already in the references", detail: reference.title });
         return;
       }
       // Notes kept in this browser before pages could be read say no kind; they were all papers.
       const added = { ...blankReference(), kind: kindForUrl(reference.url, reference.kind ?? "paper"), title: reference.title, url: reference.url, author: reference.author };
       runAction("editor.setFields", { fields: { references: [...references, added] } });
-      notify({ icon: "✓", tone: "var(--grn)", text: "Added to references", detail: reference.title });
+      notify({ icon: "check", tone: "var(--grn)", text: "Added to references", detail: reference.title });
     },
     [fields, notify],
   );
@@ -248,7 +249,7 @@ export function useStartPost(deps: {
     const plan = flowRef.current.outline?.[proposal.index];
     applyAnswer(editor, renderer, { mode: "insert", from: end, to: end }, text, "here", plan?.purpose ? [{ heading: plan.title, line: plan.purpose }] : []);
     dispatchFlow({ type: "accept" });
-    notify({ icon: "✦", tone: "var(--vio)", text: "Section added", detail: "⌘Z undoes it" });
+    notify({ icon: "star", tone: "var(--vio)", text: "Section added", detail: "⌘Z undoes it" });
   }, [editor, renderer, notify, dispatchFlow]);
 
   const checkPromise = useCallback(

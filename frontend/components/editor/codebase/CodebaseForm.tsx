@@ -33,6 +33,7 @@ import EmptyState from "../../ui/EmptyState";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import CloseIcon from "../../ui/CloseIcon";
+import ErrorNote from "../../ui/ErrorNote";
 
 declare module "@tiptap/core" {
   interface EditorEvents {
@@ -566,7 +567,7 @@ export function CodebaseForm({ codebase, editor, getPos, node }: CodebaseFormPro
             {file && <span>{fileLineCount(file)} lines</span>}
             <span className={bytes > MAX_BYTES * 0.9 ? "warn" : undefined}>{(bytes / 1024).toFixed(1)} of {MAX_BYTES / 1024} KB · {project.files.length} of {MAX_FILES} files</span>
             <span className="sp" />
-            {problem && <span className="err">{problem}</span>}
+            {problem && <ErrorNote>{problem}</ErrorNote>}
             <span>Ln {ui.cursor.line}, Col {ui.cursor.col}</span>
           </div>
         </div>

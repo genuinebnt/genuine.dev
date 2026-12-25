@@ -9,6 +9,7 @@ import { headline, progressText, share, type Jobs, type NeedsYouJob, type Recent
 import { refreshJobs } from "../../../lib/agent/jobsStore";
 import { describeCall } from "../../../lib/agent/memory";
 import { ago } from "../../../lib/agent/time";
+import ErrorNote from "../../ui/ErrorNote";
 import { closeAllLayers } from "../../../lib/layerHistory";
 import FillBar from "../../ui/FillBar";
 import HandoffCard from "./HandoffCard";
@@ -124,7 +125,7 @@ export function JobsList({ jobs, failed, loaded, onClose }: { jobs: Jobs; failed
       ))}
       {empty && (
         <p className="none" role="status">
-          {failed ? "The assistant's jobs couldn't be loaded. They will be asked for again in a moment." : loaded ? "Nothing is running. Long jobs you ask the assistant for show here with their progress." : "Loading…"}
+          {failed ? <ErrorNote>The assistant&apos;s jobs couldn&apos;t be loaded. They will be asked for again in a moment.</ErrorNote> : loaded ? "Nothing is running. Long jobs you ask the assistant for show here with their progress." : "Loading…"}
         </p>
       )}
     </>

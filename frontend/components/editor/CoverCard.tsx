@@ -35,13 +35,13 @@ export function CoverCard({ session }: { session: EditorSession }) {
 
   const upload = async (file: File) => {
     const problem = imageFileProblem(file);
-    if (problem) return session.notify({ icon: "!", tone: "var(--bad)", text: problem });
+    if (problem) return session.notify({ icon: "alert", tone: "var(--bad)", text: problem });
     setBusy(true);
     try {
       setField("coverImage", await uploadImage(file));
       setField("coverFocus", null);
     } catch (failure) {
-      session.notify({ icon: "!", tone: "var(--bad)", text: failureReason(failure, "Couldn't upload the cover") });
+      session.notify({ icon: "alert", tone: "var(--bad)", text: failureReason(failure, "Couldn't upload the cover") });
     } finally {
       setBusy(false);
     }

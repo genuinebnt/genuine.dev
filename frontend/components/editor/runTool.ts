@@ -103,7 +103,7 @@ function verifierFor(session: EditorSession, tool: Tool, pos: number): Verify | 
 }
 
 function notifyNoSandbox(session: EditorSession, reason: string | null) {
-  session.notify({ icon: "▶", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: reason ?? "it needs the sandbox runner" });
+  session.notify({ icon: "play", tone: "var(--warn)", text: "Running code isn’t set up on this site", detail: reason ?? "it needs the sandbox runner" });
 }
 
 /** The tools that do more than send an instruction: rules in the browser first, or a card. True once handled. */
@@ -124,7 +124,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
     case "define": {
       const term = empty ? "" : editor.state.doc.textBetween(from, to, " ").trim();
       if (!term || term.split(/\s+/).length > 5) {
-        session.notify({ icon: "?", tone: "var(--warn)", text: "Select just the term", detail: "one to five words" });
+        session.notify({ icon: "pointer", tone: "var(--warn)", text: "Select just the term", detail: "one to five words" });
         return true;
       }
       session.openResult({ kind: "define", term, after: insertTargetAt(editor.state.doc, to).from });
@@ -147,7 +147,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       // The error decoder reads the whole block: a selection there is the code, never the error.
       const code = codeContextAt(session, { from, to: tool.handler === "error-decoder" ? from : to });
       if (!code) {
-        session.notify({ icon: "</>", tone: "var(--warn)", text: "Put the caret in a code block", detail: `${tool.label} reads the code under it` });
+        session.notify({ icon: "code", tone: "var(--warn)", text: "Put the caret in a code block", detail: `${tool.label} reads the code under it` });
         return true;
       }
       session.openResult({ kind: "code-tool", tool: tool.handler, code });
@@ -160,7 +160,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       if (!block || node?.type.name !== "codeBlock" || !takesCases(String(node.attrs.language ?? ""))) return false;
       const { status } = session.codeBlocks;
       if (status && !status.available) {
-        session.notify({ icon: "▶", tone: "var(--warn)", text: "Nothing is run here, so these are the AI’s guesses", detail: status.reason ?? "it needs the sandbox runner" });
+        session.notify({ icon: "play", tone: "var(--warn)", text: "Nothing is run here, so these are the AI’s guesses", detail: status.reason ?? "it needs the sandbox runner" });
         return false;
       }
       editor.commands.tryCases(block.from, adminCaseRequests);
@@ -170,7 +170,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       const block = blockRangeAt(editor.state.doc, from);
       const source = block ? editor.state.doc.textBetween(block.from, block.to, "\n").trim() : "";
       if (!block || !source) {
-        session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Add a diagram reads the paragraph under it" });
+        session.notify({ icon: "pointer", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Add a diagram reads the paragraph under it" });
         return true;
       }
       session.openResult({ kind: "diagram-spec", source, after: block.to });
@@ -183,7 +183,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       const markdown = slice ? session.renderer.serialize(editor.schema.topNodeType.create(null, slice)) : "";
       const svg = drawnSvg(markdown, session.renderer);
       if (!block || !svg) {
-        session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in a diagram", detail: "Animate this diagram reads the drawing under it" });
+        session.notify({ icon: "pointer", tone: "var(--warn)", text: "Put the caret in a diagram", detail: "Animate this diagram reads the drawing under it" });
         return true;
       }
       // The paragraph above is what the animation has to explain; without one, the diagram's own words will do.
@@ -196,7 +196,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       const selected = editor.state.doc.nodeAt(from);
       const block = selected?.isBlock && to - from === selected.nodeSize ? { from, to } : blockRangeAt(editor.state.doc, from);
       if (!block) {
-        session.notify({ icon: "</>", tone: "var(--warn)", text: "Put the caret in the SVG's block", detail: "Clean this SVG reads the block under it" });
+        session.notify({ icon: "code", tone: "var(--warn)", text: "Put the caret in the SVG's block", detail: "Clean this SVG reads the block under it" });
         return true;
       }
       const slice = editor.state.doc.slice(block.from, block.to).content;
@@ -218,7 +218,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       if (status && !status.available) {
         notifyNoSandbox(session, status.reason);
       } else if (!target) {
-        session.notify({ icon: "▶", tone: "var(--dim)", text: "This block isn’t marked “Readers can run it”", detail: "mark it in the Block tab, then run it" });
+        session.notify({ icon: "play", tone: "var(--dim)", text: "This block isn’t marked “Readers can run it”", detail: "mark it in the Block tab, then run it" });
       } else {
         void testBlock(target);
       }
@@ -230,7 +230,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
       if (status && !status.available) {
         notifyNoSandbox(session, status.reason);
       } else if (targets.length === 0) {
-        session.notify({ icon: "▶", tone: "var(--dim)", text: "No block is marked “Readers can run it”", detail: "mark one in the Block tab" });
+        session.notify({ icon: "play", tone: "var(--dim)", text: "No block is marked “Readers can run it”", detail: "mark one in the Block tab" });
       } else {
         void session.codeBlocks.testAll();
       }
@@ -243,7 +243,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
     case "transition": {
       const plan = transitionPlan(editor.state.doc, from, to);
       if (!plan) {
-        session.notify({ icon: "¶", tone: "var(--warn)", text: "Put the caret in a heading, or select across two sections", detail: "the bridge goes between them" });
+        session.notify({ icon: "paragraph", tone: "var(--warn)", text: "Put the caret in a heading, or select across two sections", detail: "the bridge goes between them" });
         return true;
       }
       void composer.run(transitionInstruction(plan), { mode: "insert", from: plan.insertAt, to: plan.insertAt });

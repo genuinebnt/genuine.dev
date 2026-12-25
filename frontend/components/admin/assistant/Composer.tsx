@@ -45,6 +45,7 @@ import { filesOfSame, replyOf } from "./useAssistant";
 import { useDictation } from "./useDictation";
 import { useStamped } from "./useStamped";
 import VoiceBar from "./VoiceBar";
+import ErrorNote from "../../ui/ErrorNote";
 
 const DRAFT_KEY = "genuine:assistant.draft";
 const MAX_HEIGHT = 200;
@@ -603,21 +604,19 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       </div>
       {notice && (
         <Closable name={`said ${notice.at}`}>
-          <p className="cz-note" role="alert">
-            {notice.what}
-          </p>
+          <ErrorNote>{notice.what}</ErrorNote>
         </Closable>
       )}
       {voice.phase === "failed" && (
         <Closable name={`voice ${voice.at}`} folded={voice.again ? "Your recording is not written down yet" : undefined}>
-          <p className="cz-say warn" role="alert">
+          <ErrorNote tone="warn">
             {voice.reason}{" "}
             {voice.again && (
               <button type="button" className="k-btn xs" onClick={() => void writeAgain()}>
                 Try again
               </button>
             )}
-          </p>
+          </ErrorNote>
         </Closable>
       )}
       {speaking ? (

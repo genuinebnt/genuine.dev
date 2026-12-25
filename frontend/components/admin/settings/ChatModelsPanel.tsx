@@ -14,6 +14,7 @@ import SettingField from "./SettingField";
 import TestAction, { useTestAction } from "./TestAction";
 import { SecretField } from "./controls";
 import { useSettingsDraft } from "./draft";
+import ErrorNote from "../../ui/ErrorNote";
 
 const USUAL_SHARING: ModelSharing = { readers_may_use_main: false, small_jobs: "readers" };
 
@@ -183,12 +184,12 @@ export function ChatModelsPanel({ onConnected, onCall }: { onConnected: (on: boo
         </h5>
         <p className="set-note">The lists are read from your providers each time this page opens, so a new model is there as soon as it is out. If one you picked is retired, it says so here and on the admin home.</p>
         {listError && (
-          <p className="pk-error" role="alert">
+          <ErrorNote>
             {listError}{" "}
             <button type="button" className="set-btn" onClick={() => void list()}>
               Try again
             </button>
-          </p>
+          </ErrorNote>
         )}
         <SettingField
           id="ai-model"

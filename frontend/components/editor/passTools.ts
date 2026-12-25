@@ -64,10 +64,10 @@ async function runFlaggedPass(
   const prose = extractProseWithMap(doc);
   const { blocks, tooMany } = flaggedBlocks(doc, pass.spotsOf(prose, scopeOf(session), terms));
   if (blocks.length === 0) {
-    session.notify({ icon: "✓", tone: "var(--grn)", text: `${pass.label}: nothing to change`, detail: pass.clean });
+    session.notify({ icon: "check", tone: "var(--grn)", text: `${pass.label}: nothing to change`, detail: pass.clean });
     return;
   }
-  if (tooMany) session.notify({ icon: "✦", tone: "var(--warn)", text: `${pass.label}: the first ${MAX_REWRITE_BLOCKS} paragraphs`, detail: "select fewer to choose which" });
+  if (tooMany) session.notify({ icon: "star", tone: "var(--warn)", text: `${pass.label}: the first ${MAX_REWRITE_BLOCKS} paragraphs`, detail: "select fewer to choose which" });
   const markdownOf = (block: FlaggedBlock) => rangeMarkdown(session, doc, block);
   const answered = await asking(editor, pass.label, async ({ signal, mark }) => {
     const held = blocks.map((block) => [block, mark(block)] as const);
@@ -97,7 +97,7 @@ async function runFlaggedPass(
   }
   if (rewrites.length > 0) editor.commands.putRewrites(rewrites);
   session.notify({
-    icon: rewrites.length > 0 ? "✦" : "✓",
+    icon: rewrites.length > 0 ? "star" : "check",
     tone: rewrites.length > 0 ? "var(--vio)" : "var(--dim)",
     text: rewrites.length > 0 ? `${pass.label} · ${plural(rewrites.length, "fix", "fixes")}` : `${pass.label}: nothing to change`,
     detail: summarise({ before: gradeWith(now), after: gradeWith(now, replacements), rejected: rejections.length + unshown, skipped: proposals.length - current.length }),
@@ -156,9 +156,9 @@ export async function runConsistency(session: EditorSession): Promise<void> {
     rewrites.push(createRewrite(doc, { ...range, content: [{ type: "text", text: issue.replacement, ...(marks.length ? { marks } : {}) }], kind: "Consistency" }));
   }
   if (rewrites.length === 0) {
-    session.notify({ icon: "✓", tone: "var(--grn)", text: "Consistency: nothing to change", detail: "every word is written one way" });
+    session.notify({ icon: "check", tone: "var(--grn)", text: "Consistency: nothing to change", detail: "every word is written one way" });
     return;
   }
   editor.commands.putRewrites(rewrites);
-  session.notify({ icon: "≈", tone: "var(--vio)", text: `Consistency · ${plural(rewrites.length, "spelling")}`, detail: "local, no model · your glossary wins" });
+  session.notify({ icon: "text", tone: "var(--vio)", text: `Consistency · ${plural(rewrites.length, "spelling")}`, detail: "local, no model · your glossary wins" });
 }

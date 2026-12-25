@@ -31,6 +31,7 @@ import StyleSheetPanel from "./StyleSheetPanel";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** The post opened last in the editor, which is what "This post" means here; none when it is gone. */
 function useLastPost() {
@@ -297,7 +298,7 @@ export default function MemoryPanel() {
           </button>
         </div>
       </div>
-      {failed && <p className="err" role="alert">{failed}</p>}
+      {failed && <ErrorNote>{failed}</ErrorNote>}
       {said && <p className="ag-cnt" role="status">{said}</p>}
 
       {cleaning && total > 0 && !trashed && (

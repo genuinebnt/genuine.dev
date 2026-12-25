@@ -8,6 +8,7 @@ import { fetchSiteProfile, type SiteProfile } from "../../../lib/siteProfile";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
 import { THEME_FAMILIES, type SiteTheme } from "../../../lib/theme";
 import Meter from "../../ui/Meter";
+import LineIcon from "../../ui/LineIcon";
 
 /** The board's "genuine.dev · copper": the site's family (light then dark when they differ), then how many readers can switch between. */
 function lookOf(theme: SiteTheme): string {
@@ -75,7 +76,7 @@ export default function LibraryFirstRun() {
         <div className="lb-steps">
           {steps.map((step, i) => (
             <Link key={step.title} className={`lb-step${step.done ? " done" : ""}`} href={step.href}>
-              <i>{step.done ? "✓" : i + 1}</i>
+              <i>{step.done ? <LineIcon name="check" size={13} /> : i + 1}</i>
               <span>
                 <b>{step.title}</b>
                 <small>{step.detail}</small>

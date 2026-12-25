@@ -14,6 +14,7 @@ import { Select } from "../../ui/Select";
 import { useAssistantThread } from "./AssistantProvider";
 import { SentWith } from "./FileCard";
 import { useDifferences } from "./useDifferences";
+import ErrorNote from "../../ui/ErrorNote";
 
 const timeOf = (way: Way) => formatTime(way.turns[0].created_at, { local: true });
 
@@ -113,12 +114,12 @@ export default function Compare({ thread, run, onClose }: { thread: string; run:
       </div>
       <div className="scr">
         {failed && (
-          <p className="err" role="alert">
+          <ErrorNote>
             {failed}{" "}
             <button type="button" className="k-btn xs" onClick={() => load()}>
               Try again
             </button>
-          </p>
+          </ErrorNote>
         )}
         {!ways && !failed && <p className="ag-cnt">Loading…</p>}
         {ways && (

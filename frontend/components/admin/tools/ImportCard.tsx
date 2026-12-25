@@ -12,6 +12,7 @@ import {
   type ImportSource,
 } from "../../../lib/admin/authorTools";
 import { failureReason } from "../../../lib/admin/client";
+import ErrorNote from "../../ui/ErrorNote";
 
 type FileKind = "notebook" | "markdown";
 
@@ -156,9 +157,9 @@ export default function ImportCard({ onImported }: { onImported: () => void }) {
 
       {busy && !gistOpen && <p className="k-help">Importing…</p>}
       {error && (
-        <p className="k-help err" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       {imported && (
         <div className="k-toast at-toast" role="status" style={{ "--c": "var(--fnc)" } as CSSProperties}>

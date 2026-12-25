@@ -7,6 +7,7 @@ import type { LineVerdict } from "../../lib/editor/purposeCheck";
 import { PURPOSE_LIMIT } from "../../lib/editor/purposes";
 import type { EditorSession } from "./useEditorSession";
 import type { PurposeCheck } from "./usePurposeCheck";
+import LineIcon from "../ui/LineIcon";
 
 /** The longest promise the server takes. */
 const PROMISE_MAX = 400;
@@ -59,7 +60,7 @@ export function PromiseLine({ session, check, locked, on, onEdit, onNext, onClos
   const at = missing?.part ? promise.indexOf(missing.part) : -1;
   return (
     <div className={`ed-prom${missing ? " w" : ""}`} data-tile="editor-outline-promise">
-      <span className="lab">The reader can{verdict?.met && <em aria-label="Kept by the draft"> ✓</em>}</span>
+      <span className="lab">The reader can{verdict?.met && <em aria-label="Kept by the draft"> <LineIcon name="check" size={12} /></em>}</span>
       {on ? (
         <LineField value={fields.promise} label="What the reader can do after this post" placeholder="build a lock-free queue and say why it is safe." max={PROMISE_MAX} onKeep={(text) => startPost.dispatch({ type: "setPromise", promise: text.trim() })} onNext={onNext} onClose={onClose} />
       ) : (
@@ -82,7 +83,7 @@ export function PromiseLine({ session, check, locked, on, onEdit, onNext, onClos
 export function PurposeMark({ verdict, suggested }: { verdict: LineVerdict | null; suggested: string | null }): ReactNode {
   if (suggested) return <em className="mk v" aria-label="A line is suggested">✦</em>;
   if (!verdict) return null;
-  return verdict.met ? <em className="mk ok" aria-label="The section does this">✓</em> : <em className="mk no" aria-label="The section does something else">▲</em>;
+  return verdict.met ? <em className="mk ok" aria-label="The section does this"><LineIcon name="check" size={13} /></em> : <em className="mk no" aria-label="The section does something else">▲</em>;
 }
 
 /** The line under a heading: what the section is for, what Compare said about it, or a suggested line to keep or discard. */

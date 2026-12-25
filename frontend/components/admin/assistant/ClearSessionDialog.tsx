@@ -11,6 +11,7 @@ import { Checkbox } from "../../ui/Checkbox";
 import { Scrim } from "../../ui/Scrim";
 import { useFocusTrap } from "../../ui/useFocusTrap";
 import { useAssistantThread } from "./AssistantProvider";
+import ErrorNote from "../../ui/ErrorNote";
 
 const why = (error: unknown, otherwise: string) => (error instanceof AgentRefused ? error.message : otherwise);
 
@@ -85,9 +86,9 @@ export default function ClearSessionDialog({ thread, onExport, onClose }: { thre
               </Checkbox>
             ))}
           {refused && (
-            <p className="k-help no" role="alert">
+            <ErrorNote>
               {refused}
-            </p>
+            </ErrorNote>
           )}
           <p className="k-help">
             {parts.messages

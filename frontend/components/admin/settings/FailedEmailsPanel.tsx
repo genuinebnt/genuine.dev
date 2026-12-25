@@ -7,6 +7,7 @@ import { failedEmailDetail, failedEmailTitle } from "../../../lib/admin/failedEm
 import { timeAgo } from "../../../lib/admin/notifications";
 import { showToast } from "../../../lib/toast";
 import LoadError from "../LoadError";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** Settings → Newsletter → Emails that did not go out: what was given up on after the last try, why, and Retry. Absent while there is nothing in it. */
 export default function FailedEmailsPanel() {
@@ -69,9 +70,9 @@ export default function FailedEmailsPanel() {
         </div>
       )}
       {error && (
-        <small className="set-err" role="alert">
+        <ErrorNote>
           {error}
-        </small>
+        </ErrorNote>
       )}
     </section>
   );

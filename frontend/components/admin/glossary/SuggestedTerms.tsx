@@ -6,6 +6,7 @@ import { answerProposal } from "@/lib/agent/inbox";
 import { failureReason } from "@/lib/admin/client";
 import { listTermSuggestions, type TermSuggestion } from "@/lib/admin/termSuggestions";
 import { useSiteChanges } from "@/hooks/useSiteChanges";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * Terms found in published pages, waiting for a yes. Add defines the term (Undo is in What changed), Edit hands it to the
@@ -51,7 +52,7 @@ export default function SuggestedTerms({ refreshKey, onDefined, onEdit }: { refr
           </button>
         )}
       </div>
-      {problem && <p className="k-help err">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
       {found.map((suggestion) => (
         <div key={suggestion.id} className="gl-row">
           <div>

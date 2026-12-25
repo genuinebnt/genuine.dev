@@ -14,6 +14,7 @@ import { invalidReason, layoutReport, type Layout, type LayoutReport } from "../
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { markdownBetween } from "./useComposer";
+import type { MenuIconName } from "../ui/menuIcons";
 
 /** What "Make it visual" lays out: the blocks from `from` to `to`, named for the card by `heading`. */
 export type VisualScope = { from: number; to: number; heading: string; whole: boolean };
@@ -55,7 +56,7 @@ export function useVisual(deps: {
   editor: Editor | null;
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
   const { editor, renderer, fields, notify, aiFailed } = deps;
@@ -69,7 +70,7 @@ export function useVisual(deps: {
       if (!editor) return;
       const original = markdownBetween(editor.state.doc, renderer, scope.from, scope.to);
       if (!original) {
-        notify({ icon: "!", tone: "var(--warn)", text: "Nothing here to lay out", detail: "put the caret in a section with some text" });
+        notify({ icon: "alert", tone: "var(--warn)", text: "Nothing here to lay out", detail: "put the caret in a section with some text" });
         setState({ phase: "idle" });
         return;
       }
@@ -133,7 +134,7 @@ export function useVisual(deps: {
       }
       applyAnswer(editor, renderer, { mode: "replace", from, to }, state.layouts[index].markdown);
       setState({ phase: "idle" });
-      notify({ icon: "✦", tone: "var(--vio)", text: `Layout ${index + 1} used`, detail: "⌘Z undoes it" });
+      notify({ icon: "star", tone: "var(--vio)", text: `Layout ${index + 1} used`, detail: "⌘Z undoes it" });
     },
     [editor, renderer, state, notify],
   );

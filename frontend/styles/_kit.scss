@@ -157,7 +157,6 @@
     &[aria-expanded="true"] { border-color: var(--acc); color: var(--acc); }
     svg { width: 14px; height: 14px; }
   }
-  .dtf-unread { font: 500 11.5px var(--sans); color: var(--bad); }
   .dtf-zone { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.02em; }
   .dtf-label { align-self: start; white-space: nowrap; }
   &.compact { display: flex; align-items: center; gap: 8px; .dtf-row { width: auto; } .dtf-label { align-self: center; } .k-inp { width: 150px; } }
@@ -230,6 +229,28 @@ textarea.k-inp {
   .suf { position: absolute; right: 8px; display: flex; gap: 6px; }
   &:has(.suf) .k-inp { padding-right: var(--pr, 140px); }
 }
+// What went wrong, under what it went wrong with (components/ui/ErrorNote.tsx).
+.k-err {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0; font: 500 12.5px/1.5 var(--sans); letter-spacing: normal; text-align: start; overflow-wrap: anywhere; color: var(--bad);
+  > .k-ico { flex: none; margin-block-start: 2.5px; }
+  > span { min-width: 0; > span { display: block; } }
+  .k-btn { margin-inline-start: 4px; vertical-align: 1px; }
+  &.warn { color: var(--warn); }
+}
+// In front of one step of a run or a check (components/ui/StepMark.tsx).
+.k-step {
+  --c: var(--grn);
+  display: grid; place-items: center; width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--c); color: var(--on-acc);
+  .k-ico { stroke-width: 2.4; }
+  &.failed { --c: var(--bad); }
+  &.running { --c: var(--vio); }
+  &.waiting { --c: var(--warn); }
+  &.queued { background: none; border: 1px solid var(--line); }
+  &:is(.running, .waiting)::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  &.running::after { animation: k-breathe var(--dur-pulse) var(--ease) infinite alternate; }
+}
+@keyframes k-breathe { from { opacity: 0.35; scale: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .k-step.running::after { animation: none; } }
 .k-help {
   font-size: 12px; color: var(--dim);
   &.err { color: var(--bad); }
@@ -392,6 +413,7 @@ textarea.k-inp {
 // `EmptyState` renders this; a container with nothing in it never draws a bare dashed box.
 .k-empty {
   display: grid; justify-items: center; gap: 6px; padding: 22px 12px; text-align: center;
+  > .k-ico { color: var(--bad); }
   h4 { margin: 0; font: 600 13px var(--sans); color: var(--fg); }
   p { margin: 0; max-width: 240px; font: 400 11.5px/1.4 var(--sans); color: var(--dim); }
   .k-sql { margin-top: 8px; max-width: 52ch; font: 500 12px/1.4 var(--mono); color: var(--dim); overflow-wrap: anywhere; i { font-style: normal; color: var(--mut); } }

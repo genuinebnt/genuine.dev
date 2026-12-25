@@ -30,13 +30,13 @@ export function putColoursOnTokens(session: EditorSession, line: number): boolea
     const mapped = cleaned.colours.reduce((total, change) => total + change.count, 0);
     replaceBlock(block.range, withCleanedSvg(block.markdown, found, cleaned.svg));
     session.notify({
-      icon: "✓",
+      icon: "check",
       tone: mapped > 0 ? "var(--grn)" : "var(--dim)",
       text: mapped > 0 ? `Put ${plural(mapped, "colour")} on theme tokens` : "No colour was close to a theme token",
       detail: cleaned.kept_colours.length > 0 ? `${cleaned.kept_colours.slice(0, 3).join(", ")} stay as drawn · ⌘Z undoes it` : "⌘Z undoes it",
     });
   } catch (error) {
-    session.notify({ icon: "!", tone: "var(--warn)", text: "That drawing could not be read", detail: failureWords(error, undefined) });
+    session.notify({ icon: "alert", tone: "var(--warn)", text: "That drawing could not be read", detail: failureWords(error, undefined) });
     return false;
   }
   return true;
@@ -50,11 +50,11 @@ export function addReducedMotion(session: EditorSession, line: number): boolean 
   const block = blockAt(session, line);
   const next = block && withReducedMotion(block.markdown, String(line));
   if (!block || !next) {
-    session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "only CSS animation can be held still by a rule" });
+    session.notify({ icon: "pointer", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "only CSS animation can be held still by a rule" });
     return false;
   }
   replaceBlock(block.range, next);
-  session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a still version", detail: "for readers who ask for less motion · ⌘Z undoes it" });
+  session.notify({ icon: "check", tone: "var(--grn)", text: "Added a still version", detail: "for readers who ask for less motion · ⌘Z undoes it" });
   return true;
 }
 
@@ -66,11 +66,11 @@ export function calmMotion(session: EditorSession, line: number): boolean {
   const block = blockAt(session, line);
   const next = block && session.renderer.calmMotion(block.markdown);
   if (!block || !next) {
-    session.notify({ icon: "?", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "its parts run at speeds that cannot all be calmed at once" });
+    session.notify({ icon: "pointer", tone: "var(--warn)", text: "That motion needs a change by hand", detail: "its parts run at speeds that cannot all be calmed at once" });
     return false;
   }
   replaceBlock(block.range, next);
-  session.notify({ icon: "✓", tone: "var(--grn)", text: "Calmed the motion", detail: "no fast flashes, and it rests within 5 seconds · ⌘Z undoes it" });
+  session.notify({ icon: "check", tone: "var(--grn)", text: "Calmed the motion", detail: "no fast flashes, and it rests within 5 seconds · ⌘Z undoes it" });
   return true;
 }
 
@@ -90,10 +90,10 @@ export async function captionFigure(session: EditorSession, line: number): Promi
   );
   const next = captionedOpening(block.markdown, answer);
   if (!next) {
-    session.notify({ icon: "?", tone: "var(--warn)", text: "The AI did not write a caption", detail: "nothing was changed" });
+    session.notify({ icon: "pointer", tone: "var(--warn)", text: "The AI did not write a caption", detail: "nothing was changed" });
     return true;
   }
   replaceBlock(block.range, next);
-  session.notify({ icon: "✓", tone: "var(--grn)", text: "Added a caption", detail: "⌘Z undoes it" });
+  session.notify({ icon: "check", tone: "var(--grn)", text: "Added a caption", detail: "⌘Z undoes it" });
   return true;
 }

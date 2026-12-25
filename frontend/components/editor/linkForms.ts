@@ -19,7 +19,7 @@ export async function giveLinkForm(session: EditorSession, editor: Editor, form:
   const page = await askPage(asked.url);
   if (editor.isDestroyed) return;
   replaceLink(session, editor, form, page);
-  if (!page) session.notify({ icon: "!", tone: "var(--warn)", text: "The page didn't say what it is called", detail: form === "title" ? "The link stays as it was" : "The address is used as the title" });
+  if (!page) session.notify({ icon: "alert", tone: "var(--warn)", text: "The page didn't say what it is called", detail: form === "title" ? "The link stays as it was" : "The address is used as the title" });
 }
 
 /** Puts the chosen form where the link stands now. The writer may have gone on typing elsewhere, so the cursor moves only if it was in the way. */

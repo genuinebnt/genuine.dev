@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { tryToy, type Tried } from "../../lib/toy/trial";
+import LineIcon from "../ui/LineIcon";
 
 /** What was looked at before a toy is offered, and what came of it (docs/redesign/DrawingAndMedia.html section 6). */
 export default function ToyChecks({ source }: { source: string }) {
@@ -25,7 +26,7 @@ export default function ToyChecks({ source }: { source: string }) {
     <ul className="toy-ck" aria-label="What was checked">
       {tried.result.looks.map(({ said, why }) => (
         <li key={said} className={why ? "no" : undefined}>
-          <i aria-hidden="true">{why ? "✕" : "✓"}</i>
+          <i aria-hidden="true"><LineIcon name={why ? "close" : "check"} size={12} /></i>
           <span>
             {said}
             {why && <small>{why}</small>}

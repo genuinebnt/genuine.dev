@@ -50,6 +50,7 @@ import { refreshAssistantOn } from "../../../../lib/agent/available";
 import { FEATURE_COPY, MAX_REFERENCE_SEARCHES_PER_DAY, MAX_WEB_SEARCHES_PER_DAY, formatCost, parseWholeIn } from "../../../../lib/admin/aiSettings";
 import { countChanges, isChanged } from "../../../../lib/admin/settingsDraft";
 import Meter from "../../../../components/ui/Meter";
+import ErrorNote from "../../../../components/ui/ErrorNote";
 
 const EMBEDDING_PROVIDERS: { value: EmbeddingProviderKind; label: string }[] = [
   { value: "voyage", label: "Voyage AI" },
@@ -464,7 +465,7 @@ function useFeatureSaver(onChange: (next: AiFeaturesView) => void) {
         await adminPutAiFeatures(next);
         void refreshAssistantOn();
       } catch {
-        setError("not saved");
+        setError("This was not saved. Try again.");
       }
     },
     [onChange],
@@ -485,17 +486,11 @@ function FeaturesPanel({ title, readers, features, onChange }: { title: string; 
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>{title}</span>
-        {error ? (
-          <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void save({ ...features, features: features.features.map((f) => (isHere(f) ? { ...f, on: !anyOn } : f)) })}
-          >
-            {anyOn ? "all off" : "all on"}
-          </button>
-        )}
+        <button type="button" onClick={() => void save({ ...features, features: features.features.map((f) => (isHere(f) ? { ...f, on: !anyOn } : f)) })}>
+          {anyOn ? "all off" : "all on"}
+        </button>
       </h5>
+      {error && <ErrorNote>{error}</ErrorNote>}
       {here.map(({ feature, on }) => {
         const copy = FEATURE_COPY[feature];
         return [
@@ -553,8 +548,8 @@ function BudgetPanel({ features, spent, onChange }: { features: AiFeaturesView; 
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Budget and privacy</span>
-        {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
+      {error && <ErrorNote>{error}</ErrorNote>}
       <Meter label={`${formatCost(spent)} of ${formatCost(savedCap)} this month`} value={`${usedPercent}%`} fraction={usedPercent / 100} color="var(--vio)" />
       <p className="set-note">
         What used it, and every request, is in <Link href="/admin/analytics/ai">Analytics → AI</Link>.

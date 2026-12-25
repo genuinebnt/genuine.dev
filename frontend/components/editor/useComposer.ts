@@ -17,6 +17,7 @@ import { postBrief } from "../../lib/editor/postBrief";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
 import { failureWords } from "../../lib/failureWords";
+import type { MenuIconName } from "../ui/menuIcons";
 
 /** Where an answer goes. A range with `from === to` inserts; a wider one replaces what it covers. */
 export type ComposeTarget = { mode: "insert" | "replace"; from: number; to: number };
@@ -145,7 +146,7 @@ export function useComposer(deps: {
   renderer: MarkdownRenderer;
   fields: () => EditorFields;
   markdown: () => string;
-  notify: (toast: { icon: string; tone: string; text: string; detail?: string }) => void;
+  notify: (toast: { icon: MenuIconName; tone: string; text: string; detail?: string }) => void;
   aiFailed: (error: unknown) => void;
 }) {
   const { editor, renderer, fields, markdown, notify, aiFailed } = deps;
@@ -197,7 +198,7 @@ export function useComposer(deps: {
         if (ticket !== latest.current) return;
         if (target.mode === "replace" && result.markdown.trim() === asked.selection.trim()) {
           setState({ phase: "idle" });
-          return notify({ icon: "✓", tone: "var(--grn)", text: "Nothing to change", detail: "the model left it as it is" });
+          return notify({ icon: "check", tone: "var(--grn)", text: "Nothing to change", detail: "the model left it as it is" });
         }
         setState({
           phase: "ready",
@@ -255,7 +256,7 @@ export function useComposer(deps: {
     applyAnswer(editor, renderer, target, state.result.markdown, where);
     recordOutcome(COMPOSED, "accepted");
     setState({ phase: "idle" });
-    notify({ icon: "✦", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
+    notify({ icon: "star", tone: "var(--vio)", text: target.mode === "replace" && where === "here" ? "Selection replaced" : "Block inserted", detail: "⌘Z undoes it" });
   }, [editor, renderer, state, notify]);
 
   return { state, run, retry, keep, accept, discard };

@@ -23,6 +23,7 @@ import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
 import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
 import { moveInMenu, takeLostFocus } from "../ui/menuFocus";
+import { scrollEdges } from "../ui/scrollRoom";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
@@ -32,6 +33,8 @@ import { blockMark } from "./BlockIcon";
 import { onOutsidePress } from "../../lib/outsidePress";
 
 const GAP = 10;
+/** Between the bar and a list under it. */
+const SUB_MENU_GAP = 12;
 
 const emphasis = (editor: Editor): SelectionMenuAction[] => [
   { id: "bold", label: "Bold", glyph: "B", on: editor.isActive("bold"), onSelect: () => void runAction("editor.toggleMark", { mark: "bold" }) },
@@ -78,6 +81,18 @@ const Spark = () => (
     <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
   </svg>
 );
+
+/** A list under the bar takes the room there is below it, or opens above the bar when there is more there. */
+function openSubMenu(menu: HTMLDivElement | null) {
+  const bar = menu?.parentElement?.getBoundingClientRect();
+  if (!menu || !bar) return;
+  const { top, bottom } = scrollEdges(menu);
+  const [above, below] = [bar.top - top - 2 * SUB_MENU_GAP, bottom - bar.bottom - 2 * SUB_MENU_GAP];
+  const turned = menu.offsetHeight > below && above > below;
+  if (turned) menu.dataset.turned = "";
+  menu.style.maxHeight = `${Math.round(Math.min(menu.offsetHeight, turned ? above : below))}px`;
+  takeLostFocus(menu);
+}
 
 /**
  * The tooltip that floats over selected text (Agent board "Editor · selection tooltip and block composer", EditorAssist
@@ -303,13 +318,14 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const subMenus = (
     <>
       {mode === "tools" && (
-        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Tools for this selection" onKeyDown={moveInMenu}>
+        <div ref={openSubMenu} className="ag-menu" role="menu" aria-label="Tools for this selection" onKeyDown={moveInMenu}>
           {backToList}
           {toolsFor(selection.place, true).map((tool, index, list) => (
             <div key={tool.id}>
               {(index === 0 || list[index - 1].group !== tool.group) && <MenuGroup>{tool.group}</MenuGroup>}
               <MenuRow
                 icon="star"
+                className={tool.hint ? "told" : undefined}
                 note={tool.hint}
                 onClick={() => {
                   setMode("bar");
@@ -323,7 +339,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         </div>
       )}
       {mode === "convert" && (
-        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Convert the code to another language" onKeyDown={moveInMenu}>
+        <div ref={openSubMenu} className="ag-menu" role="menu" aria-label="Convert the code to another language" onKeyDown={moveInMenu}>
           {backToList}
           {CONVERT_LANGUAGES.map((language) => (
             <MenuRow
@@ -340,12 +356,12 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
         </div>
       )}
       {mode === "make" && (
-        <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Make the selection a block" onKeyDown={moveInMenu}>
+        <div ref={openSubMenu} className="ag-menu" role="menu" aria-label="Make the selection a block" onKeyDown={moveInMenu}>
           {backToList}
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
               {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
-              <MenuRow {...blockMark(option.item)} tone={option.item.tone ?? "var(--vio)"} note={option.item.hint.split(",")[0]} onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
+              <MenuRow {...blockMark(option.item)} tone={option.item.tone ?? "var(--vio)"} onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
                 {option.item.label}
               </MenuRow>
             </div>

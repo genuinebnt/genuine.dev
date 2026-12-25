@@ -106,7 +106,7 @@ export default function AnalyticsServer() {
   return (
     <div className="ly-page">
       <AnalyticsHead view="server" tiles={tiles} />
-      {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
+      {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 15 seconds." />}
       {/* The records do not come from the sampler, so they still show when its figures do not. */}
       {failed && !data && <Records />}
       {data && (

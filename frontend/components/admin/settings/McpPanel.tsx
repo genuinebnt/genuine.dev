@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { ago } from "../../../lib/agent/time";
 import { adminMakeMcpToken, adminMcpTokens, adminRevokeMcpToken, daysLeft, desktopSetting, tokenState, type McpScope, type McpToken } from "../../../lib/admin/mcpTokens";
 import { failureWords } from "../../../lib/failureWords";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * Access tokens for the MCP server (board A12): an outside client such as Claude Desktop reads the documents and leaves
@@ -118,9 +119,9 @@ export function McpPanel() {
         </button>
       </div>
       {error && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
     </section>
   );

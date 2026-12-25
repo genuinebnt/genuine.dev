@@ -32,6 +32,7 @@ import { AI_PROVIDERS, lacks } from "../../../lib/admin/aiModels";
 import { testFailureReason } from "../../../lib/admin/aiSettings";
 import { failureReason, type AiProviderKind, type OfferedModel } from "../../../lib/admin/client";
 import { plural } from "../../../lib/plural";
+import ErrorNote from "../../ui/ErrorNote";
 
 const TIERS: { value: ModelTier; label: string }[] = [
   { value: "fast", label: "Fast" },
@@ -107,9 +108,9 @@ export function ModelsPanel({ onChange }: { onChange: () => void }) {
         Other models the assistant can use beside the main one, from any provider. With none added, everything runs on the main model.
       </p>
       {error && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       {models && models.length > 0 && (
         <ul className="pk-list">
@@ -308,9 +309,9 @@ function AddModel({
           {loading ? "Loading…" : offered ? `Reload (${offered.length})` : "Load models"}
         </button>
         {offeredError && (
-          <span className="pk-error" role="alert">
+          <ErrorNote>
             {offeredError}
-          </span>
+          </ErrorNote>
         )}
       </SettingField>
       <div className="pk-add-actions">

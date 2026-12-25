@@ -18,6 +18,8 @@ import {
 } from "../../../lib/admin/restoreDrills";
 import { relativeTime } from "../../../lib/library";
 import { formatDateTime } from "../../../lib/dates";
+import ErrorNote from "../../ui/ErrorNote";
+import StepMark from "../../ui/StepMark";
 
 const POLL_MS = 3000;
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
@@ -36,7 +38,7 @@ export function useRestoreDrills() {
     try {
       setOverview(await getRestoreDrills());
     } catch (err) {
-      setError(failureReason(err, "couldn't load the restore drills"));
+      setError(failureReason(err, "The restore drills couldn't be loaded. Reload the page to try again."));
     }
   }, []);
   useEffect(() => void refresh(), [refresh]);
@@ -54,7 +56,7 @@ export function useRestoreDrills() {
     try {
       setOverview(await startRestoreDrill());
     } catch (err) {
-      setError(failureReason(err, "couldn't start a drill"));
+      setError(failureReason(err, "The drill didn't start. Try again."));
     } finally {
       setStarting(false);
     }
@@ -92,14 +94,13 @@ export function RestoreDrillPanel({
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Restore drill</span>
-        {error ? (
-          <span className="k-pill c" style={BAD}>{error}</span>
-        ) : status && tone !== "none" ? (
+        {status && tone !== "none" && (
           <span className={tone === "ok" ? "k-pill c k-st-pub" : "k-pill c"} style={tone === "ok" ? GREEN : BAD}>
             {tone === "ok" && status.last_passed_at ? `passed · ${relativeTime(status.last_passed_at, now)}` : "needs attention"}
           </span>
-        ) : null}
+        )}
       </h5>
+      {error && <ErrorNote>{error}</ErrorNote>}
       <SettingField
         id="drill-run"
         label="Run a drill"
@@ -170,18 +171,19 @@ function Checks({ run }: { run: DrillRun }) {
       <p className="k-cap">{SOURCE_LABELS[run.source]}</p>
       {run.checks.map((check) => (
         <div key={check.name} className={check.ok ? "set-chk" : "set-chk bad"}>
-          <i aria-hidden>{check.ok ? "✓" : "✕"}</i>
+          <StepMark state={check.ok ? "done" : "failed"} />
           <span>{check.name}</span>
           <small>{check.detail}</small>
         </div>
       ))}
-      {run.error && !run.checks.some((check) => !check.ok) && <p className="k-help err">{run.error}</p>}
+      {run.error && !run.checks.some((check) => !check.ok) && <ErrorNote>{run.error}</ErrorNote>}
     </div>
   );
 }
 
-/** The aside list: every drill, what it restored, and why it failed. */
-export function DrillList({ drills }: { drills: DrillRun[] }) {
+/** The aside list: every drill, what it restored, and why it failed. Nothing is said about drills not read yet. */
+export function DrillList({ drills }: { drills: DrillRun[] | undefined }) {
+  if (!drills) return null;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">

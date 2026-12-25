@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { answerOf, followQuestion, notStarted, type AskOptions } from "../../lib/agent/ask";
+import { sentence } from "../../lib/agent/messages";
 import { cancelRun } from "../../lib/agent/client";
 import { openAssistant } from "../../lib/agent/dock";
 import { emptyView, type RunView } from "../../lib/agent/reducer";
@@ -29,7 +30,7 @@ export function useAssistantAsk() {
         if (!mine.signal.aborted) setAsked({ label, view, thread });
       });
     } catch (error) {
-      if (!mine.signal.aborted) setAsked((now) => now && { ...now, refused: notStarted(error) });
+      if (!mine.signal.aborted) setAsked((now) => now && { ...now, refused: sentence(notStarted(error)) });
     }
   }, []);
 

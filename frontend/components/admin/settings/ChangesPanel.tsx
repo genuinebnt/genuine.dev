@@ -1,7 +1,7 @@
 "use client";
 
 import { fieldProps } from "@/lib/fieldKinds";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { adminPutAiFeatures, type AiFeaturesView } from "../../../lib/admin/client";
 import {
   MAX_JOURNAL_KEEP_DAYS,
@@ -13,6 +13,7 @@ import { preferenceChanges } from "../../../lib/agent/journal";
 import { plural } from "../../../lib/plural";
 import { Switch } from "./controls";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * What the assistant's changes are held to (board: Agent, "Settings · AI · Changes the assistant makes"): how long Undo
@@ -45,7 +46,7 @@ export function ChangesPanel({
     try {
       await adminPutAiFeatures(next);
     } catch {
-      setError("not saved");
+      setError("This was not saved. Try again.");
     }
   }
 
@@ -60,8 +61,8 @@ export function ChangesPanel({
     <section className="ly-pn set-pn" aria-label="Changes the assistant makes">
       <h5 className="ly-pnh">
         <span>Changes the assistant makes</span>
-        {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
       </h5>
+      {error && <ErrorNote>{error}</ErrorNote>}
       <SettingField
         id="journal-days"
         label="Keep Undo for (days)"

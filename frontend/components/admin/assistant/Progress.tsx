@@ -7,6 +7,7 @@ import { usualRange } from "../../../lib/agent/estimate";
 import { clockText, headWord, progressBar, progressNote, stalledFor, type ProgressStatus, type ProgressStep } from "../../../lib/agent/progress";
 import { cents, took } from "../../../lib/agent/steps";
 import FillBar from "../../ui/FillBar";
+import StepMark from "../../ui/StepMark";
 import Chevron from "./Chevron";
 
 /** Finished steps beyond this many fold into one line, so a long run does not push the answer off the screen. */
@@ -52,7 +53,8 @@ export default function Progress({
   // Never earlier than what the status already knows: the shared clock is 0 on the server and stale before its first tick.
   const now = Math.max(useNow(live), status.heardAt ?? status.startedAt);
   const stalled = stalledFor(status, now);
-  const open = status.steps.length > 0 && (toggled ?? live);
+  // A card that waits for the owner's answer comes right after this one, so the steps do not stand between them.
+  const open = status.steps.length > 0 && (toggled ?? (live && status.wait?.why !== "owner"));
   const word = headWord(status, now);
   const elapsed = Math.max(0, (status.endedAt ?? now) - status.startedAt);
   const time = live ? (status.state === "working" && elapsed >= 2000 ? clockText(elapsed) : "") : elapsed > 0 ? took(elapsed) : "";
@@ -110,13 +112,7 @@ export default function Progress({
   );
 }
 
-const MARKS: Record<ProgressStep["state"], { mark: string; class: string; said: string }> = {
-  queued: { mark: "", class: "next", said: "Not started" },
-  running: { mark: "…", class: "run", said: "Working on" },
-  waiting: { mark: "…", class: "wait", said: "Waiting" },
-  done: { mark: "✓", class: "", said: "Done" },
-  failed: { mark: "✕", class: "bad", said: "Failed" },
-};
+const SAID: Record<ProgressStep["state"], string> = { queued: "Not started", running: "Working on", waiting: "Waiting", done: "Done", failed: "Failed" };
 
 /** The steps of a run, or the parts of a job with their sections beneath. A part with every section done shows only its count. */
 function Steps({ steps, action }: { steps: ProgressStep[]; action?: (step: string) => ReactNode }) {
@@ -128,7 +124,7 @@ function Steps({ steps, action }: { steps: ProgressStep[]; action?: (step: strin
     <div className="steps">
       {!all && folded.length > 0 && (
         <button type="button" className="st more" onClick={() => setAll(true)}>
-          <i aria-hidden="true">✓</i>
+          <StepMark state="done" />
           <span>{folded.length} earlier steps</span>
         </button>
       )}
@@ -148,13 +144,12 @@ function Steps({ steps, action }: { steps: ProgressStep[]; action?: (step: strin
 }
 
 function Row({ step, measure, section, action }: { step: ProgressStep; measure?: string; section?: boolean; action?: ReactNode }) {
-  const { mark, class: tone, said } = MARKS[step.state];
   const counted = measure ?? (step.state === "running" && step.total ? `${step.done ?? 0} of ${step.total}` : step.ms !== undefined ? took(step.ms) : "");
   const row = (
     <div className={`st${section ? " sub" : ""}${step.state === "queued" ? " queued" : ""}${action ? " at-step" : ""}`}>
-      <i className={tone} aria-hidden="true">{mark}</i>
+      <StepMark state={step.state} />
       <span>
-        <span className="k-spoken">{said}: </span>
+        <span className="k-spoken">{SAID[step.state]}: </span>
         {step.href ? <Link href={step.href}>{step.label}</Link> : step.label}
         {step.note && <em className="note"> · {step.note}</em>}
       </span>

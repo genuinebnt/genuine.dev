@@ -59,12 +59,12 @@ export function fixDirectiveArguments(session: EditorSession, pos: number): void
   const plan = planDirectiveFix(blockSource(session, node), renderer);
   const range = { from: pos, to: pos + node.nodeSize };
   if (plan.kind === "clean") {
-    notify({ icon: "✓", tone: "var(--dim)", text: "Nothing wrong with its arguments", detail: "the linter reports no problem in this block" });
+    notify({ icon: "check", tone: "var(--dim)", text: "Nothing wrong with its arguments", detail: "the linter reports no problem in this block" });
     return;
   }
   if (plan.mended > 0) {
     runAction("editor.putIn", { ...range, markdown: plan.markdown });
-    notify({ icon: "✓", tone: "var(--grn)", text: `Fixed ${plural(plan.mended, "problem")} by rule`, detail: plan.kind === "assist" ? "the rest is with the assistant" : "⌘Z undoes it" });
+    notify({ icon: "check", tone: "var(--grn)", text: `Fixed ${plural(plan.mended, "problem")} by rule`, detail: plan.kind === "assist" ? "the rest is with the assistant" : "⌘Z undoes it" });
   }
   if (plan.kind === "assist") {
     const after = editor.state.doc.nodeAt(pos);

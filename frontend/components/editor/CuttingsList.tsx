@@ -28,13 +28,14 @@ export function CuttingsList({ session, cuttings }: { session: EditorSession; cu
   const copy = async (cutting: Cutting) =>
     session.notify(
       (await copyText(markdownOf(cutting)))
-        ? { icon: "✓", tone: "var(--grn)", text: "Copied", detail: "as Markdown" }
-        : { icon: "!", tone: "var(--bad)", text: "Couldn't copy", detail: "the browser refused the clipboard" },
+        ? { icon: "check", tone: "var(--grn)", text: "Copied", detail: "as Markdown" }
+        : { icon: "alert", tone: "var(--bad)", text: "Couldn't copy", detail: "the browser refused the clipboard" },
     );
 
   if (failed && list.length === 0)
     return (
       <EmptyState
+        failed
         title="Cuttings didn't load"
         text="What you cut is safe on the server; it couldn't be fetched."
         action={

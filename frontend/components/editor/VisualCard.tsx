@@ -6,6 +6,7 @@ import FillBar from "../ui/FillBar";
 import { Rendered } from "./Rendered";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 /** Words of a sentence the card quotes before it cuts them with an ellipsis. */
 const QUOTE_WORDS = 14;
@@ -88,9 +89,9 @@ export function VisualCard({ session, column }: { session: EditorSession; column
     return (
       <div className="ed-aicard ed-vis ag-cardx" style={{ top, left: 0 }} role="group" aria-label="Make it visual">
         {header({ text: "failed", tone: "var(--bad)" })}
-        <p className="sub" role="alert">
+        <ErrorNote>
           {state.message} Nothing changed.
-        </p>
+        </ErrorNote>
         <div className="k-ai-acts">
           <button type="button" className="go" onClick={visual.retry}>
             Try again
@@ -158,22 +159,22 @@ export function VisualCard({ session, column }: { session: EditorSession; column
         </div>
       )}
       {report.invalid && (
-        <div className="issue" role="alert">
+        <ErrorNote tone="warn">
           <span>{report.invalid}</span>
-        </div>
+        </ErrorNote>
       )}
       {report.audit.length > 0 && (
-        <div className="issue" role="alert">
+        <ErrorNote tone="warn">
           {report.audit.map((finding) => (
             <span key={`${finding.rule}${finding.line}${finding.title}`}>{finding.title}</span>
           ))}
           <span>This layout cannot be used until that is fixed. Pick another, or try again.</span>
-        </div>
+        </ErrorNote>
       )}
       {state.stale && (
-        <div className="issue" role="alert">
+        <ErrorNote tone="warn">
           <span>The draft changed while the layouts were drawn, so none was applied. Try again to lay out what is there now.</span>
-        </div>
+        </ErrorNote>
       )}
       <p className="sub">
         Uses only blocks the renderer already has. {reportLine(report)}.

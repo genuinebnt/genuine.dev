@@ -15,6 +15,7 @@ import { deviceLine, endDevice, listDevices, type SignedInDevice } from "../../.
 import { changePassword } from "../../../../lib/siteProfile";
 import { formatDay } from "../../../../lib/dates";
 import CloseIcon from "../../../../components/ui/CloseIcon";
+import ErrorNote from "../../../../components/ui/ErrorNote";
 
 /** Settings → Your account (docs/redesign board 27, M207). */
 export default function AccountSettingsPage() {
@@ -84,7 +85,7 @@ function SessionsPanel() {
           Sign out everywhere
         </button>
       </SettingField>
-      {failed && <p className="k-help err">Couldn&rsquo;t load the signed-in devices.</p>}
+      {failed && <ErrorNote>Couldn&rsquo;t load the signed-in devices.</ErrorNote>}
       {devices?.map((device) => (
         <SettingsRow
           key={device.id}

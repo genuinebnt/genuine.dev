@@ -6,6 +6,7 @@ import { login } from "../../../lib/auth/session";
 import { endingSentence } from "../../../lib/editor/sessionClock";
 import { Dialog } from "../../editor/Dialogs";
 import type { useSessionGuard } from "./useSessionGuard";
+import ErrorNote from "../../ui/ErrorNote";
 
 export type SessionGuardState = ReturnType<typeof useSessionGuard>;
 
@@ -79,19 +80,19 @@ export function SignInSheet({ guard, kept, subject, action }: { guard: SessionGu
             aria-invalid={state.kind === "wrong"}
           />
           {state.kind === "wrong" && (
-            <span className="k-help warn" role="alert">
+            <ErrorNote tone="warn">
               Wrong passphrase. {state.attemptsLeft} left before a 15-minute lock.
-            </span>
+            </ErrorNote>
           )}
           {locked && (
-            <span className="k-help warn" role="alert">
+            <ErrorNote tone="warn">
               Too many tries. Try again in {state.minutes} min. Your {subject} stays here.
-            </span>
+            </ErrorNote>
           )}
           {state.kind === "unreachable" && (
-            <span className="k-help warn" role="alert">
+            <ErrorNote tone="warn">
               Couldn&rsquo;t reach the server. Your {subject} stays here; try again.
-            </span>
+            </ErrorNote>
           )}
         </div>
         <button type="submit" className="ed-sbtn p" disabled={locked || state.kind === "checking" || !passphrase}>

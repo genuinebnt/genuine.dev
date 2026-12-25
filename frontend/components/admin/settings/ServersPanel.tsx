@@ -25,6 +25,7 @@ import {
 import { plural } from "@/lib/plural";
 import SettingField from "./SettingField";
 import { Switch } from "./controls";
+import ErrorNote from "../../ui/ErrorNote";
 
 const STATE_COLOUR: Record<ServerState, string> = {
   suggested: "var(--vio)",
@@ -96,9 +97,9 @@ export default function ServersPanel({ fromPacks, onChange, children }: { fromPa
         outside server again.
       </p>
       {error && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       <ul className="pk-list">
         {servers?.map((server) => (
@@ -256,9 +257,9 @@ function ServerForm({ server, onSaved, onCancel }: { server?: ToolServer; onSave
         </>
       )}
       {error && (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           {error}
-        </p>
+        </ErrorNote>
       )}
       <div className="pk-add-actions">
         {offer ? (

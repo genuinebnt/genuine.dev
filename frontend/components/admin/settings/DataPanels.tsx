@@ -24,6 +24,7 @@ import { failureWords } from "../../../lib/failureWords";
 import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
 import Segmented from "../../ui/Segmented";
+import ErrorNote from "../../ui/ErrorNote";
 
 const NOT_DELETED = "Nothing was deleted. Try again in a moment.";
 const conversations = (n: number) => plural(n, "conversation");
@@ -49,7 +50,7 @@ export function DataPanels() {
   );
   useEffect(() => void load(), [load]);
 
-  if (!data) return failed ? <p className="set-note" role="alert">{failed}</p> : null;
+  if (!data) return failed ? <ErrorNote>{failed}</ErrorNote> : null;
   return (
     <>
       <KeptPanel data={data} />

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import type { CommandSection, PaletteItem } from "../../lib/search/palette";
+import type { Command, CommandSection, PaletteItem } from "../../lib/search/palette";
 import type { RowActionId } from "../../lib/search/rowActions";
+import { MENU_ICONS, type MenuIconName } from "../ui/menuIcons";
 
-/** The palette's line icons, on one 16px grid (docs/redesign/Refresh54-Palette-one-window.html). */
+/** The board's own line icons, on one 16px grid (docs/redesign/Refresh54-Palette-one-window.html); any other is one of the site's (`menuIcons.ts`). */
 const PATHS = {
   find: "M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0ZM10.5 10.5 14 14",
   doc: "M4 1.8h5.2L12.5 5v9.2H4ZM6 8h4M6 10.7h4",
@@ -33,7 +34,9 @@ const PATHS = {
   more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
 } as const;
 
-export type PaletteIcon = keyof typeof PATHS | "spark";
+export type PaletteIcon = keyof typeof PATHS | "spark" | MenuIconName;
+
+const pathOf = (name: Exclude<PaletteIcon, "spark">) => (name in PATHS ? PATHS[name as keyof typeof PATHS] : MENU_ICONS[name as MenuIconName]);
 
 export function Icon({ name }: { name: PaletteIcon }): ReactNode {
   if (name === "spark") {
@@ -45,7 +48,7 @@ export function Icon({ name }: { name: PaletteIcon }): ReactNode {
   }
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 2.2 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={PATHS[name]} />
+      <path d={pathOf(name)} />
     </svg>
   );
 }
@@ -55,14 +58,75 @@ const SECTION_ICON: Record<CommandSection, PaletteIcon> = {
   next: "spark",
   change: "calendar",
   workflows: "play",
-  page: "page",
+  page: "pen",
   headings: "tag",
-  go: "page",
+  go: "out",
   read: "eye",
   author: "pen",
   settings: "cog",
   site: "link",
 };
+
+/** What each command does or opens, by its id; one that is not here has its section's. */
+const COMMAND_ICON: Record<string, PaletteIcon> = {
+  "copy-link": "link",
+  "copy-markdown-link": "markdown",
+  contents: "contents",
+  "reading-settings": "text",
+  companion: "chat",
+  "toggle-saved": "star",
+  "series-next": "right",
+  "series-previous": "left",
+  "go-home": "home",
+  "go-writing": "doc",
+  "go-series": "layers",
+  "go-wiki": "book",
+  "go-graph": "graph",
+  "go-discover": "compass",
+  "go-topics": "cards",
+  "go-saved": "star",
+  "go-changelog": "changes",
+  "go-follow": "inbox",
+  "go-status": "chart",
+  "go-til": "idea",
+  "go-glossary": "text",
+  "go-guestbook": "chat",
+  "new-post": "plus",
+  "schedule-post": "clock",
+  "go-/admin": "box",
+  "go-/admin/analytics": "chart",
+  "go-/admin/analytics/server": "server",
+  "go-/admin/analytics/ai": "spark",
+  "go-/admin/analytics/ai?view=log": "contents",
+  "go-/admin/analytics/speed": "clock",
+  "go-/admin/analytics/speed?view=log": "contents",
+  "go-/admin/calendar": "calendar",
+  "go-/admin/images": "image",
+  "go-/admin/trash": "bin",
+  "go-/admin/assistant": "spark",
+  "go-/admin/tools": "wrench",
+  "go-/admin/extend": "blocks",
+  "go-/admin/screens": "frames",
+  "go-/admin/health": "shield",
+  "go-/admin/guestbook": "chat",
+  "go-/admin/glossary": "text",
+  "go-/admin/assistant/inbox": "inbox",
+  "go-/admin/assistant/changes": "undo",
+  "go-/admin/assistant/memory": "memory",
+  "assistant-open": "panel",
+  "assistant-jobs": "tasks",
+  "sign-in": "person",
+  theme: "palette",
+  zen: "focus",
+  "font-larger": "plus",
+  "font-smaller": "minus",
+  shortcuts: "keyboard",
+};
+
+/** The long lists, by how their ids begin. */
+const FAMILY_ICON: [prefix: string, icon: PaletteIcon][] = [["font-", "text"], ["family-", "palette"], ["series-", "layers"], ["topic-", "tag"], ["library-", "box"]];
+
+const commandIcon = ({ id, section }: Command): PaletteIcon => COMMAND_ICON[id] ?? FAMILY_ICON.find(([prefix]) => id.startsWith(prefix))?.[1] ?? SECTION_ICON[section];
 
 export function iconOf(item: PaletteItem): PaletteIcon {
   switch (item.type) {
@@ -81,7 +145,7 @@ export function iconOf(item: PaletteItem): PaletteIcon {
     case "card":
       return "page";
     case "command":
-      return SECTION_ICON[item.command.section];
+      return commandIcon(item.command);
   }
 }
 

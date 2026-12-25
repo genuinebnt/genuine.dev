@@ -3,6 +3,7 @@
 import type { RunView } from "../../../lib/agent/reducer";
 import { GoOnFromStep, goOnWhereItEnded } from "./GoOn";
 import { useKeptSteps } from "./KeptSteps";
+import StepMark from "../../ui/StepMark";
 import { stepLabel, took, tokensText } from "../../../lib/agent/steps";
 
 /** A message that never started has no card, so its states are not here. */
@@ -38,9 +39,7 @@ export default function RunCard({ view: shown, number, goesOn = false }: { view:
       </div>
       {view.steps.map((step) => (
         <div className={run ? "stp at-step" : "stp"} key={step.call.id}>
-          <i className={step.state === "failed" ? "bad" : ""} aria-hidden="true">
-            {step.state === "failed" ? "✕" : "✓"}
-          </i>
+          <StepMark state={step.state === "failed" ? "failed" : "done"} />
           <span>{stepLabel(step.call)}</span>
           <small>{step.ms !== undefined ? took(step.ms) : ""}</small>
           {run && <GoOnFromStep run={run} step={step} />}

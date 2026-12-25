@@ -11,6 +11,7 @@ import { SearchResultPreview } from "./ReaderPreviews";
 import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import LineIcon from "../ui/LineIcon";
 
 type Phase = { name: "short" } | { name: "loading" } | { name: "ready"; ideas: LabIdeas } | { name: "failed" };
 
@@ -139,7 +140,8 @@ export function TitleLabCard({ session }: { session: EditorSession }) {
           {titles.length > 0 && (
             <div className="ag-tw">
               <button className="k-chip sm" type="button" aria-pressed={alsoShare} onClick={() => setAlsoShare((on) => !on)}>
-                {alsoShare ? "✓ " : ""}Also the share title
+                {alsoShare && <LineIcon name="check" size={12} />}
+                Also the share title
               </button>
             </div>
           )}

@@ -10,6 +10,7 @@ import { SheetRow } from "./SheetRow";
 import type { EditorSession } from "./useEditorSession";
 import { countCandidates, acceptLabel } from "./useVisualPass";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * The visual pass, as one quiet card in Checks (Editor board, "visual pass, split into a series"): at most three places where
@@ -80,9 +81,9 @@ export function VisualPassCard({ session, onAction }: { session: EditorSession; 
 
       {state.phase === "failed" && (
         <>
-          <p className="sub" role="alert">
+          <ErrorNote>
             {state.message} Nothing changed.
-          </p>
+          </ErrorNote>
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={() => void visualPass.run()}>
               Try again

@@ -9,6 +9,7 @@ import FillBar from "../ui/FillBar";
 import { insertBlocks } from "./aiTasks";
 import { leftOf, ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
+import ErrorNote from "../ui/ErrorNote";
 
 type State = { phase: "asking" } | { phase: "failed"; message: string } | { phase: "read"; proposals: SeriesProposals };
 type Settled = "accepted" | "skipped";
@@ -52,7 +53,7 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
   }, []);
 
   const settle = (key: string, how: Settled) => setSettled((now) => ({ ...now, [key]: how }));
-  const changed = () => session.notify({ icon: "!", tone: "var(--warn)", text: "The draft changed since", detail: "ask again to place this" });
+  const changed = () => session.notify({ icon: "alert", tone: "var(--warn)", text: "The draft changed since", detail: "ask again to place this" });
 
   const accept = (line: SeriesLine) => {
     const { editor } = session;
@@ -145,9 +146,9 @@ export function SeriesCard({ session, context }: { session: EditorSession; conte
         </>
       )}
       {state.phase === "failed" && (
-        <p className="sub" role="alert">
+        <ErrorNote>
           {state.message}
-        </p>
+        </ErrorNote>
       )}
       {proposals && lines.length === 0 && proposals.synonyms.length === 0 && <p className="sub">No recap, next line or second name to offer. Repeats and spellings are listed in Checks.</p>}
       {proposals && (lines.length > 0 || proposals.synonyms.length > 0) && (

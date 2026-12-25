@@ -7,6 +7,7 @@ import { awaitsTheRest, draftingStatus, marksOf, moveJob, sectionsOf, type Job }
 import Progress from "../Progress";
 import { failureWords } from "../../../../lib/failureWords";
 import { plural } from "../../../../lib/plural";
+import ErrorNote from "../../../ui/ErrorNote";
 
 /** A job being written, or waiting, on the assistant's progress card, with what only a job can be told to do. */
 export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Job) => void }) {
@@ -71,9 +72,9 @@ export default function ProgressView({ job, onJob }: { job: Job; onJob: (job: Jo
         </p>
       )}
       {problem && (
-        <p className="said" role="alert">
+        <ErrorNote>
           {problem}
-        </p>
+        </ErrorNote>
       )}
     </Progress>
   );

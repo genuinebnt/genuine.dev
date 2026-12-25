@@ -23,6 +23,7 @@ import RefusedNote from "../../ui/RefusedNote";
 import { useChangedMark, useSiteChanges } from "../../../hooks/useSiteChanges";
 import { useBrowserChecks } from "./useBrowserChecks";
 import { failureWords } from "../../../lib/failureWords";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * Changes the assistant has asked you to allow, across every conversation (docs/AGENT-PLAN.md §21, board "Inbox"). Nothing
@@ -112,9 +113,9 @@ export default function Inbox() {
           <RefreshButton onRefresh={() => load()} />
         </div>
         {failed && (
-          <p className="err" role="alert">
+          <ErrorNote>
             {failed}
-          </p>
+          </ErrorNote>
         )}
         {current.length > 1 && (
           <div className="ag-rd-switch">

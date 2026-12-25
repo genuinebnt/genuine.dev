@@ -14,6 +14,7 @@ import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { LogoMark } from "../../../components/ui/LogoMark";
 import { plural } from "../../../lib/plural";
+import ErrorNote from "../../../components/ui/ErrorNote";
 
 const MAX_ATTEMPTS = 5;
 const TYPE_MS = 90;
@@ -231,19 +232,19 @@ export default function Login() {
               </div>
               {capsLock && <span className="lg-help warn">⇪ Caps Lock is on</span>}
               {state.kind === "wrong" && (
-                <span className="lg-help err" role="alert">
+                <ErrorNote>
                   Wrong passphrase. {state.attemptsLeft} left before a 15-minute lock.
-                </span>
+                </ErrorNote>
               )}
               {state.kind === "passkey-unknown" && (
-                <span className="lg-help err" role="alert">
+                <ErrorNote>
                   No passkey for this site was accepted. Use the passphrase, then add one under Settings → Your account.
-                </span>
+                </ErrorNote>
               )}
               {state.kind === "unreachable" && (
-                <span className="lg-help err" role="alert">
+                <ErrorNote>
                   Couldn&rsquo;t reach the server. Try again.
-                </span>
+                </ErrorNote>
               )}
             </div>
           </div>

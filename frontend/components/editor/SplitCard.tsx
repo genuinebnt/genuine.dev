@@ -7,6 +7,7 @@ import FillBar from "../ui/FillBar";
 import { SheetRow } from "./SheetRow";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 const tone = (color: string) => ({ "--c": color }) as CSSProperties;
 const words = (count: number) => `${count.toLocaleString("en-US")} w`;
@@ -75,9 +76,9 @@ export function SplitCard({ session }: { session: EditorSession }) {
 
       {state.phase === "failed" && (
         <>
-          <p className="sub" role="alert">
+          <ErrorNote>
             {state.message} Nothing was made.
-          </p>
+          </ErrorNote>
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={() => void split.run()}>
               Try again
@@ -121,9 +122,9 @@ export function SplitCard({ session }: { session: EditorSession }) {
             Each part links to the one before and after. The series is a draft named “{state.seriesName.trim() || defaultSeriesName(fields.title)}”.
           </p>
           {state.error && (
-            <p className="sub ed-part-err" role="alert">
+            <ErrorNote className="ed-part-err">
               {state.error} Nothing was made.
-            </p>
+            </ErrorNote>
           )}
           <div className="k-ai-acts">
             <button type="button" className="go" disabled={state.saving} onClick={() => void split.create()}>
