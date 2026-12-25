@@ -55,6 +55,7 @@ mod health;
 mod ideas;
 mod import;
 mod insights;
+mod item_talks;
 mod jobs;
 mod library;
 pub(crate) mod maintenance;
@@ -657,6 +658,11 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/admin/docs/{slug}/cuttings/{id}",
             put(cuttings::keep).delete(cuttings::remove),
+        )
+        .route("/admin/docs/{slug}/item-talks", get(item_talks::list))
+        .route(
+            "/admin/docs/{slug}/item-talks/{id}",
+            put(item_talks::keep).delete(item_talks::remove),
         )
         .route(
             "/admin/docs/{slug}/working-copy",

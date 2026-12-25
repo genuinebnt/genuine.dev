@@ -190,6 +190,7 @@ erDiagram
     documents ||--o{ comments : "kept from before GitHub comments"
     documents ||--o{ document_revisions : "versioned"
     documents ||--o{ document_cuttings : "what was cut, owner only"
+    documents ||--o{ document_item_talks : "Ask on an item, owner only"
     documents ||--o{ document_changes : "what changed"
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
@@ -643,6 +644,12 @@ erDiagram
         text origin "nullable: Cut to 1,500"
         timestamptz created_at
         timestamptz removed_at "nullable: put back or deleted"
+    }
+    document_item_talks {
+        uuid id PK "made by the editor"
+        uuid document_id FK
+        jsonb talk "turns and versions of one item; the editor's own shape"
+        timestamptz updated_at "past 80 of a document the oldest go"
     }
     document_revisions {
         uuid id PK

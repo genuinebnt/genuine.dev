@@ -830,6 +830,21 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     ),
     (
         "GET",
+        "/admin/docs/{slug}/item-talks",
+        "what the owner asked about single items in the editor; the owner chose to keep it on the item and out of the assistant's panel",
+    ),
+    (
+        "PUT",
+        "/admin/docs/{slug}/item-talks/{id}",
+        "the editor keeps a turn the moment it is there; the assistant has its own conversation",
+    ),
+    (
+        "DELETE",
+        "/admin/docs/{slug}/item-talks/{id}",
+        "the owner's Start over press",
+    ),
+    (
+        "GET",
         "/admin/docs/{slug}/parts",
         "the message box's own reading of a post, for `@post#part`; the assistant gets the part with the message, and docs.get reads the rest",
     ),

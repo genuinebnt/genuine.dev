@@ -1309,6 +1309,7 @@ impl MediaRepository for PgMediaRepository {
                  union all select true, 'copy', document_id::text, concat_ws(' ', cover_image, body_markdown, metadata::text)
                      from document_working_copies where closed_at is null
                  union all select true, 'cutting', id::text, body_markdown from document_cuttings
+                 union all select true, 'talk', id::text, talk::text from document_item_talks
                  union all select true, 'settings', key, value::text from site_settings
                  union all select false, 'version', document_id::text, concat_ws(' ', cover_image, body_markdown) from document_revisions
                  union all select false, 'trash', id::text, snapshot::text from trash where kind = 'document'

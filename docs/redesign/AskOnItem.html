@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ask on an item, as a small chat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:oklch(0.135 0.012 262);--panel:oklch(0.158 0.013 262);--raise:oklch(0.185 0.015 262);--line:oklch(0.285 0.016 262);--line2:oklch(0.215 0.014 262);--grid:oklch(0.17 0.012 262);--fg:oklch(0.95 0.005 255);--mut:oklch(0.79 0.012 262);--dim:oklch(0.66 0.014 262);--acc:oklch(0.76 0.11 55);--acc-bg:oklch(0.76 0.11 55 / 0.14);--vio:oklch(0.70 0.13 290);--vio-bg:oklch(0.70 0.13 290 / 0.13);--grn:oklch(0.73 0.12 160);--grn-bg:oklch(0.73 0.12 160 / 0.13);--bad:oklch(0.68 0.14 26);--bad-bg:oklch(0.68 0.14 26 / 0.13);--warn:oklch(0.80 0.11 80);--warn-bg:oklch(0.80 0.11 80 / 0.12);--fnc:oklch(0.74 0.10 235);--fnc-bg:oklch(0.74 0.10 235 / 0.13);--on-acc:oklch(0.17 0.02 255);--kw:oklch(0.75 0.12 290);--ty:oklch(0.82 0.10 70);--fn:oklch(0.79 0.10 235);--str:oklch(0.79 0.11 160);--num:oklch(0.79 0.11 45);--mac:oklch(0.79 0.09 200);--lt:oklch(0.77 0.12 340);--com:oklch(0.63 0.012 255);--inlay:oklch(0.67 0.012 255);--inlay-bg:oklch(0.19 0.013 262);--sel:oklch(0.76 0.11 55 / 0.07);--shadow:oklch(0 0 0 / 0.5);color-scheme:dark}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}}
+:root[data-theme=light]{--bg:oklch(0.975 0.003 255);--panel:oklch(0.995 0.002 255);--raise:oklch(0.945 0.005 255);--line:oklch(0.86 0.008 255);--line2:oklch(0.915 0.006 255);--grid:oklch(0.94 0.006 255);--fg:oklch(0.20 0.015 255);--mut:oklch(0.40 0.015 255);--dim:oklch(0.48 0.015 255);--acc:oklch(0.50 0.13 50);--acc-bg:oklch(0.50 0.13 50 / 0.11);--vio:oklch(0.50 0.17 290);--vio-bg:oklch(0.52 0.17 290 / 0.10);--grn:oklch(0.47 0.12 165);--grn-bg:oklch(0.515 0.12 165 / 0.11);--bad:oklch(0.52 0.18 25);--bad-bg:oklch(0.54 0.18 25 / 0.09);--warn:oklch(0.49 0.12 75);--warn-bg:oklch(0.535 0.12 75 / 0.10);--fnc:oklch(0.47 0.13 250);--fnc-bg:oklch(0.47 0.13 250 / 0.10);--on-acc:oklch(0.99 0.002 255);--kw:oklch(0.50 0.17 290);--ty:oklch(0.52 0.11 65);--fn:oklch(0.47 0.13 250);--str:oklch(0.48 0.12 160);--num:oklch(0.54 0.13 45);--mac:oklch(0.48 0.10 200);--lt:oklch(0.50 0.15 340);--com:oklch(0.50 0.012 255);--inlay:oklch(0.50 0.012 255);--inlay-bg:oklch(0.935 0.005 255);--sel:oklch(0.54 0.13 50 / 0.06);--shadow:oklch(0.3 0.02 255 / 0.14);color-scheme:light}
+:root{--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;--sans:'Inter',system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--inset:color-mix(in oklab,var(--bg) 50%,var(--panel))}
+
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px 80px}
+header{padding:36px 0 26px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.06;font-weight:800;letter-spacing:-.03em;text-wrap:balance}
+header p{margin-top:10px;color:var(--mut);max-width:66ch;text-wrap:pretty}
+h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spacing:-.025em;margin:56px 0 16px;text-wrap:balance}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:26px;align-items:start}
+.cap{font-size:14px;font-weight:600;color:var(--mut);margin-bottom:10px}
+.pan{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--bg);box-shadow:0 24px 60px -30px var(--shadow);overflow:hidden;display:flex;flex-direction:column;height:900px}
+.ph .pan{border-radius:30px}
+.eb{flex:none;display:flex;align-items:center;gap:12px;height:52px;padding:0 18px;border-bottom:1px solid var(--line2);background:var(--panel)}
+.eb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.wait{flex:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:9px;background:var(--vio-bg);color:var(--vio);font-size:13.5px;font-weight:600}
+.ph .wait{height:44px}
+.cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}.ph .cols{grid-template-columns:minmax(0,1fr)}
+.scr{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}.scr::-webkit-scrollbar{display:none}
+.art{padding:28px 34px 60px;display:grid;gap:22px;align-content:start}.ph .art{padding:20px 14px 50px;gap:20px}
+.art h3{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.025em}.ph .art h3{font-size:25px}
+.txt{font-size:17px;line-height:1.7;color:var(--mut)}
+.item{border-radius:14px;display:grid;gap:0}
+.item.on{border:1px solid color-mix(in oklab,var(--vio) 55%,var(--line));background:var(--bg)}
+.item.on>.it{padding:16px 18px}.ph .item.on>.it{padding:14px}
+.item:not(.on)>.it{border-radius:12px}
+.fig{border:1px solid var(--line2);border-radius:12px;padding:16px}.item.on .fig{border:0;padding:4px 0}
+ins{text-decoration:none;color:var(--grn);background:var(--grn-bg);border-radius:4px;box-shadow:0 0 0 2px var(--grn-bg)}
+del{color:var(--dim);text-decoration-color:var(--bad)}
+pre{margin:0;font:500 13.5px/1.75 var(--mono);overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}pre::-webkit-scrollbar{display:none}
+pre span.l{display:block;padding:0 10px;border-radius:4px;white-space:pre}pre .add{background:var(--grn-bg)}pre .gone{background:var(--bad-bg);opacity:.75}
+pre i{font-style:normal;color:var(--kw)}pre em{font-style:normal;color:var(--fn)}
+svg.dr{display:block;width:100%;max-width:480px;margin:0 auto;font:600 13.5px var(--mono)}
+.dr rect{fill:var(--panel);stroke:var(--c);stroke-width:1.5}.dr text{fill:var(--fg);text-anchor:middle}.dr path{fill:none;stroke:var(--dim);stroke-width:1.5}.dr .s{fill:var(--mut);font-weight:500;font-size:13px}
+.dr .new path{stroke:var(--grn);stroke-dasharray:4 4}.dr .new text{fill:var(--grn)}.dr .new rect{stroke:var(--grn)}
+/* what waits at an item whose box is closed */
+.mark{justify-self:start;display:inline-flex;align-items:center;gap:9px;min-height:36px;margin-top:10px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:600;color:var(--vio);background:var(--vio-bg)}
+.mark.ask{background:none;color:var(--dim);padding-inline:0}.mark.ask:hover{color:var(--vio)}
+.ph .mark{min-height:44px}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--vio);animation:p 1s infinite alternate}@keyframes p{to{opacity:.25}}
+.spk{flex:none;width:15px;height:15px;color:var(--vio)}
+/* the box */
+.box{border-top:1px solid var(--line2);background:var(--panel);border-radius:0 0 13px 13px;padding:12px 16px 16px;display:grid;gap:14px;font-size:15px;line-height:1.5}
+.ph .box{padding:8px 14px 14px}
+.bh{display:flex;align-items:center;gap:9px;min-height:32px;font-size:14px;font-weight:600}.bh span{flex:1}
+.x{width:32px;height:32px;margin-right:-6px;border-radius:8px;display:grid;place-items:center;color:var(--dim)}.x:hover{background:var(--raise);color:var(--fg)}.ph .x{width:44px;height:44px;margin-right:-10px}
+.talk{display:grid;gap:10px}
+.me{justify-self:end;max-width:88%;background:var(--raise);border-radius:13px 13px 4px 13px;padding:8px 13px}
+.ai{color:var(--mut);max-width:62ch}.ai.now{display:flex;align-items:center;gap:10px}
+.early{justify-self:start;font-size:14px;font-weight:600;color:var(--dim);min-height:32px}.early:hover{color:var(--fg)}.ph .early{min-height:44px}
+.vers{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg)}
+.seg button{height:32px;min-width:38px;padding:0 12px;border-radius:7px;font-size:13.5px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--fg);box-shadow:0 0 0 1px var(--line)}
+.ph .vers .seg{display:grid;width:100%;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none}.ph .seg button{min-width:44px;padding:0 8px}.ph .seg button{height:44px}
+.tk{display:flex;gap:12px;align-items:center;width:100%;min-height:40px;padding:4px 8px;border-radius:10px}.tk:hover{background:var(--raise)}.ph .tk{min-height:44px}
+.tk i{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent}
+.tk[aria-checked=true] i{background:var(--grn);border-color:var(--grn);color:var(--on-acc)}
+.acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.b{height:38px;padding:0 15px;border-radius:9px;border:1px solid var(--line);font-size:14px;font-weight:600;background:var(--panel);text-align:center;white-space:nowrap}
+.b:hover{background:var(--raise)}.b.go{background:var(--vio);border-color:var(--vio);color:var(--on-acc)}.b[aria-pressed=true]{background:var(--raise);border-color:var(--mut)}.b:disabled{opacity:.45}
+.b.t{border-color:transparent;background:none;color:var(--acc);padding:0 8px}
+.ph .b{height:44px}.ph .acts .go{flex:1}
+.done{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--mut);font-size:14.5px}
+.in{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 4px 4px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.in:focus-within{border-color:var(--vio)}
+.in input{flex:1;width:60px;height:38px;border:0;background:none;outline:0;font:400 16px var(--sans);color:var(--fg)}.in input::placeholder{color:var(--dim);opacity:1}
+.in button{flex:none;width:38px;height:38px;border-radius:9px;background:var(--vio);color:var(--on-acc);text-align:center;font-weight:600}.ph .in button{width:44px;height:44px}
+.sugs{display:flex;flex-wrap:wrap;gap:8px}
+.sug{min-height:36px;padding:0 13px;border-radius:9px;background:var(--vio-bg);font-size:14px;font-weight:500}.sug:hover{background:color-mix(in oklab,var(--vio) 24%,transparent)}.ph .sug{min-height:44px}.sug.all{background:none;color:var(--vio)}
+.pair{display:grid;gap:16px}.pair.w{grid-template-columns:repeat(2,minmax(0,1fr))}
+.side{display:grid;gap:10px;align-content:start}.side .txt{font-size:16px}
+.side>.see{border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:14px;height:100%}
+/* the panel: the same conversation */
+.pnl{border-left:1px solid var(--line2);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;font-size:14.5px;line-height:1.5}
+.pnl>.t{display:flex;align-items:center;gap:9px;height:48px;padding:0 16px;border-bottom:1px solid var(--line2);font-weight:600}.pnl>.t span{flex:1}
+.pnl .scr{padding:16px;display:grid;gap:10px;align-content:start}
+.tag{justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 9px;border-radius:7px;font:600 12.5px var(--mono);color:var(--vio);background:var(--vio-bg);margin-top:8px}.ph .tag{min-height:44px}
+.pnl .f{padding:12px 14px 16px;border-top:1px solid var(--line2)}
+.sheet{position:absolute;inset:0;z-index:2;display:grid;background:color-mix(in oklab,var(--bg) 45%,transparent);padding-top:52px}
+.sheet .pnl{border:1px solid var(--line);border-radius:20px 20px 0 0;overflow:hidden;font-size:15px}.sheet .pnl>.t{height:56px}
+.note{margin-top:28px;font-size:15px;color:var(--mut);max-width:72ch}
+.what{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}.what h3{font-size:17px;margin-bottom:6px}.what p{color:var(--mut);font-size:15.5px;text-wrap:pretty}
+@media(max-width:1080px){.stage{grid-template-columns:minmax(0,1fr)}.ph{max-width:390px;width:100%;margin-inline:auto}}
+@media(max-width:760px){.desk{display:none}.what{grid-template-columns:minmax(0,1fr);gap:22px}.ph .cap{display:none}.ph .pan{margin:0 -20px;border-radius:0;border-width:1px 0;height:820px;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="wrap">
+<header><h1>Ask on an item, as a small chat</h1>
+<p>The same box under a paragraph, a drawing or code. Every answer is a version you can go back to, and the field under it improves the version you are looking at. Everything here can be pressed; the post and the answers are examples.</p></header>
+<div class="stage"><div class="desk"><div class="cap">Desktop, with the assistant’s panel open</div><div class="pan" data-pan="d"></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-pan="p"></div></div></div>
+<h2>What changes from today</h2>
+<div class="what"><div><h3>You can keep talking</h3><p>Today a drawing offers Keep, Before and Discard, and nothing else. Here you write “shorter” or “keep the end” and get the next version. A question gets an answer and changes nothing.</p></div>
+<div><h3>Nothing gets lost</h3><p>Close the box, scroll away or come back tomorrow: the item says that a version is ready, and the top bar counts what is ready. Your post stays as it is until you press Keep.</p></div>
+<div><h3>It is one conversation</h3><p>What you ask on an item also stands in the assistant’s panel, with the item’s name on it. So the assistant knows what you already decided about this post.</p></div></div>
+<p class="note">Today’s quick actions, three versions with Mix, ticks on a drawing’s changes, and Undo all stay. They move into this one box, and the separate cards they have now go away.</p>
+</div>
+<script>{
+const $$=s=>[...document.querySelectorAll(s)],esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const spark='<svg class="spk" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/></svg>';
+const tick='<i><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.3 2.4 2.4 4.6-5"/></svg></i>';
+const cross='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m3 3 8 8M11 3l-8 8"/></svg>';
+/* Every version is a whole text of the item; the first is the author's own. */
+const S={
+p:{name:'Paragraph',v:["A queue hides a slow worker for a while. The length tells you nothing on its own, so you should probably measure how long each job waits before someone picks it up."],
+ sugs:['Shorter','Three versions','Add a number','Why change it?'],
+ next:[{q:'Say it stronger',a:'I took out “for a while” and “probably”, and split the long sentence.',t:"A queue hides a slow worker until it can’t. Length tells you nothing. Measure how long each job waits."},
+  {q:'Keep the end the way I wrote it',a:'The end is yours again. The stronger start stays.',t:"A queue hides a slow worker until it can’t. Length tells you nothing, so measure how long each job waits before someone picks it up."}],
+ ans:{three:{a:'Three ways to say it: short, calm, and as a question.',many:["Watch the wait, not the queue. A slow worker hides behind it.","A queue can hide a slow worker for a long time. To see it early, measure how long each job waits before someone picks it up.","How long does a job wait before someone picks it up? The length of the queue won’t tell you, and a slow worker hides behind it."]},
+  short:{a:'Two sentences now. The part about someone picking it up is gone.',t:"A queue hides a slow worker until it can’t. Measure how long jobs wait, not how many there are."},
+  number:{a:'I worked an example out: 2,000 jobs at 40 a second is 50 seconds. It is not from your text, so check it fits.',t:"A queue hides a slow worker until it can’t. Length tells you nothing: at 40 jobs a second, 2,000 waiting jobs mean 50 seconds. Measure how long each job waits."},
+  why:{a:'“For a while” and “probably” make the advice sound optional. The next section depends on it, so it helps to be firm here. Nothing was changed.'}}},
+d:{name:'Boxes and arrows',v:[{on:[]}],sugs:['Call it a consumer','Why a line back?'],
+ next:[{q:'Show what happens when a job fails',a:'A failed job goes back to the queue, so I drew that way back.',t:{ch:['Adds a line back from the worker to the queue','Writes how fast the worker is: 40/s'],on:[0,1]}}],
+ ans:{consumer:{a:'The worker is now called a consumer. The line back stays.',t:{ch:['Adds a line back from the consumer to the queue','Writes how fast it is: 40/s','Calls the worker a consumer'],on:[0,1,2]}},
+  why:{a:'Without it, a failed job seems to disappear. Your text says it is tried again. Nothing was changed.'}}},
+c:{name:'Code',v:["while let Some(job) = queue.pop() {\n    run(job)?;\n}"],sugs:['Count the tries','What if it fails?'],
+ next:[{q:'Don’t stop when one job fails',a:'A failed job is put back, and the loop goes on with the next one.',t:"while let Some(job) = queue.pop() {\n    if run(&job).is_err() {\n        queue.push(job);\n    }\n}"}],
+ ans:{count:{a:'It gives up on a job after three tries.',t:"while let Some(mut job) = queue.pop() {\n    if run(&job).is_err() && job.tries < 3 {\n        job.tries += 1;\n        queue.push(job);\n    }\n}"},
+  what:{a:'In your version the first failed job ends the whole loop, and the rest stay in the queue. Nothing was changed.'}}}};
+let clock=0;
+const ask=(k,q,r)=>{const i=S[k];i.turns.push({n:clock++,q,a:r?.a});if(r?.t){i.v.push(r.t);i.at=i.v.length-1;i.settled=null}};
+for(const k in S){const i=S[k];Object.assign(i,{turns:[],at:0,busy:false,settled:null,kept:0,all:false})}
+ask('p',S.p.next[0].q,S.p.next[0]);ask('d',S.d.next[0].q,S.d.next[0]);ask('p',S.p.next[1].q,S.p.next[1]);
+S.c.turns.push({n:clock++,q:S.c.next[0].q,a:null});S.c.busy=true;
+const ui={open:'p',cmp:false,left:1,sheet:false};
+/* which words or lines are new, by the longest run they share */
+function diff(a,b){const t=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+ for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)t[i][j]=a[i]===b[j]?t[i+1][j+1]+1:Math.max(t[i+1][j],t[i][j+1]);
+ const out=[];let i=0,j=0;while(i<a.length||j<b.length){const o=i<a.length&&j<b.length&&a[i]===b[j]?' ':j>=b.length||(i<a.length&&t[i+1][j]>=t[i][j+1])?'-':'+';
+ const w=o==='+'?b[j]:a[i];if(o!=='+')i++;if(o!=='-')j++;const l=out.at(-1);l&&l[0]===o?l[1].push(w):out.push([o,[w]])}return out}
+let drawn=0;
+const words=s=>s.split(' ');
+const color=l=>esc(l).replace(/\b(while|let|if|mut)\b/g,'<i>$1</i>').replace(/\b(run|pop|push|is_err)(?=\()/g,'<em>$1</em>');
+/* `gone` also shows what was taken away; a comparison only marks what the other one does not have */
+function show(k,at,base=S[k].kept,gone=true){const now=S[k].v[at],was=S[k].v[base];
+ if(k==='p')return `<p class="txt">${diff(words(was),words(now)).filter(([o])=>gone||o!=='-').map(([o,w])=>o==='+'?`<ins>${w.join(' ')}</ins>`:o==='-'?`<del>${w.join(' ')}</del>`:w.join(' ')).join(' ')}</p>`;
+ if(k==='c')return `<pre>${diff(was.split('\n'),now.split('\n')).filter(([o])=>gone||o!=='-').flatMap(([o,ls])=>ls.map(l=>`<span class="l${o==='+'?' add':o==='-'?' gone':''}">${color(l)}</span>`)).join('')}</pre>`;
+ const has=n=>now.on.includes(n),fresh=n=>has(n)&&at!==base&&!was.on.includes(n)?' class="new"':'',who=has(2)?'Consumer':'Worker';
+ const bx=(x,n,c,s='')=>`<rect x="${x}" y="20" width="92" height="52" rx="9" style="--c:var(--${c})"/><text x="${x+46}" y="${s?42:51}">${n}</text>`;
+ const h=`h${drawn++}`;
+ return `<svg class="dr" viewBox="0 0 348 ${has(0)?126:92}" role="img" aria-label="Producer, queue and ${who.toLowerCase()}${has(0)?', with a line back for failed jobs':''}"><defs><marker id="${h}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="m1 1 6 3-6 3" style="stroke-dasharray:none"/></marker></defs>${bx(2,'Producer','fnc')}${bx(128,'Queue','acc')}<g${fresh(2)}>${bx(254,who,'grn',has(1))}</g>${has(1)?`<g${fresh(1)}><text class="s" x="300" y="61">40/s</text></g>`:''}<path d="M94 46h32" marker-end="url(#${h})"/><path d="M220 46h32" marker-end="url(#${h})"/>${has(0)?`<g${fresh(0)}><path d="M300 72v22q0 8-8 8H182q-8 0-8-8V74" marker-end="url(#${h})"/><text class="s" x="237" y="121">failed jobs</text></g>`:''}</svg>`}
+const label=n=>n?`${n}`:'Yours';
+const seg=(k,which,at)=>`<div class="seg" role="group" aria-label="${which==='left'?'Compared with':'Version'}">${S[k].v.map((_,n)=>`<button data-${which}="${n}" aria-pressed="${n===at}" aria-label="${n?`Version ${n}`:'Yours'}">${label(n)}</button>`).join('')}</div>`;
+const turn=t=>`<div class="me">${esc(t.q)}</div>${t.a?`<p class="ai">${esc(t.a)}</p>`:`<p class="ai now" role="status"><span class="dot"></span>Writing it now</p>`}`;
+const field=(k,where)=>{const i=S[k];return `<form class="in" data-send="${k}"><input name="q" autocomplete="off" aria-label="Ask about this ${i.name.toLowerCase()}" placeholder="${where==='panel'?'Go on here too':i.at?`What next for version ${i.at}?`:'Change it, or ask about it'}"><button aria-label="Send">↑</button></form>`};
+function box(k,phone){const i=S[k],n=i.turns.length,cut=i.all?0:Math.max(0,n-2),cmp=ui.cmp&&!phone,v=i.v[i.at];
+ return `<div class="box" role="group" aria-label="Ask about this ${i.name.toLowerCase()}"><div class="bh">${spark}<span>${i.name}</span><button class="x" data-close aria-label="Close">${cross}</button></div>
+ ${n?`<div class="talk">${cut?`<button class="early" data-all>Show ${cut} earlier</button>`:''}${i.turns.slice(cut).map(turn).join('')}</div>`:''}
+ ${i.v.length>1&&cmp?'<div class="vers"><button class="b" data-cmp aria-pressed="true">Stop comparing</button></div>':i.v.length>1?`<div class="vers">${seg(k,'at',i.at)}${phone?'':'<button class="b" data-cmp aria-pressed="false">Compare</button>'}</div>`:''}
+ ${k==='d'&&i.at&&i.at!==i.kept?`<div>${v.ch.map((c,x)=>`<button class="tk" role="checkbox" aria-checked="${v.on.includes(x)}" data-tick="${x}">${tick}<span>${c}</span></button>`).join('')}</div>`:''}
+ ${i.settled?`<div class="done" role="status"><span>${i.settled}</span><button class="b t" data-undo>Undo</button></div>`:i.at!==i.kept&&!i.busy?`<div class="acts"><button class="b go" data-keep${k==='d'&&i.at&&!v.on.length?' disabled':''}>${i.at?`Keep version ${i.at}`:'Go back to yours'}</button><button class="b" data-drop>Discard</button></div>`:''}
+ ${field(k)}<div class="sugs">${i.sugs.map(s=>`<button class="sug" data-ask="${s}">${s}</button>`).join('')}${phone?'<button class="sug all" data-panel>Whole conversation</button>':''}</div></div>`}
+function mark(k){const i=S[k];if(i.busy)return `<button class="mark" data-open="${k}"><span class="dot"></span>Writing it now</button>`;
+ if(i.at!==i.kept&&!i.settled)return `<button class="mark" data-open="${k}">${spark}Version ${i.at} is ready</button>`;
+ return `<button class="mark ask" data-open="${k}">${spark}Ask</button>`}
+/* both versions take the item's own place, each with its own choice */
+const pair=k=>`<div class="pair${k==='p'?' w':''}"><div class="side">${seg(k,'left',ui.left)}<div class="see">${show(k,ui.left,S[k].at,false)}</div></div><div class="side">${seg(k,'at',S[k].at)}<div class="see">${show(k,S[k].at,ui.left,false)}</div></div></div>`;
+const item=(k,ph)=>{const on=ui.open===k,i=S[k],at=on?i.at:i.kept,body=show(k,at);return `<div class="item${on?' on':''}" data-item="${k}"><div class="it">${on&&ui.cmp&&!ph&&i.v.length>1?pair(k):k==='p'?body:`<div class="fig">${body}</div>`}</div>${on?box(k,ph):mark(k)}</div>`};
+function panel(ph){const all=Object.keys(S).flatMap(k=>S[k].turns.map(t=>({...t,k}))).sort((a,b)=>a.n-b.n),k=ui.open||'p';
+ return `<aside class="pnl" aria-label="Assistant"><div class="t">${spark}<span>Assistant</span>${ph?`<button class="x" data-sheet aria-label="Close">${cross}</button>`:''}</div><div class="scr">${all.map(t=>`<button class="tag" data-open="${t.k}">${S[t.k].name}</button>${turn(t)}`).join('')}</div><div class="f">${field(k,'panel')}</div></aside>`}
+function view(ph){const w=Object.keys(S).filter(k=>k!==ui.open&&!S[k].busy&&S[k].at!==S[k].kept&&!S[k].settled);
+ return `<div class="eb"><b>Why queues stall</b>${w.length?`<button class="wait" data-open="${w[0]}">${w.length} ready</button>`:''}</div><div class="cols"><div class="scr" data-main><div class="art"><h3>Measure the wait, not the length</h3>${item('p',ph)}${item('d',ph)}<p class="txt">The loop that takes the jobs is short, and that is where it goes wrong.</p>${item('c',ph)}</div></div>${ph?'':panel()}</div>${ph&&ui.sheet?`<div class="sheet">${panel(true)}</div>`:''}`}
+function draw(to){$$('[data-pan]').forEach(p=>{const top=p.querySelector('[data-main]')?.scrollTop||0;p.innerHTML=view(p.dataset.pan==='p');const m=p.querySelector('[data-main]');m.scrollTop=top;
+ p.querySelectorAll('.pnl .scr').forEach(s=>s.scrollTop=s.scrollHeight);
+ if(to){const e=m.querySelector(`[data-item="${to}"]`),r=e.getBoundingClientRect(),b=m.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)m.scrollTop+=r.top-b.top-14}})}
+function send(k,q){const i=S[k];if(!q.trim()||i.busy)return;const s=q.toLowerCase(),r=i.ans[Object.keys(i.ans).find(w=>s.includes(w))]||{a:'This example only has a few answers ready. Try one of the suggestions under the field.'};
+ i.turns.push({n:clock++,q,a:null});i.busy=true;ui.open=k;draw();setTimeout(()=>answer(k,r),1300)}
+function answer(k,r){const i=S[k];i.busy=false;i.turns.at(-1).a=r.a;const made=r.many||(r.t?[r.t]:[]);if(made.length){i.at=i.v.length;i.v.push(...structuredClone(made));i.settled=null}draw()}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,pan=f.closest('[data-pan]').dataset.pan;send(f.dataset.send,f.q.value);document.querySelector(`[data-pan="${pan}"] .box input`)?.focus({preventScroll:true})});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=S[ui.open];
+ if(d.open){ui.open=d.open;ui.sheet=false;ui.cmp=false;return draw(d.open)}
+ if('close' in d)ui.open=null;else if('sheet' in d)ui.sheet=false;else if('panel' in d)ui.sheet=true;
+ else if('all' in d)i.all=true;else if('cmp' in d){ui.cmp=!ui.cmp;ui.left=i.at>1?i.at-1:0}
+ else if(d.left)ui.left=+d.left;else if(d.at){i.at=+d.at;i.settled=null}
+ else if(d.tick){const on=i.v[i.at].on,x=+d.tick;i.v[i.at].on=on.includes(x)?on.filter(y=>y!==x):[...on,x].sort()}
+ else if('keep' in d){i.was={at:i.at,kept:i.kept};i.kept=i.at;i.settled=i.at?`Version ${i.at} is in your post.`:'Yours is back.';ui.cmp=false}
+ else if('drop' in d){i.was={at:i.at,kept:i.kept};i.at=i.kept;i.settled='Left as it was. The versions stay here.';ui.cmp=false}
+ else if('undo' in d){Object.assign(i,i.was);i.settled=null}
+ else if(d.ask)return send(ui.open,d.ask);else return;draw()});
+draw();setTimeout(()=>answer('c',S.c.next[0]),9000);
+}</script></body></html>
