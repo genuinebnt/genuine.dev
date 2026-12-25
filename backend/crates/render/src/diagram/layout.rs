@@ -433,12 +433,7 @@ fn layout_with(
         &chains,
         &labels,
         &group_room,
-        if down {
-            LAYER_GAP_DOWN
-        } else {
-            metrics.layer_gap
-        },
-        metrics.label_rows,
+        metrics,
         down,
     );
 
@@ -540,7 +535,7 @@ fn layout_with(
                         + thickness[first_layer]
                         + group_room[first_layer].1
                         + gaps[first_layer]
-                            * along_the_gap(&in_layers, &outside, &labels, e).clamp(
+                            * along_the_gap(in_layers, &outside, &labels, e).clamp(
                                 from_a_box(e, first_layer),
                                 1.0 - from_a_box(e, first_layer),
                             ),
@@ -924,8 +919,7 @@ fn place_along(
     chains: &[Option<Vec<usize>>],
     labels: &[Vec<String>],
     group_room: &[(f64, f64)],
-    layer_gap: f64,
-    label_rows: u8,
+    metrics: &Metrics,
     down: bool,
 ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let layers = order.len();
@@ -937,7 +931,12 @@ fn place_along(
                 .fold(0.0, f64::max)
         })
         .collect();
-    let mut gaps = vec![layer_gap; layers];
+    let least = if down {
+        LAYER_GAP_DOWN
+    } else {
+        metrics.layer_gap
+    };
+    let mut gaps = vec![least; layers];
     for (chain, label) in chains.iter().zip(labels) {
         let Some(&first) = chain.as_ref().and_then(|chain| chain.first()) else {
             continue;
@@ -949,7 +948,11 @@ fn place_along(
         let along = if down { height } else { width };
         let gap = &mut gaps[vertices[first].layer];
         // Read left to right, labels are one above another beside their boxes, and `node_gap` is their room.
-        let rows = if down { f64::from(label_rows) } else { 1.0 };
+        let rows = if down {
+            f64::from(metrics.label_rows)
+        } else {
+            1.0
+        };
         *gap = gap.max(rows * along + 2.0 * LABEL_CLEARANCE);
     }
     let mut starts = Vec::with_capacity(layers);
