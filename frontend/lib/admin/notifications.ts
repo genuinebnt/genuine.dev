@@ -1,10 +1,11 @@
+import type { MenuIconName } from "../../components/ui/menuIcons";
 import type { AdminNotification } from "./types";
 import { previewParts } from "../ai/answerPreview";
 import { formatDay } from "../dates";
 
 /** How a notification reads at a glance: its glyph and its colour on the board. */
 export interface NotificationLook {
-  icon: string;
+  icon: MenuIconName;
   /** `due` (violet), `warn` (amber) or `""` (accent) for an item that needs the owner. */
   tone: "" | "due" | "warn";
   /** On a timeline: `ok` (done), `er` (went wrong) or `""`. */
@@ -59,14 +60,14 @@ export function notificationLook(item: AdminNotification): NotificationLook {
 
 function lookOf(kind: string): NotificationLook {
   if (kind.endsWith("_failed") || ["ai_budget_near", "ai_budget_reached", "error_new", "link_broken", "site_down", "workflow_disabled"].includes(kind))
-    return { icon: "⟳", tone: "warn", outcome: "er" };
-  if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
-  if (kind === "new_subscriber") return { icon: "+", tone: "", outcome: "" };
-  if (kind === "insights_new" || kind === "agent_waiting") return { icon: "✦", tone: "due", outcome: "" };
-  if (kind === "workflow_notice" || kind === "workflow_prepared" || kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
-  if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };
-  if (SUCCEEDED.has(kind)) return { icon: "✓", tone: "", outcome: "ok" };
-  return { icon: "•", tone: "", outcome: "" };
+    return { icon: "retry", tone: "warn", outcome: "er" };
+  if (kind === "comment" || kind === "guestbook_note") return { icon: "chat", tone: "due", outcome: "" };
+  if (kind === "new_subscriber") return { icon: "plus", tone: "", outcome: "" };
+  if (kind === "insights_new" || kind === "agent_waiting") return { icon: "star", tone: "due", outcome: "" };
+  if (kind === "workflow_notice" || kind === "workflow_prepared" || kind === "review_comment") return { icon: "star", tone: "", outcome: "" };
+  if (kind === "scheduled") return { icon: "clock", tone: "", outcome: "" };
+  if (SUCCEEDED.has(kind)) return { icon: "check", tone: "", outcome: "ok" };
+  return { icon: "dot", tone: "", outcome: "" };
 }
 
 /**

@@ -59,11 +59,11 @@ body:has(.nt-pop) {
 .nt-body .nt-next {
   display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: border-color var(--dur);
-  i { font-style: normal; color: var(--vio); }
+  svg { color: var(--vio); }
   b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 12px var(--sans); color: var(--fg); }
   time { margin-inline-start: auto; color: var(--mut); }
   &:hover { border-color: var(--line); }
-  &.warn i { color: var(--warn); }
+  &.warn svg { color: var(--warn); }
 }
 .nt-recap {
   margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut);

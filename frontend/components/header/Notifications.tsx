@@ -33,6 +33,7 @@ import { usePhone } from "../../lib/phone";
 import { showToast, showUndoToast } from "../../lib/toast";
 import { BellIcon } from "../navbar/icons";
 import IconButton from "../ui/IconButton";
+import LineIcon from "../ui/LineIcon";
 import Sheet from "../ui/Sheet";
 import CloseGlyph from "./notifications/CloseGlyph";
 import NeedsYouItem from "./notifications/NeedsYouItem";
@@ -341,7 +342,7 @@ export default function Notifications() {
       )}
       {next && (
         <Link className="nt-next" href="/admin/calendar" onClick={close}>
-          <i aria-hidden="true">◷</i>
+          <LineIcon name="clock" />
           <span>Next out</span>
           <b>{next.title}</b>
           <time>{publishTime(next.scheduled_at, now)}</time>
@@ -349,7 +350,7 @@ export default function Notifications() {
       )}
       {budgetUsed !== null && budgetUsed >= BUDGET_WARN_PERCENT && (
         <Link className="nt-next warn" href="/admin/settings/ai#set-ai-cap" onClick={close}>
-          <i aria-hidden="true">!</i>
+          <LineIcon name="warning" />
           <b>AI budget</b>
           <time>{budgetUsed}% used</time>
         </Link>

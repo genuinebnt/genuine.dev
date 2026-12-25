@@ -21,13 +21,14 @@ import { runTool } from "./runTool";
 import { openFormula } from "./extensions/formulas";
 import { ProactiveChip } from "./ProactiveChip";
 import { TouchAsk } from "./TouchAsk";
-import { MenuGroup, MenuRow } from "../ui/MenuRow";
+import { MenuDivider, MenuGroup, MenuRow } from "../ui/MenuRow";
 import { moveInMenu, takeLostFocus } from "../ui/menuFocus";
 import { SelectionMenu, type SelectionMenuAction, type SelectionMenuExtra } from "../ui/SelectionMenu";
 import { usePhoneEditor } from "./usePhoneEditor";
 import type { EditorSession } from "./useEditorSession";
 import { afterTableAt } from "../../lib/editor/tables";
 import { runAction } from "../../lib/actions/registry";
+import { blockMark } from "./BlockIcon";
 import { onOutsidePress } from "../../lib/outsidePress";
 
 const GAP = 10;
@@ -90,6 +91,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
   const { editor, aiModel, composer, suggest } = session;
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<Mode>("bar");
+  const [listOpen, setListOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
   // ⌘J opens the bar from the keyboard; while it is open the focus is inside it, not in the text.
@@ -289,10 +291,20 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
           submenuExtra("tools", "Tools"),
         ];
 
+  // Each of these took the list's place, so each starts with the way back to it.
+  const backToList = (
+    <>
+      <MenuRow icon="previous" onClick={() => (setMode("bar"), setListOpen(true))}>
+        Back
+      </MenuRow>
+      <MenuDivider />
+    </>
+  );
   const subMenus = (
     <>
       {mode === "tools" && (
         <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Tools for this selection" onKeyDown={moveInMenu}>
+          {backToList}
           {toolsFor(selection.place, true).map((tool, index, list) => (
             <div key={tool.id}>
               {(index === 0 || list[index - 1].group !== tool.group) && <MenuGroup>{tool.group}</MenuGroup>}
@@ -312,6 +324,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       )}
       {mode === "convert" && (
         <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Convert the code to another language" onKeyDown={moveInMenu}>
+          {backToList}
           {CONVERT_LANGUAGES.map((language) => (
             <MenuRow
               key={language}
@@ -328,10 +341,11 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
       )}
       {mode === "make" && (
         <div ref={takeLostFocus} className="ag-menu" role="menu" aria-label="Make the selection a block" onKeyDown={moveInMenu}>
+          {backToList}
           {MAKE_BLOCK_OPTIONS.map((option, index) => (
             <div key={option.item.id}>
               {(index === 0 || MAKE_BLOCK_OPTIONS[index - 1].item.group !== option.item.group) && <MenuGroup>{option.item.group}</MenuGroup>}
-              <MenuRow glyph={option.item.icon} tone={option.item.tone ?? "var(--vio)"} note={option.item.hint.split(",")[0]} onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
+              <MenuRow {...blockMark(option.item)} tone={option.item.tone ?? "var(--vio)"} note={option.item.hint.split(",")[0]} onClick={() => void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive })}>
                 {option.item.label}
               </MenuRow>
             </div>
@@ -356,7 +370,7 @@ export function SelectionTooltip({ session, column }: { session: EditorSession; 
     return (
       <>
         <div ref={barRef} className="ag-sel" style={barStyle} onMouseDown={keepSelection} onKeyDown={onBarKey}>
-          <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" />
+          <SelectionMenu actions={actions} extras={extras} ariaLabel="Assistant actions for the selection" side="above" list={{ open: listOpen, onOpen: setListOpen }} />
           {subMenus}
         </div>
         {chip}

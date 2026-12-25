@@ -19,6 +19,7 @@ import { errorDigest } from "../../lib/runnerReport";
 import { useAssistantOn } from "../../lib/agent/available";
 import { plural } from "../../lib/plural";
 import { focusAskField } from "./drawing/useAskPlace";
+import { BlockIcon } from "./BlockIcon";
 import { runTool } from "./runTool";
 import type { EditorSession } from "./useEditorSession";
 import CloseIcon from "../ui/CloseIcon";
@@ -144,14 +145,15 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
     if (block) onClose();
     else editor.chain().setTextSelection(to).run();
   };
-  const row = (label: string, onClick: () => void, hint?: string, disabled = false) => (
+  const row = (label: string, onClick: () => void, hint?: ReactNode, disabled = false) => (
     <button key={label} type="button" className="row" disabled={disabled} onClick={onClick}>
       <LineIcon name="star" />
       {label}
       {hint && <small>{hint}</small>}
     </button>
   );
-  const more = (label: string, next: View, hint?: string, disabled = false) => row(label, () => setView(next), hint ? `${hint} ›` : "›", disabled);
+  const onward = <LineIcon name="next" size={13} />;
+  const more = (label: string, next: View, hint?: string, disabled = false) => row(label, () => setView(next), hint ? <>{hint} {onward}</> : onward, disabled);
   const panelRow = row("Ask about this", act(() => askAboutSelection(session, what, range, "")), panelOn ? "in the panel" : "assistant is off", !panelOn);
   const commonRows = (
     <>
@@ -249,7 +251,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
       <div className="row hd">Block</div>
       {blockAiActions(directive)
         .filter((action) => action.id !== "turn_into" && action.id !== "fix_args")
-        .map((action) => row(action.label, () => chooseAction(action), action.asks ? "›" : undefined, action.id === "explain" && !panelOn))}
+        .map((action) => row(action.label, () => chooseAction(action), action.asks ? onward : undefined, action.id === "explain" && !panelOn))}
       {panelRow}
     </>
   );
@@ -268,7 +270,9 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
             void composer.run(makeBlockInstruction(option), target, { keepsWords: true, block: option.directive });
           }}
         >
-          <b className="ic">{option.item.icon}</b>
+          <b className="ic">
+            <BlockIcon item={option.item} />
+          </b>
           {option.item.label}
           <small>{option.item.hint.split(",")[0]}</small>
         </button>
@@ -322,7 +326,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
       ) : (
         <>
           <button type="button" className="row back" onClick={() => setView("actions")}>
-            ‹ {title[view]}
+            <LineIcon name="previous" /> {title[view]}
           </button>
           {INPUT_VIEWS.includes(view) ? (
             <div className="in">
