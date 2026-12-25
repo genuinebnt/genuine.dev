@@ -6,11 +6,12 @@ import { takesCases } from "../../lib/editor/caseTrial";
 import { drawnSvg } from "../../lib/editor/svgClean";
 import { transitionInstruction, transitionPlan } from "../../lib/editor/sections";
 import { toolById, type Tool } from "../../lib/editor/tools";
-import { requestRewrite } from "./aiTasks";
 import { runCite } from "./citeTool";
 import { runClarityPass, runConsistency, runStylePass } from "./passTools";
 import type { CodeContext, EditorSession } from "./useEditorSession";
-import type { ComposeTarget, Verify } from "./useComposer";
+import type { ComposeTarget } from "./draftMarkdown";
+import { rewriteTask } from "./talk/itemTasks";
+import type { Verify } from "./talk/task";
 
 /** Where `tool`'s answer goes for the editor's current selection, by the scope the tool declares. */
 function targetFor(session: EditorSession, tool: Tool, range: Range): ComposeTarget | null {
@@ -31,11 +32,11 @@ function targetFor(session: EditorSession, tool: Tool, range: Range): ComposeTar
 }
 
 /**
- * Runs a registry tool through the block composer, the same card `/ai` and the tooltip use. An answer that
+ * Runs a registry tool in the box under what it is about, or where its answer goes. An answer that
  * goes beside the selection cannot see it, so the instruction carries the selected words.
  */
 export function runTool(session: EditorSession, tool: Tool, over?: Range): void {
-  const { editor, composer } = session;
+  const { editor, talks } = session;
   if (!editor) return;
   const { from, to } = over ?? editor.state.selection;
   if (tool.handler && runHandled(session, tool, { from, to })) return;
@@ -43,14 +44,14 @@ export function runTool(session: EditorSession, tool: Tool, over?: Range): void 
     // With nothing selected the tool works on the whole paragraph the caret is in.
     const { $from } = editor.state.selection;
     const [start, end] = from === to && $from.parent.isTextblock ? [$from.start(), $from.end()] : [from, to];
-    void requestRewrite(session, tool.label, start, end).catch(session.aiFailed);
+    talks.ask(rewriteTask(tool.label), { mode: "replace", from: start, to: end });
     return;
   }
   const target = targetFor(session, tool, { from, to });
   if (!target) return;
   const selected = to > from ? editor.state.doc.textBetween(from, to, "\n") : "";
   const aboutSelection = selected && target.mode === "insert" ? `The selected text is: “${selected}”. ` : "";
-  void composer.run(`${aboutSelection}${tool.instruction}`, target, { keepsWords: tool.keepsWords, verify: verifierFor(session, tool, from) });
+  talks.ask({ asked: tool.label, instruction: `${aboutSelection}${tool.instruction}`, keepsWords: tool.keepsWords, verify: verifierFor(session, tool, from), countedAs: tool.label }, target);
 }
 
 type Range = { from: number; to: number };
@@ -108,7 +109,7 @@ function notifyNoSandbox(session: EditorSession, reason: string | null) {
 
 /** The tools that do more than send an instruction: rules in the browser first, or a card. True once handled. */
 function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): boolean {
-  const { editor, composer } = session;
+  const { editor, talks } = session;
   if (!editor) return false;
   const empty = from === to;
   switch (tool.handler) {
@@ -246,7 +247,7 @@ function runHandled(session: EditorSession, tool: Tool, { from, to }: Range): bo
         session.notify({ icon: "paragraph", tone: "var(--warn)", text: "Put the caret in a heading, or select across two sections", detail: "the bridge goes between them" });
         return true;
       }
-      void composer.run(transitionInstruction(plan), { mode: "insert", from: plan.insertAt, to: plan.insertAt });
+      talks.ask({ asked: tool.label, instruction: transitionInstruction(plan), countedAs: tool.label }, { mode: "insert", from: plan.insertAt, to: plan.insertAt });
       return true;
     }
     default:

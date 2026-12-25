@@ -17,6 +17,7 @@ import { toFix } from "../../lib/editor/checks";
 import { ListenButton } from "./ListenButton";
 import { useSelectedPart } from "./useSelectedPart";
 import { SaveNote, saveTrouble } from "./SaveNote";
+import { ReadyCount } from "./talk/ReadyCount";
 import type { EditorSession } from "./useEditorSession";
 import { useTabCounts } from "./RightPanel";
 import { useViewSources } from "./ViewDrag";
@@ -123,6 +124,7 @@ export function DocRow({
         </button>
       </div>
       <div className="lay k-lay">
+        <ReadyCount session={session} />
         <SaveNote session={session} />
         <i />
         <div className="k-seg mono" role="group" aria-label="View">
@@ -235,6 +237,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         {live ? "LIVE" : status.toUpperCase()}
       </span>
       <span className="sp" />
+      <ReadyCount session={session} />
       {trouble ? (
         <button type="button" className="cap" style={{ color: savedColour }} aria-haspopup="dialog" aria-expanded={Boolean(reason)} onClick={(event) => setReason(reason ? null : event.currentTarget)}>
           ● {saved}

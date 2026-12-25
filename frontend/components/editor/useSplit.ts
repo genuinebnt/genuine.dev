@@ -9,7 +9,7 @@ import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import type { EditorFields } from "../../lib/editor/formState";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import { defaultSeriesName, fallbackTitle, planSplit, type SplitBlock, type SplitPart } from "../../lib/editor/split";
-import { markdownBetween } from "./useComposer";
+import { markdownBetween } from "./draftMarkdown";
 import type { MenuIconName } from "../ui/menuIcons";
 
 /** A part with the title and recap the assistant gave it; the author may change the title before anything is made. */

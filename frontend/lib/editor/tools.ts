@@ -17,7 +17,7 @@ export type ToolScope = "selection" | "block" | "after" | "start";
 export type ToolGroup = "Write" | "Clarity" | "Structure" | "Code" | "Evidence" | "Visual";
 
 /**
- * What the owner gets back: a W1 block diff to accept or reject, a new block inserted through the composer card,
+ * What the owner gets back: a W1 block diff to accept or reject, a new block offered as a version in the item's small chat,
  * a short note written to a field or after the block, or a panel card with options to choose from.
  */
 export type OutputKind = "diff" | "insert" | "note" | "panel";
@@ -50,7 +50,7 @@ export type CheckId =
   | "quoted";
 
 /**
- * Tools that do more than send their instruction to the composer: they run rules in the browser first, or open a card. The
+ * Tools that do more than send their instruction from the item's small chat: they run rules in the browser first, or open a card. The
  * assistant ignores this and takes the instruction (the model path), so every tool stays runnable by it, except the two
  * that run code, which it is not offered (a model cannot run anything).
  */
@@ -72,7 +72,7 @@ export type Tool = {
   group: ToolGroup;
   /** Every kind of place the tool applies in; `document` tools apply anywhere and ignore the caret. */
   places: CaretKind[] | "document";
-  /** Sent as the instruction to the composer. */
+  /** Sent as the instruction of the ask. */
   instruction: string;
   scope: ToolScope;
   /** True when there is nothing to act on without selected text, so the `/ai` menu at a bare caret never offers it. */
@@ -118,7 +118,7 @@ const WRITE_BEFORE: Tool = tool({
 
 /**
  * Every tool, in the order a menu shows them for a place. Ids are unique across the whole list.
- * Each instruction is one the composer already understands; the composer checks the answer with the renderer.
+ * Each instruction is one the assistant already understands; the small chat checks the answer with the renderer.
  */
 export const TOOLS: Tool[] = [
   ...[

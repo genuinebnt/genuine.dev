@@ -27,8 +27,7 @@ h2{font-size:clamp(23px,2.8vw,30px);line-height:1.15;font-weight:800;letter-spac
 .eb b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 .wait{flex:none;display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:9px;background:var(--vio-bg);color:var(--vio);font-size:13.5px;font-weight:600}
 .ph .wait{height:44px}
-.cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}.ph .cols{grid-template-columns:minmax(0,1fr)}
-.scr{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}.scr::-webkit-scrollbar{display:none}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;min-height:0}.scr::-webkit-scrollbar{display:none}
 .art{padding:28px 34px 60px;display:grid;gap:22px;align-content:start}.ph .art{padding:20px 14px 50px;gap:20px}
 .art h3{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.025em}.ph .art h3{font-size:25px}
 .txt{font-size:17px;line-height:1.7;color:var(--mut)}
@@ -83,14 +82,6 @@ svg.dr{display:block;width:100%;max-width:480px;margin:0 auto;font:600 13.5px va
 .pair{display:grid;gap:16px}.pair.w{grid-template-columns:repeat(2,minmax(0,1fr))}
 .side{display:grid;gap:10px;align-content:start}.side .txt{font-size:16px}
 .side>.see{border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:14px;height:100%}
-/* the panel: the same conversation */
-.pnl{border-left:1px solid var(--line2);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;font-size:14.5px;line-height:1.5}
-.pnl>.t{display:flex;align-items:center;gap:9px;height:48px;padding:0 16px;border-bottom:1px solid var(--line2);font-weight:600}.pnl>.t span{flex:1}
-.pnl .scr{padding:16px;display:grid;gap:10px;align-content:start}
-.tag{justify-self:end;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 9px;border-radius:7px;font:600 12.5px var(--mono);color:var(--vio);background:var(--vio-bg);margin-top:8px}.ph .tag{min-height:44px}
-.pnl .f{padding:12px 14px 16px;border-top:1px solid var(--line2)}
-.sheet{position:absolute;inset:0;z-index:2;display:grid;background:color-mix(in oklab,var(--bg) 45%,transparent);padding-top:52px}
-.sheet .pnl{border:1px solid var(--line);border-radius:20px 20px 0 0;overflow:hidden;font-size:15px}.sheet .pnl>.t{height:56px}
 .note{margin-top:28px;font-size:15px;color:var(--mut);max-width:72ch}
 .what{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}.what h3{font-size:17px;margin-bottom:6px}.what p{color:var(--mut);font-size:15.5px;text-wrap:pretty}
 @media(max-width:1080px){.stage{grid-template-columns:minmax(0,1fr)}.ph{max-width:390px;width:100%;margin-inline:auto}}
@@ -99,11 +90,11 @@ svg.dr{display:block;width:100%;max-width:480px;margin:0 auto;font:600 13.5px va
 </style></head><body><div class="wrap">
 <header><h1>Ask on an item, as a small chat</h1>
 <p>The same box under a paragraph, a drawing or code. Every answer is a version you can go back to, and the field under it improves the version you are looking at. Everything here can be pressed; the post and the answers are examples.</p></header>
-<div class="stage"><div class="desk"><div class="cap">Desktop, with the assistant’s panel open</div><div class="pan" data-pan="d"></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-pan="p"></div></div></div>
+<div class="stage"><div class="desk"><div class="cap">Desktop</div><div class="pan" data-pan="d"></div></div><div class="ph"><div class="cap">Phone</div><div class="pan" data-pan="p"></div></div></div>
 <h2>What changes from today</h2>
 <div class="what"><div><h3>You can keep talking</h3><p>Today a drawing offers Keep, Before and Discard, and nothing else. Here you write “shorter” or “keep the end” and get the next version. A question gets an answer and changes nothing.</p></div>
 <div><h3>Nothing gets lost</h3><p>Close the box, scroll away or come back tomorrow: the item says that a version is ready, and the top bar counts what is ready. Your post stays as it is until you press Keep.</p></div>
-<div><h3>It is one conversation</h3><p>What you ask on an item also stands in the assistant’s panel, with the item’s name on it. So the assistant knows what you already decided about this post.</p></div></div>
+<div><h3>The talk stays on the item</h3><p>What you ask here is about this item, and it stays with it. The assistant’s panel has its own conversation, for questions about the whole post, and does not show these.</p></div></div>
 <p class="note">Today’s quick actions, three versions with Mix, ticks on a drawing’s changes, and Undo all stay. They move into this one box, and the separate cards they have now go away.</p>
 </div>
 <script>{
@@ -134,7 +125,7 @@ const ask=(k,q,r)=>{const i=S[k];i.turns.push({n:clock++,q,a:r?.a});if(r?.t){i.v
 for(const k in S){const i=S[k];Object.assign(i,{turns:[],at:0,busy:false,settled:null,kept:0,all:false})}
 ask('p',S.p.next[0].q,S.p.next[0]);ask('d',S.d.next[0].q,S.d.next[0]);ask('p',S.p.next[1].q,S.p.next[1]);
 S.c.turns.push({n:clock++,q:S.c.next[0].q,a:null});S.c.busy=true;
-const ui={open:'p',cmp:false,left:1,sheet:false};
+const ui={open:'p',cmp:false,left:1};
 /* which words or lines are new, by the longest run they share */
 function diff(a,b){const t=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)t[i][j]=a[i]===b[j]?t[i+1][j+1]+1:Math.max(t[i+1][j],t[i][j+1]);
@@ -154,34 +145,31 @@ function show(k,at,base=S[k].kept,gone=true){const now=S[k].v[at],was=S[k].v[bas
 const label=n=>n?`${n}`:'Yours';
 const seg=(k,which,at)=>`<div class="seg" role="group" aria-label="${which==='left'?'Compared with':'Version'}">${S[k].v.map((_,n)=>`<button data-${which}="${n}" aria-pressed="${n===at}" aria-label="${n?`Version ${n}`:'Yours'}">${label(n)}</button>`).join('')}</div>`;
 const turn=t=>`<div class="me">${esc(t.q)}</div>${t.a?`<p class="ai">${esc(t.a)}</p>`:`<p class="ai now" role="status"><span class="dot"></span>Writing it now</p>`}`;
-const field=(k,where)=>{const i=S[k];return `<form class="in" data-send="${k}"><input name="q" autocomplete="off" aria-label="Ask about this ${i.name.toLowerCase()}" placeholder="${where==='panel'?'Go on here too':i.at?`What next for version ${i.at}?`:'Change it, or ask about it'}"><button aria-label="Send">↑</button></form>`};
+const field=k=>{const i=S[k];return `<form class="in" data-send="${k}"><input name="q" autocomplete="off" aria-label="Ask about this ${i.name.toLowerCase()}" placeholder="${i.at?`What next for version ${i.at}?`:'Change it, or ask about it'}"><button aria-label="Send">↑</button></form>`};
 function box(k,phone){const i=S[k],n=i.turns.length,cut=i.all?0:Math.max(0,n-2),cmp=ui.cmp&&!phone,v=i.v[i.at];
  return `<div class="box" role="group" aria-label="Ask about this ${i.name.toLowerCase()}"><div class="bh">${spark}<span>${i.name}</span><button class="x" data-close aria-label="Close">${cross}</button></div>
  ${n?`<div class="talk">${cut?`<button class="early" data-all>Show ${cut} earlier</button>`:''}${i.turns.slice(cut).map(turn).join('')}</div>`:''}
  ${i.v.length>1&&cmp?'<div class="vers"><button class="b" data-cmp aria-pressed="true">Stop comparing</button></div>':i.v.length>1?`<div class="vers">${seg(k,'at',i.at)}${phone?'':'<button class="b" data-cmp aria-pressed="false">Compare</button>'}</div>`:''}
  ${k==='d'&&i.at&&i.at!==i.kept?`<div>${v.ch.map((c,x)=>`<button class="tk" role="checkbox" aria-checked="${v.on.includes(x)}" data-tick="${x}">${tick}<span>${c}</span></button>`).join('')}</div>`:''}
  ${i.settled?`<div class="done" role="status"><span>${i.settled}</span><button class="b t" data-undo>Undo</button></div>`:i.at!==i.kept&&!i.busy?`<div class="acts"><button class="b go" data-keep${k==='d'&&i.at&&!v.on.length?' disabled':''}>${i.at?`Keep version ${i.at}`:'Go back to yours'}</button><button class="b" data-drop>Discard</button></div>`:''}
- ${field(k)}<div class="sugs">${i.sugs.map(s=>`<button class="sug" data-ask="${s}">${s}</button>`).join('')}${phone?'<button class="sug all" data-panel>Whole conversation</button>':''}</div></div>`}
+ ${field(k)}<div class="sugs">${i.sugs.map(s=>`<button class="sug" data-ask="${s}">${s}</button>`).join('')}</div></div>`}
 function mark(k){const i=S[k];if(i.busy)return `<button class="mark" data-open="${k}"><span class="dot"></span>Writing it now</button>`;
  if(i.at!==i.kept&&!i.settled)return `<button class="mark" data-open="${k}">${spark}Version ${i.at} is ready</button>`;
  return `<button class="mark ask" data-open="${k}">${spark}Ask</button>`}
 /* both versions take the item's own place, each with its own choice */
 const pair=k=>`<div class="pair${k==='p'?' w':''}"><div class="side">${seg(k,'left',ui.left)}<div class="see">${show(k,ui.left,S[k].at,false)}</div></div><div class="side">${seg(k,'at',S[k].at)}<div class="see">${show(k,S[k].at,ui.left,false)}</div></div></div>`;
 const item=(k,ph)=>{const on=ui.open===k,i=S[k],at=on?i.at:i.kept,body=show(k,at);return `<div class="item${on?' on':''}" data-item="${k}"><div class="it">${on&&ui.cmp&&!ph&&i.v.length>1?pair(k):k==='p'?body:`<div class="fig">${body}</div>`}</div>${on?box(k,ph):mark(k)}</div>`};
-function panel(ph){const all=Object.keys(S).flatMap(k=>S[k].turns.map(t=>({...t,k}))).sort((a,b)=>a.n-b.n),k=ui.open||'p';
- return `<aside class="pnl" aria-label="Assistant"><div class="t">${spark}<span>Assistant</span>${ph?`<button class="x" data-sheet aria-label="Close">${cross}</button>`:''}</div><div class="scr">${all.map(t=>`<button class="tag" data-open="${t.k}">${S[t.k].name}</button>${turn(t)}`).join('')}</div><div class="f">${field(k,'panel')}</div></aside>`}
 function view(ph){const w=Object.keys(S).filter(k=>k!==ui.open&&!S[k].busy&&S[k].at!==S[k].kept&&!S[k].settled);
- return `<div class="eb"><b>Why queues stall</b>${w.length?`<button class="wait" data-open="${w[0]}">${w.length} ready</button>`:''}</div><div class="cols"><div class="scr" data-main><div class="art"><h3>Measure the wait, not the length</h3>${item('p',ph)}${item('d',ph)}<p class="txt">The loop that takes the jobs is short, and that is where it goes wrong.</p>${item('c',ph)}</div></div>${ph?'':panel()}</div>${ph&&ui.sheet?`<div class="sheet">${panel(true)}</div>`:''}`}
+ return `<div class="eb"><b>Why queues stall</b>${w.length?`<button class="wait" data-open="${w[0]}">${w.length} ready</button>`:''}</div><div class="scr" data-main><div class="art"><h3>Measure the wait, not the length</h3>${item('p',ph)}${item('d',ph)}<p class="txt">The loop that takes the jobs is short, and that is where it goes wrong.</p>${item('c',ph)}</div></div>`}
 function draw(to){$$('[data-pan]').forEach(p=>{const top=p.querySelector('[data-main]')?.scrollTop||0;p.innerHTML=view(p.dataset.pan==='p');const m=p.querySelector('[data-main]');m.scrollTop=top;
- p.querySelectorAll('.pnl .scr').forEach(s=>s.scrollTop=s.scrollHeight);
  if(to){const e=m.querySelector(`[data-item="${to}"]`),r=e.getBoundingClientRect(),b=m.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)m.scrollTop+=r.top-b.top-14}})}
 function send(k,q){const i=S[k];if(!q.trim()||i.busy)return;const s=q.toLowerCase(),r=i.ans[Object.keys(i.ans).find(w=>s.includes(w))]||{a:'This example only has a few answers ready. Try one of the suggestions under the field.'};
  i.turns.push({n:clock++,q,a:null});i.busy=true;ui.open=k;draw();setTimeout(()=>answer(k,r),1300)}
 function answer(k,r){const i=S[k];i.busy=false;i.turns.at(-1).a=r.a;const made=r.many||(r.t?[r.t]:[]);if(made.length){i.at=i.v.length;i.v.push(...structuredClone(made));i.settled=null}draw()}
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,pan=f.closest('[data-pan]').dataset.pan;send(f.dataset.send,f.q.value);document.querySelector(`[data-pan="${pan}"] .box input`)?.focus({preventScroll:true})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=S[ui.open];
- if(d.open){ui.open=d.open;ui.sheet=false;ui.cmp=false;return draw(d.open)}
- if('close' in d)ui.open=null;else if('sheet' in d)ui.sheet=false;else if('panel' in d)ui.sheet=true;
+ if(d.open){ui.open=d.open;ui.cmp=false;return draw(d.open)}
+ if('close' in d)ui.open=null;
  else if('all' in d)i.all=true;else if('cmp' in d){ui.cmp=!ui.cmp;ui.left=i.at>1?i.at-1:0}
  else if(d.left)ui.left=+d.left;else if(d.at){i.at=+d.at;i.settled=null}
  else if(d.tick){const on=i.v[i.at].on,x=+d.tick;i.v[i.at].on=on.includes(x)?on.filter(y=>y!==x):[...on,x].sort()}

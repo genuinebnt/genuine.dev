@@ -47,6 +47,14 @@ const comparedAnswer = (changes, added) => ({ instruction, selection }) => ({
   attempts: 1,
 });
 
+/** Another way to say a paragraph: every other sentence of it, in three versions when three were asked for. */
+const textAnswer = ({ instruction, selection }) => {
+  const sentences = selection.split(/(?<=[.!?])\s+/);
+  const without = (n) => sentences.filter((_, index) => sentences.length === 1 || index !== n).join(" ").replace(/\bthe\b/, "one");
+  const markdown = /different versions of this text/.test(instruction) ? JSON.stringify([0, 1, 2].map((n) => without(n % sentences.length))) : `${without(1)} That is all there is to it.`;
+  return { markdown, said: "I left out what the next paragraph says again.", diagnostics: [], attempts: 1 };
+};
+
 /** Pastes text into the editor, as a real clipboard would. */
 const paste = (p, text) =>
   p.locator(".ed-ws .ProseMirror").evaluate((dom, pasted) => {
@@ -149,7 +157,13 @@ const SITE_ERRORS = {
   },
 };
 
-const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra });
+/** The draft is edited on these screens, and the next screen that opens the post must find it as it was. */
+const keepNoEdits = (p) => p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+
+/** What is asked on an item of a post is stored with it, and a screen that asks must not leave that behind for the next one. */
+const NO_TALKS = { "/item-talks": [], "/item-talks/*": {} };
+
+const admin = (name, route, extra = {}) => ({ name, route, auth: true, ...extra, ...(route.startsWith("/admin/edit/") && { mock: { ...NO_TALKS, ...extra.mock } }) });
 
 const settings = (tab) => admin(`settings-${tab}`, `/admin/settings/${tab}`, { widths: [DESKTOP, PHONE] });
 
@@ -1383,13 +1397,46 @@ export const SCREENS = [
       await p.getByRole("tab", { name: /^AI/ }).click();
     },
   }),
-  // The bar over a selected block, with the box its ✦ Ask opens; a seeded site has no model, so its answer is mocked.
+  // The bar over a selected block, and the box its Ask opens under the block; a seeded site has no model, so its answers are mocked.
   admin("editor-block-bar", `/admin/edit/${MVCC.split("/").pop()}`, {
     mock: { "/api/admin/ai/availability": MODEL_READY },
     open: async (p) => {
       await p.locator(".nv-dir").first().click();
       await p.locator(".ed-bar button.ask").click();
-      await p.locator(".ed-askpop, .ed-ssh").waitFor();
+      await p.locator(".it-box").waitFor();
+    },
+  }),
+  // The small chat under a paragraph: three versions, then one of them improved, with two of them side by side where there is room.
+  ...[["editor-ask-text", false], ["editor-ask-compare", true]].map(([name, beside]) => admin(name, EDITOR, {
+    explore: !beside,
+    widths: beside ? [DESKTOP, LAPTOP] : undefined,
+    mock: { "/api/admin/ai/availability": MODEL_READY, "/api/admin/ai/compose": textAnswer },
+    open: async (p) => {
+      await keepNoEdits(p);
+      await p.locator(".ed-ws .ProseMirror > p").first().click({ timeout: 30_000 });
+      await p.keyboard.press("Escape");
+      await p.locator(".ed-run button", { hasText: "Ask" }).click();
+      await p.getByRole("button", { name: "Three versions" }).click();
+      await p.getByRole("button", { name: "Keep version 1" }).waitFor();
+      await p.locator(".it-in input").fill("Keep the second sentence as I had it");
+      await p.locator(".it-in button.go").click();
+      await p.getByRole("button", { name: "Keep version 4" }).waitFor();
+      if (beside) await p.getByRole("button", { name: "Compare", exact: true }).click();
+    },
+  })),
+  // What waits at two items whose boxes are closed, and the count of them above the page.
+  admin("editor-ask-ready", EDITOR, {
+    mock: { "/api/admin/ai/availability": MODEL_READY, "/api/admin/ai/compose": textAnswer },
+    open: async (p) => {
+      for (const number of [0, 1]) {
+        await p.locator(".ed-ws .ProseMirror > p").nth(number).click({ timeout: 30_000 });
+        await p.keyboard.press("Escape");
+        await p.locator(".ed-run button", { hasText: "Ask" }).click();
+        await p.locator(".it-box").getByRole("button", { name: "Shorten" }).click();
+        await p.getByRole("button", { name: "Keep version 1" }).waitFor();
+        await p.locator(".it-box").getByRole("button", { name: "Close" }).click();
+      }
+      await p.locator(".it-wait").filter({ visible: true }).waitFor();
     },
   }),
   // A block's code in the large window, its preview beside it.
@@ -1404,7 +1451,7 @@ export const SCREENS = [
   admin("editor-block-settings", EDITOR, {
     explore: true,
     open: async (p) => {
-      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await keepNoEdits(p);
       await p.locator(".ProseMirror > p").last().click();
       await p.keyboard.press("End");
       await p.keyboard.press("Enter");
@@ -1422,7 +1469,7 @@ export const SCREENS = [
   admin("editor-card-words", EDITOR, {
     explore: true,
     open: async (p) => {
-      await p.route("**/working-copy", (route) => (route.request().method() === "PUT" ? route.fulfill({ json: { ...route.request().postDataJSON(), version: "kept", updated_at: new Date().toISOString() } }) : route.continue()));
+      await keepNoEdits(p);
       await p.locator(".ProseMirror > p").last().click();
       await p.keyboard.press("End");
       await p.keyboard.press("Enter");
@@ -1449,10 +1496,10 @@ export const SCREENS = [
     },
     open: async (p) => {
       await p.locator('.fa-figure [data-part="node-claimed"]').filter({ visible: true }).first().click();
-      await p.locator(".fa-in input").fill("What if the worker crashes?");
-      await p.locator(".fa-in button.go").click();
-      await p.locator(".fa-ticks").waitFor();
-      await p.locator(".fa-ticks .k-check").first().click();
+      await p.locator(".it-in input").fill("What if the worker crashes?");
+      await p.locator(".it-in button.go").click();
+      await p.locator(".it-box .ticks").waitFor();
+      await p.locator(".it-box .ticks .k-check").first().click();
     },
   }),
   // A drawing in steps, opened at the step an answer changed.
@@ -1464,8 +1511,8 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator(".fa-lines .pl-h").first().click({ timeout: 30_000 });
       await p.locator(".ed-bar button.ask").click();
-      await p.locator(".fa-sug", { hasText: "Make it clearer" }).click();
-      await p.locator(".fa-ticks").waitFor();
+      await p.locator(".it-sugs .sug", { hasText: "Make it clearer" }).click();
+      await p.locator(".it-box .ticks").waitFor();
     },
   }),
   // The ask box while the owner's setting keeps the text around a block from the model.
@@ -1493,7 +1540,8 @@ export const SCREENS = [
     open: async (p) => {
       await p.locator("figure.cb").filter({ hasText: "fn " }).first().locator("code").click({ timeout: 30_000, position: { x: 8, y: 8 } });
       await p.locator(".ed-bar button.ask").click();
-      await p.getByRole("button", { name: "Missing cases" }).click();
+      await p.locator(".it-sugs .all").click();
+      await p.getByRole("menuitem", { name: "Missing cases" }).click();
       await p.getByRole("button", { name: "Fix the one that breaks" }).click();
       await p.getByRole("button", { name: "Use this fix and try again" }).waitFor();
     },
@@ -1552,7 +1600,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/availability": MODEL_READY },
     open: async (p) => {
       await p.locator(".fa-lines svg .node.fa-tap").first().click({ timeout: 30_000 });
-      await p.locator(".fa-sug").first().waitFor();
+      await p.locator(".it-sugs .sug").first().waitFor();
     },
   }),
   admin("editor-ask-matrix", `/admin/edit/${MVCC.split("/").pop()}`, {
@@ -1571,9 +1619,9 @@ export const SCREENS = [
       await p.locator(".comm-matrix-wrap td").filter({ hasText: "never touched" }).click();
       await p.locator(".cw-ask").click();
       await p.locator(".fa-lines td.fa-tap").filter({ hasText: "never touched" }).click();
-      await p.locator(".fa-in input").fill("Say it in fewer words");
-      await p.locator(".fa-in button.go").click();
-      await p.locator(".fa-ticks").waitFor();
+      await p.locator(".it-in input").fill("Say it in fewer words");
+      await p.locator(".it-in button.go").click();
+      await p.locator(".it-box .ticks").waitFor();
     },
   }),
   // Code with a line asked about and new lines proposed, and a picture kept as SVG with a shape tapped.
@@ -1591,17 +1639,18 @@ export const SCREENS = [
       },
     },
     open: async (p) => {
+      await keepNoEdits(p);
       await p.locator(".cb-gutter span").first().click();
-      await p.locator(".fa-in input").fill("Explain it in comments");
-      await p.locator(".fa-in button.go").click();
-      await p.locator(".fa-ticks").waitFor();
+      await p.locator(".it-in input").fill("Explain it in comments");
+      await p.locator(".it-in button.go").click();
+      await p.locator(".it-box .ticks").waitFor();
     },
   }),
   admin("editor-ask-svg", "/admin/edit/tail-latency-and-why-averages-mislead", {
     mock: { "/api/admin/ai/availability": MODEL_READY },
     open: async (p) => {
       await p.locator(".fa-lines svg text[data-ask-n].fa-tap").first().click({ timeout: 30_000 });
-      await p.locator(".fa-sug").first().waitFor();
+      await p.locator(".it-sugs .sug").first().waitFor();
     },
   }),
   // Three pictures to choose from, reached from a line of code, and a photo beside the drawing read from it.
@@ -1610,7 +1659,7 @@ export const SCREENS = [
     mock: { "/api/admin/ai/availability": MODEL_READY, "/api/admin/ai/compose": { markdown: THREE_PICTURES, diagnostics: [], attempts: 1 } },
     open: async (p) => {
       await p.locator(".cb-gutter span").first().click();
-      await p.locator(".fa-sug", { hasText: "Draw what this does" }).click();
+      await p.locator(".it-sugs .sug", { hasText: "Draw what this does" }).click();
       await p.locator(".ag-shape").first().waitFor({ timeout: 30_000 });
       await p.locator(".ag-cardx .k-ai-acts").last().scrollIntoViewIfNeeded();
     },

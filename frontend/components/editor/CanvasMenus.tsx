@@ -182,7 +182,7 @@ export function SlashMenu({ session }: { session: EditorSession }) {
     const replacedAt = clearTrigger();
     const at = replacedAt ?? editor.state.selection.from;
     const target = replacedAt !== null ? ({ mode: "insert", from: at, to: at } as const) : insertTargetAt(editor.state.doc, at);
-    void session.composer.run(instruction, target);
+    session.talks.ask({ asked: instruction, instruction, countedAs: "Write a block" }, target);
   };
   /** A registry tool decides for itself where its answer goes, so only the typed text is taken away: an emptied line stays. */
   const runAssistantTool = (tool: Tool) => {

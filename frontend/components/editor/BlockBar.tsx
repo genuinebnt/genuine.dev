@@ -7,21 +7,18 @@ import { barTarget, type BarTarget } from "../../lib/editor/blockBar";
 import { describeBlock } from "../../lib/editor/blocks";
 import { quoteOf } from "../../lib/editor/rewriteTargets";
 import { CALLOUT_VARIANTS } from "../../lib/editor/schema";
-import { caretKind } from "../../lib/editor/composeTargets";
 import { TURN_LABELS, turnTargets } from "../../lib/editor/turnTargets";
-import { useDismiss } from "../../hooks/useDismiss";
 import { MenuRow } from "../ui/MenuRow";
 import { takeLostFocus } from "../ui/menuFocus";
-import { AskList, type AskTarget } from "./AskList";
 import { TrashIcon } from "./BlockIcons";
 import { BlockMenu, type BlockMenuAt } from "./BlockMenu";
 import { setVariant } from "./blockAssist";
 import { ConversionRows, ConversionStep, convertibleFrom, useConversions } from "./ConvertField";
-import { drawingAskAt, isDrawing } from "./extensions/drawingAsk";
+import { openAt } from "./extensions/itemTalks";
 import { openSourceAt } from "./extensions/sourceView";
 import { TONE_COLOURS } from "./nodeViews";
 import { Popover } from "./Popover";
-import { AskSheet } from "./TouchAsk";
+import { focusField } from "./talk/focusField";
 import { turnBlock } from "./turnBlock";
 import { TURN_MARKS } from "./turnMarks";
 import { usePhoneEditor } from "./usePhoneEditor";
@@ -44,19 +41,19 @@ const keepSelection = (event: ReactPointerEvent | React.MouseEvent) => {
  * along the top.
  */
 export function BlockBar({ session, column }: { session: EditorSession; column: HTMLElement | null }) {
-  const { editor, composer, suggest, imageAssist } = session;
+  const { editor } = session;
   const selected = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       if (!e) return null;
       const target = barTarget(e.state);
-      return target && { ...target, sourceOpen: openSourceAt(e.state) === target.pos, asking: drawingAskAt(e.state)?.pos === target.pos };
+      return target && { ...target, sourceOpen: openSourceAt(e.state) === target.pos, asking: openAt(e.state, target.pos) !== null };
     },
     // Nodes are persistent: an untouched block keeps its object, so identity is enough.
     equalityFn: (a, b) => a?.node === b?.node && a?.pos === b?.pos && a?.from === b?.from && a?.to === b?.to && a?.sourceOpen === b?.sourceOpen && a?.asking === b?.asking,
   });
-  const busy = composer.state.phase !== "idle" || suggest.state.phase !== "idle" || imageAssist.state.phase !== "idle";
-  if (!editor || !column || !selected || busy) return null;
+  // While the block is asked about, its box has everything to do with it, and the bar would cover the parts to tap.
+  if (!editor || !column || !selected || selected.asking) return null;
   // A new block starts with its menus shut.
   return <Bar key={selected.pos} session={session} column={column} target={selected} />;
 }
@@ -89,16 +86,15 @@ function TurnMenu({ session, pos, node, anchor, close }: { session: EditorSessio
   );
 }
 
-function Bar({ session, column, target }: { session: EditorSession; column: HTMLElement; target: BarTarget & { sourceOpen: boolean; asking: boolean } }) {
+function Bar({ session, column, target }: { session: EditorSession; column: HTMLElement; target: BarTarget & { sourceOpen: boolean } }) {
   const { editor, aiModel } = session;
   const phone = usePhoneEditor();
-  const [askShown, setAskShown] = useState(false);
   /** The button "Turn into" hangs from, while it is open. */
   const [turnAt, setTurnAt] = useState<HTMLElement | null>(null);
   const [more, setMore] = useState<BlockMenuAt | null>(null);
   const [frame, setFrame] = useState<{ top: number; height: number; tall: boolean } | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const { pos, node, what, from, to, sourceOpen, asking } = target;
+  const { pos, node, what, from, to, sourceOpen } = target;
 
   // The lane the bar sticks within: from just above the block to its end.
   useLayoutEffect(() => {
@@ -119,14 +115,8 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
     return () => watch.disconnect();
   }, [editor, column, pos, node]);
 
-  const closeMenus = useCallback(() => {
-    setAskShown(false);
-    setTurnAt(null);
-  }, []);
-  const menuOpen = askShown || turnAt !== null;
-
-  // The Ask list shuts on a press anywhere else; the menus do so by themselves.
-  useDismiss(askShown, (target) => Boolean(barRef.current?.contains(target) || target.closest(".ed-ssh, .ed-ssc, .ed-pop")), closeMenus);
+  const closeMenus = useCallback(() => setTurnAt(null), []);
+  const menuOpen = turnAt !== null;
 
   // Opening a menu leaves the cursor in the text, where Escape selects or leaves the block: the open menu goes first.
   useEffect(() => {
@@ -143,8 +133,6 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
 
   const asks = what === "image" || (editor !== null && quoteOf(editor.state.doc, from, to).trim() !== "");
   const canAsk = Boolean(aiModel);
-  // A drawing is asked about under itself, where its boxes can be tapped while asking.
-  const inPlace = isDrawing(node);
 
   // ⌘J asks about a block selected whole, as it does about selected words.
   useEffect(() => {
@@ -154,14 +142,13 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
       if (!editor.isFocused && !barRef.current?.contains(document.activeElement)) return;
       event.preventDefault();
       event.stopPropagation();
-      if (inPlace) editor.commands.askDrawing(pos);
-      else setAskShown(true);
+      runAction("editor.askBlock", { pos });
+      focusField(editor);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [editor, asks, canAsk, inPlace, pos]);
+  }, [editor, asks, canAsk, pos]);
 
-  const takeInput = useCallback((panel: HTMLDivElement | null) => panel?.querySelector("input")?.focus(), []);
   if (!editor) return null;
   const description = describeBlock(node);
   const directive = node.type.name === "directive";
@@ -169,23 +156,12 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
   // A code project is edited in its own form, which has no source box.
   const hasSource = directive && node.attrs.name !== "codebase";
   // A short block scrolls away with its bar, which would only cover it. Code and code projects have controls along their top edge.
-  // While a drawing is asked about, the bar would cover the boxes to tap.
-  const holds = frame?.tall && !asking && what !== "code" && node.attrs.name !== "codebase";
+  const holds = frame?.tall && what !== "code" && node.attrs.name !== "codebase";
   const turns = what !== "code" && what !== "image" && (turnTargets(node).length > 0 || convertibleFrom(session, node) !== null || directive || what === "table");
-  const ask: AskTarget = { from, to, what, inCode: what === "code", kind: caretKind(editor.state.doc, from), block: { pos } };
-  const root = column.closest<HTMLElement>(".ed-ws");
   const toggleTurn = (button: HTMLElement) => {
     // A phone's half-height sheet would cover the list.
     editor.storage.bridge.uncoverPage();
-    setAskShown(false);
     setTurnAt(turnAt ? null : button);
-  };
-  const askOpen = inPlace ? asking : askShown;
-  const toggleAsk = () => {
-    setTurnAt(null);
-    if (!inPlace) return setAskShown(!askShown);
-    if (asking) editor.chain().closeDrawingAsk().focus().run();
-    else runAction("editor.askDrawing", { pos });
   };
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (event.key !== "Escape") return;
@@ -218,7 +194,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
           </span>
         )}
         {asks && (
-          <button type="button" className={`k-btn xs ghost ask${askOpen ? " on" : ""}`} aria-haspopup={inPlace ? undefined : "dialog"} aria-expanded={askOpen} disabled={!canAsk} data-tip={canAsk ? undefined : (session.aiReason ?? undefined)} onClick={toggleAsk}>
+          <button type="button" className="k-btn xs ghost ask" disabled={!canAsk} data-tip={canAsk ? undefined : (session.aiReason ?? undefined)} onClick={() => void runAction("editor.askBlock", { pos })}>
             <LineIcon name="star" size={14} /> Ask
           </button>
         )}
@@ -251,13 +227,7 @@ function Bar({ session, column, target }: { session: EditorSession; column: HTML
           <TrashIcon />
           <span className="word">Delete</span>
         </button>
-        {askShown && !phone && (
-          <div ref={takeInput} className="ed-askpop" role="dialog" aria-label="Ask about the block">
-            <AskList session={session} selection={ask} onClose={closeMenus} />
-          </div>
-        )}
       </div>
-      {askShown && phone && root && <AskSheet session={session} selection={ask} root={root} onClose={closeMenus} />}
       {turnAt && <TurnMenu session={session} pos={pos} node={node} anchor={turnAt} close={closeMenus} />}
       {more && <BlockMenu session={session} at={more} onClose={() => setMore(null)} />}
     </div>

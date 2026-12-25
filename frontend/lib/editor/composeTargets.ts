@@ -5,7 +5,7 @@
  */
 import type { Node } from "@tiptap/pm/model";
 import type { CaretKind } from "./tools";
-import type { ComposeTarget } from "../../components/editor/useComposer";
+import type { ComposeTarget } from "../../components/editor/draftMarkdown";
 
 const LISTS = new Set(["bulletList", "orderedList", "taskList"]);
 const DIRECTIVES = new Set(["callout", "aside", "directive", "rawBlock"]);

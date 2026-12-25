@@ -13,7 +13,7 @@ import { lintMermaid } from "../../lib/editor/rustTypes";
 import { invalidReason, layoutReport, type Layout, type LayoutReport } from "../../lib/editor/visual";
 import { applyAnswer, blockSpan } from "./applyAnswer";
 import { trackRange, type TrackedRange } from "./extensions/aiSuggestion";
-import { markdownBetween } from "./useComposer";
+import { markdownBetween } from "./draftMarkdown";
 import type { MenuIconName } from "../ui/menuIcons";
 
 /** What "Make it visual" lays out: the blocks from `from` to `to`, named for the card by `heading`. */

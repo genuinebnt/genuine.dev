@@ -1,7 +1,7 @@
 import type { Node } from "@tiptap/pm/model";
 import type { Renderer as MarkdownRenderer } from "../../lib/editor/renderWasm";
 import type { Around } from "./extensions/bridge";
-import { markdownBetween } from "./useComposer";
+import { markdownBetween } from "./draftMarkdown";
 
 /** A section with less text than this says too little about a figure on its own, so the one before it goes along. */
 const ENOUGH = 700;

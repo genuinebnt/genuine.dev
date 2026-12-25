@@ -18,11 +18,11 @@ import { continueInstruction, joined } from "../../lib/editor/continuation";
 import { ProposalRefused, answerThatPasses } from "../../lib/editor/proposalChecks";
 import { tryToy } from "../../lib/toy/trial";
 import { adminCheckProposal } from "../../lib/admin/client";
-import { MAX_REWRITE_BLOCKS, rewriteTargets, type RewriteTarget } from "../../lib/editor/rewriteTargets";
+import type { RewriteTarget } from "../../lib/editor/rewriteTargets";
 import { aiSuggestion, asking, createRewrite, trackRange, type Rewrite } from "./extensions/aiSuggestion";
 import { STRIP_TOOLS } from "../../lib/editor/tools";
 import type { AiAction } from "./FormatStrip";
-import { blocksAround } from "./useComposer";
+import { blocksAround } from "./draftMarkdown";
 import { sectionHeadingId } from "../../lib/editor/documentSettings";
 import { plural } from "../../lib/plural";
 import { showSetting } from "./showSetting";
@@ -216,8 +216,12 @@ export function runCheckAction(
       showSetting({ id: sectionHeadingId("style"), section: "style" });
       return;
     case "rewriteToVoice":
-      void session.composer.run(
-        `Rewrite this paragraph in the author's own voice: sentences averaging about ${action.usualLength} words and a reading grade near ${action.usualGrade}. Keep every fact, number, name, code span and link. Answer with the new paragraph only.`,
+      session.talks.ask(
+        {
+          asked: "Put this in my own voice",
+          instruction: `Rewrite this paragraph in the author's own voice: sentences averaging about ${action.usualLength} words and a reading grade near ${action.usualGrade}. Keep every fact, number, name, code span and link.`,
+          countedAs: "Rewrite",
+        },
         { mode: "replace", from: action.from, to: action.to },
       );
       return;
@@ -252,8 +256,8 @@ export function mendDirectives(session: EditorSession, line?: number) {
 }
 
 /**
- * Asks the assistant to repair the block a directive problem is in: the composer checks every answer with the
- * renderer (three rounds at most) and shows it as a card, so nothing changes until Accept. False when the block
+ * Asks for a repair of the block a directive problem is in, in its own box: every answer is checked with the
+ * renderer and is a version, so nothing changes until it is kept. False when the block
  * cannot be found in the editor, and the caller shows the line instead.
  */
 function repairDirective(session: EditorSession, line: number, problem: string): boolean {
@@ -261,8 +265,12 @@ function repairDirective(session: EditorSession, line: number, problem: string):
   if (!editor) return false;
   const block = blockAtLine(editor.state.doc, session.markdown(), line, (node) => renderer.serialize(editor.schema.topNodeType.create(null, node)));
   if (!block) return false;
-  void session.composer.run(
-    `Repair this block so it renders with no problems. The renderer reports: "${problem}". Fix only its syntax and structure (directive names, arguments, required child blocks, closing fences); keep what it says.`,
+  session.talks.ask(
+    {
+      asked: "Repair this block",
+      instruction: `Repair this block so it renders with no problems. The renderer reports: "${problem}". Fix only its syntax and structure (directive names, arguments, required child blocks, closing fences); keep what it says.`,
+      countedAs: "Write a block",
+    },
     { mode: "replace", ...block },
   );
   return true;
@@ -318,8 +326,6 @@ function neighbours(doc: ProseNode, pos: number): { before: string; after: strin
 }
 
 const NEIGHBOUR_CHARS = 600;
-/** Blocks asked about at once; the rate limit and the provider both prefer a few at a time. */
-const PARALLEL_BLOCKS = 3;
 
 /**
  * Why a proposal was not shown: the answer is more than text for the block, the renderer's linter found a broken directive in it, or it
@@ -423,77 +429,9 @@ async function proposeRewrite(session: EditorSession, spec: EditSpec, asked: Rew
   }
 }
 
-/**
- * Asks for an edit of every prose block the selection touches and shows each as its own word-level diff, as it
- * arrives (W1). A selection inside one block is edited as selected. Nothing changes until Accept. When the answer
- * is more than text for a block (the instruction asked for a list or a callout) it is handed to the block composer
- * instead, whose card checks it with the renderer; a result that fails the directive linter is never shown.
- */
-export async function requestEdit(session: EditorSession, spec: EditSpec, from: number, to: number): Promise<void> {
-  const { editor } = session;
-  if (!editor || from >= to) return;
-  // Code is edited as selected, inside its one block; prose is rewritten block by block.
-  const inCode = codeLanguageAt(editor.state.doc, from) !== undefined && editor.state.doc.resolve(from).sameParent(editor.state.doc.resolve(to));
-  const { targets, tooMany } = inCode ? { targets: [{ from, to }], tooMany: false } : rewriteTargets(editor.state.doc, from, to);
-  if (targets.length === 0) {
-    session.notify({ icon: "star", tone: "var(--warn)", text: "Nothing to rewrite there", detail: "select some paragraph or heading text" });
-    return;
-  }
-  if (tooMany) session.notify({ icon: "star", tone: "var(--warn)", text: `Rewriting the first ${MAX_REWRITE_BLOCKS} blocks`, detail: "select fewer to choose which" });
-  else if (targets.length > 1) session.notify({ icon: "star", tone: "var(--vio)", text: `Rewriting ${targets.length} blocks`, detail: "each gets its own diff" });
-
-  let shown = 0;
-  let failure: unknown = null;
-  let structural = false;
-  const unshown: Unshown[] = [];
-  const now = await asking(editor, spec.kind, async ({ signal, mark }) => {
-    // Held before the first request, so a block still queued when the author types is read where it has moved to.
-    const whole = trackRange(editor, { from, to });
-    const queue = targets.map(mark);
-    const worker = async () => {
-      for (let held = queue.shift(); held && !signal.aborted; held = queue.shift()) {
-        const target = held.now();
-        try {
-          const rewrite = target.from < target.to ? await proposeRewrite(session, spec, target, [], signal) : null;
-          held.release();
-          if (rewrite === "structural") structural = true;
-          else if (typeof rewrite === "string") unshown.push(rewrite);
-          if (!rewrite || typeof rewrite === "string" || signal.aborted) continue;
-          editor.commands.putRewrites([rewrite]);
-          // The highlight over the asked text would hide the diff; the caret stays in it, so ⌘↵ takes this one.
-          const { selection } = editor.state;
-          if (shown === 0 && selection.from === from && selection.to === to) editor.commands.setTextSelection(rewrite.from);
-          shown += 1;
-        } catch (error) {
-          held.release();
-          failure ??= error;
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(PARALLEL_BLOCKS, targets.length) }, worker));
-    const place = whole.now();
-    whole.release();
-    return place;
-  });
-  if (!now) return;
-  if (failure) throw failure;
-  if (shown === 0 && structural && now.from < now.to) {
-    void session.composer.run(spec.instruction, { mode: "replace", from: now.from, to: now.to });
-    return;
-  }
-  if (unshown.length > 0) session.notify({ icon: "alert", tone: "var(--warn)", text: unshown.length === 1 ? "1 suggestion was not shown" : `${unshown.length} suggestions were not shown`, detail: WHY_UNSHOWN[unshown[0]] });
-}
-
-/** One of the strip's four rewrites over a selection. */
-export function requestRewrite(session: EditorSession, action: AiAction, from: number, to: number): Promise<void> {
-  const spec = editSpecFor(action);
-  return spec ? requestEdit(session, spec, from, to) : Promise.resolve();
-}
-
 /** Asks for one sentence again without the style problem a check found in it. */
-export function fixSentence(session: EditorSession, sentence: { from: number; to: number }, problem: string): Promise<void> {
-  const instruction = `Rewrite this sentence to fix a style problem: ${problem}. Keep every fact and any Markdown in it. Answer with the new sentence only.`;
-  return requestEdit(session, { kind: "Rewrite", instruction }, sentence.from, sentence.to);
+export function fixSentence(session: EditorSession, sentence: { from: number; to: number }, problem: string): void {
+  session.talks.ask({ asked: `Fix this: ${problem}`, instruction: `Rewrite this sentence to fix a style problem: ${problem}. Keep every fact and any Markdown in it.`, countedAs: "Rewrite" }, { mode: "replace", ...sentence });
 }
 
 /** Asks again for one block with one more instruction from the author ("shorter"), keeping the other blocks' proposals. */

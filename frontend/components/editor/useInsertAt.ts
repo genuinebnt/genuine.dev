@@ -1,5 +1,5 @@
 import { runAction } from "../../lib/actions/registry";
-import { isDrawing } from "./extensions/drawingAsk";
+import { isDrawing } from "../../lib/editor/isDrawing";
 import { useHeldRange } from "./useHeldRange";
 import type { EditorSession } from "./useEditorSession";
 
@@ -33,7 +33,7 @@ export function useInsertDrawing(session: EditorSession, position: number, to?: 
     if (!placed || !editor) return false;
     editor.storage.bridge.uncoverPage();
     const node = editor.state.doc.nodeAt(placed.at);
-    if (node && isDrawing(node)) runAction("editor.askDrawing", { pos: placed.at });
+    if (node && isDrawing(node)) runAction("editor.askBlock", { pos: placed.at });
     return true;
   };
 }

@@ -2,13 +2,14 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import { areaProps } from "@/lib/fieldKinds";
-import { fixErrorInstruction, unquotedClaims } from "../../lib/editor/codeActions";
+import { unquotedClaims } from "../../lib/editor/codeActions";
 import { ERROR_INSTRUCTION, errorMaterial } from "../../lib/editor/codeExplain";
 import FillBar from "../ui/FillBar";
 import { runnerErrorAt } from "./blockAssist";
 import { useHeldRange } from "./useHeldRange";
 import { useInsertAt } from "./useInsertAt";
 import { ResultHead } from "./ResultHead";
+import { FIX_ERROR } from "./talk/itemTasks";
 import type { CodeContext, EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
 
@@ -19,8 +20,8 @@ const errorTail = (error: string) => error.trim().split("\n").slice(-4).join("\n
 
 /**
  * Error decoder (board "Editor · tool results"): paste a compiler or runtime error (or take the one the page's Run button last
- * reported for this block) and read what it means for this code. "Fix the code" hands the error to the same diff card the
- * tooltip's "Fix this error" uses, so the fix is a W1 diff to accept or reject.
+ * reported for this block) and read what it means for this code. "Fix the code" asks in the block's own box, as
+ * its "Fix this error" does, so the fix is a version to keep or not.
  */
 export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSession; code: CodeContext; onClose: () => void }) {
   const reported = runnerErrorAt(session, code.block.from + 1);
@@ -45,7 +46,7 @@ export function ErrorDecoderCard({ session, code, onClose }: { session: EditorSe
   };
 
   const fix = () => {
-    void session.composer.run(fixErrorInstruction(error), { mode: "replace", from: block().from, to: block().to });
+    session.talks.ask(FIX_ERROR.task(error), { mode: "replace", from: block().from, to: block().to });
     onClose();
   };
 

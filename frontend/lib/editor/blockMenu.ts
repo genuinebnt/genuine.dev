@@ -52,7 +52,7 @@ export function blockAiActions(name: string): BlockAiAction[] {
   });
 }
 
-/** What the composer is told for the actions that rewrite the block; its answer comes back as a diff against the block. */
+/** What the assistant is told for the actions that rewrite the block; its answer is a version in the block's small chat. */
 export function blockInstruction(name: string, action: BlockAiAction, line: string): string {
   const keep = `Keep the \`:::${name}\` directive, its arguments and every part that is not named here exactly as they are, and keep every number, name, link and code span.`;
   const said = line.trim();

@@ -2,7 +2,7 @@ import { blockBody } from "./askLines";
 import { aNoun, BLOCK_KINDS, kindById, kindOf, nameOfKind } from "./blockKinds";
 import { proposeBlock, type CheckProposed } from "./blockProposal";
 import { targetIds, writeChoreography } from "./choreography";
-import { convertShapeOnly, meaningDelta, type MeaningDelta } from "./convert";
+import { convertShapeOnly } from "./convert";
 import { fixable, SPEC_FIELDS, SPEC_RULES } from "./diagramSpec";
 import { drawnWords, flowchartWords, missingWords, sketch } from "./drawingRecipe";
 import { mermaidSources, toySources } from "./proposalChecks";
@@ -125,12 +125,8 @@ export const offencesOf = (renderer: Pick<Renderer, "proposalProblems">, block: 
 /** Kinds that are written as code, where a line is not a sentence. */
 const CODED = new Set(["code", "codebase", "trace", "toy", "math", ...BLOCK_KINDS.filter(({ group }) => group === "Diagrams").map(({ id }) => id)]);
 
-/** What `after` says that `before` did not, and the reverse: sentence by sentence, or by the names in a drawing. `null` when they cannot be told apart. */
-export function changeOfMeaning(renderer: KindRenderer, before: string, after: string): MeaningDelta | null {
-  if (![before, after].some((block) => CODED.has(kindOf(block) ?? ""))) return meaningDelta(before, after);
-  const { words } = readOld(renderer, before);
-  return words.length > 0 ? { added: [], dropped: missingWords(words, after) } : null;
-}
+/** Whether a block is written as code, so that its lines are not sentences. */
+export const isCoded = (block: string): boolean => CODED.has(kindOf(block) ?? "");
 
 /** What a reader would see wrong in a drawing the site lays out itself. */
 function looksWrong(renderer: KindRenderer, block: string, kind: string): string[] {

@@ -18,15 +18,19 @@ import ErrorNote from "../ui/ErrorNote";
  * the author asks, and nothing changes until a place is taken.
  */
 export function VisualPassCard({ session, onAction }: { session: EditorSession; onAction: (check: Check) => void }) {
-  const { editor, renderer, visualPass, checks, aiModel, aiReason, composer } = session;
+  const { editor, renderer, visualPass, checks, aiModel, aiReason, talks } = session;
   const { state } = visualPass;
   const doc = useDeferredValue(useEditorState({ editor, selector: ({ editor: e }) => e?.state.doc ?? null }));
   const waiting = state.phase === "idle" && doc ? countCandidates(doc, renderer) : 0;
   const coverCheck = checks.find((check) => check.id === "cover");
 
   const draftDiagram = (heading: string, to: number) =>
-    void composer.run(
-      `Write a diagram for the section “${heading}”: a :::flow block if it is boxes and arrows, a :::mermaid block for a sequence or a state chart, otherwise a small :::diagram SVG. Use only what the section says. Answer with the diagram only.`,
+    talks.ask(
+      {
+        asked: `Draw “${heading}”`,
+        instruction: `Write a diagram for the section “${heading}”: a :::flow block if it is boxes and arrows, a :::mermaid block for a sequence or a state chart, otherwise a small :::diagram SVG. Use only what the section says. Answer with the diagram only.`,
+        countedAs: "Write a block",
+      },
       { mode: "insert", from: to, to },
     );
 

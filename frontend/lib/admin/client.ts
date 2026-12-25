@@ -490,6 +490,8 @@ export interface AiComposeReq {
   meta: PostBrief;
   /** A task on plain text (summary, alt text, tags, a draft from notes): one answer, no block checks. `selection` is the material. */
   text_only?: boolean;
+  /** Asks for a line to the author on what was done, which comes back as `said`. */
+  say?: boolean;
   /** `before` and `after` are the section `selection` stands in, for a block that cannot be judged without it. */
   with_section?: boolean;
   /** Pictures the instruction is about, at most two, base64. Only a model that reads them takes any (`AiGate.seesPictures`), and nothing keeps them. */
@@ -504,6 +506,7 @@ export interface AiComposeOut {
   diagnostics: { line: number; message: string }[];
   attempts: number;
   directives: string[];
+  said?: string | null;
 }
 
 export async function adminAiCompose(req: AiComposeReq, signal?: AbortSignal): Promise<AiComposeOut> {
@@ -743,6 +746,18 @@ export const adminKeepCutting = (slug: string, id: string, cutting: CuttingBody)
 
 export const adminRemoveCutting = (slug: string, id: string) =>
   authed(`/api/admin/docs/${encodeURIComponent(slug)}/cuttings/${id}`, { method: "DELETE", keepalive: true });
+
+/** What was asked about the items of a document and the versions that came back, one `StoredTalk` for each item. */
+export const adminItemTalks = async (slug: string): Promise<{ id: string; talk: unknown }[]> =>
+  (await authed(`/api/admin/docs/${encodeURIComponent(slug)}/item-talks`)).json();
+
+export const adminKeepItemTalk = (slug: string, id: string, talk: object) => {
+  const body = JSON.stringify({ talk });
+  return authed(`/api/admin/docs/${encodeURIComponent(slug)}/item-talks/${id}`, { method: "PUT", body, keepalive: body.length < KEEPALIVE_CHARS });
+};
+
+export const adminDropItemTalk = (slug: string, id: string) =>
+  authed(`/api/admin/docs/${encodeURIComponent(slug)}/item-talks/${id}`, { method: "DELETE", keepalive: true });
 
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();

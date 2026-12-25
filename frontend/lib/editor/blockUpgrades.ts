@@ -122,7 +122,7 @@ export function blockUpgrades(doc: Node, dismissed: ReadonlySet<string> = new Se
   return offers;
 }
 
-/** What the composer is asked, which may also answer that the text is better as it is. */
+/** What the assistant is asked, which may also answer that the text is better as it is. */
 export function upgradeInstruction(directive: Upgrade["directive"]): string {
   const option = MAKE_BLOCK_OPTIONS.find((one) => one.directive === directive);
   const ask = option ? makeBlockInstruction(option) : `Turn the selected text into a :::${directive} block. Keep its meaning and every fact.`;

@@ -45,7 +45,7 @@ export const EDITOR_NAMES: NamesOf<EditorInputs> = {
   "editor.openInsertMenu": { because: "it needs a button to open beside" },
   "editor.openMedia": [{ id: "editor-media", label: "Insert a picture from the library", keywords: ["image", "media", "photo"], input: { mode: "library" } }],
   "editor.openCode": { because: "it needs a block with code" },
-  "editor.askDrawing": { because: "it needs a drawing" },
+  "editor.askBlock": { because: "it needs a block" },
   "editor.setGrammar": [{ id: "editor-grammar", label: "Toggle the grammar check", keywords: ["spelling", "style", "underlines"] }],
   "editor.moveView": [
     { id: "editor-outline-left", label: "Move Outline to the left", input: { view: "outline", to: "left" } },

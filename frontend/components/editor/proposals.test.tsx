@@ -1,24 +1,18 @@
 // @vitest-environment jsdom
 import { Editor, type JSONContent } from "@tiptap/core";
-import CodeBlock from "@tiptap/extension-code-block";
 import StarterKit from "@tiptap/starter-kit";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorSurface } from "../../lib/actions/editor";
 import { registerSurface } from "../../lib/actions/surfaces";
-import { adminAiCompose, adminCheckProposal } from "../../lib/admin/client";
-import { continueWriting, requestEdit } from "./aiTasks";
+import { continueWriting } from "./aiTasks";
 import { CutCard } from "./CutCard";
 import { AiSuggestion, aiSuggestion, createRewrite, lastSigns } from "./extensions/aiSuggestion";
 import { refill } from "./refill";
-import { useSuggest, type Suggest } from "./useSuggest";
-import { useComposer, type Composer, type ComposeTarget } from "./useComposer";
 import type { EditorSession } from "./useEditorSession";
 import { useKeptRewrites } from "./useKeptRewrites";
 import "../../lib/actions/editor";
-
-vi.mock("../../lib/admin/client", async (original) => ({ ...(await original<object>()), adminAiCompose: vi.fn(), adminCheckProposal: vi.fn() }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -102,51 +96,6 @@ describe("a proposal waiting while the whole draft is replaced", () => {
     const [rewrite] = aiSuggestion(editor.state).rewrites;
     expect(editor.state.doc.textBetween(rewrite.from, rewrite.to)).toBe(SECOND);
     expect(rewrite.stale).toBe(false);
-  });
-});
-
-describe("rewriting code that readers can run", () => {
-  const Runnable = CodeBlock.extend({ addAttributes: () => ({ language: { default: null }, runnable: { default: false } }) });
-  const running = { ...renderer, render: () => ({ html: ' data-run="0"', diagnostics: [], directives: [] }) };
-  const open = (runnable: boolean) => {
-    editor.destroy();
-    editor = new Editor({
-      element: document.createElement("div"),
-      extensions: [StarterKit.configure({ codeBlock: false }), Runnable, AiSuggestion],
-      content: { type: "doc", content: [{ type: "codeBlock", attrs: { language: "python", runnable }, content: [{ type: "text", text: "print(1 + 1)" }] }] },
-    });
-  };
-  const simplify = async (...answers: string[]) => {
-    const ask = vi.fn(async () => answers.shift() ?? "");
-    const now = { ...session(""), ask, renderer: running } as unknown as EditorSession;
-    await requestEdit(now, { kind: "Simplify", instruction: "Simplify it." }, 1, 1 + "print(1 + 1)".length);
-    return { ask, notify: vi.mocked(now.notify) };
-  };
-  const fails = { ran: 0, problem: { kind: "fails" as const, why: "NameError: name 'two'" } };
-
-  it("runs the new version, hands a failure back to the model and shows the one that passes", async () => {
-    open(true);
-    vi.mocked(adminCheckProposal).mockResolvedValueOnce(fails).mockResolvedValueOnce({ ran: 1, problem: null });
-    const { ask } = await simplify("print(two)", "print(2)");
-    expect(ask).toHaveBeenLastCalledWith(expect.stringContaining("NameError"), expect.anything(), expect.anything(), expect.anything());
-    const [rewrite] = aiSuggestion(editor.state).rewrites;
-    expect(rewrite.content).toEqual([{ type: "text", text: "print(2)" }]);
-  });
-
-  it("shows nothing when no version passes, and says why", async () => {
-    open(true);
-    vi.mocked(adminCheckProposal).mockResolvedValue(fails);
-    const { notify } = await simplify("print(two)", "print(three)", "print(four)");
-    expect(aiSuggestion(editor.state).rewrites).toEqual([]);
-    expect(notify).toHaveBeenLastCalledWith(expect.objectContaining({ detail: expect.stringContaining("did not pass in the sandbox") }));
-  });
-
-  it("costs no run when readers cannot run the block", async () => {
-    open(false);
-    vi.mocked(adminCheckProposal).mockClear();
-    await simplify("print(2)");
-    expect(adminCheckProposal).not.toHaveBeenCalled();
-    expect(aiSuggestion(editor.state).rewrites).toHaveLength(1);
   });
 });
 
@@ -254,17 +203,10 @@ describe("continuing at the cursor", () => {
 
 describe("waiting suggestions", () => {
   const kinds = () => aiSuggestion(editor.state).rewrites.map((rewrite) => rewrite.text);
-  const rewrite = (words: string, answer: string) => requestEdit(session(answer), { kind: "Shorten", instruction: "Shorten." }, rangeOf(words).from, rangeOf(words).to);
   const both = () => {
     propose(FIRST, "One.");
     propose(SECOND, "Two.");
   };
-
-  it("all stay when a second rewrite is asked for", async () => {
-    await rewrite(FIRST, "One.");
-    await rewrite(SECOND, "Two.");
-    expect(kinds()).toEqual(["One.", "Two."]);
-  });
 
   it("all stay when the assistant continues a paragraph, and Esc then takes only the grey text", async () => {
     both();
@@ -368,125 +310,5 @@ describe("Cut to N", () => {
     expect(shown).toBe(2);
     expect(aiSuggestion(editor.state).rewrites).toHaveLength(3);
     element.remove();
-  });
-});
-
-describe("a composed block whose answer arrives after the draft changed", () => {
-  let composer: Composer;
-  let answer: (markdown: string) => void;
-
-  const ask = async (target: () => ComposeTarget) => {
-    vi.mocked(adminAiCompose).mockImplementation(
-      () => new Promise((resolve) => (answer = (markdown) => resolve({ markdown, diagnostics: [], attempts: 1, directives: [] }))),
-    );
-    const deps = { editor, renderer: renderer as never, fields: () => ({ title: "", summary: "", tags: "", kind: "", seriesName: "" }) as never, markdown: () => "", notify: () => {}, aiFailed: () => {} };
-    await mount(() => {
-      composer = useComposer(deps);
-      return null;
-    });
-    await act(async () => void composer.run("add a block", target()));
-  };
-  const blocks = () => editor.state.doc.content.content.map((node) => node.textContent);
-  /** The boundary after the first paragraph. */
-  const afterFirst = () => editor.state.doc.child(0).nodeSize;
-
-  it("lands where it was asked for when text was typed above while the model wrote", async () => {
-    await ask(() => ({ mode: "insert", from: afterFirst(), to: afterFirst() }));
-    await act(async () => void editor.commands.insertContentAt(1, "Typed above. "));
-    await act(async () => answer("A new block."));
-    await act(async () => composer.accept());
-    expect(blocks().slice(0, 3)).toEqual([`Typed above. ${FIRST}`, "A new block.", SECOND]);
-  });
-
-  it("lands where it was asked for when text was typed above after the answer", async () => {
-    await ask(() => ({ mode: "insert", from: afterFirst(), to: afterFirst() }));
-    await act(async () => answer("A new block."));
-    await act(async () => void editor.commands.insertContentAt(1, "Typed above. "));
-    await act(async () => composer.accept());
-    expect(blocks().slice(0, 3)).toEqual([`Typed above. ${FIRST}`, "A new block.", SECOND]);
-  });
-
-  it("is never offered when it would run script", async () => {
-    await ask(() => ({ mode: "insert", from: afterFirst(), to: afterFirst() }));
-    await act(async () => answer("<script>x()</script>"));
-    expect(composer.state).toMatchObject({ phase: "failed", message: expect.stringContaining("a `<script>` element") });
-  });
-
-  it("is not written over words that changed while the model wrote", async () => {
-    await ask(() => ({ mode: "replace", ...rangeOf("first paragraph") }));
-    await act(async () => void editor.commands.insertContentAt(rangeOf("paragraph").from, "short "));
-    await act(async () => answer("opening"));
-    await act(async () => composer.accept());
-    expect(composer.state).toMatchObject({ phase: "ready", stale: true });
-    expect(blocks()[0]).toBe("The first short paragraph is long.");
-  });
-
-  it("replaces the whole block it was shown when only a few of its words were selected", async () => {
-    await ask(() => ({ mode: "replace", ...rangeOf("paragraph") }));
-    const request = vi.mocked(adminAiCompose).mock.lastCall![0];
-    await act(async () => answer("The first section is long."));
-    await act(async () => composer.accept());
-    expect(request.selection).toBe(FIRST);
-    expect(request.instruction).toContain("“paragraph”");
-    expect(blocks()).toEqual(["The first section is long.", SECOND]);
-  });
-
-  it("still knows which words were selected when it is asked again", async () => {
-    await ask(() => ({ mode: "replace", ...rangeOf("paragraph") }));
-    await act(async () => answer("The first section is long."));
-    await act(async () => void composer.retry("shorter"));
-    expect(vi.mocked(adminAiCompose).mock.lastCall![0].instruction).toContain("“paragraph”");
-  });
-});
-
-describe("three versions of a selection", () => {
-  let suggest: Suggest;
-  const ask = vi.fn<(instruction: string, text: string) => Promise<string>>();
-  const notify = vi.fn();
-
-  const open = async (range: { from: number; to: number }, versions: string[]) => {
-    ask.mockReset().mockResolvedValue(JSON.stringify(versions));
-    await mount(() => {
-      suggest = useSuggest({ editor, renderer: renderer as never, ask, aiFailed: () => {}, notify });
-      return null;
-    });
-    await act(async () => void (await suggest.run(range)));
-  };
-
-  it("replaces the same words after text was typed above them", async () => {
-    await open(rangeOf("first paragraph"), ["opening", "start"]);
-    await act(async () => void editor.commands.insertContentAt(1, "Above. "));
-    await act(async () => suggest.use());
-    expect(editor.state.doc.child(0).textContent).toBe("Above. The opening is long.");
-  });
-
-  it("asks again about the same words after the text above them was deleted", async () => {
-    await open(rangeOf("second"), ["next", "other"]);
-    await act(async () => void editor.commands.deleteRange({ from: 0, to: editor.state.doc.child(0).nodeSize }));
-    await act(async () => suggest.tweak("shorter"));
-    expect(ask.mock.lastCall![1]).toBe("second");
-  });
-
-  it("keeps the spaces at the ends of the selection", async () => {
-    await open(rangeOf(" first "), ["opening", "start"]);
-    await act(async () => suggest.use());
-    expect(editor.state.doc.child(0).textContent).toBe("The opening paragraph is long.");
-  });
-
-  it("offers no version that would take the unselected words with it", async () => {
-    await open(rangeOf("first"), ["one\n\ntwo", "opening", "start"]);
-    expect(suggest.state).toMatchObject({ phase: "ready", versions: ["opening", "start"] });
-  });
-
-  it("offers no version that would run script", async () => {
-    await open(rangeOf("first"), ["<script>x()</script>", "opening"]);
-    expect(suggest.state).toMatchObject({ phase: "failed" });
-  });
-
-  it("is not written over words that changed since", async () => {
-    await open(rangeOf("first paragraph"), ["opening", "start"]);
-    await act(async () => void editor.commands.insertContentAt(rangeOf("paragraph").from, "short "));
-    await act(async () => suggest.use());
-    expect(suggest.state).toMatchObject({ phase: "ready", stale: true });
   });
 });

@@ -10,6 +10,7 @@ const STAYS = [
   ".ag-dock, .fl-frame", // the assistant and other windows someone works beside
   ".ag-hl, .ag-ctx, .ed-msh", // side panels: the Assistant page's columns and the editor's panel on a phone
   ".ed-aicard", // a suggestion that waits for an answer
+  ".it-box", // the small chat under an item, which stays while the draft is worked on
   ".dock, .rdr-bar", // the phone's bars, which come and go with the scrolling
   "[data-stays-open]",
 ];

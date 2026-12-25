@@ -1,7 +1,7 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// Asking about a drawing in the editor (board AskDrawing.html): its boxes and arrows are buttons, and the ask box sits under it.
+// Asking about a drawing in the editor (board AskDrawing.html): its boxes and arrows are buttons. The box under it is in `_editor-talk.scss`.
 .ed-ws .nv-drawing {
   container: drawing / inline-size;
   .fa-figure .fig-strip svg { cursor: default; }
@@ -50,54 +50,6 @@
   // With its line numbers on a phone too, as the live code has them.
   figure pre [data-line] { padding-inline-start: 0; > :first-child { display: block; } }
 }
-.ed-ws .fa-pair {
-  display: grid; gap: 18px; padding: 12px;
-  > div { min-width: 0; }
-  @container drawing (min-width: 560px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.ed-ws .fa-box {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-block-start: 8px; padding: 14px; border-block-start: 1px solid var(--line2); border-radius: 0 0 6px 6px; background: var(--panel); outline: none;
-  font: 400 15px/1.5 var(--sans); color: var(--fg); scroll-margin-block: 16px; animation: k-pop-in var(--dur) var(--ease) both;
-  p { margin: 0; font: inherit; color: inherit; }
-  .fa-now {
-    display: flex; align-items: center; gap: 10px; min-height: 24px; color: var(--mut);
-    i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--vio); animation: fa-pulse calc(1s * var(--motion-scale)) infinite alternate; } /* motion: shows the run is alive */
-  }
-  .fa-asked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .fa-tok {
-    display: inline-flex; align-items: center; gap: 6px; max-width: min(220px, 60%); min-height: 28px; padding: 0 9px; border-radius: 8px; background: color-mix(in oklab, var(--c) 16%, transparent); color: var(--c);
-    font: 600 13px var(--mono); white-space: nowrap;
-    span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  }
-  .fa-ticks {
-    display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px;
-    .k-check { min-height: 40px; padding: 4px 8px; gap: 12px; border-radius: 10px; font: inherit; color: var(--fg); &:hover:not(:disabled) { background: var(--raise); } }
-    .k-check[aria-checked="true"] .k-box { background: var(--grn); border-color: var(--grn); }
-    small { display: block; font-size: 13px; color: var(--dim); &.warn { color: var(--warn); } }
-  }
-  .fa-note { font-size: 14px; color: var(--dim); }
-  .fa-note.warn { color: var(--warn); }
-  .fa-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--mut); }
-  .fa-kept .k-btn.ghost { color: var(--acc); }
-  .fa-in {
-    display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
-    &:focus-within { border-color: var(--vio); }
-    input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; outline: 0; font: 400 16px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); } }
-    .go { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--vio); color: var(--on-acc); &:disabled { opacity: 0.45; } }
-  }
-  .fa-sugs { display: flex; flex-wrap: wrap; gap: 8px; }
-  .fa-sug {
-    min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--vio-bg); color: var(--fg); font: 500 14px/1.3 var(--sans); text-align: start; transition: background var(--dur-fast);
-    small { display: block; font-size: 13px; font-weight: 400; color: var(--mut); }
-    @include lit { background: color-mix(in oklab, var(--vio) 24%, transparent); }
-  }
-  .k-ai-acts { position: sticky; bottom: 0; margin: 0 -14px -14px; padding: 10px 14px 14px; background: var(--panel); }
-  .k-ai-acts button { min-height: 36px; padding-inline: 14px; font-size: 13.5px; &[aria-pressed="true"] { background: var(--raise); border-color: var(--mut); } &:disabled { opacity: 0.45; } }
-  @media (pointer: coarse) {
-    :is(.k-ai-acts button, .fa-sug, .k-check, .fa-kept .k-btn) { min-height: 44px; }
-    .fa-in { .go { width: 44px; height: 44px; } input { height: 44px; } button.fa-tok { min-height: 44px; } }
-  }
-}
 // The cases tried on a code block, in a card of its own under it (board DrawingAndMedia.html, section 4).
 .ed-ws .ed-cases {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 14px;
@@ -134,5 +86,4 @@
   p { flex: 1 1 220px; margin: 0; font: inherit; color: inherit; }
   @media (pointer: coarse) { .k-btn { min-height: 44px; } }
 }
-@keyframes fa-pulse { to { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) { .ed-ws :is(.fa-box, .ed-cases) { animation: none; .fa-now i, .ic.w { animation: none; } } }
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-cases { animation: none; .ic.w { animation: none; } } }

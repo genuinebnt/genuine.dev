@@ -12,27 +12,21 @@ import type { Cursor } from "../../lib/codeProject/cursor";
 import { DIAGRAM_LANGUAGE, languageFor } from "../../lib/codeProject/highlight";
 import { moveFrom } from "../../lib/codeProject/popup";
 import { parseRanges, toggleLines } from "../../lib/codeProject/ranges";
-import { barTarget } from "../../lib/editor/blockBar";
 import { codeOf } from "../../lib/editor/blockCode";
 import { describeBlock } from "../../lib/editor/blocks";
-import { caretKind } from "../../lib/editor/composeTargets";
 import { fencedBody, partAt, partName, placeOfPart } from "../../lib/editor/drawnParts";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { lintMermaid } from "../../lib/editor/rustTypes";
-import { onOutsidePress } from "../../lib/outsidePress";
 import Segmented from "../ui/Segmented";
+import LineIcon from "../ui/LineIcon";
 import { Select } from "../ui/Select";
 import { Switch } from "../ui/Switch";
 import { useFocusTrap } from "../ui/useFocusTrap";
-import { AskList, type AskTarget } from "./AskList";
 import { CodeArea } from "./codebase/CodeArea";
-import { isDrawing } from "./extensions/drawingAsk";
 import { codeWindowAt } from "./extensions/sourceView";
 import { CODE_LANGUAGES } from "./nodeViews";
 import { Rendered } from "./Rendered";
-import { AskSheet } from "./TouchAsk";
 import type { EditorSession } from "./useEditorSession";
-import { usePhoneEditor } from "./usePhoneEditor";
 
 /** The code's share of the window's width, and how far the divider takes it. */
 const SPLIT = { start: 44, min: 25, max: 75, step: 4 };
@@ -64,13 +58,8 @@ export function CodeWindow({ session }: { session: EditorSession }) {
 }
 
 function Window({ session, editor, pos, node }: { session: EditorSession; editor: Editor; pos: number; node: Node }) {
-  const phone = usePhoneEditor();
   const frame = useRef<HTMLDivElement>(null);
-  const askBox = useRef<HTMLDivElement>(null);
   const [pane, setPane] = useState<"code" | "preview">("code");
-  const [asking, setAsking] = useState(false);
-  /** Where a phone's ask sheet goes, so that it comes up over this window. */
-  const [sheets, setSheets] = useState<HTMLElement | null>(null);
   const [cursor, setCursor] = useState<Cursor>({ line: 1, col: 1, fromLine: 1, toLine: 1 });
   const [jump, setJump] = useState<Place>();
   const isCode = node.type.name === "codeBlock";
@@ -83,13 +72,11 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
     editor.commands.closeSource();
     editor.view.focus();
   }, [editor]);
-  /** A drawing is asked about under itself, where its boxes can be tapped; anything else from a list here. */
-  const drawing = isDrawing(node);
+  /** A block is asked about on the page, under itself. */
   const openAsk = useCallback(() => {
-    if (!drawing) return setAsking(true);
     close();
-    runAction("editor.askDrawing", { pos });
-  }, [drawing, close, pos]);
+    runAction("editor.askBlock", { pos });
+  }, [close, pos]);
   useLayer(true, close);
   useFocusTrap(frame);
 
@@ -109,8 +96,7 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
       if (event.key === "Escape") {
         // A menu, a dialog or a figure opened larger goes first.
         if (event.defaultPrevented || document.querySelector(".k-menu, .ed-dialog, .lbx")) return;
-        if (asking) setAsking(false);
-        else close();
+        close();
       } else if (event.key === "F6") {
         const text = frame.current?.querySelector<HTMLElement>("textarea.cpe-ta");
         const inText = document.activeElement === text;
@@ -122,18 +108,12 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [asking, close, openAsk, session.aiModel]);
-
-  useEffect(() => {
-    if (!asking || phone) return;
-    return onOutsidePress((target) => Boolean(askBox.current?.contains(target)), () => setAsking(false));
-  }, [asking, phone]);
+  }, [close, openAsk, session.aiModel]);
 
   // Undo and Redo stay within what was done here: a change elsewhere on the page would go unseen behind the window.
   const [undoFloor] = useState(() => undoDepth(editor.state));
   const redoFloor = useRef(redoDepth(editor.state));
   const canUndo = undoDepth(editor.state) > undoFloor;
-  const takeInput = useCallback((panel: HTMLDivElement | null) => panel?.querySelector("input")?.focus(), []);
   const undo = () => {
     if (undoDepth(editor.state) > undoFloor) runAction("editor.undo", { stay: true });
   };
@@ -145,10 +125,6 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
     return runAction("editor.setBlock", { pos, ...to }).ok;
   };
   const setAttrs = (attributes: Record<string, unknown>) => change({ attributes });
-
-  const target = barTarget(editor.state);
-  const ask: AskTarget | null = target?.pos === pos ? { from: target.from, to: target.to, what: target.what, inCode: isCode, kind: caretKind(editor.state.doc, target.from), block: { pos } } : null;
-  const askProps = ask && { session, selection: ask, onClose: () => setAsking(false), onAsked: close };
 
   const language = String(node.attrs.language ?? "") || "plaintext";
   const highlighted = parseRanges(String(node.attrs.highlight ?? "")) ?? [];
@@ -176,16 +152,9 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
           />
         )}
         <span className="sp" />
-        <div className="ed-cw-ask" ref={askBox}>
-          <button type="button" className={`k-btn xs ghost ask${asking ? " on" : ""}`} aria-haspopup="dialog" aria-expanded={asking} disabled={!session.aiModel || !ask} data-tip={session.aiModel ? undefined : (session.aiReason ?? undefined)} onClick={() => (asking ? setAsking(false) : openAsk())}>
-            ✦ Ask
-          </button>
-          {asking && askProps && !phone && (
-            <div className="ed-askpop" role="dialog" aria-label="Ask about the block" ref={takeInput}>
-              <AskList {...askProps} />
-            </div>
-          )}
-        </div>
+        <button type="button" className="k-btn xs ghost ask" disabled={!session.aiModel} data-tip={session.aiModel ? undefined : (session.aiReason ?? undefined)} onClick={openAsk}>
+          <LineIcon name="star" size={14} /> Ask
+        </button>
         <button type="button" className="k-btn xs ghost" disabled={!canUndo} onClick={undo}>
           ↩ Undo
         </button>
@@ -250,8 +219,6 @@ function Window({ session, editor, pos, node }: { session: EditorSession; editor
           Ln {cursor.line}, Col {cursor.col}
         </span>
       </footer>
-      <div ref={setSheets} />
-      {asking && askProps && phone && sheets && <AskSheet {...askProps} root={sheets} />}
     </div>
   );
 }

@@ -27,7 +27,7 @@ export type GrammarOptions = {
 export type GrammarStorage = {
   enabled: boolean;
   recheck: () => void;
-  /** Asks the assistant to rewrite a sentence that a style rule flagged and only a model can fix; the workspace sets it once the composer exists. */
+  /** Asks the assistant to rewrite a sentence that a style rule flagged and only a model can fix; the workspace sets it once the item talks exist. */
   fixSentence: (range: { from: number; to: number }, message: string) => void;
   /** Applies every flagged fix of one style rule at once (the Checks tab's "Fix all"). */
   fixAllStyle: (kind: StyleKind) => void;

@@ -841,7 +841,7 @@ pub const EXCLUDED: &[(&str, &str, &str)] = &[
     (
         "DELETE",
         "/admin/docs/{slug}/item-talks/{id}",
-        "the owner's Start over press",
+        "the editor lets a talk go when what was to be added was not wanted",
     ),
     (
         "GET",
