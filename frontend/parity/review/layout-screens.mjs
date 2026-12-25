@@ -892,6 +892,14 @@ export const SCREENS = [
       await p.locator(".rdl-panel:not(.rdl-menu)").waitFor();
     },
   }),
+  page("article-listen", MVCC, {
+    widths: WIDE,
+    open: async (p) => {
+      await p.locator(".rdl-fab").click();
+      await p.getByRole("menuitem", { name: "Listen" }).click();
+      await p.getByRole("button", { name: "Back to Reading tools" }).waitFor();
+    },
+  }),
   page("appearance", "/", {
     widths: WIDE,
     open: async (p) => {

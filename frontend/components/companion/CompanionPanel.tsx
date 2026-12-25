@@ -64,6 +64,7 @@ export function CompanionPanel({
   onForgetPicked,
   position,
   onJump,
+  back,
   className = "rdl-panel",
 }: {
   slug: string;
@@ -77,6 +78,7 @@ export function CompanionPanel({
   position?: PillPosition;
   /** Goes to a section when the panel covers the page; left out, the link does it. */
   onJump?: (id: string) => void;
+  back?: ReactNode;
   className?: string;
 }) {
   const progress = useScrollProgress(slug);
@@ -168,6 +170,7 @@ export function CompanionPanel({
   return (
     // Open while the reader selects text in the article, which is how they hand it a passage.
     <div className={`${className} cmp`} data-stays-open="" role="group" aria-label="Reading companion">
+      {back}
       <header className="cmp-head">
         <div className="cmp-prog">
           <b>{progress}%</b>

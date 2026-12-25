@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { dayLabel, highlightsMarkdown, useHighlights, type Highlight, type HighlightColour } from "../../lib/highlights";
 import { quoteUrl } from "./highlightDom";
 import { MISSING_HIGHLIGHTS_EVENT, lastMissingHighlights } from "./Highlighter";
@@ -44,7 +44,7 @@ export function ExportHighlights({ className }: { className: string }) {
  * "My highlights" (ReaderPlus board): every highlight this reader has made, this page's
  * first in reading order, then the rest newest first; exportable as Markdown. `onPick` goes to one on this page.
  */
-export function HighlightsPanel({ slug, onPick, className = "rdl-panel" }: { slug: string; onPick: (id: string) => void; className?: string }) {
+export function HighlightsPanel({ slug, onPick, back, className = "rdl-panel" }: { slug: string; onPick: (id: string) => void; back?: ReactNode; className?: string }) {
   const all = useHighlights();
   const missing = useMissing();
   const here = all.filter((h) => h.slug === slug).sort((a, b) => a.block - b.block || a.offset - b.offset);
@@ -53,6 +53,7 @@ export function HighlightsPanel({ slug, onPick, className = "rdl-panel" }: { slu
 
   return (
     <div className={`${className} hl-panel`} role="group" aria-label="My highlights">
+      {back}
       <div className="k-sech">
         <span className="t">My highlights · {all.length}</span>
         <span className="rule" />
