@@ -1,5 +1,6 @@
-import { edge, type Drawing, type Part, type PartKind, type Parts } from "./costume";
+import { ONE_SCENE, edge, type Drawing, type LeftOut, type Part, type PartKind, type Parts, type Room } from "./costume";
 import { TAU, seeded, smooth, type Box, type Pen } from "./look";
+import { isTitled, type TitledPage } from "./sitePage";
 import { besideParts, besideSign, footOf, onFacts, workingSign, type Nowhere } from "./onTools";
 import { at } from "./pen";
 import { onStrip, type AlongStrip } from "./strip";
@@ -19,6 +20,17 @@ export type Place = {
   moves?: (g: Pen, put: (...stand: Stand) => void, t: number, from: number) => void;
 };
 
+/**
+ * A place that is one picture from end to end: from `from` to half a `WIDE_PLACE`, with its ground at 0 and nothing over `TALLEST` high. What
+ * matters stands on the last 280 of it, for a page's large card and a phone; the rest is there where there is room. It fades out at its ends by itself.
+ */
+export type Vista = {
+  view: (g: Pen, from: number) => void;
+  moves?: (g: Pen, t: number, from: number) => void;
+};
+/** For each page with a title of its own the place that is beside it, and nowhere else. */
+export type Places = Record<TitledPage, Place | Vista>;
+
 /** What a world of its own draws on the pages beyond Home and on the site's own tools. Everything stands with its foot at 0, 0. */
 export type WorldTools = {
   /** A strip of the world from `x`, `w` wide: its ground is at `y`, and what is far behind is up to `high` tall. It thins out at both ends. */
@@ -28,10 +40,10 @@ export type WorldTools = {
   /** For a world whose ground hangs in the air beside a title: by how much, what is under it, and what it is there in place of `land`: something in the air has two ends. */
   aloft?: { by: number; under: (g: Pen, x: number, w: number) => void; land: WorldTools["land"] };
   /** Beside the Articles page's title, and `few`: the corner of it that fits beside any title on a phone, within `SMALL_PLACE`. */
-  shelf: Place & { few: readonly Stand[] };
+  shelf: (Place | Vista) & { few: readonly Stand[]; fewMove?: Place["moves"] };
   /** Beside the titles of the owner's Library and Calendar. */
-  library: Place;
-  calendar: Place;
+  library: Place | Vista;
+  calendar: Place | Vista;
   /** On the facts over ⌘K's rows, about 50 high: one in each from the last to the first, and all three where one has the row to itself. */
   facts: readonly [(g: Pen) => void, (g: Pen) => void, (g: Pen) => void];
   /** On the right end of ⌘K's top edge: up to 72 high, and 130 to the left of its foot. */
@@ -70,7 +82,7 @@ export const isCorner = (from: number) => from > -SMALL_PLACE;
 /** Narrower than this nothing fits beside the title, and under `WIDE` only a few things do. */
 const NARROWEST = 60;
 const WIDE = 300;
-const TALLEST = 124;
+export const TALLEST = 124;
 /** How high up the last of a wide place is, and how much of that may reach over the top of the title's row. */
 const HIGHEST = 112;
 const OVER_ROW = 14;
@@ -79,6 +91,10 @@ export const WIDE_PLACE = 460;
 const SMALL_PLACE = 90;
 /** The world goes on for this much at most, so there is open ground after a title on the widest pages. */
 const LONGEST = 1120;
+/** A place that is one picture: how much of it a phone's strip shows, how large it may get in a page's large card, and over how much it fades out. */
+const STRIP_SHOWS = 0.86;
+const LARGEST = 1.34;
+const FADES = { left: 130, right: 26, top: 14 };
 /** The ground thins out at its end: nothing stands on the last of it. */
 export const THIN = 84;
 const PERCH = 76;
@@ -86,17 +102,44 @@ const PERCH = 76;
 const MEDAL = 1.4;
 
 /** The parts of a page beyond Home, and of the site's own tools. */
-type Beyond = Extract<PartKind, "shelf" | "heading" | "calendar" | "lost" | "empty" | "search" | "panel" | "lead" | "key" | "welcome" | "thinking" | "strip" | "parts" | "medal">;
+type Beyond = Extract<PartKind, "shelf" | "place" | "heading" | "calendar" | "lost" | "empty" | "search" | "panel" | "lead" | "key" | "welcome" | "thinking" | "strip" | "parts" | "medal">;
 
-export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
+export function worldTools(tools: WorldTools, places: Places | LeftOut = ONE_SCENE): Pick<Parts, Beyond> {
   const { few } = tools.shelf;
   const up = tools.aloft?.by ?? 0;
   const land = tools.aloft?.land ?? tools.land;
-  const besideTitle = ({ room }: Part, { stands, farther = [], moves: movesThere }: Place): Drawing | null => {
+  /** One picture, its left end faded out towards the words. */
+  const vista = (room: Room, { view, moves }: Vista): Drawing => {
+    const { isStrip = false, isDeep = false } = room;
+    // In a large card it fills the height, and only its right end may fit.
+    const size = isDeep ? Math.min(LARGEST, room.tall / HIGHEST) : Math.min(1, room.free / (isStrip ? WIDE_PLACE * STRIP_SHOWS : WIDE_PLACE), (room.tall + OVER_ROW) / HIGHEST);
+    const half = WIDE_PLACE / 2;
+    const from = half - Math.min(room.free / size, LONGEST);
+    const [x, y] = [room.x + room.w, room.floor - 1];
+    const area = { x: x - (half - from) * size, y: y - TALLEST * size, w: (half - from) * size, h: (TALLEST + 4) * size };
+    const faded = (g: Pen, draw: () => void) => {
+      at(g, x - half * size, y, 0, size, draw);
+      g.save();
+      g.globalCompositeOperation = "destination-in";
+      const fade = (G: CanvasGradient, stops: readonly (readonly [number, number])[]) => {
+        for (const [share, alpha] of stops) G.addColorStop(share, `rgba(0,0,0,${alpha})`);
+        g.fillStyle = G;
+        g.fillRect(area.x, area.y, area.w, area.h);
+      };
+      const thin = Math.min(0.4, FADES.left / (half - from));
+      if (!isStrip) fade(g.createLinearGradient(area.x, 0, area.x + area.w, 0), [[0, 0], [thin * 0.5, 0.4], [thin, 1], [1 - FADES.right / (half - from), 1], [1, 0]]);
+      fade(g.createLinearGradient(0, area.y, 0, area.y + area.h), [[0, 0], [FADES.top / TALLEST, 1], [1, 1]]);
+      g.restore();
+    };
+    return { area, still: (g) => faded(g, () => view(g, from)), move: moves && ((g, t) => faded(g, () => moves(g, t, from))) };
+  };
+  const besideTitle = ({ room }: Part, place: Place | Vista): Drawing | null => {
     if (!room || room.w < NARROWEST) return null;
     const wide = room.w >= WIDE;
+    if (wide && "view" in place) return vista(room, place);
+    const { stands, farther = [], moves: movesThere } = "view" in place ? { stands: [] } : place;
     // A phone shows the same corner on every page, and what moves in it is part of that corner.
-    const moves = wide ? movesThere : tools.shelf.moves;
+    const moves = wide ? movesThere : (tools.shelf.fewMove ?? ("view" in tools.shelf ? undefined : tools.shelf.moves));
     const across = wide ? WIDE_PLACE : SMALL_PLACE;
     // A low row, as in Analytics, has a smaller place: at full size its roofs would be cut off by the bar above.
     const size = Math.min(1, room.w / across, wide ? (room.tall + OVER_ROW) / HIGHEST : 1);
@@ -156,6 +199,7 @@ export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
 
   return {
     shelf: (part) => besideTitle(part, tools.shelf),
+    place: "leftOut" in places ? places : (part) => (part.page === "articles" ? besideTitle(part, tools.shelf) : isTitled(part.page) ? besideTitle(part, places[part.page]) : null),
     heading: (part) => besideTitle(part, tools.library),
     calendar: (part) => besideTitle(part, tools.calendar),
     lost: nowhere,

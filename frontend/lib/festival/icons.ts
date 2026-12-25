@@ -9,6 +9,7 @@ import { easterIcon } from "./easter/icon";
 import { halloweenIcon } from "./halloween/icon";
 import { libraryIcon } from "./library/icon";
 import { lunarNewYearIcon } from "./lunarNewYear/icon";
+import { megacityIcon } from "./megacity/icon";
 import { neonIcon } from "./neon/icon";
 import { newYearIcon } from "./newYear/icon";
 import { nightSkyIcon } from "./nightSky/icon";
@@ -47,4 +48,5 @@ export const ICONS: Record<Outfit, Icon> = {
   clockwork: clockworkIcon,
   library: libraryIcon,
   overgrown: overgrownIcon,
+  megacity: megacityIcon,
 };

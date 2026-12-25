@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -210,6 +210,7 @@ export const autumn: MakeCostume = (look, moving) => {
     ring: wreath,
     tools: acornButton,
     strip,
+    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 7, 0.6)),
     lost: site.waysPart,
     empty: site.waysPart,

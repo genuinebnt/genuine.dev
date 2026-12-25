@@ -6,7 +6,7 @@ import { PACES, SCENERY_GROUPS, SCENERY_NAME, WORLDS, type Pace, type Scenery, t
 const pictureOf = (scenery: Scenery) => `/festivals/scene-${scenery}`;
 
 /** Where a slice of a world's picture shows the thing it is known by, from its left side in percent. */
-const SLICE_AT: Record<World, number> = { quest: 72, space: 30, arcade: 60, neon: 55, sky: 70, deep: 68, ninja: 78, slice: 62, tiny: 48, clockwork: 46, library: 47, overgrown: 60 };
+const SLICE_AT: Record<World, number> = { quest: 72, space: 30, arcade: 60, neon: 55, sky: 70, deep: 68, ninja: 78, slice: 62, tiny: 48, clockwork: 46, library: 47, overgrown: 60, megacity: 58 };
 
 function WorldSlices() {
   return (

@@ -1,5 +1,5 @@
 import { fitIn } from "../adrift";
-import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -324,6 +324,7 @@ export const easter: MakeCostume = (look, moving) => {
     ring: nestRing,
     tools: eggButton,
     strip,
+    place: ONE_SCENE,
     shelf: garden.besideTitle,
     lost: garden.downTheHole,
     empty: garden.downTheHole,

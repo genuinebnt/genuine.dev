@@ -43,3 +43,6 @@ html[data-festival="library"]:not([data-festival-off~="menu"]) { --area-writing:
 html[data-festival="library"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#8c3640, #d57680); --mark-b: light-dark(#256a6c, #62b4b4); --mark-c: light-dark(#9c6a1a, #e0ae5c); }
 html[data-festival="overgrown"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#4b8a34, #8cc868); --area-series: light-dark(#a23a22, #ea8062); --area-wiki: light-dark(#4a7296, #8fb6dc); --area-explore: light-dark(#b08200, #ecc85c); }
 html[data-festival="overgrown"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#4b8a34, #8cc868); --mark-b: light-dark(#a23a22, #ea8062); --mark-c: light-dark(#4a7296, #8fb6dc); }
+html[data-festival="megacity"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#8a6a00, #fce03c); --area-series: light-dark(#c23a2c, #ff6f5c); --area-wiki: light-dark(#0f7d8f, #5ce4f2); --area-explore: light-dark(#6b50b8, #ac90ff); }
+html[data-festival="megacity"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#8a6a00, #fce03c); --mark-b: light-dark(#c23a2c, #ff6f5c); --mark-c: light-dark(#0f7d8f, #5ce4f2); }
+html[data-festival="megacity"]:not([data-festival-off~="places"]) { --fest-strip: 92px; }

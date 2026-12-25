@@ -52,6 +52,7 @@ export const OUTFIT_COLOR: Record<Outfit | "turns", string> = {
   clockwork: "color-mix(in oklab, var(--warn) 60%, var(--dim))",
   library: "color-mix(in oklab, var(--warn) 45%, var(--vio))",
   overgrown: "color-mix(in oklab, var(--grn) 70%, var(--dim))",
+  megacity: "color-mix(in oklab, var(--warn) 55%, var(--fnc))",
   christmas: "var(--grn)",
   new_year: "var(--warn)",
   winter: "var(--fnc)",

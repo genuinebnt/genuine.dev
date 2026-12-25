@@ -20,7 +20,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 1. Name it in `frontend/lib/outfits.ts`; the type checker then asks for its name, its colour, its icon, its words and its drawings. A
    world is also a `Scenery` in `backend/src/domain/festivals.rs`.
 2. Draw it in a folder of its own under `frontend/lib/festival/`. Its Home scene has a dawn and a dusk: the sky is `twilight`, with the
-   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. In the light look lamps burn only at dusk and dawn. A world is made with `worldOf` and `worldTools`, which ask for each of
+   theme's own air where it needs one, and what gives light is drawn lit or unlit where it stands with `look.isLit(place)`. In the light look lamps burn only at dusk and dawn. A world is made with `worldCostume` and `worldTools`, which ask for each of
    its drawings by name. Its `alive.ts` has what makes it live:
    - `tale`: something in Home's scene that is a little further along every day of a festival, or every week of a world. Every chapter
      has to look different in both looks.
@@ -29,6 +29,11 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still. Beside the Articles title
    it is the other way round: what moves by its nature moves there, slowly, on a phone too.
+   A theme made of many places has another one on each page (`ONE_FOR_EVERY_PAGE` in `themeChoices.ts`; Megacity is the first): `districts` in
+   `worldCostume` has a scene for each page with a title and small things for the cards, the header and the margins of every page. A scene is a
+   `Vista` (`worldTools.ts`), one picture that runs on to the left as far as there is room: what matters is on its last 280 px, the ground is
+   at y 0 and it is 122 high. On a phone the same picture is a strip over the title, and the stylesheet keeps its room (`--fest-strip`). The
+   other themes say `ONE_SCENE` until they have theirs.
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
 5. Look at Home as real readers have it: `node scripts/theme-states.mjs <folder> <theme>` shows it with no, some and very many posts read, at

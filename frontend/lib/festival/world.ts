@@ -3,8 +3,14 @@ import { SCENE } from "./backdrop";
 import { AIR, CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
+import type { SitePage } from "./sitePage";
 import type { OnCards } from "./standing";
-import { worldTools, type WorldTools } from "./worldTools";
+import { worldTools, type Places, type WorldTools } from "./worldTools";
+
+/** What only one page of a world has on its cards and bars, and in its margins. */
+export type OnPage = Pick<WorldParts["cards"], "things" | "edge"> & Pick<WorldParts, "bar"> & { drifts: Adrift["one"] };
+/** A world made of many places: another one on every page, beside its title and on its cards. */
+export type Districts = { beside: Places; onPage: Record<SitePage, OnPage> };
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
 export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
@@ -18,9 +24,9 @@ export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
      */
     edge: (g: Pen, x: number, index: number, aside: number) => void;
   };
-  tile: (g: Pen, box: Box, index: number) => void;
-  /** On the left end of every other button. */
-  button: (g: Pen, x: number) => void;
+  tile: (g: Pen, box: Box, index: number, page: SitePage) => void;
+  /** On the left end of every other button, `BUTTON.half` to each side of its middle at most. */
+  button: (g: Pen, x: number, part: Part) => void;
   bar: (g: Pen, x: number, big: boolean, index: number) => void;
   /** Drawn for an avatar 34 wide. */
   avatar: (g: Pen) => void;
@@ -38,10 +44,14 @@ export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   air: Adrift;
   /** The pages beyond Home, and the site's own tools. */
   beyond: WorldTools;
+  /** What is different from page to page, where the world has that. */
+  districts?: Districts;
 };
 
 /** The room a bar's small thing needs to each side and over it. Cards have it too where nothing larger stands on them, every other one. */
 const BAR = { half: 12, tall: 16 };
+/** The same on a button. */
+const BUTTON = { half: 9, tall: 13 };
 /** How far beside something the middle of what lies along the edge is. */
 const BESIDE = 22;
 
@@ -51,7 +61,7 @@ const PUT_DOWN = [0.74, 0.3, 0.55, 0.84, 0.42, 0.66, 0.22];
 const ROOM = { least: 10, spare: 2 };
 
 type Small = (g: Pen, x: number, part: Part) => void;
-type Low = (g: Pen, x: number, index: number) => void;
+type Low = (g: Pen, x: number, index: number, page: SitePage) => void;
 /** What a card wears close under another: something small, no taller than the gap, by turns with what lies along the edge, or only that. Nothing where words come down to it. */
 const inList =
   (small: Small, low: Low, half: number, least: number) =>
@@ -80,7 +90,7 @@ const inList =
     }
     const middle = place(LOW.half, LOW.tall);
     // Where words are in the small thing's way there is a low one, and not that of the card before or after: they have the turn before this one and this one.
-    return middle === null ? null : { area, still: (g) => low(g, middle, isSmallsTurn ? turn + 2 : turn) };
+    return middle === null ? null : { area, still: (g) => low(g, middle, isSmallsTurn ? turn + 2 : turn, part.page) };
   };
 
 /**
@@ -94,7 +104,7 @@ export function onBar(small: Small, low: Low, half = BAR.half, least = ROOM.leas
     if (kind === "card") return onCard(part);
     const area = edge(box, BAR.tall + 1, 9);
     const fromEnd = (inset: number) => (index % 2 ? box.r + inset : box.w - box.r - inset - 4);
-    if (roomOver() < BAR.tall) return { area, still: (g) => low(g, fromEnd(LOW.half), index) };
+    if (roomOver() < BAR.tall) return { area, still: (g) => low(g, fromEnd(LOW.half), index, part.page) };
     const x = standingRoom(part, fromEnd(half), half, BAR.tall);
     return x === null ? null : { area, still: (g) => small(g, x, part) };
   };
@@ -112,11 +122,14 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     },
   });
 
-  const small: Small = (g, x, { box, index }) => parts.bar(g, x, box.w > 200, index);
-  const low: Low = (g, x, index) => parts.cards.edge(g, x, index, 0);
+  const { districts } = parts;
+  const here = (page: SitePage) => districts?.onPage[page] ?? { ...parts.cards, bar: parts.bar };
+  const small: Small = (g, x, { box, index, page }) => here(page).bar(g, x, box.w > 200, index);
+  const low: Low = (g, x, index, page) => here(page).edge(g, x, index, 0);
   const card = (part: Part): Drawing | null => {
-    const { box, index } = part;
-    const { things, half, tall, edge: along } = parts.cards;
+    const { box, index, page } = part;
+    const { half, tall } = parts.cards;
+    const { things, edge: along } = here(page);
     if (isTooClose(part, tall)) return null;
     const x = standingRoom(part, cardEnd(box, index + 3, 28), half, tall);
     if (x === null) return null;
@@ -131,14 +144,19 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   };
 
   const dressed: Parts = {
-    ...worldTools(parts.beyond),
+    ...worldTools(parts.beyond, districts?.beside),
     card,
     // By turns: the same thing on all four reads as a pattern.
-    tile: ({ box, index }) =>
+    tile: ({ box, index, page }) =>
       index % 2
-        ? { area: edge(box, BAR.tall + 1, 9), still: (g) => low(g, box.w * 0.6, (index - 1) / 2) }
-        : { area: around(box, 18), still: (g) => parts.tile(g, box, index) },
-    button: ({ box, index }) => (index % 2 ? null : { area: edge(box, 14, 5), still: (g) => parts.button(g, box.r + 6) }),
+        ? { area: edge(box, BAR.tall + 1, 9), still: (g) => low(g, box.w * 0.6, (index - 1) / 2, page) }
+        : { area: around(box, 18), still: (g) => parts.tile(g, box, index, page) },
+    button: (part) => {
+      const { box, index } = part;
+      // A button close under another has no room for it, and there is none where words come down to it.
+      if (index % 2 || standingRoom(part, box.r + 6 + BUTTON.half, BUTTON.half, BUTTON.tall) !== box.r + 6 + BUTTON.half) return null;
+      return { area: edge(box, BUTTON.tall + 12, 5), still: (g) => parts.button(g, box.r + 6, part) };
+    },
     bar: onBar(small, low),
     avatar: (part) =>
       fromMiddle(part, 16, (g, { w }) => {
@@ -176,7 +194,8 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   };
 
   const { period, avatarMargin, icon, sign, tale, secret } = parts;
-  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air: inMargins(period, parts.air), icon, sign, tale, secret };
+  const air: Costume["air"] = (g, t, at) => inMargins(period, { ...parts.air, one: districts?.onPage[at.page].drifts ?? parts.air.one })(g, t, at);
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

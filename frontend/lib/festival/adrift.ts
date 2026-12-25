@@ -14,8 +14,11 @@ export function fitIn({ from, to }: Strip, half: number, sway: number, along = 0
   return { x: from + room + (along * 2 - 1) * (free - sways), sway: sways, size };
 }
 
-/** One that drifts: how far it reaches to each side however it turns, how far it sways, and itself, round 0, 0. `turn` goes from 0 to 1 in a period. */
-export type Drifter = { half: number; sway: number; draw: (g: Pen, turn: number) => void };
+/**
+ * One that drifts: how far it reaches to each side however it turns, its light included, how far it sways, and itself, round 0, 0. `turn` goes from 0 to 1 in a
+ * period. One that `rises` goes up where the others come down.
+ */
+export type Drifter = { half: number; sway: number; rises?: true; draw: (g: Pen, turn: number) => void };
 /** How many drift in the margins, the rounds of the period they take, how often they sway in one, and whether they go up or down. `size`, from 0 to 1, tells them apart. */
 export type Adrift = { count: number; rounds: number; waves: number; rises: boolean; one: (index: number, size: number) => Drifter };
 
@@ -30,12 +33,12 @@ export const inMargins =
       const margin = margins[i % 2];
       const [along, v, size] = [r(), r(), r()];
       if (!margin) continue;
-      const { half, sway, draw } = one(i, size);
+      const { half, sway, draw, rises: goesUp = rises } = one(i, size);
       const place = fitIn(margin, half, sway, along);
       // Each has a stretch of the margin's height to itself: where there is no room to sway, two would hang in one another.
       const from = (Math.floor(i / 2) + v * 0.6) / (shown / 2);
       const way = ((from + turn * (rounds + (i % 2))) % 1) * 1.08 - 0.04;
-      standAt(g, place.x + Math.sin(turn * TAU * waves + i) * place.sway, (rises ? 1 - way : way) * h, place.size, () => draw(g, turn));
+      standAt(g, place.x + Math.sin(turn * TAU * waves + i) * place.sway, (goesUp ? 1 - way : way) * h, place.size, () => draw(g, turn));
     }
   };
 

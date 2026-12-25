@@ -319,7 +319,9 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
     const made = over.map((column) => {
       const { canvas, pen } = canvasOver({ x: column.x, y: 0, w: column.w, h }, 1);
       canvas.className = "fest-air";
-      back.append(canvas);
+      // In front of Home's scene, and behind what reaches into a margin on every other page, such as a phone's strip over the title.
+      if (overScene) back.append(canvas);
+      else back.prepend(canvas);
       return { canvas, pen, ...column };
     });
     let waited = DRIFT_STEP;

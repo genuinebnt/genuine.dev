@@ -65,3 +65,10 @@ $header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
 }
 
 @media print { .fest-back, .fest-front, .fest-layer, .fest-behind { display: none; } }
+
+// ── a scene on every page, on a phone ───────────────────────────────────────
+// Its strip lies over the page's title, from one edge of the screen to the other. The page begins under it from the first paint, and the
+// script draws it where `--strip-over` says that there is room.
+@media (max-width: $phone-max) {
+  main :is(.pa-head, .php-page > .pa-top:first-child, .xt-head, .su, .dsc > .ly-head) { --strip-over: var(--fest-strip, 0px); margin-block-start: var(--strip-over); }
+}

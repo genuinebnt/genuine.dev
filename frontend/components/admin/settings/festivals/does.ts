@@ -1,8 +1,8 @@
 import type { Outfit } from "../../../../lib/festivals";
 import type { Place } from "../../../../lib/themeChoices";
 
-/** What each theme does to every one of those places. None can be missing, just as none can be missing from its `Costume`. */
-const DOES: Record<Outfit, Record<Exclude<Place, "calm">, string>> = {
+/** What each theme does to every one of those places. None can be missing, just as none can be missing from its `Costume`; only the pages beside Articles are still new to most of them. */
+const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & { places?: string }> = {
   christmas: {
     home: "Snowy village, a window lit for each post read",
     story: "One more ball on the big tree every day, and parcels at the end",
@@ -487,7 +487,30 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm">, string>> = {
     admin: "An old tree over the books by the Library, a week of seedlings by the Calendar; nothing moves",
     assistant: "A flower whose leaves come out one by one while it works",
   },
+  megacity: {
+    home: "Streets to the horizon and a cat of light as high as forty floors; each post read lights more homes",
+    story: "Somebody builds a rocket on the roof, a piece a week, until it flies",
+    hidden: "A dark window with a cursor blinking in it",
+    dusk: "The towers light up floor by floor, then the streets between them",
+    cards: "Every page has its own: cats and noodles, rockets, lanterns, a netrunner’s cube; they wake when you point",
+    blocks: "A pipe round the corner of code and callouts, with a dish, a water tank or plants on top",
+    ring: "The ring of a space station; its windows light up as you read",
+    articles: "Hundreds of homes round one deep shaft, with bridges and a lift, beside the title",
+    places: "Each a district: space port, old town, cyberspace, harbour, towns, metro, sign yard, painted wall, building site, post, power station",
+    line: "The city grows behind a train as you read, up to the lift to orbit",
+    search: "A netrunner at work on its edge, whom you send to find it; the city in the cards",
+    series: "A train on its beam, high over the roofs",
+    beside: "The lift to orbit, with a stop at each part; the cabin waits at the next one",
+    finished: "A space station closes round the medal, and two ships come in",
+    errors: "The desert outside, the city small on the horizon, and a warning board by the road",
+    footer: "Towers at one end, the desert and its lift to orbit at the other",
+    air: "Flying cars pass by the margins",
+    logo: "Headphones with cat ears on your picture, a tower and a cat on the tab and on the logo, which is yellow, red and cyan",
+    menu: "Articles in yellow, Series in red, Wiki in cyan, Explore in violet",
+    admin: "The vault by the Library, a station in orbit by the Calendar; nothing moves",
+    assistant: "The city on one side and cyberspace on the other; two lights go round the star while it works",
+  },
 };
 
 /** What a theme does at a place. How calm it is is a rule about where, and so the same for all that have the switch. */
-export const doesAt = (outfit: Outfit, place: Place) => (place === "calm" ? "Series list: only the first part. Articles: some blocks. Off: all" : DOES[outfit][place]);
+export const doesAt = (outfit: Outfit, place: Place) => (place === "calm" ? "Series list: only the first part. Articles: some blocks. Off: all" : (DOES[outfit][place] ?? ""));
