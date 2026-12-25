@@ -13,7 +13,7 @@ pub(crate) mod figure;
 pub(crate) mod geometry;
 mod names;
 pub(crate) mod references;
-mod xml;
+pub(crate) mod xml;
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 

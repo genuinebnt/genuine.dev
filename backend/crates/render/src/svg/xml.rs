@@ -6,13 +6,13 @@ const MAX_DEPTH: usize = 64;
 const MAX_NODES: usize = 50_000;
 
 #[derive(Debug, Clone, PartialEq)]
-pub(super) enum Node {
+pub(crate) enum Node {
     Element(Element),
     Text(String),
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub(super) struct Element {
+pub(crate) struct Element {
     pub name: String,
     pub attributes: Vec<(String, String)>,
     pub children: Vec<Node>,
@@ -112,7 +112,7 @@ impl std::fmt::Display for XmlError {
 }
 
 /// The first top-level element of `source` (comments, declarations and a doctype before it are skipped).
-pub(super) fn parse(source: &str) -> Result<Element, XmlError> {
+pub(crate) fn parse(source: &str) -> Result<Element, XmlError> {
     let mut reader = Reader::new(source)?;
     reader.skip_prolog()?;
     reader.element(0)?.ok_or(XmlError::Empty)

@@ -1,4 +1,5 @@
 import { blockBody } from "./askLines";
+import { STEP_RULES, STEP_SHAPE } from "./askStepped";
 import { aNoun, BLOCK_KINDS, kindById, kindOf, nameOfKind } from "./blockKinds";
 import { proposeBlock, type CheckProposed } from "./blockProposal";
 import { targetIds, writeChoreography } from "./choreography";
@@ -46,7 +47,10 @@ export async function writeKind(ask: Ask, renderer: KindRenderer, { source, to, 
   const exact = bare ? convertShapeOnly(source, kind.id) : null;
   if (exact) return { ok: true, block: exact, missing: [], tries: 0 };
 
-  const { text, words } = readOld(renderer, source);
+  const old = readOld(renderer, source);
+  const { text } = old;
+  // The steps are the order, so a number that only says it has no place on their arrows.
+  const words = kind.id === "step-by-step" ? old.words.map((word) => word.replace(/^\d+[.):]\s+(?=\S)/, "")) : old.words;
   const task = taskOf(kindOf(source), kind.id, question);
   const check: CheckProposed = async (block) => {
     const wrong = await problemsOf(renderer, page, source, block, kind.id);
@@ -74,10 +78,15 @@ const PICK_ROOM = 4_000;
 function taskOf(from: string | null, to: string, question: string): string {
   const old = from === null ? "running text from an article" : `a block of an article, ${aNoun(from)}: ${kindById(from)?.is ?? ""}`;
   return `The text is ${old}
-Write what it says as another kind of block, ${nameOfKind(to)}: ${kindById(to)?.is ?? ""}
+Write what it says as another kind of block, ${nameOfKind(to)}: ${kindById(to)?.is ?? ""}${from === "sequence" && BOXED.has(to) ? `\n${ONE_BOX_EACH}` : ""}
 Keep every fact, name and number it has, in its own words where they fit. Add nothing it does not say.
 The author asked: ${question}`;
 }
+
+/** Kinds of boxes with arrows between them. */
+const BOXED = new Set(["flow", "step-by-step"]);
+/** Told only to keep the order, a model makes a box of every message, and who talks to whom is lost. */
+const ONE_BOX_EACH = "Each participant is one box, however many messages it has. Each message is an arrow from the box that sends it to the box that gets it, with the message's words on the arrow.";
 
 const lacking = (words: string[], block: string) => missingWords(words, block).map((word) => `“${word}” is in the old block but not in your answer`);
 
@@ -135,8 +144,8 @@ function looksWrong(renderer: KindRenderer, block: string, kind: string): string
 }
 
 const STEPS = `Answer with JSON only: the boxes once, then what happens at each step.
-Shape: {${SPEC_FIELDS.slice(SPEC_FIELDS.indexOf('"nodes"'), SPEC_FIELDS.indexOf(', "edges"'))}, "steps": [{"caption": "one plain sentence of at most 160 characters that says what happens", "arrows": [{"from": "node id", "to": "node id", "label": "optional, at most 32 characters", "dashed": false}], "boxes": ["node id"]}]}.
-Rules: ${SPEC_RULES}. Three to eight steps, in the order things happen, each with the one or two arrows that belong to it; the same two boxes can be joined again in a later step with other words. A reply is a dashed arrow. "boxes" is for a box that a step is about when no arrow of the step touches it, and is left out otherwise. The site draws the boxes, puts them where they fit, and shows each step after the one before.`;
+Shape: {${SPEC_FIELDS.slice(SPEC_FIELDS.indexOf('"nodes"'), SPEC_FIELDS.indexOf(', "edges"'))}, "steps": [${STEP_SHAPE}]}.
+Rules: ${SPEC_RULES}. Three to eight steps, in the order things happen, each with ${STEP_RULES} Leave out numbers that only say the order (“1. poll”): the steps do. The site draws the boxes, puts them where they fit, and shows each step after the one before.`;
 
 /** The drawing itself is kept when it has parts to show one after another; anything else is drawn anew from its boxes and arrows. */
 async function writeSteps(ask: Ask, renderer: KindRenderer, source: string, task: string, text: string, words: string[], abandoned: () => boolean): Promise<Block> {
@@ -156,7 +165,9 @@ async function writeSteps(ask: Ask, renderer: KindRenderer, source: string, task
       if (!spec) return { value: null, problems: ["the answer was not a JSON object"] };
       const drawn = renderer.compileStepped(spec);
       if ("error" in drawn) return { value: null, problems: drawn.error };
-      return { value: drawn.ok.block, problems: [...fixable(drawn.ok.problems), ...lacking(words, drawn.ok.block)] };
+      const { block } = drawn.ok;
+      const refused = [...renderer.render(block).diagnostics.map(({ message }) => message), ...offencesOf(renderer, block, source)];
+      return { value: refused.length > 0 ? null : block, problems: [...refused, ...fixable(drawn.ok.problems), ...lacking(words, block)] };
     },
     abandoned,
   );

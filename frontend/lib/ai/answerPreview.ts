@@ -16,7 +16,7 @@ const THEMATIC_BREAK = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const SHORT_ANSWER_CHARS = 170;
 
 /** Strips the inline marks (bold, italics, code, links) and leaves the words; a "[§ Heading]" citation keeps its words. */
-function plainInline(line: string): string {
+export function plainInline(line: string): string {
   return line
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")

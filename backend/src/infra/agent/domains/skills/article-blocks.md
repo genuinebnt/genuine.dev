@@ -31,7 +31,8 @@ Write one line for each passage that might want a figure: **the claim** (one sen
 | Something that happens in three or more steps, on the same parts, or any animation of boxes and arrows | `:::flow` with one `@step` per stage (`docs.insert_diagram` with `steps`) |
 | The same, where the steps are the explanation and each needs two or three sentences | The same `:::flow` with `follow`: the steps are the paragraphs, so leave out the prose that would say them again |
 | Something the reader does in order, where a step needs a command, code or a warning | `:::steps` with one `:::step` for each; when every step is one line, a numbered list |
-| Steps that each need a drawing of their own | `:::step-by-step` |
+| Messages between the same parts, where what they say changes from step to step | `:::step-by-step` (`docs.insert_diagram` with `kind` and `steps`) |
+| Steps that each need a drawing of their own, not made of boxes and arrows | `:::step-by-step`, with an `<svg>` for each |
 | A state machine, or a shape `flow` has no form for | `:::mermaid` |
 | Four or more measured values in one unit | One `:::chart` |
 | Fewer values, or values in different units | The sentence as it stands, or one `:::matrix` when there are two or more rows to compare |

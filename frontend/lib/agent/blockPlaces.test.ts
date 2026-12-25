@@ -31,6 +31,7 @@ describe("blockAdded", () => {
   it("says which block goes in and after what", () => {
     expect(blockAdded(insert("1", "chart"))).toEqual({ name: "chart", after: "The write path", inPlace: false });
     expect(blockAdded({ tool: "docs.insert_diagram", args: { nodes: [], steps: [{}] } })).toEqual({ name: "flow", after: "", inPlace: false });
+    expect(blockAdded({ tool: "docs.insert_diagram", args: { kind: "step-by-step", nodes: [], steps: [{}] } })?.name).toBe("step-by-step");
   });
 
   it("is nothing for a change of words or plain code", () => {

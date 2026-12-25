@@ -15,7 +15,8 @@ use uuid::Uuid;
 
 use support::{fresh_database, stores};
 
-const SHORT: &str = "Keep answers short: the answer first, detail only when asked.";
+const SHORT: &str =
+    "Keep answers short: two or three sentences, no lists or headings, more only when asked.";
 const FULL: &str = "Give the full answer with its reasons, not only the result.";
 
 /// A question in `thread` after the turn `after`, answered.

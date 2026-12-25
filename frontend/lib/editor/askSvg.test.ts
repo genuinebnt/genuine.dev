@@ -103,6 +103,15 @@ describe("the drawings of a sequence", () => {
     expect(edit(SEQUENCE, { do: "drop", step: 2 })).toMatchObject({ ok: { block: `:::step-by-step\n${step("It asks", "SYN")}\n:::` } });
     expect(edit(SEQUENCE, { do: "drop", step: 1 }, { do: "drop", step: 2 })).toMatchObject({ error: "a sequence keeps at least one step" });
   });
+  it("change with their layout for a phone, which a new step gets as well", () => {
+    const phone = (words: string) => `<svg data-for="phone" viewBox="0 0 90 90"><text x="4">${words}</text></svg>`;
+    const both = SEQUENCE.replaceAll(/<\/svg>/g, "</svg>\n@").replace("@", phone("SYN")).replace("@", phone("SYN-ACK"));
+    expect(svgEdits(both).instruction).toContain("laid out for a phone");
+    expect(edit(both, { do: "text", n: 10, text: "ACK" })).toMatchObject({ ok: { block: both.replace(phone("SYN-ACK"), phone("ACK")) } });
+    const got = edit(both, { do: "step", after: 1, caption: "It waits", edits: [{ do: "text", n: 3, text: "queued" }, { do: "text", n: 5, text: "queued" }] });
+    expect("ok" in got && got.ok.block.split(":::step ")[2]).toContain(phone("queued"));
+    expect("ok" in got && got.ok.block.match(/data-for="phone"/g)).toHaveLength(3);
+  });
   it("say which step there is not, and that one drawing has none", () => {
     expect(edit(SEQUENCE, { do: "caption", step: 3, text: "x" })).toMatchObject({ error: expect.stringContaining("no step 3") });
     expect(edit(':::diagram\n<svg viewBox="0 0 1 1"></svg>\n:::', { do: "caption", step: 1, text: "x" })).toMatchObject({ error: "this drawing has no steps" });

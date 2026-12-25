@@ -1160,7 +1160,7 @@ export const SCREENS = [
     },
   }),
   admin("assistant-rated", "/admin/assistant", {
-    mock: { ...REPLIED, "/api/admin/agent/runs/re-2/rating": { rule: { state: "asked", text: "Keep answers short: the answer first, detail only when asked.", reasons: ["Too long"], answers: 3 } } },
+    mock: { ...REPLIED, "/api/admin/agent/runs/re-2/rating": { rule: { state: "asked", text: "Keep answers short: two or three sentences, no lists or headings, more only when asked.", reasons: ["Too long"], answers: 3 } } },
     storage: { "genuine:assistant.thread": "beef0001" },
     open: async (p) => {
       await openReplied(p);

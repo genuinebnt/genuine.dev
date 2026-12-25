@@ -444,7 +444,7 @@ pub fn tools(dispatch: Arc<dyn AdminDispatch>) -> Result<Vec<Arc<dyn Tool>>, IdE
         )?,
         operation(
             INSERT_DIAGRAM,
-            "Draws a diagram from nodes and edges and adds it, as a `:::flow`, after the block that holds `after`. With `steps` it is an animation. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
+            "Draws a diagram from nodes and edges and adds it, as a `:::flow` or a `:::step-by-step`, after the block that holds `after`. With `steps` it is an animation. The layout and the theme colours are worked out for you: give no coordinates or SVG.",
             generated::diagram_properties(&slug, &after),
             &["slug", "after", "caption", "nodes"],
             Operation::InsertDiagram,
@@ -598,6 +598,32 @@ mod tests {
             after.contains("@step api, api -> log, log: The API writes to the log.\n:::"),
             "{after}"
         );
+    }
+
+    #[test]
+    fn a_step_by_step_drawing_says_what_passes_between_two_boxes_each_time() {
+        let draw = json!({ "after": "Intro", "kind": "step-by-step", "caption": "A poll",
+            "nodes": [{ "id": "exec", "label": "Executor" }, { "id": "future", "label": "Future" }],
+            "edges": [{ "from": "exec", "to": "future", "label": "poll" }, { "from": "exec", "to": "future", "label": "poll again" }],
+            "steps": [
+                { "parts": ["exec -> future"], "text": "The executor polls the future." },
+                { "parts": ["exec"], "text": "It sleeps." },
+                { "parts": ["exec", "exec -> future"], "text": "Woken, it polls once more." }
+            ] });
+
+        let (drawn, _) = proposed(Operation::InsertDiagram, DRAFT, &draw).expect("drawn");
+        let block = &drawn.replacement[drawn
+            .replacement
+            .find(":::step-by-step")
+            .expect("the block")..];
+        let told = render::diagram::stepped::read(block).expect("read back");
+
+        let said: Vec<_> = told
+            .steps
+            .iter()
+            .map(|step| step.arrows.first().and_then(|arrow| arrow.label.as_deref()))
+            .collect();
+        assert_eq!(said, [Some("poll"), None, Some("poll again")]);
     }
 
     #[test]

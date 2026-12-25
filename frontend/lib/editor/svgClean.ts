@@ -18,6 +18,15 @@ export function extractSvg(markdown: string): { start: number; end: number; svg:
   return { start, end, svg: markdown.slice(start, end) };
 }
 
+/** The same picture laid out for a phone, where the block has it. */
+export function extractPhoneSvg(markdown: string): { start: number; end: number; svg: string } | null {
+  const start = markdown.search(FOR_PHONE);
+  const close = markdown.toLowerCase().lastIndexOf("</svg>");
+  if (start < 0 || close < start) return null;
+  const end = close + "</svg>".length;
+  return { start, end, svg: markdown.slice(start, end) };
+}
+
 /** The picture a `:::flow` or `:::diagram` block draws, or `null` for any other block and for one that cannot be drawn. */
 export function drawnSvg(markdown: string, renderer: Pick<Renderer, "editFlow">): string | null {
   const name = /^:::(\S+)/.exec(markdown)?.[1];

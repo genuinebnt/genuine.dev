@@ -400,9 +400,10 @@ html[data-margin-notes]:not([data-notes="hover"], [data-notes="end"]) .px .has-n
   container: pl / inline-size;
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
-// Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing.
+// Reversed, so the button that opens the drawing larger ends the line, as it does under every other drawing. As tall as that button also
+// in the editor, where it is hidden.
 .pl-h {
-  display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; padding-inline: 16px 4px; border-bottom: 1px solid var(--line2);
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; min-block-size: 45px; padding-inline: 16px 4px; border-bottom: 1px solid var(--line2);
   b { font-size: 14px; font-weight: 700; color: var(--fg); }
   .lab { margin-inline: 0 auto; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
 }

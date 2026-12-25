@@ -25,6 +25,13 @@ pub struct Problem {
     pub message: String,
 }
 
+impl Problem {
+    /// Whether it is about the colours of a theme, which are the site's own: no other drawing would put it right.
+    pub fn is_the_themes(&self) -> bool {
+        self.message.contains(" in the \"") || self.message.contains(" in the themes ")
+    }
+}
+
 const TALLEST: u32 = 900;
 const MOST_CROSSINGS: usize = 4;
 const TEXT_CONTRAST: f64 = 4.5;
@@ -150,7 +157,10 @@ pub(super) fn verify(spec: &Spec, placed: &Layout) -> Vec<Problem> {
         placed
             .nodes
             .iter()
-            .filter(|node| node.label.chars().count() as f64 * 7.3 + 16.0 > node.width)
+            .filter(|node| {
+                let longest = node.label.iter().map(|line| line.chars().count()).max();
+                longest.unwrap_or(0) as f64 * 7.3 + 16.0 > node.width
+            })
             .map(|node| Problem {
                 severity: Severity::Error,
                 message: format!("the label of {} does not fit its box", node.id),

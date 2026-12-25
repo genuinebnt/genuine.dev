@@ -133,7 +133,9 @@ impl Rule {
     /// What the assistant is told.
     pub fn text(self) -> &'static str {
         match self {
-            Self::Short => "Keep answers short: the answer first, detail only when asked.",
+            Self::Short => {
+                "Keep answers short: two or three sentences, no lists or headings, more only when asked."
+            }
             Self::Full => "Give the full answer with its reasons, not only the result.",
             Self::PlainWords => "Use plain words and explain a term the first time.",
             Self::Drawings => "Add a drawing when it shows more than words can.",

@@ -825,3 +825,85 @@ fn words_on_arrows_that_would_touch_are_moved_apart() {
         assert!(touching.is_empty(), "{touching:?}\n{}", one.svg);
     }
 }
+
+const POLLED_TWICE: &str = r#"{
+  "nodes": [{"id": "exec", "label": "Executor"}, {"id": "task", "label": "Task"}, {"id": "waker", "label": "Waker"}],
+  "edges": [
+    {"from": "exec", "to": "task", "label": "poll with a Context"},
+    {"from": "exec", "to": "task", "label": "poll again"},
+    {"from": "task", "to": "waker", "label": "register"}
+  ]
+}"#;
+
+/// Words apart, and no line that runs over another in the middle of the gap.
+fn reads_apart(json: &str, direction: Direction) {
+    let mut told = spec(json);
+    told.direction = direction;
+    let placed = layout::layout(&told, &layout::ROOMY);
+    let problems: Vec<_> = verify::verify(&told, &placed)
+        .into_iter()
+        .filter(|problem| problem.message.contains("overlap") || problem.message.contains("passes"))
+        .collect();
+    assert!(problems.is_empty(), "{direction:?}: {problems:?}");
+    for (at, edge) in placed.edges.iter().enumerate() {
+        for other in &placed.edges[at + 1..] {
+            let middle = |edge: &layout::PlacedEdge| edge.curve[edge.curve.len() / 2];
+            let (a, b) = (middle(edge), middle(other));
+            assert!(
+                (a.0 - b.0).hypot(a.1 - b.1) >= 12.0,
+                "{direction:?}: {} runs over {}",
+                edge.id,
+                other.id
+            );
+        }
+    }
+}
+
+#[test]
+fn two_arrows_that_point_the_same_way_between_two_boxes_are_two_lines() {
+    for direction in [Direction::Right, Direction::Down] {
+        reads_apart(POLLED_TWICE, direction);
+    }
+}
+
+#[test]
+fn each_of_three_arrows_between_two_boxes_has_its_own_words_on_it() {
+    let three = POLLED_TWICE.replace(
+        r#""from": "task", "to": "waker", "label": "register""#,
+        r#""from": "exec", "to": "task", "label": "cancel"}, {"from": "task", "to": "waker", "label": "register""#,
+    );
+    for direction in [Direction::Right, Direction::Down] {
+        reads_apart(&three, direction);
+    }
+}
+
+#[test]
+fn a_return_goes_round_the_words_of_the_returns_inside_it() {
+    let told = spec(
+        r#"{
+  "nodes": [{"id": "exec", "label": "Executor"}, {"id": "future", "label": "Future"}, {"id": "driver", "label": "Driver thread"}],
+  "edges": [
+    {"from": "exec", "to": "future", "label": "poll with a Context"},
+    {"from": "future", "to": "driver", "label": "leave a clone of the waker"},
+    {"from": "future", "to": "exec", "label": "Pending; executor sleeps"},
+    {"from": "driver", "to": "exec", "label": "deadline passes, then wake"},
+    {"from": "future", "to": "exec", "label": "Ready with a value"}
+  ]
+}"#,
+    );
+    let placed = layout::layout(&told, &layout::ROOMY);
+    for line in &placed.edges {
+        for words in placed.edges.iter().filter(|edge| edge.id != line.id) {
+            let area = verify::label_box(words);
+            let runs_through = line
+                .curve
+                .iter()
+                .any(|&(x, y)| area.left < x && x < area.right && area.top < y && y < area.bottom);
+            assert!(
+                !runs_through,
+                "{} runs through the words of {}",
+                line.id, words.id
+            );
+        }
+    }
+}

@@ -25,19 +25,32 @@ const NAME = new RegExp(`(^|[\\s("“])/(${[...byName.keys()].sort((a, b) => b.l
 const clause = (text: string) =>
   text
     .replace(/^[\s,.;:]*(then|and)?\s*/i, "")
-    .replace(/^(show|draw|make|give)( me)?\s+/i, "")
-    .replace(/\s*\b(as|in|with|into)?\s*\b(a|an|the)?\s*$/i, "")
+    .replace(/^(show|draw|make|give|add|put|insert|write|turn|convert|change)( me)?\s+/i, "")
+    .replace(/\s*\b(as|in|with|into|and|then)?\s*\b(a|an|the)?\s*$/i, "")
     .trim();
+
+/** Says nothing by itself: “Show it as a /chart”. */
+const POINTS_BACK = /^(it|this|that|these|those|them)?$/i;
+
+/** What the words after a block say it is of (“a /chart of the p99 latency”), up to the next one or the end of the sentence. */
+const clauseAfter = (text: string) => {
+  const [, said = ""] = /^\s+(?:of|for|about|from|comparing|showing|that shows|which shows)\s+([^\n;]*?)(?:[.!?](?=\s|$)|[\n;]|$)/i.exec(text) ?? [];
+  return clause(said.replace(/\s+(in|to|for|after)\s+@[\w/#-]+\s*$/, ""));
+};
 
 export function blocksIn(words: string): Asked[] {
   let from = 0;
-  return [...words.matchAll(NAME)].flatMap((match) => {
+  const found = [...words.matchAll(NAME)];
+  return found.flatMap((match, at) => {
     const block = byName.get(match[2]);
     if (!block) return [];
     const start = match.index + match[1].length;
     const end = match.index + match[0].length;
-    const about = clause(words.slice(from, start));
-    from = end;
+    const before = clause(words.slice(from, start));
+    const next = found[at + 1]?.index ?? words.length;
+    const after = POINTS_BACK.test(before) ? clauseAfter(words.slice(end, next)) : "";
+    const about = after || before;
+    from = after ? next : end;
     return [{ block, start, end, about }];
   });
 }

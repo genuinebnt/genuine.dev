@@ -131,7 +131,8 @@ function dropped(before: string, after: string): string[] {
 }
 
 const countOf = (text: string) => text.split(/\s+/).filter(Boolean).length;
-const lengths = (before: string, after: string) => (before ? `${countOf(before)} words are ${countOf(after)} now.` : "Here is a first version.");
+/** What is said of a new version that came without words. How long it is says something about running text, and nothing about a drawing. */
+const lengths = (before: string, after: string, isProse: boolean) => (!before ? "Here is a first version." : isProse ? `${countOf(before)} words are ${countOf(after)} now.` : "Here is another version.");
 
 // ── The ways to ask ──
 
@@ -169,7 +170,7 @@ async function whole(desk: Desk, about: About, task: Task, shown: string, writte
   const place = (text: string) => [markdownBetween(about.doc, renderer, 0, about.from), text, markdownBetween(about.doc, renderer, about.to, about.doc.content.size)].filter(Boolean).join("\n\n");
   const isProse = shown !== "" && !isCoded(shown) && !isCoded(answer.markdown);
   return {
-    said: answer.said || (asDraft(desk, answer.markdown) === shown ? "" : lengths(shown, answer.markdown)),
+    said: answer.said || (asDraft(desk, answer.markdown) === shown ? "" : lengths(shown, answer.markdown, isProse)),
     versions: [
       {
         markdown: answer.markdown,

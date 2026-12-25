@@ -31,7 +31,8 @@
 .ag-cb .bot .av{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in oklab,var(--vio) 14%,var(--panel));color:var(--vio)}
 // `>`: the renderer's code lines inside an answer are `.tx` spans too.
 .ag-cb .bot > .tx{display:grid;gap:10px;min-width:0;font-size:14px;line-height:1.7;color:var(--mut)}
-.ag-cb .bot .tx p{margin:0}
+// A figure in it, drawn as the site draws it, spaces its own words.
+.ag-cb .bot .tx p:not(:is(.nv-render, .ag-ans) figure *){margin:0}
 .ag-cb .bot .tx b{color:var(--fg);font-weight:600}
 .ag-cb .bot .tx ol{margin:0;padding-inline-start:20px;display:grid;gap:4px}
 .ag-cb .bot .tx ol li::marker{color:var(--vio);font-family:var(--mono)}
