@@ -93,6 +93,9 @@ export const isGoing = (view: RunView) => view.status === "line" || view.status 
 /** The changes the owner is asked about, oldest first. */
 export const waitingForOwner = (view: RunView) => view.pending.filter((item): item is Extract<Pending, { kind: "owner" }> => item.kind === "owner");
 
+/** The tools the run was not let use. A change the owner refused is not one: they know. */
+export const notLet = (view: RunView) => view.denied.filter(({ reason }) => reason !== "owner_denied").map(({ call }) => call.tool);
+
 /** How many steps have ended, each of which may have brought in something to read. */
 export const endedSteps = (view: RunView) => view.steps.filter((step) => step.state !== "running").length;
 

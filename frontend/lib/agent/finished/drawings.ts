@@ -1,3 +1,4 @@
+import { blocksWritten } from "../blockPlaces";
 import { DRAWING } from "./kinds";
 import type { Finished, Place } from "./read";
 
@@ -22,7 +23,10 @@ function joined(places: Place[]): Around[] {
   return groups;
 }
 
-/** The drawings that `finished`, a post with one change in it, has and the saved post does not, each with what it replaces. */
+/**
+ * The drawings that `finished`, a post with one change in it, has and the saved post does not, each with what it replaces. A block that is
+ * no drawing, such as a table, is shown where it is new; where it stood before, its changed words say more.
+ */
 export function redrawn({ body, places }: Pick<Finished, "body" | "places">): Redrawn[] {
   return joined(places)
     .map(({ from, to, places: here }) => {
@@ -33,7 +37,8 @@ export function redrawn({ body, places }: Pick<Finished, "body" | "places">): Re
         at = place.to;
       }
       const stood = (was + body.slice(at, to)).trim();
-      return { was: DRAWING.test(stood) ? stood : "", now: body.slice(from, to).trim() };
+      return { stood, now: body.slice(from, to).trim() };
     })
-    .filter(({ now }) => DRAWING.test(now));
+    .filter(({ stood, now }) => DRAWING.test(now) || (!stood && blocksWritten(now).length > 0))
+    .map(({ stood, now }) => ({ was: DRAWING.test(stood) ? stood : "", now }));
 }

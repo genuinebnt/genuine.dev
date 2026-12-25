@@ -22,11 +22,14 @@ export default function RichAnswer({
   streaming,
   links = "anywhere",
   headings,
+  placed = false,
 }: {
   text: string;
   streaming: boolean;
   links?: LinkPolicy;
   headings?: Heading[];
+  /** The block still being written has a place of its own below, so its plain lines are not shown. */
+  placed?: boolean;
 }) {
   const [renderer, setRenderer] = useState<Renderer | null>(rendererIfLoaded);
   const [unavailable, setUnavailable] = useState(false);
@@ -77,7 +80,7 @@ export default function RichAnswer({
     <div className="ag-rich">
       <div ref={root} data-own-motion="" className={`ag-ans${streaming && !held ? " streaming" : ""}`} dangerouslySetInnerHTML={prop} />
       <LinkPreview rootRef={root} />
-      {held && <p data-own-motion="" className="ag-held streaming">{held}</p>}
+      {held && !placed && <p data-own-motion="" className="ag-held streaming">{held}</p>}
     </div>
   );
 }

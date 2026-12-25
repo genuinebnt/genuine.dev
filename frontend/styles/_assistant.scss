@@ -276,6 +276,26 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   li :is(b, a) { display: block; font-weight: 600; color: var(--fg); }
   @media (pointer: coarse) { > button { min-height: 44px; } }
 }
+// A block asked for in the chat (`.place` of docs/redesign/ChatBlocks.html): dashed with a faint picture of its kind while it is drawn, then the block itself.
+.ag-place {
+  grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; border-color: var(--line); border-radius: 16px; background: var(--bg);
+  .h { align-items: center; gap: 10px; padding: 12px 14px 0; font: 700 14px/1.4 var(--sans); color: var(--fg); > span:first-child { flex: none; } small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.4 var(--sans); color: var(--dim); text-align: end; } }
+  > :not(.h, .k-ai-acts, .cz-pic) { margin: 14px 14px 0; }
+  > .cz-pic { inline-size: 100%; block-size: 150px; opacity: .35; svg { inline-size: 150px; block-size: auto; } i { font-size: 40px; } }
+  .k-ai-acts { padding: 14px; gap: 8px; > button { block-size: 34px; padding-block: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; @media (pointer: coarse) { block-size: 44px; } } }
+  // What it is from goes on a line of its own where the label and the dial leave it no room.
+  @container agcard (max-width: 460px) { &:not(.wait) .h { flex-wrap: wrap; > span:first-child { flex: 1; } small { order: 3; flex: 1 0 100%; text-align: start; } } }
+  &.wait { border-style: dashed; }
+  &.later .h { padding-block-end: 12px; }
+}
+.ag-closable > .ag-place .h { padding-inline-end: 44px; }
+.cz-as {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 400 13px/1.4 var(--sans); color: var(--dim);
+  button { display: grid; place-items: center; inline-size: 46px; block-size: 34px; padding: 3px; border: 1px solid var(--line2); border-radius: 8px; background: none; cursor: pointer; &:hover { border-color: var(--vio); } @media (pointer: coarse) { inline-size: 52px; block-size: 44px; } }
+  .cz-pic { inline-size: 100%; block-size: 100%; }
+}
+.ag-place .cz-as { margin-inline-start: auto; }
+.cz-written { display: flex; flex-wrap: wrap; gap: 8px 18px; > span { display: inline-flex; align-items: center; gap: 6px; } b { font: 600 13px/1.4 var(--sans); color: var(--mut); } }
 .ag-pd .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
 // What it may do alone (docs/redesign `Refresh28`, M286): the label on a proposed change that opens the dial, and the question before "Do it",
 // here and in Settings.

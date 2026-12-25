@@ -57,6 +57,8 @@ const MAX_HEIGHT = 200;
 export type ComposerHandle = {
   /** `place` sends it to an earlier point of the conversation instead of its end. */
   submit: (text: string, place?: Place) => void;
+  /** Adds `text` to the run that is going, or sends it when none is. */
+  say: (text: string) => Promise<void>;
   setDraft: (text: string) => void;
   /** The next message goes to `at.place`; `at.said` is what the row above the box calls it. */
   goOnFrom: (at: Aim, text?: string) => void;
@@ -359,6 +361,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
 
   useImperativeHandle(handle, () => ({
     submit: (text, place) => void submit(text, "queue", place),
+    say: async (text) => {
+      if (!busy || !(await steer(text))) await submit(text, "queue");
+    },
     goOnFrom: (at, text) => {
       setAim(at);
       if (at.kind === "editing") putBack(filesOfSame(turns, "", at.place) ?? []);
