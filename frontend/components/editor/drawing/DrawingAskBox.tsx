@@ -102,21 +102,25 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               <InlineMarkdown markdown={phase.proposal.answer} />
             </p>
           )}
-          {phase.proposal.becomes ? <Lacks words={phase.proposal.becomes.missing} strange={phase.proposal.notSaid[0]} /> : <div className="fa-ticks">
-            {phase.proposal.changes.map((change, index) => {
-              const held = preview?.held.has(index) ?? false;
-              const notSaid = phase.proposal.notSaid[index];
-              return (
-                <Checkbox key={index} checked={phase.ticked.has(index) && !held} disabled={held || phase.before} onChange={(on) => ask.tick(index, on)}>
-                  <span>
-                    {change.words}
-                    {held && <small>needs one that is not ticked</small>}
-                    {notSaid.length > 0 && <small className="warn">{quoted(notSaid)} {notSaid.length > 1 ? "are" : "is"} not in the text around it. Check it.</small>}
-                  </span>
-                </Checkbox>
-              );
-            })}
-          </div>}
+          {phase.proposal.becomes ? (
+            <Lacks words={phase.proposal.becomes.missing} strange={phase.proposal.notSaid[0]} />
+          ) : (
+            <div className="fa-ticks">
+              {phase.proposal.changes.map((change, index) => {
+                const held = preview?.held.has(index) ?? false;
+                const notSaid = phase.proposal.notSaid[index];
+                return (
+                  <Checkbox key={index} checked={phase.ticked.has(index) && !held} disabled={held || phase.before} onChange={(on) => ask.tick(index, on)}>
+                    <span>
+                      {change.words}
+                      {held && <small>needs one that is not ticked</small>}
+                      {notSaid.length > 0 && <small className="warn">{quoted(notSaid)} {notSaid.length > 1 ? "are" : "is"} not in the text around it. Check it.</small>}
+                    </span>
+                  </Checkbox>
+                );
+              })}
+            </div>
+          )}
           {phase.proposal.compared && <Compared {...phase.proposal.compared} />}
           <p className="fa-note" role="status">
             {phase.proposal.becomes ? `Keeping it puts it in the place of your ${noun}.` : preview ? `Untick what you don't want. The rest of the ${noun} stays as it is.` : "What is left cannot be drawn. Tick one of them again."}
