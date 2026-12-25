@@ -621,7 +621,7 @@
   > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 }
 .c-ag-post {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-left-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; text-align: start; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vio); border-inline-start-width: 3px; background: color-mix(in oklab, var(--vio) 14%, var(--panel)); cursor: pointer; color: var(--fg); font: inherit;
   b { font: 600 12.5px var(--sans); } em { font: 500 10.5px var(--mono); font-style: normal; color: var(--dim); }
   &.published { border-color: var(--grn); background: color-mix(in oklab, var(--grn) 12%, var(--panel)); }
 }
