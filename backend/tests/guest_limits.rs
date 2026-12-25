@@ -153,7 +153,7 @@ async fn a_draft_is_not_there_for_a_reader_who_names_it() {
     .await;
     // The site's answer for any page that is not public, as when its address is opened.
     assert_eq!(status, StatusCode::FORBIDDEN);
-    assert_eq!(said, json!({ "error": "forbidden" }).to_string());
+    assert_eq!(said, json!({ "error": "This is not public." }).to_string());
     // The published one gets past the post check, so the refusal above is about the draft and not the route.
     let (status, _) = ask(
         &state,

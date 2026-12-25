@@ -6,6 +6,7 @@ import SettingField from "./SettingField";
 import { KEY_LIMIT_FIELDS, adminKeyLimits, adminPutKeyLimits, type LimitsView } from "../../../lib/admin/aiUsage";
 import { failureWords } from "../../../lib/failureWords";
 import { limitText, readLimit } from "../../../lib/admin/runLimits";
+import ErrorNote from "../../ui/ErrorNote";
 
 const MODELS = ["chat", "embeddings"] as const;
 type Field = (typeof KEY_LIMIT_FIELDS)[number];
@@ -75,9 +76,9 @@ export function KeyLimitsPanel() {
           }),
         ])}
       {failure && (
-        <p className="k-help err" role="alert">
+        <ErrorNote>
           {failure}
-        </p>
+        </ErrorNote>
       )}
     </section>
   );

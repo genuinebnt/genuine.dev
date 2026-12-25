@@ -13,6 +13,7 @@ import {
 import { failureReason } from "../../../lib/admin/client";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
 import LineIcon from "@/components/ui/LineIcon";
+import ErrorNote from "../../ui/ErrorNote";
 
 const MARK_CLASS: Record<WeekMark, string> = { published: "y", drafted: "p", missed: "", current: "n" };
 const MARK_LABEL: Record<WeekMark, string> = {
@@ -57,7 +58,7 @@ export default function WritingGoalsCard() {
         Writing goals
       </div>
       <h3>{goalHeading(goal)}</h3>
-      {error && <p className="k-help err">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="ly-tiles at-tiles">
         <div className="ly-tl hot" style={{ "--c": "var(--grn)" } as CSSProperties}>
           <em>This month</em>

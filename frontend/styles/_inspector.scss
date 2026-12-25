@@ -171,7 +171,7 @@ $tile: 32px;
 .ed-prop-sw {
   display: grid; grid-template-columns: minmax(0, 1fr);
   .k-switch { flex-direction: row-reverse; justify-content: space-between; block-size: 44px; padding-inline: $pad; font: 500 13.5px var(--sans); color: var(--fg); transition: background var(--dur-fast) var(--ease); @include lit { background: color-mix(in oklab, var(--raise) 45%, transparent); } & + .k-switch { border-block-start: 1px solid var(--line2); } }
-  .k-help { padding: 0 $pad 10px; }
+  :is(.k-help, .k-err) { padding: 0 $pad 10px; }
 }
 
 .ed-chips {

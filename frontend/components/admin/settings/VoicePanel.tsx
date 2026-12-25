@@ -6,6 +6,8 @@ import type { AdminItem } from "../../../lib/admin/types";
 import { buildVoiceSample, MIN_SAMPLE_POSTS, proseFromMarkdown, readVoiceSample, sampleIsUsable, usual, writeVoiceSample, type VoiceSample } from "../../../lib/editor/voice";
 import { plural } from "../../../lib/plural";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
+import LineIcon from "../../ui/LineIcon";
 
 /** More posts than this is a slow read for little gain; the newest ones are the voice the author has now. */
 const MAX_POSTS = 24;
@@ -118,7 +120,7 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
                   }
                 >
                   <span>
-                    {picked.has(post.slug) ? "✓ " : ""}
+                    {picked.has(post.slug) && <LineIcon name="check" size={12} />}{" "}
                     {post.title}
                   </span>
                 </button>
@@ -131,7 +133,7 @@ export function VoicePanel({ onChange }: { onChange: () => void }) {
             )}
           </div>
         )}
-        {error && <span className="k-help" role="alert">{error}</span>}
+        {error && <ErrorNote>{error}</ErrorNote>}
       </SettingField>
     </section>
   );

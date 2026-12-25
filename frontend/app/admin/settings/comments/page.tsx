@@ -18,7 +18,7 @@ import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfi
 export default function CommentsSettingsPage() {
   const { saved, draft: { profile, rules }, setDraft } = useSettingsForm({
     initial: { profile: DEFAULT_SITE_PROFILE, rules: DEFAULT_ANALYTICS_RULES },
-    load: () => Promise.all([fetchSiteProfile(), fetchAnalyticsRules()]).then(([profile, rules]) => ({ profile, rules })),
+    load: () => Promise.all([fetchSiteProfile.stored(), fetchAnalyticsRules.stored()]).then(([profile, rules]) => ({ profile, rules })),
     save: async ({ profile, rules }) => {
       await saveSiteProfile(profile);
       await saveAnalyticsRules(rules);

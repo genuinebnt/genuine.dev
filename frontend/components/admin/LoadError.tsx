@@ -4,6 +4,7 @@ import EmptyState from "../ui/EmptyState";
 export default function LoadError({ title, reason, onRetry }: { title: string; reason: string; onRetry: () => void }) {
   return (
     <EmptyState
+      failed
       title={title}
       text={reason}
       action={

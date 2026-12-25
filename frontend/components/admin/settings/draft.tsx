@@ -1,14 +1,21 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { failureWords } from "../../../lib/failureWords";
 
 /** What one panel tells Settings about its edits; the save bar adds the panels up. */
-export type DraftState = { changes: number; saving: boolean; error: string | null };
-export type DraftHandlers = { save: () => Promise<unknown> | void; discard: () => void };
+export type DraftState = {
+  changes: number;
+  saving: boolean;
+  error: string | null;
+  /** Why the saved values could not be read. The panel then holds the built-in ones, which nobody may see as theirs or save. */
+  unread: string | null;
+};
+export type DraftHandlers = { save?: () => Promise<unknown> | void; discard?: () => void; readAgain?: () => void };
 type Report = (id: string, state: DraftState | null, handlers?: MutableRefObject<DraftHandlers>) => void;
 
 /** The total across panels and what the bar's buttons do. */
-export type DraftSummary = DraftState & { unsaved: boolean; saveAll: () => Promise<void>; discardAll: () => void };
+export type DraftSummary = DraftState & { unsaved: boolean; saveAll: () => Promise<void>; discardAll: () => void; readAgain: () => void };
 
 const ReportContext = createContext<Report | null>(null);
 const SummaryContext = createContext<DraftSummary | null>(null);
@@ -32,7 +39,7 @@ export function SettingsDraftProvider({ children }: { children: ReactNode }) {
         delete rest[panelId];
         return rest;
       }
-      if (before && before.changes === state.changes && before.saving === state.saving && before.error === state.error) return current;
+      if (before && before.changes === state.changes && before.saving === state.saving && before.error === state.error && before.unread === state.unread) return current;
       return { ...current, [panelId]: state };
     });
   }, []);
@@ -45,14 +52,18 @@ export function SettingsDraftProvider({ children }: { children: ReactNode }) {
       changes,
       saving: panels.some(([, draft]) => draft.saving),
       error,
+      unread: panels.find(([, draft]) => draft.unread)?.[1].unread ?? null,
       unsaved: changes > 0 || error !== null,
       saveAll: async () => {
         for (const [panelId, draft] of panels) {
-          if (draft.changes > 0 || draft.error) await handlers.current.get(panelId)?.current.save();
+          if (draft.changes > 0 || draft.error) await handlers.current.get(panelId)?.current.save?.();
         }
       },
       discardAll: () => {
-        for (const [panelId, draft] of panels) if (draft.changes > 0) handlers.current.get(panelId)?.current.discard();
+        for (const [panelId, draft] of panels) if (draft.changes > 0) handlers.current.get(panelId)?.current.discard?.();
+      },
+      readAgain: () => {
+        for (const [panelId, draft] of panels) if (draft.unread) handlers.current.get(panelId)?.current.readAgain?.();
       },
     };
   }, [drafts]);
@@ -81,15 +92,40 @@ export function useSettingsDraft({
   error,
   onSave,
   onDiscard,
-}: DraftState & { onSave: () => Promise<unknown> | void; onDiscard: () => void }) {
+}: Pick<DraftState, "changes" | "saving" | "error"> & { onSave: () => Promise<unknown> | void; onDiscard: () => void }) {
+  useReport({ changes, saving, error, unread: null }, { save: onSave, discard: onDiscard });
+}
+
+/**
+ * Reads what is saved when a panel opens. When that fails the frame says so in place of every panel, with Try again, because
+ * a form left with its built-in values would show them as the owner's and save them. Returns the read, to run it again.
+ */
+export function useSettingsRead(load: () => Promise<unknown>): () => void {
+  const [unread, setUnread] = useState<string | null>(null);
+  const latest = useRef(load);
+  useEffect(() => {
+    latest.current = load;
+  });
+  const read = useCallback(() => {
+    latest.current().then(
+      () => setUnread(null),
+      (reason: unknown) => setUnread(failureWords(reason, "Something went wrong on the server. Try again in a moment.")),
+    );
+  }, []);
+  useEffect(read, [read]);
+  useReport({ changes: 0, saving: false, error: null, unread }, { readAgain: read });
+  return read;
+}
+
+function useReport({ changes, saving, error, unread }: DraftState, does: DraftHandlers) {
   const report = useContext(ReportContext);
   const id = useId();
-  const handlers = useRef<DraftHandlers>({ save: onSave, discard: onDiscard });
+  const handlers = useRef(does);
   useEffect(() => {
-    handlers.current = { save: onSave, discard: onDiscard };
+    handlers.current = does;
   });
   useEffect(() => {
-    report?.(id, { changes, saving, error }, handlers);
-  }, [report, id, changes, saving, error]);
+    report?.(id, { changes, saving, error, unread }, handlers);
+  }, [report, id, changes, saving, error, unread]);
   useEffect(() => () => report?.(id, null), [report, id]);
 }

@@ -14,6 +14,7 @@ import { HeaderPlace } from "../../header/HeaderPlace";
 import { Checkbox } from "../../ui/Checkbox";
 import RefreshButton from "../../ui/RefreshButton";
 import { ChangeLine, nameOf } from "./Changes";
+import ErrorNote from "../../ui/ErrorNote";
 
 const nameOfRun = (item: ChangedRun) => item.question ?? (item.routine ? `Routine “${item.routine}”` : "Outside a conversation");
 
@@ -141,9 +142,9 @@ export default function ChangeHistory() {
         <RefreshButton onRefresh={() => load()} />
       </div>
       {failed && (
-        <p className="err" role="alert">
+        <ErrorNote>
           {failed}
-        </p>
+        </ErrorNote>
       )}
       {runs === null && !failed && <p className="ag-cnt">Loading…</p>}
       {runs?.length === 0 && <p className="ag-cnt">Nothing yet. When the assistant changes something, it shows here with Undo.</p>}

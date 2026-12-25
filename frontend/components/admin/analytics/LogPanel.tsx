@@ -8,6 +8,7 @@ import EmptyState from "../../ui/EmptyState";
 import Panel from "./Panel";
 import PickedLine from "./PickedLine";
 import type { LogLines } from "./figuresHooks";
+import ErrorNote from "../../ui/ErrorNote";
 
 const fnc = { "--c": "var(--fnc)" } as CSSProperties;
 
@@ -43,9 +44,9 @@ export default function LogPanel<Line extends { id: number; at: string }>({ titl
         <Panel title={title} note="newest first" className="aiu-log">
           {filters}
           {error && (
-            <p className="k-help err" role="alert">
+            <ErrorNote>
               {error}
-            </p>
+            </ErrorNote>
           )}
           {lines.length > 0 && (
             <>

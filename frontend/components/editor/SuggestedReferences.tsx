@@ -8,6 +8,7 @@ import { draftFromSuggestion, newSuggestions, searchSummary, suggestionQuery, ty
 import { canonicalAddress } from "../../lib/referenceDetect";
 import { KIND_COLOR, KIND_LABEL, REFERENCE_LIMITS, referenceHost, type ReferenceDraft } from "../../lib/references";
 import { useStoredList } from "./useStoredList";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * "Suggest more" (board "references" and "references · states"): related papers, RFCs, documentation and talks searched in public indexes (and in the owner's web-search provider when one is set up),
@@ -62,7 +63,7 @@ export function SuggestedReferences({
         {state.phase === "asking" ? "Searching…" : "✦ Suggest more"}
       </button>
       {state.phase === "asking" && <span className="k-help">Searching papers, RFCs, documentation and talks, then opening each page to check its title…</span>}
-      {state.phase === "error" && <span className="k-help err">{state.message}</span>}
+      {state.phase === "error" && <ErrorNote>{state.message}</ErrorNote>}
       {state.phase === "done" && (
         <div className="ed-found-list" role="group" aria-label="Related references">
           <div className="ed-found-hd">Related references · {shown.length}</div>

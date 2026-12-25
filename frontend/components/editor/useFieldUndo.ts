@@ -43,7 +43,7 @@ export function useFieldUndo(deps: {
       fieldsRef.current = { ...current, ...after };
       setFields((latest) => ({ ...latest, ...after }));
       edited();
-      notify({ icon: "✦", tone: "var(--vio)", ...notice, action: { label: "Undo", run: () => takeBack(edit) } });
+      notify({ icon: "star", tone: "var(--vio)", ...notice, action: { label: "Undo", run: () => takeBack(edit) } });
     },
     [editor, fieldsRef, setFields, edited, notify, takeBack],
   );

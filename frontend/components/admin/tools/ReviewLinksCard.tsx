@@ -29,6 +29,7 @@ import { usePageContext } from "../../../hooks/usePageContext";
 import { reviewContext } from "../../../lib/agent/pageWords";
 import ScrollStrip from "../../ui/ScrollStrip";
 import ReplyForm from "./ReplyForm";
+import ErrorNote from "../../ui/ErrorNote";
 
 const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "30d": "30 d" };
 
@@ -194,7 +195,7 @@ export default function ReviewLinksCard({ slug, onChanged }: { slug: string | nu
         </div>
       </div>
 
-      {error && <p className="k-help err">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       {open.length > 0 && commented.length === 0 && <p className="k-cap">No comments yet.</p>}
       {slug &&
         commented.map((link) => (
@@ -338,7 +339,7 @@ function CommentThread({
         </ScrollStrip>
       </div>
       {view === "theme" && themes === "asking" && <p className="k-cap" role="status">Sorting the comments…</p>}
-      {view === "theme" && themes === "unreadable" && <p className="k-cap" role="alert">The assistant&rsquo;s answer was not a grouping, so nothing was changed. Try again.</p>}
+      {view === "theme" && themes === "unreadable" && <ErrorNote>The assistant&rsquo;s answer was not a grouping, so nothing was changed. Try again.</ErrorNote>}
       {view === "theme" && Array.isArray(themes) && (
         <>
           {themes.map((theme) => (

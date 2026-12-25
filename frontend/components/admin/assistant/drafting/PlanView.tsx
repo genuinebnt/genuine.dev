@@ -5,6 +5,7 @@ import { aboutWords, blocksOf, sectionsOf, startJob, type Job } from "../../../.
 import Chevron from "../Chevron";
 import { failureWords } from "../../../../lib/failureWords";
 import { plural } from "../../../../lib/plural";
+import ErrorNote from "../../../ui/ErrorNote";
 
 const MADE_AS = { series: "series", article: "article", wiki: "wiki pages" } as const;
 
@@ -77,7 +78,7 @@ export default function PlanView({ job, onJob }: { job: Job; onJob: (job: Job) =
         <p className="note">
           I write from what I know of public docs, papers and RFCs, and from what you tell me. A claim I am not sure of gets a <b>TODO: check this</b> line. Your own experience and measurements stay as <b>TODO: you</b>.
         </p>
-        {problem && <p className="ag-cnt no" role="alert">{problem}</p>}
+        {problem && <ErrorNote>{problem}</ErrorNote>}
         <div className="row dj-acts">
           <button type="button" className="k-btn go" disabled={busy} onClick={() => void start("all")}>
             {many ? `Write all ${plural(job.parts.length, job.make === "wiki" ? "page" : "part")}` : "Write it"}

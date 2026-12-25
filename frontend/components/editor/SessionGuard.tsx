@@ -18,7 +18,7 @@ export function SessionGuard({ session }: { session: EditorSession }) {
           <SessionStrip
             guard={guard}
             minutes={guard.phase.minutes}
-            onUnreachable={() => notify({ icon: "!", tone: "var(--bad)", text: "Couldn't reach the server", detail: "Your draft is safe here. Try again." })}
+            onUnreachable={() => notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't reach the server", detail: "Your draft is safe here. Try again." })}
           />
         </div>
       )}

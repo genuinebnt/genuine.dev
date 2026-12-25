@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminReach, barShares, rowsFor, type Reach, type ReachTab } from "../../../lib/admin/reach";
 import { Typeahead } from "../../ui/Typeahead";
+import ErrorNote from "../../ui/ErrorNote";
 
 const TABS: { id: ReachTab; label: string }[] = [
   { id: "reads", label: "Readable" },
@@ -38,12 +39,12 @@ export default function ReachPanel() {
         tool yet. A left-out route is never reachable, and says why.
       </p>
       {failed ? (
-        <p className="pk-error" role="alert">
+        <ErrorNote>
           Couldn&rsquo;t load what the assistant can reach.{" "}
           <button type="button" className="rc-retry" onClick={load}>
             Try again
           </button>
-        </p>
+        </ErrorNote>
       ) : (
         <>
           <div className="rc-st">

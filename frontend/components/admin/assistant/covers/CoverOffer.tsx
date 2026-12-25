@@ -7,6 +7,7 @@ import { keepTaken, nameOf, offeredCovers, takenOn, type TakenCover } from "../.
 import { parseCoverSpec, type CoverSpec } from "../../../../lib/cover/spec";
 import { deriveTopic, fetchTopics, topicColor, type Topic } from "../../../../lib/topic";
 import { CoverArt } from "../../../cover/CoverArt";
+import ErrorNote from "../../../ui/ErrorNote";
 
 type Read = { doc: EditDoc; topics: Topic[] };
 
@@ -52,7 +53,7 @@ export default function CoverOffer({ name: card, slug }: { /** The same for this
     if (!problem) return <div className="ag-cov skel" aria-hidden="true" />;
     return (
       <div className="ag-cov">
-        <p role="alert">{problem}</p>
+        <ErrorNote>{problem}</ErrorNote>
         <div className="acts">
           <button type="button" className="b" onClick={() => setAsked((times) => times + 1)}>
             Try again
@@ -148,7 +149,7 @@ export default function CoverOffer({ name: card, slug }: { /** The same for this
           </div>
         </>
       )}
-      {problem && <p role="alert">{problem}</p>}
+      {problem && <ErrorNote>{problem}</ErrorNote>}
     </div>
   );
 }

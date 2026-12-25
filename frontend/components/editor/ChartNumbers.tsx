@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { useEdgeFade } from "../../hooks/useEdgeFade";
 import { addColumn, addRow, cleanCell, MAX_ROWS, MAX_SERIES, readNumbers, removeColumn, removeRow, setCell, writeNumbers, type Numbers } from "../../lib/editor/chartNumbers";
 import { DraftField } from "./DraftField";
+import ErrorNote from "../ui/ErrorNote";
 
 /** A column is as wide as its longest cell, within these many characters. */
 const NARROWEST = 4;
@@ -98,9 +99,9 @@ export function ChartNumbers({ source, onChange }: { source: string; onChange: (
         </table>
       </div>
       {wrong !== null && (
-        <span className="k-help err" role="status">
+        <ErrorNote>
           {wrong.trim() ? `“${wrong.trim()}” is not a number of zero or more.` : "A number goes here."} The chart keeps the last one.
-        </span>
+        </ErrorNote>
       )}
       <div className="ed-num-a">
         <button

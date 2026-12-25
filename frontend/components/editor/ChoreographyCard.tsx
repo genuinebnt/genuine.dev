@@ -110,7 +110,7 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
     if (!editor || !compiled) return;
     const { from, to, changed } = held();
     if (changed) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "The diagram changed since", detail: "run Animate this diagram again" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "The diagram changed since", detail: "run Animate this diagram again" });
       onClose();
       return;
     }
@@ -123,8 +123,8 @@ export function ChoreographyCard({ session, svg, block, source, onClose }: { ses
     const copied = await copyText(compiled.css);
     session.notify(
       copied
-        ? { icon: "✓", tone: "var(--grn)", text: "CSS copied", detail: "it selects by id, so use it on one diagram per page" }
-        : { icon: "!", tone: "var(--warn)", text: "Copy was blocked", detail: "the browser did not allow the clipboard here" },
+        ? { icon: "check", tone: "var(--grn)", text: "CSS copied", detail: "it selects by id, so use it on one diagram per page" }
+        : { icon: "alert", tone: "var(--warn)", text: "Copy was blocked", detail: "the browser did not allow the clipboard here" },
     );
   };
 

@@ -15,7 +15,7 @@ import IconButton from "../../../../components/ui/IconButton";
 import { Typeahead } from "../../../../components/ui/Typeahead";
 import { featuredSource } from "../../../../lib/admin/suggestions";
 import { useSuggestions } from "../../../../lib/admin/useSuggestions";
-import { getPosts, type PostItem } from "../../../../lib/api";
+import { getPostsOrThrow, type PostItem } from "../../../../lib/api";
 import { withDefaultCovers } from "../../../../lib/cover/defaults";
 import { MAX_FEATURED, fetchFeatured, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
@@ -35,7 +35,7 @@ export default function FeaturedSettingsPage() {
   const { saved, draft, setDraft } = useSettingsForm({
     initial: NO_PICKS,
     load: async () => {
-      const [allPosts, order, topics] = await Promise.all([getPosts(), fetchFeatured(), fetchTopics()]);
+      const [allPosts, order, topics] = await Promise.all([getPostsOrThrow(), fetchFeatured.stored(), fetchTopics.stored()]);
       setPosts(withDefaultCovers(allPosts, topics));
       setLooks(topicLooks(topics));
       return order;

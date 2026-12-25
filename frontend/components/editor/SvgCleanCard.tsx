@@ -39,7 +39,7 @@ export function SvgCleanCard({ session, block, markdown, onClose }: { session: E
     try {
       const words = readDescription(await session.ask(DESCRIBE_DRAWING, drawingFacts(outcome.cleaned.svg, outcome.cleaned.targets), { before: "", after: "" }));
       if (words) setWritten(words);
-      else session.notify({ icon: "!", tone: "var(--warn)", text: "No description came back", detail: "nothing was changed" });
+      else session.notify({ icon: "alert", tone: "var(--warn)", text: "No description came back", detail: "nothing was changed" });
     } catch (error) {
       session.aiFailed(error);
     } finally {
@@ -51,7 +51,7 @@ export function SvgCleanCard({ session, block, markdown, onClose }: { session: E
     if (!editor || !found || outcome.name !== "ready") return;
     const { from, to, changed } = place();
     if (changed) {
-      session.notify({ icon: "!", tone: "var(--warn)", text: "The block changed since", detail: "run Clean this SVG again" });
+      session.notify({ icon: "alert", tone: "var(--warn)", text: "The block changed since", detail: "run Clean this SVG again" });
       onClose();
       return;
     }

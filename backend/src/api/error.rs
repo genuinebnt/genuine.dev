@@ -67,13 +67,14 @@ impl IntoResponse for ApiError {
             )
                 .into_response(),
             ApiError::LoginLocked { retry_after } => too_many_requests("locked", retry_after),
-            ApiError::TooManyRequests { retry_after } => {
-                too_many_requests("too many requests — slow down", retry_after)
-            }
+            ApiError::TooManyRequests { retry_after } => too_many_requests(
+                "Too many requests at once. Wait a moment and try again.",
+                retry_after,
+            ),
             ApiError::EditedElsewhere { current } => (
                 StatusCode::PRECONDITION_FAILED,
                 Json(json!({
-                    "error": "this document was saved from somewhere else since you opened it",
+                    "error": "This document was saved from somewhere else since you opened it.",
                     "code": "edited_elsewhere",
                     "version": current.to_string(),
                     "saved_at": current.saved_at().unix_timestamp(),
@@ -81,9 +82,12 @@ impl IntoResponse for ApiError {
             )
                 .into_response(),
             ApiError::Gone(notice) => (StatusCode::GONE, Json(notice)).into_response(),
-            ApiError::NotFound => message(StatusCode::NOT_FOUND, "not found"),
-            ApiError::Unauthorized => message(StatusCode::UNAUTHORIZED, "unauthorized"),
-            ApiError::Forbidden => message(StatusCode::FORBIDDEN, "forbidden"),
+            ApiError::NotFound => message(StatusCode::NOT_FOUND, "This could not be found"),
+            ApiError::Unauthorized => message(
+                StatusCode::UNAUTHORIZED,
+                "You are signed out. Sign in again and retry",
+            ),
+            ApiError::Forbidden => message(StatusCode::FORBIDDEN, "This is not public"),
             ApiError::Conflict(m) => message(StatusCode::CONFLICT, &m),
             ApiError::BadRequest(m) => message(StatusCode::BAD_REQUEST, &m),
             ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
@@ -94,13 +98,37 @@ impl IntoResponse for ApiError {
             } => too_many_requests(&message, retry_after),
             ApiError::AiPaused(m) => message(StatusCode::FORBIDDEN, &m),
             ApiError::Unavailable(m) => message(StatusCode::SERVICE_UNAVAILABLE, &m),
-            ApiError::Internal => message(StatusCode::INTERNAL_SERVER_ERROR, "internal error"),
+            ApiError::Internal => message(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Something went wrong on the server. Try again in a moment.",
+            ),
         }
     }
 }
 
 fn message(status: StatusCode, text: &str) -> Response {
-    (status, Json(json!({ "error": text }))).into_response()
+    (status, Json(json!({ "error": sentence(text) }))).into_response()
+}
+
+/// An error's words as a sentence of its own, which is how every screen shows them: rules in the domain are worded to follow
+/// another ("a title needs a letter or digit"). A name from the code at the start (`max_tokens`) keeps its spelling.
+fn sentence(text: &str) -> String {
+    let text = text.trim();
+    let first_word = text.split_whitespace().next().unwrap_or_default();
+    let is_word = first_word
+        .trim_end_matches([',', '\'', ':'])
+        .chars()
+        .all(|c| c.is_alphabetic() || matches!(c, '\'' | '’' | '-'));
+    let mut letters = text.chars();
+    let mut said = match letters.next() {
+        Some(first) if is_word => first.to_uppercase().chain(letters).collect(),
+        _ => text.to_owned(),
+    };
+    if said.ends_with(|c: char| c.is_alphanumeric() || matches!(c, ')' | '"' | '”' | '`' | '\''))
+    {
+        said.push('.');
+    }
+    said
 }
 
 /// A 429 that says when to come back, in the header and in the body.
@@ -203,5 +231,21 @@ mod tests {
         assert_eq!(body["code"], "edited_elsewhere");
         assert_eq!(body["version"], "1766000000123456");
         assert_eq!(body["saved_at"], 1_766_000_000);
+    }
+
+    #[test]
+    fn an_error_is_said_as_a_whole_sentence() {
+        assert_eq!(
+            sentence("a title needs a letter or digit"),
+            "A title needs a letter or digit."
+        );
+        assert_eq!(sentence("Already said well."), "Already said well.");
+        assert_eq!(sentence("which one?"), "Which one?");
+    }
+
+    #[test]
+    fn a_name_from_the_code_keeps_its_spelling() {
+        assert_eq!(sentence("max_tokens is too low"), "max_tokens is too low.");
+        assert_eq!(sentence("`dark` is not a theme"), "`dark` is not a theme.");
     }
 }

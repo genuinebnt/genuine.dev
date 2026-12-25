@@ -5,6 +5,7 @@ import { DIAL_MEANS, dialRows, loadDials, watchDials, type DialRow } from "../..
 import { failureWords } from "../../../lib/failureWords";
 import { useDialChoice } from "../assistant/DialChoice";
 import SettingField from "./SettingField";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * Settings, AI, Permissions: the dial of every kind of change the owner may leave to the assistant (docs/redesign `Refresh28`,
@@ -20,7 +21,7 @@ export function AlonePanel() {
     );
   }, []);
 
-  if (!rows) return failed ? <p className="set-note" role="alert">{failed}</p> : null;
+  if (!rows) return failed ? <ErrorNote>{failed}</ErrorNote> : null;
   return (
     <section className="ly-pn set-pn" aria-label="What it may do alone">
       <h5 className="ly-pnh">

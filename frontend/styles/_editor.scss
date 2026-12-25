@@ -320,7 +320,6 @@
 .ed-ws .ed-notes {
   display: grid; gap: 8px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line2);
   form { display: flex; gap: 6px; .k-inp { flex: 1; min-width: 0; } }
-  .ed-notes-err { color: var(--bad); }
 }
 .ed-ws .ed-note {
   display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 12.5px;
@@ -777,7 +776,14 @@
 // What a writing tip says, then what can be done about it.
 .ed-advice { inline-size: 264px; > p { margin: 0 0 6px; padding: 7px 10px 9px; border-block-end: 1px solid var(--line2); font: 400 13px/1.45 var(--sans); color: var(--mut); } }
 // The block menu holds the names of what a block can become beside the marks that type them.
-.ed-pop.ed-blockmenu { min-width: 244px; max-height: min(620px, calc(100dvh - 24px)); }
+.ed-pop:is(.ed-blockmenu, .ed-turnmenu) { min-width: 244px; max-height: min(620px, calc(100dvh - 24px)); }
+// What the block would become, in the place of the shapes.
+.ed-turned {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; inline-size: min(420px, calc(100vw - 58px)); padding: 4px 10px 8px;
+  .pv { max-block-size: 240px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; .nv-render > * { margin-block: 0; } }
+  p { margin: 0; font: 400 13px/1.5 var(--sans); color: var(--mut); overflow-wrap: anywhere; }
+  > button { justify-self: start; }
+}
 .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
 .ed-pop.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); display: flex; flex-direction: column; overflow: hidden; }
@@ -1163,7 +1169,6 @@
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
   .sp { flex: 1; }
   .warn { color: var(--warn); }
-  .err { color: var(--bad); overflow: hidden; text-overflow: ellipsis; }
 }
 .ed-ws .nv-dir .cpe-notice {
   margin-block-end: 10px; padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--warn) 55%, var(--line)); border-radius: 10px; background: color-mix(in oklab, var(--warn) 8%, transparent);

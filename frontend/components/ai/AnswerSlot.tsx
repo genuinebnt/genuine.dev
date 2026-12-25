@@ -9,6 +9,7 @@ import { openAnswer, publishAnswer, withdrawAnswer } from "../../lib/ai/answerPa
 import type { AnswerState } from "../../lib/companion/answer";
 import { warmRenderer } from "../../lib/editor/renderWasm";
 import RichAnswer from "./RichAnswer";
+import ErrorNote from "../ui/ErrorNote";
 
 /** Why an answer is not coming, in words for the person who asked. */
 function refusal(answer: Extract<AnswerState, { phase: "failed" }>): string | null {
@@ -138,7 +139,7 @@ export default function AnswerSlot({
         )
       )}
       {answer.phase === "failed" && (
-        <p className="ans-err" role="alert">
+        <ErrorNote>
           {answer.message}
           {!text && openWith && (
             <>
@@ -148,7 +149,7 @@ export default function AnswerSlot({
               </button>
             </>
           )}
-        </p>
+        </ErrorNote>
       )}
     </div>
   );

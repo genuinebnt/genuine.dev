@@ -35,6 +35,7 @@ import PlanCard from "./PlanCard";
 import Restoring from "./Restoring";
 import type { Steps } from "./Notice";
 import TurnProblem, { workedAfter } from "./TurnProblem";
+import WaitingLines from "./WaitingLines";
 import Closable from "./Closable";
 import PanelBanner from "./PanelBanner";
 import QuotedLine from "./QuotedLine";
@@ -64,17 +65,6 @@ const ENDINGS: Partial<Record<Extract<Turn, { role: "bot" }>["view"]["status"], 
 };
 
 type BotTurn = Extract<Turn, { role: "bot" }>;
-
-/** Grey lines in the shape of an answer, shown when a run has said nothing yet (AGENT-PLAN §53, after the first 0.3 s). */
-function Waiting() {
-  return (
-    <div className="skel" aria-hidden="true">
-      <span style={{ ["--w" as string]: "92%" }} />
-      <span style={{ ["--w" as string]: "78%" }} />
-      <span style={{ ["--w" as string]: "56%" }} />
-    </div>
-  );
-}
 
 function Bot({
   turn,
@@ -145,7 +135,7 @@ function Bot({
             <PlanCard estimate={view.estimate} busy={busy} onRun={() => void send("Go on with the plan.")} />
           </Closable>
         )}
-        {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && places.coming.length === 0 && <Waiting />}
+        {!view.text && streaming && view.steps.length === 0 && !view.held && view.pending.length === 0 && places.coming.length === 0 && <WaitingLines />}
         <WaitingCards
           oneByOne={places.asked}
           calls={asked.map((item) => item.call)}

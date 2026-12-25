@@ -6,6 +6,7 @@ import { altIsMissing } from "../../lib/editor/blockActions";
 import FillBar from "../ui/FillBar";
 import type { EditorSession } from "./useEditorSession";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * The proposal for an image's alt text or screen-reader description (board "Editor · select anything, states and places",
@@ -70,9 +71,9 @@ export function ImageAssistCard({ session, column }: { session: EditorSession; c
 
       {state.phase === "failed" && (
         <>
-          <p className="sub" role="alert">
+          <ErrorNote>
             {state.message}
-          </p>
+          </ErrorNote>
           <div className="k-ai-acts">
             <button type="button" className="go" onClick={() => void imageAssist.run(state.pos, state.kind)}>
               Try again

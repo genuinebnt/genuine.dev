@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from
 import { DIAL_MEANS, dialRows, DIALS, loadDials, watchDials, type DialRow } from "../../../lib/agent/dials";
 import Chevron from "./Chevron";
 import { useDialChoice } from "./DialChoice";
+import ErrorNote from "../../ui/ErrorNote";
 
 /** The owner's choice for a kind of change; null for a change that always asks. */
 function useDialOf(tool: string): DialRow | null {
@@ -46,7 +47,7 @@ function DialInCard({ id, row }: { id: string; row: DialRow }) {
       </p>
       {dial}
       {question}
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </div>
   );
 }

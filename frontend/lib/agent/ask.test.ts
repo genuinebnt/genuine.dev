@@ -59,7 +59,7 @@ describe("askAssistant", () => {
 
   it("says it was stopped when the owner stopped it before a word came", async () => {
     frames.splice(0, frames.length, started, { t: "finished", run: { id: "r1", state: { state: "cancelled" } } });
-    await expect(askAssistant("hi", { thread: null })).rejects.toThrow("Stopped before it answered.");
+    await expect(askAssistant("hi", { thread: null })).rejects.toThrow("You stopped this before it answered.");
   });
 
   it("does not return an empty answer as if it were one", async () => {

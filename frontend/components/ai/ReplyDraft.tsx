@@ -6,6 +6,7 @@ import { useState } from "react";
 import { adminDraftReply } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import AskAiButton from "./AskAiButton";
+import ErrorNote from "../ui/ErrorNote";
 
 /**
  * "Draft a reply" under a reader's message: the draft opens in an editable box with a copy
@@ -65,7 +66,7 @@ export default function ReplyDraft({ source, message, postTitle, onUse }: { sour
           </div>
         </div>
       )}
-      {error && <p className="k-help err">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </div>
   );
 }

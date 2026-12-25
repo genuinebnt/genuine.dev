@@ -26,6 +26,8 @@ import { Scrim } from "../ui/Scrim";
 import { Working } from "../admin/assistant/Progress";
 import CloseIcon from "../ui/CloseIcon";
 import { BlockIcon } from "./BlockIcon";
+import LineIcon from "../ui/LineIcon";
+import ErrorNote from "../ui/ErrorNote";
 
 const FIRST_FIELD = 'input:not([type="file"], [readonly]), textarea';
 
@@ -86,7 +88,7 @@ export function CompareDialog({ session, revision, label, onClose }: { session: 
     else runAction("editor.setBody", { body: readBody(revision.body_markdown) });
     dispatchSave({ type: "edited" });
     noteRestore();
-    session.notify({ icon: "↺", tone: "var(--warn)", text: `Restored ${label}`, detail: "save to keep it" });
+    session.notify({ icon: "undo", tone: "var(--warn)", text: `Restored ${label}`, detail: "save to keep it" });
     onClose();
   };
 
@@ -350,12 +352,12 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
           {assets === null ? (
             <p className="cap">Loading…</p>
           ) : unread ? (
-            <p className="err" role="alert">
+            <ErrorNote>
               Couldn&apos;t load the library.{" "}
               <button type="button" className="k-btn xs" onClick={() => void refresh()}>
                 Try again
               </button>
-            </p>
+            </ErrorNote>
           ) : shown.length === 0 ? (
             <p className="cap">{assets.length ? "Nothing matches" : "No images uploaded yet"}</p>
           ) : (
@@ -384,7 +386,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         <label htmlFor="ed-media-alt">Alt text</label>
         <textarea {...areaProps("text")} id="ed-media-alt" className="k-inp" style={{ minHeight: 64 }} placeholder="What the image shows, for someone who can't see it" value={alt} onChange={(event) => setAlt(event.target.value)} />
       </div>
-      {error && <p className="err">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
     </Dialog>
   );
 }
@@ -562,7 +564,7 @@ export function FromNotesDialog({ session, onClose }: { session: EditorSession; 
     >
       <textarea {...areaProps("text")} className="k-inp" style={{ minHeight: 220, padding: 12 }} placeholder="Paste an outline, bullet notes, or a rough brain dump…" value={notes} onChange={(event) => setNotes(event.target.value)} />
       {busy && <Working label="Writing the draft from your notes" />}
-      {!session.aiModel && session.aiReason && <p className="err">{session.aiReason}</p>}
+      {!session.aiModel && session.aiReason && <ErrorNote tone="warn">{session.aiReason}</ErrorNote>}
     </Dialog>
   );
 }
@@ -582,7 +584,7 @@ function EditorToast({ toast, onDismiss }: { toast: Toast; onDismiss: (id: strin
   return (
     <div className="k-toast" style={{ "--c": toast.tone } as CSSProperties} onPointerEnter={() => setHovered(true)} onPointerLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
       <span className="ic" aria-hidden="true">
-        {toast.icon}
+        <LineIcon name={toast.icon} size={15} />
       </span>
       <span>
         {toast.text}

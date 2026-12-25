@@ -8,6 +8,7 @@ import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { adminCalendarFeed, adminNewCalendarFeed, failureReason } from "../../../../lib/admin/client";
 import { showToast } from "../../../../lib/toast";
+import ErrorNote from "../../../ui/ErrorNote";
 
 /** As wide as the address needs to be recognised; a phone narrower than this gives it the window. */
 const WIDTH = 340;
@@ -110,7 +111,7 @@ export default function FeedPanel() {
                 ? "Calendars using the old link stop updating until you subscribe again."
                 : "Scheduled, published and due dates. Private: anyone with the link can read it."}
             </span>
-            {error && <span className="lb-err" role="alert">{error}</span>}
+            {error && <ErrorNote>{error}</ErrorNote>}
           </div>,
           document.body,
         )}

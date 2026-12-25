@@ -9,6 +9,7 @@ import { useLayer } from "../../hooks/useLayer";
 import { Switch } from "./Switch";
 import { Scrim } from "./Scrim";
 import { useFocusTrap } from "./useFocusTrap";
+import ErrorNote from "./ErrorNote";
 
 interface ConfirmBase {
   title: string;
@@ -171,9 +172,13 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
                   aria-invalid={refusal ? true : undefined}
                   aria-describedby="confirm-proof-help"
                 />
-                <span className={`k-help${refusal ? " err" : ""}`} id="confirm-proof-help" role={refusal ? "alert" : undefined}>
-                  {refusal ?? (request.strength === "passphrase" ? "Asked again because this changes production." : "This can't be undone.")}
-                </span>
+                {refusal ? (
+                  <ErrorNote id="confirm-proof-help">{refusal}</ErrorNote>
+                ) : (
+                  <span className="k-help" id="confirm-proof-help">
+                    {request.strength === "passphrase" ? "Asked again because this changes production." : "This can't be undone."}
+                  </span>
+                )}
               </form>
             )}
           </div>

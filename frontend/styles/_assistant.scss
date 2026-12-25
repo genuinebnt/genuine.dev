@@ -8,8 +8,6 @@
 .ag-run .rh b{color:var(--fg);font-weight:600}
 .ag-run .rh .sp{flex:1}
 .ag-run .st{width:auto;height:auto;border:0;border-radius:0;display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:28px;padding:4px 12px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mut)}
-.ag-run .st i{@include step-mark;}
-.ag-run .st i.run{background:var(--vio)}
 .ag-run .st small{font:500 11px var(--mono);color:var(--dim)}
 .ag-prop{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
 .ag-prop .ph{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
@@ -19,7 +17,7 @@
 .ag-prop .why{font-size:12px;color:var(--dim)}
 .ag-prop.stale{opacity:.7}
 .ag-tw{display:flex;gap:8px;align-items:center}
-.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}.ag-cnt.no{color:var(--bad)}
+.ag-cnt{font:500 11px var(--mono);color:var(--dim)}.ag-cnt.ok{color:var(--grn)}
 .ag-cb{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:1140px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:var(--bg);min-width:0}
 .ag-cb .hd{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-bottom:1px solid var(--line2);background:var(--panel)}
 .ag-cb .hd b{font-size:14px;font-weight:600;color:var(--fg)}
@@ -208,7 +206,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 // and the whole phone editor could slide up under its own top bar.
 .ag-tr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 :is(.ag-dk-main, .ag-tr) .note { margin: 0; font: 500 11px var(--mono); color: var(--dim); }
-:is(.ag-dk-main, .ag-tr) .err { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--bad) 40%, var(--line2)); border-radius: 10px; background: color-mix(in oklab, var(--bad) 6%, var(--bg)); font-size: 13px; color: var(--mut); }
 .ag-dk-main .ag-cp { padding: 12px 14px 14px; border-top: 1px solid var(--line2); display: grid; gap: 8px; flex: none; }
 .ag-dk-main .ag-cp .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ag-dk-main .ag-cp .chips .k-chip { cursor: pointer; background: none; }
@@ -230,9 +227,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-rc .rh .bad { color: var(--bad); }
 .ag-rc .rh .sp { flex: 1; }
 .ag-rc .stp { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-.ag-rc .stp i { font-style: normal; color: var(--grn); }
-.ag-rc .stp i.run { color: var(--vio); }
-.ag-rc .stp i.bad { color: var(--bad); }
 .ag-rc .stp small { font: 500 11px var(--mono); color: var(--dim); }
 // "Go on from here" takes the place of the time while the pointer or the keyboard is on its row. A touch screen has neither, so there it
 // stands under the step.
@@ -491,7 +485,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
   background: var(--bg); animation: k-fade-in var(--dur) var(--ease) both;
   .hd { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 20px; border-block-end: 1px solid var(--line2); b { flex: 1 1 200px; font-size: 15px; } }
   .scr { flex: 1; min-block-size: 0; padding: 24px 28px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
-  .err { margin: 0; color: var(--bad); font-size: 13.5px; }
   .fold { display: flex; align-items: center; gap: 10px; inline-size: 100%; margin-block-end: 16px; padding: 9px 14px; border: 1px dashed var(--line); border-radius: 10px; background: none; font: 500 14px/1.45 var(--sans); color: var(--mut); text-align: start; cursor: pointer; }
   .same { display: grid; gap: 16px; max-inline-size: 660px; margin: 0 auto 18px; }
   .k-seg { display: none; }
@@ -548,7 +541,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-mem .tabs{display:flex;gap:4px}
 .ag-mem .tabs button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;font:600 11.5px var(--mono);color:var(--dim);cursor:pointer}
 .ag-mem .tabs button.on{background:color-mix(in oklab,var(--vio) 12%,transparent);color:var(--vio)}
-.ag-mem .err{margin:0;padding:8px 12px;border-radius:8px;background:color-mix(in oklab,var(--bad) 10%,transparent);font-size:13px;color:var(--bad)}
 .ag-mem .list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ag-mem .list li{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--bg)}
 .ag-mem .list li.pin{border-color:color-mix(in oklab,var(--vio) 40%,var(--line2))}
@@ -627,7 +619,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-inbox{display:grid;gap:14px;align-content:start;max-inline-size:820px;margin-inline:auto;padding-block-end:40px}
 // The kit's page head, in a page whose own gap spaces it.
 .ag-page .ly-head{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;margin:0}
-.ag-inbox .err{margin:0;color:var(--bad);font-size:13px}
 .ag-inbox .list{list-style:none;margin:0;padding:0;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:var(--bg)}
 .ag-inbox .list>li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;border-block-start:1px solid var(--line2);font-size:13px;color:var(--mut)}
 .ag-inbox .list>li:first-child{border-block-start:0}
@@ -712,8 +703,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ia-pop .old{grid-column:1;font:500 11px/1.35 var(--sans);color:var(--dim);text-decoration:line-through;overflow-wrap:anywhere}
 .ag-ia-pop .new{grid-column:1;font:600 11px/1.35 var(--sans);color:var(--grn);overflow-wrap:anywhere}
 .ag-ia-pop .e .k-btn{grid-column:2;grid-row:1 / span 2;align-self:center}
-.ag-ia-pop .more,.ag-ia-pop .err{font:500 10.5px var(--mono);color:var(--dim)}
-.ag-ia-pop .err{color:var(--bad)}
+.ag-ia-pop .more{font:500 10.5px var(--mono);color:var(--dim)}
 .ag-ia-ask{display:grid;gap:6px}
 .ag-ia-corner{position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:22px;block-size:22px;display:grid;place-items:center;border:0;border-radius:6px;background:var(--acc-bg);color:var(--fg);font-size:12px;cursor:pointer;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
 .ag-host:hover .ag-ia-corner,.ag-host:focus-within .ag-ia-corner,.ag-ia-corner[aria-expanded="true"]{opacity:1}
@@ -731,7 +721,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-ia-q button:disabled{opacity:.45;cursor:default}
 // In a phone's sheet it is as tall as a thumb.
 .k-sheet .ag-ia-q{block-size:48px;padding-inline:14px 5px;border-radius:12px;input{font-size:16px}button{block-size:38px;padding-inline:14px;border-radius:9px}}
-.ag-ia .err{margin:0;font:500 11px var(--mono);color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.ag-ia-corner{transition:none}}
 
 /* A dashed card at the end of a list that proposes the next item (board 28, M284). */
@@ -802,15 +791,14 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-run .rh { appearance: none; width: 100%; border: 0; background: none; text-align: start; cursor: pointer; transition: background var(--dur-fast) var(--ease); }
 .ag-run .rh:disabled { cursor: default; }
 .ag-run .rh:not(:disabled):hover { background: var(--raise); }
-.ag-run .rh .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-run .rh .what { font: 500 12.5px var(--sans); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-run .rh .chev { flex: none; margin-inline-start: auto; transition: transform var(--dur) var(--ease); }
 .ag-run.open .rh .chev { transform: rotate(180deg); }
 .ag-run .steps { display: grid; animation: k-up var(--dur) var(--ease) both; }
-.ag-run .st i.bad { background: var(--bad); }
 .ag-run.stalled .rh b { color: var(--warn); }
-.ag-cb .skel, .ag-tr .skel { display: grid; gap: 10px; padding-block: 4px; animation: k-up var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */ // motion: a wait, not a speed
-.ag-cb .skel span, .ag-tr .skel span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
-.ag-cb .skel span::after, .ag-tr .skel span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
+.ag-lines { display: grid; gap: 10px; padding-block: 4px; animation: k-up var(--dur) var(--ease) 300ms both; } /* the first 0.3 s show nothing (§53) */ // motion: a wait, not a speed
+.ag-lines span { position: relative; display: block; height: 12px; width: var(--w, 80%); border-radius: 6px; background: var(--raise); overflow: hidden; }
+.ag-lines span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--fg) 8%, transparent), transparent); animation: ag-shimmer calc(1400ms * var(--motion-scale)) linear infinite; } /* motion: loading texture */
 
 .ag-cb .acts .k-btn { border-color: transparent; }
 .ag-cb .acts .k-btn:hover:not(:disabled) { border-color: var(--line2); color: var(--fg); }
@@ -820,7 +808,7 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .ag-cb .rec button { border: 0; background: none; cursor: pointer; }
 .ag-cb .rec button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
-    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-cb .skel span::after, .ag-tr .skel span::after, .ag-hl .row .live, .ag-hl .sk b::after, .ag-hl .sk span::after, .ag-hl .undo i { animation: none; }
+    .ag-cb .wel .ai-spark svg, .ag-cb .bot.working .av .ai-spark svg, .ag-cb .bot.working .av::after, .ag-lines span::after, .ag-hl .row .live, .ag-hl .sk b::after, .ag-hl .sk span::after, .ag-hl .undo i { animation: none; }
 }
 
 
@@ -926,8 +914,6 @@ $dock-min: 280px; // lib/agent/dockWidth.ts DOCK_MIN_PX
 .cz-voice .tm { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); }
 .cz-voice > p { flex-basis: 100%; }
 .cz-say { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
-.cz-say.warn { color: var(--warn); .k-btn { margin-inline-start: 6px; } }
-.cz-note { margin: 0; font-size: 12.5px; color: var(--bad); }
 // The menu over the box (docs/redesign/ChatBlocks.html): blocks and commands for `/`, what `@` points at, and what goes in a block's field.
 .cz-menu {
   position: absolute; inset: auto -1px calc(100% + 8px); z-index: 6; max-height: min(430px, var(--room, 45dvh)); padding: 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; @include menu-shell; animation: k-up var(--dur-fast) var(--ease) both;
@@ -1024,7 +1010,7 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
   &[aria-pressed="true"] { background: var(--vio-bg); color: var(--vio); path { fill: color-mix(in oklab, currentColor 30%, transparent); } }
 }
 .ag-why { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 13px 14px; border: 1px solid var(--line2); border-radius: 13px; background: var(--panel); font: 400 14px/1.5 var(--sans); animation: k-up var(--dur) var(--ease) both;
-  p { margin: 0; color: var(--mut); overflow-wrap: anywhere; } b { color: var(--fg); } .bad { color: var(--bad); }
+  p { margin: 0; color: var(--mut); overflow-wrap: anywhere; } b { color: var(--fg); }
   // What a press adds comes into sight with all that is under it: a chat left just short of its end would move there with the next change.
   > *, .rw { scroll-margin-block-end: 48px; }
   .q { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1068,14 +1054,13 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
 .ag-run .rh .clock { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; min-inline-size: 0; }
 .ag-run.unfinished .rh .clock { flex: 1 1 0; }
 .ag-run .rh .count { color: var(--dim); }
+.ag-run .rh .cost::before { content: "·"; margin-inline-end: 8px; }
 .ag-run .rh .usually, .ag-run .rh .time, .ag-run .rh .cost { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ag-run .hint { margin: 0; padding: 0 12px 9px; font-size: 12px; line-height: 1.5; color: var(--dim); }
 .ag-run .part { display: contents; }
 .ag-run .st a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .ag-run .st a:hover { color: var(--fg); text-decoration-color: var(--vio); }
 .ag-run .st.queued { color: var(--dim); }
-.ag-run .st i.next { background: none; border: 1px solid var(--line); }
-.ag-run .st i.wait { background: var(--warn); }
 .ag-run .st.sub { padding-inline-start: 32px; }
 .ag-run .said-now { margin: 0 12px 8px 56px; padding: 2px 12px; border-inline-start: 2px solid var(--vio); font-size: 12.5px; line-height: 1.65; color: var(--mut); overflow-wrap: anywhere; }
 .ag-run button.st { appearance: none; inline-size: 100%; border-block-start: 1px solid var(--line2); background: none; font-family: inherit; text-align: start; color: var(--dim); cursor: pointer; }
@@ -1125,7 +1110,7 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
 .ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 30px; height: 30px; min-width: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; }
 .ag-fl .fl-h .k-chip:hover, .ag-fl .fl-x:hover { background: var(--raise); color: var(--fg); }
 .ag-fl .fl-h { gap: 2px; }
-@media (hover: none) { .ag-ibx, .ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 36px; height: 36px; } }
+@media (hover: none) { .ag-ibx, .ag-fl .fl-h .k-chip, .ag-fl .fl-x { width: 36px; height: 36px; } .ag-ts .a .k-btn { height: 36px; } .ag-ts summary { min-height: 32px; } }
 
 // Messages in one voice (board section "Undo, resume, retry, messages"): what happened, what it means, the next step.
 .ag-ts { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow); font-size: 13px; line-height: 1.5; color: var(--mut); position: relative; overflow: hidden; overflow-wrap: anywhere; }
@@ -1134,13 +1119,14 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
 .ag-ts.e::before { background: var(--bad); }
 .ag-ts.i::before { background: var(--vio); }
 .ag-ts b { display: block; color: var(--fg); font-weight: 600; }
-.ag-ts i { width: 16px; height: 16px; border-radius: 50%; margin-block-start: 2px; display: grid; place-items: center; font: 700 9px var(--mono); font-style: normal; background: var(--grn); color: var(--on-acc); }
+.ag-ts i { width: 16px; height: 16px; border-radius: 50%; margin-block-start: 2px; display: grid; place-items: center; background: var(--grn); color: var(--on-acc); .k-ico { stroke-width: 2.2; } }
 .ag-ts.w i { background: var(--warn); }
 .ag-ts.e i { background: var(--bad); }
 .ag-ts.i i { background: var(--vio); }
 .ag-ts .a { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ag-ts details { grid-column: 2; font: 500 11px var(--mono); color: var(--dim); }
-.ag-ts summary { cursor: pointer; width: fit-content; }
+.ag-ts summary { display: flex; align-items: center; gap: 5px; list-style: none; cursor: pointer; width: fit-content; .chev { transition: rotate var(--dur) var(--ease); } &::-webkit-details-marker { display: none; } &:hover { color: var(--fg); } }
+.ag-ts details[open] .chev { rotate: 180deg; }
 .ag-ts.banner { position: sticky; inset-block-start: 0; z-index: 2; }
 .ag-hs .ag-ts { margin: 6px 12px 10px; box-shadow: none; }
 // A card that can be closed (`Closable`): the cross stands in the card's top corner, and the card's first row leaves it room.
@@ -1148,10 +1134,10 @@ mark.at { color: var(--fnc); background: var(--fnc-bg); border-radius: 5px; box-
   --beside: 42px; --above: 30px;
   position: relative; display: grid; gap: 8px; min-width: 0;
   > .ag-ibx { position: absolute; inset-block-start: 5px; inset-inline-end: 5px; z-index: 3; color: var(--dim); }
-  > .ag-ts, > .ag-plan, > .err, > .cz-note, > .cz-say { padding-inline-end: var(--beside); }
+  > .ag-ts, > .ag-plan, > .k-err, > .cz-say { padding-inline-end: var(--beside); }
   > .ag-pd > .h, > .ag-prop > .ph, > .dj > :first-child { padding-inline-end: var(--above); }
   &:has(> .banner) { position: sticky; inset-block-start: 0; z-index: 2; }
-  &:has(> :is(.cz-note, .cz-say)) { min-height: 30px; align-items: center; > .ag-ibx { inset-block-start: 50%; translate: 0 -50%; } }
+  &:has(> :is(.k-err, .cz-say)) { min-height: 30px; align-items: center; > .ag-ibx { inset-block-start: 50%; translate: 0 -50%; } }
 }
 // What stays of one: a line as quiet as the note under an answer, and it opens the card again.
 .ag-folded {

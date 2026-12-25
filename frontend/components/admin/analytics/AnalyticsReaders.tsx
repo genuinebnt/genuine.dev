@@ -130,7 +130,7 @@ export default function AnalyticsReaders() {
     <PullToRefresh onRefresh={reload}>
       <div className="ly-page">
         <AnalyticsHead view="readers" />
-        {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !data.has_views && <BeforeTraffic data={data} />}
         {data?.has_views && (
           <div className="ly-lay">

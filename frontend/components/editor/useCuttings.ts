@@ -154,7 +154,7 @@ export function useCuttings(session: EditorSession): CuttingsState {
   const remove = useCallback(
     ({ id }: Cutting) => {
       keeper.setDeleted(id, true);
-      notify({ icon: "✕", tone: "var(--dim)", text: "Cutting deleted", action: { label: "Undo", run: () => keeper.setDeleted(id, false) } });
+      notify({ icon: "bin", tone: "var(--dim)", text: "Cutting deleted", action: { label: "Undo", run: () => keeper.setDeleted(id, false) } });
     },
     [keeper, notify],
   );

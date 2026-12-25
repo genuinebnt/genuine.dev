@@ -16,6 +16,7 @@ import { useConversationDeeds } from "./useConversationDeeds";
 import { formatDay, formatTime } from "../../../lib/dates";
 import { useMediaQuery } from "../../../lib/phone";
 import { plural } from "../../../lib/plural";
+import ErrorNote from "../../ui/ErrorNote";
 import LineIcon from "../../ui/LineIcon";
 import PhoneRowMenu, { type RowAction } from "../library/PhoneRowMenu";
 
@@ -307,7 +308,7 @@ export default function ThreadList({ beside = false, inSheet = false }: { beside
         </div>
       )}
       <div className="rows" ref={list} onKeyDown={walk}>
-        {failed && <p className="none">The conversations couldn’t be loaded. Try again in a moment.</p>}
+        {failed && <p className="none"><ErrorNote>The conversations couldn’t be loaded. Try again in a moment.</ErrorNote></p>}
         {!failed && rows === null && <Skeleton />}
         {!failed && rows !== null && groups.length === 0 && !searching && <p className="none">{NOTHING[view]}</p>}
         {!failed && rows !== null && groups.length === 0 && searching && (

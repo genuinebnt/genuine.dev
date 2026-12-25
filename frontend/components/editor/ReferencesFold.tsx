@@ -29,6 +29,7 @@ import { ReferenceHealth } from "./ReferenceHealth";
 import { useSetField } from "./useSetField";
 import type { EditorSession } from "./useEditorSession";
 import CloseIcon from "../ui/CloseIcon";
+import ErrorNote from "../ui/ErrorNote";
 
 const KIND_OPTIONS = REFERENCE_KINDS.map((kind) => ({ value: kind, label: KIND_LABEL[kind] }));
 
@@ -138,7 +139,7 @@ export function ReferencesFold({ session }: { session: EditorSession }) {
               />
               <input {...fieldProps("text")} className="k-inp" placeholder="Why it is listed (optional)" aria-label={`Reference ${index + 1} note`} maxLength={REFERENCE_LIMITS.note} value={row.note} onChange={(event) => change(row.key, { note: event.target.value })} />
               <ReferenceTie editor={editor} blocks={blocks} cite={row.cite} onChange={(cite) => change(row.key, { cite })} />
-              {problem && <span className="k-help err">{problem}: this one is not saved yet.</span>}
+              {problem && <ErrorNote>{problem}: this one is not saved yet.</ErrorNote>}
             </div>
           );
         })}

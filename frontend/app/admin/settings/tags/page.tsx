@@ -22,6 +22,7 @@ import {
 import { showToast } from "../../../../lib/toast";
 import { useSiteChanges } from "../../../../hooks/useSiteChanges";
 import { plural } from "../../../../lib/plural";
+import ErrorNote from "../../../../components/ui/ErrorNote";
 
 const TAG_SORTS: ListSort<TagUse>[] = [
   { id: "name", label: "A to Z", compare: (a, b) => a.tag.localeCompare(b.tag) },
@@ -36,10 +37,17 @@ export default function TagSettingsPage() {
   const [keepByGroup, setKeepByGroup] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
 
   const load = useCallback(() => {
-    adminTags().then(setOverview, () => setError("Couldn't load tags."));
+    adminTags().then(
+      (next) => {
+        setOverview(next);
+        setLoadError(null);
+      },
+      (err) => setLoadError(failureReason(err, "Try again in a moment.")),
+    );
   }, []);
   useEffect(load, [load]);
   useSiteChanges(["tags"], load);
@@ -116,11 +124,9 @@ export default function TagSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Tags</span>
-          <span className="k-pill c k-st-pub">
-            {overview ? `${overview.tags.length} tags · ${groups.length} to review` : "loading"}
-          </span>
+          {overview && <span className="k-pill c k-st-pub">{`${overview.tags.length} tags · ${groups.length} to review`}</span>}
         </h5>
-        {error && <span className="k-help err">{error}</span>}
+        {error && <ErrorNote>{error}</ErrorNote>}
 
         {groups.length > 0 && <div className="k-lab">Look like the same tag</div>}
         {groups.map((group, index) => {
@@ -170,6 +176,8 @@ export default function TagSettingsPage() {
           rowKey={(use) => use.tag}
           haystack={(use) => use.tag}
           noun="tags"
+          failed={loadError}
+          onRetry={load}
           sorts={TAG_SORTS}
           empty={{ title: "No tags yet", text: "A tag appears here once a post carries it." }}
           actions={

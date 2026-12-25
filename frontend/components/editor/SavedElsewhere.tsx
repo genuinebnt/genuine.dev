@@ -26,10 +26,10 @@ export function SavedElsewhere({ session, onCompare }: { session: EditorSession;
         return onCompare({ id: pending.version, title, summary, body_markdown, cover_image, metadata, status: fields.status, created_at: at, name: null, author: pending.writer === null ? "assistant" : "you", source: "autosave", run_id: null }, "their version");
       }
       const [newest] = await adminRevisions(initial.slug);
-      if (!newest) return notify({ icon: "!", tone: "var(--warn)", text: "No saved version to compare yet" });
+      if (!newest) return notify({ icon: "alert", tone: "var(--warn)", text: "No saved version to compare yet" });
       onCompare(await adminRevision(initial.slug, newest.id), "their version");
     } catch {
-      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't load their version", detail: "Try again" });
+      notify({ icon: "alert", tone: "var(--bad)", text: "Couldn't load their version", detail: "Try again" });
     }
   };
 

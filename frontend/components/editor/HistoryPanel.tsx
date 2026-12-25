@@ -67,6 +67,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
   if (history.failed)
     return (
       <EmptyState
+        failed
         title="History didn't load"
         text="The versions couldn't be fetched. Your document is unaffected."
         action={
@@ -110,6 +111,7 @@ function Versions({ session, history, onCompare }: { session: EditorSession; his
       <div ref={detailRef}>
         {selected?.failed && (
           <EmptyState
+            failed
             title="That version didn't load"
             text="Pick it again to try once more."
             action={
@@ -238,7 +240,7 @@ export function useRevisions(session: EditorSession): RevisionsState {
         await nameRevision(initial.slug, id, name);
       } catch {
         setRevisions(before);
-        notify({ icon: "!", tone: "var(--bad)", text: "The version wasn't named", detail: "the name couldn't be saved; try again" });
+        notify({ icon: "alert", tone: "var(--bad)", text: "The version wasn't named", detail: "the name couldn't be saved; try again" });
       }
     },
     [initial.slug, revisions, notify],

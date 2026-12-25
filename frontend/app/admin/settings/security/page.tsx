@@ -19,6 +19,8 @@ import {
   type CspViolation,
   type RateLimitDashboard,
 } from "../../../../lib/security";
+import ErrorNote from "../../../../components/ui/ErrorNote";
+import { failureReason } from "../../../../lib/admin/client";
 
 type LogFilter = "all" | "login" | "changes" | "DELETE";
 
@@ -78,7 +80,8 @@ export default function SecuritySettingsPage() {
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [hasOlder, setHasOlder] = useState(false);
   const [limits, setLimits] = useState<RateLimitDashboard | null>(null);
-  const [csp, setCsp] = useState<CspViolation[]>([]);
+  const [csp, setCsp] = useState<CspViolation[] | null>(null);
+  const [sideFailed, setSideFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadLog = useCallback(async (which: LogFilter, before?: string) => {
@@ -86,18 +89,20 @@ export default function SecuritySettingsPage() {
       const page = await fetchAuditLog({ action: actionFilter(which), before });
       setEvents((current) => (before ? [...(current ?? []), ...page] : page));
       setHasOlder(page.length === AUDIT_PAGE);
-    } catch {
-      setError("Could not load the audit log.");
+      setError(null);
+    } catch (err) {
+      setError(failureReason(err, "Try again in a moment."));
     }
   }, []);
 
   const loadSide = useCallback(async () => {
     const [dashboard, violations] = await Promise.all([
       fetchRateLimits().catch(() => null),
-      fetchCspViolations().catch((): CspViolation[] => []),
+      fetchCspViolations().catch(() => null),
     ]);
     setLimits(dashboard);
     setCsp(violations);
+    setSideFailed(dashboard === null || violations === null);
   }, []);
 
   useEffect(() => {
@@ -121,8 +126,8 @@ export default function SecuritySettingsPage() {
     <SettingsFrame
       section="security"
       tiles={[
-        { label: "Blocked now", value: blocked.length + locked.length, hot: blocked.length + locked.length > 0, color: "var(--bad)" },
-        { label: "CSP reports", value: csp.length, small: "distinct, blocked" },
+        { label: "Blocked now", value: limits ? blocked.length + locked.length : "–", hot: blocked.length + locked.length > 0, color: "var(--bad)" },
+        { label: "CSP reports", value: csp?.length ?? "–", small: "distinct, blocked" },
       ]}
       aside={
         <>
@@ -131,6 +136,7 @@ export default function SecuritySettingsPage() {
               <span>Rate limits</span>
               <span className="k-cap">since restart</span>
             </h5>
+            {sideFailed && <ErrorNote>The limits and reports could not be read. Reload the page to try again.</ErrorNote>}
             <div className="ly-kv" style={{ fontSize: 12.5 }}>
               {refusals.map((row) => (
                 <div key={row.bucket}>
@@ -138,7 +144,7 @@ export default function SecuritySettingsPage() {
                   <b>{row.refusals} refused</b>
                 </div>
               ))}
-              {refusals.length === 0 && (
+              {limits && refusals.length === 0 && (
                 <div>
                   <span>Nothing refused</span>
                   <b>0</b>
@@ -155,7 +161,7 @@ export default function SecuritySettingsPage() {
                 <button className="set-btn" type="button" onClick={() => void release(row.id)}>Release</button>
               </div>
             ))}
-            {blocked.length === 0 && <span className="k-help">No one is blocked.</span>}
+            {limits && blocked.length === 0 && <span className="k-help">No one is blocked.</span>}
             <div className="k-lab" style={{ marginTop: 10 }}>Sign-in locked</div>
             {locked.map((row) => (
               <div className="sec-row" key={row.id}>
@@ -166,7 +172,7 @@ export default function SecuritySettingsPage() {
                 <button className="set-btn" type="button" onClick={() => void release(row.id)}>Release</button>
               </div>
             ))}
-            {locked.length === 0 && <span className="k-help">The sign-in form is open.</span>}
+            {limits && locked.length === 0 && <span className="k-help">The sign-in form is open.</span>}
           </section>
           <section className="ly-pn">
             <h5 className="ly-pnh">
@@ -174,13 +180,13 @@ export default function SecuritySettingsPage() {
               <span className="k-cap">blocked</span>
             </h5>
             <div>
-              {cspByDirective(csp).map((group) => (
+              {cspByDirective(csp ?? []).map((group) => (
                 <Disclosure key={group.directive} title={<code>{group.directive}</code>} note={group.count.toLocaleString()}>
                   <CspRows rows={group.rows} />
                 </Disclosure>
               ))}
             </div>
-            {csp.length === 0 && <span className="k-help">No violations reported.</span>}
+            {csp?.length === 0 && <span className="k-help">No violations reported.</span>}
           </section>
         </>
       }
@@ -193,15 +199,16 @@ export default function SecuritySettingsPage() {
         <div className="sec-filter">
           <Segmented value={filter} options={FILTERS} onChange={setFilter} label="Audit log filter" />
         </div>
-        {error && <span className="k-help err">{error}</span>}
         <SettingsList
-          items={error ? [] : events}
+          items={events}
           rowKey={(event) => event.id}
           haystack={(event) => {
             const row = describeEvent(event);
             return `${row.verb} ${row.path} ${row.who} ${event.detail.status ?? ""}`;
           }}
           noun="events"
+          failed={error}
+          onRetry={() => void loadLog(filter)}
           sorts={LOG_SORTS}
           empty={{ title: "Nothing recorded yet", text: "Sign-ins and every change you make are written here, once each, and cannot be edited." }}
         >

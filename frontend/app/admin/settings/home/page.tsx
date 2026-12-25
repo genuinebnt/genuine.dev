@@ -21,7 +21,7 @@ const STYLES: { value: CardStyle; label: string }[] = [
 
 /** Settings → Home (docs/redesign board 29, M289): reorder and hide Home's sections, pick Latest's card style, preview beside. */
 export default function HomeSettingsPage() {
-  const { saved, draft, setDraft, reload } = useSettingsForm({ initial: DEFAULT_HOME_LAYOUT, load: fetchHomeLayout, save: saveHomeLayout });
+  const { saved, draft, setDraft, reload } = useSettingsForm({ initial: DEFAULT_HOME_LAYOUT, load: fetchHomeLayout.stored, save: saveHomeLayout });
 
   /** The hero stays first, so a row may be moved anywhere but above it. */
   function move(from: number, to: number) {

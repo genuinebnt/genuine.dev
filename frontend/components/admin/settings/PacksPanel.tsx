@@ -32,6 +32,7 @@ import {
   type Pack,
   type PackConnector,
 } from "../../../lib/admin/packs";
+import ErrorNote from "../../ui/ErrorNote";
 
 const STATE_COLOUR: Record<ConnectorState, string> = {
   ready: "var(--grn)",
@@ -161,9 +162,9 @@ export default function PacksPanel() {
           </ul>
         )}
         {error && (
-          <p className="pk-error" role="alert">
+          <ErrorNote>
             {error}
-          </p>
+          </ErrorNote>
         )}
       </section>
 

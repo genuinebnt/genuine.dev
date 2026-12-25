@@ -16,6 +16,12 @@
   > :is(small, kbd) { flex: none; margin-inline-start: auto; padding: 0; padding-inline-start: 15px; border: 0; background: none; font: 500 11.5px/1 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
   &[aria-checked="true"] { background: color-mix(in oklab, var(--acc) 10%, transparent); > svg { color: var(--acc); } }
   &:is(:hover, :focus-visible, .on) { background: var(--raise); outline: 0; > svg { color: var(--acc); } }
+  // What it does is a phrase, so it stands under the name in full.
+  &.told {
+    display: grid; grid-template-columns: 17px minmax(0, 1fr); row-gap: 1px; padding-block: 7px;
+    > :is(svg, i) { grid-row: 1 / span 2; }
+    > small { grid-column: 2; margin: 0; padding: 0; font: 400 12px/1.4 var(--sans); white-space: normal; }
+  }
   &.bad { color: var(--bad); > svg { color: var(--bad); } }
   &:disabled { opacity: 0.45; background: none; cursor: default; > svg { color: var(--mut); } }
   @media (pointer: coarse) { min-block-size: 44px; }

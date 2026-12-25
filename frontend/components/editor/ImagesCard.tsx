@@ -26,6 +26,7 @@ import { ResultHead } from "./ResultHead";
 import type { EditorSession } from "./useEditorSession";
 import { runAction } from "../../lib/actions/registry";
 import { Working } from "../admin/assistant/Progress";
+import ErrorNote from "../ui/ErrorNote";
 
 const KINDS: { id: ImageKind; label: string }[] = [
   { id: "header", label: "Header" },
@@ -74,7 +75,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
     const block = blockRangeAt(editor.state.doc, editor.state.selection.from);
     const text = block ? editor.state.doc.textBetween(block.from, block.to, "\n").trim() : "";
     if (!block || !text) {
-      session.notify({ icon: "?", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Draw it as SVG reads the paragraph under it" });
+      session.notify({ icon: "pointer", tone: "var(--warn)", text: "Put the caret in the paragraph", detail: "Draw it as SVG reads the paragraph under it" });
       return;
     }
     session.openResult({ kind: "diagram-spec", source: text, after: block.to });
@@ -111,7 +112,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
       const alt = altFromPrompt(made.prompt);
       if (kind === "header") {
         runAction("editor.setFields", { fields: { coverImage: url, coverAlt: alt } });
-        session.notify({ icon: "✓", tone: "var(--grn)", text: "Cover set", detail: "the picture is in the media library, labelled generated" });
+        session.notify({ icon: "check", tone: "var(--grn)", text: "Cover set", detail: "the picture is in the media library, labelled generated" });
       } else if (editor) {
         const block = blockRangeAt(editor.state.doc, editor.state.selection.to);
         runAction("editor.putIn", { from: block ? block.to : editor.state.selection.to, content: [{ type: "paragraph", content: [{ type: "image", attrs: { src: url, alt } }] }] });
@@ -139,7 +140,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
         </div>
       </div>
 
-      {loadFailed && <p className="sub" role="alert">Couldn&rsquo;t read the image settings.</p>}
+      {loadFailed && <ErrorNote>Couldn&rsquo;t read the image settings.</ErrorNote>}
       {state?.state === "off" && (
         <div className="ab-card">
           <b>Image generation is off</b>
@@ -221,7 +222,7 @@ export function ImagesCard({ session, onClose }: { session: EditorSession; onClo
       )}
 
       {busy !== null && <Working label={busy === "making" ? "Making the picture" : "Filing it in the media library"} />}
-      {error && <p className="sub" role="alert">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <div className="k-ai-acts">
         {(state?.state === "ready" || made) && (
           <>

@@ -27,20 +27,12 @@
   }
 }
 // The menus the editor's actions open (Make block, Tools, Convert) sit under the bar, over the selection it was made from.
-.ed-ws :is(.ag-tip, .ag-sel, .ed-bar) .ag-menu {
+.ed-ws :is(.ag-tip, .ag-sel) .ag-menu {
   position: absolute; inset-inline-start: 0; top: calc(100% + 12px); z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr); width: 330px; max-width: calc(100vw - 32px); max-height: min(360px, 50dvh); padding: 6px;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   @include menu-shell;
-  // A hint is a phrase here, so it gives way before the name does.
-  .k-mi > small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
-  .k-mi > span { flex: none; max-width: 70%; }
-  // "Turn into" brings its own list, which in here is the menu's content rather than a second box inside it.
-  .k-fld { margin: 0; }
-  .k-fld-l { padding: 10px 10px 0; }
-  .ed-rows .mi { padding-inline: 10px; border-radius: 8px; font: 500 13.5px/1.35 var(--sans); color: var(--fg); &:is(:hover, :focus-visible) { background: var(--raise); outline: 0; } }
+  &[data-turned] { top: auto; bottom: calc(100% + 12px); }
 }
-// The block bar sits at the column's end, so what it opens lines up with that edge.
-.ed-ws .ed-bar .ag-menu { inset-inline: auto 0; top: calc(100% + 8px); }
 // The selection bar is the shared one (components/ui/SelectionMenu.tsx); this only places it over the selection.
 .ed-ws .ag-sel { width: max-content; max-width: 100%; }
 
@@ -57,7 +49,6 @@
   }
   // A proposal is previewed, not run: the code block's Run button belongs to the published page.
   .pv [data-run] { display: none; }
-  .issue { font: 500 12px var(--mono); color: var(--warn); display: grid; gap: 2px; }
   .tw {
     display: flex; gap: 8px; align-items: center;
     input { flex: 1; min-width: 0; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); padding: 0 10px; font: 400 12.5px var(--sans); color: var(--fg); outline: 0; &:focus { border-color: var(--vio); } }
@@ -427,7 +418,6 @@
     display: grid; gap: 6px; font: 600 10.5px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim);
     input { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
   }
-  .ed-part-err { color: var(--bad); }
   .ph .tp { white-space: nowrap; }
 }
 

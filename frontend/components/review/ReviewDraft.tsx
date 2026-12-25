@@ -13,6 +13,7 @@ import { StatusCentre, StatusIcon } from "../status/StatusCentre";
 import { formatDay } from "../../lib/dates";
 import { failureWords } from "../../lib/failureWords";
 import CloseIcon from "../ui/CloseIcon";
+import ErrorNote from "../ui/ErrorNote";
 
 const NAME_KEY = "folio_reviewer_name";
 
@@ -204,7 +205,7 @@ function CommentForm({
         value={website}
         onChange={(e) => setWebsite(e.target.value)}
       />
-      {error && <p className="k-help err">{error}</p>}
+      {error && <ErrorNote>{error}</ErrorNote>}
       <button className="k-btn go" type="submit" disabled={sending || !name.trim() || !body.trim()}>
         {sending ? "Sending…" : "Send comment"}
       </button>

@@ -83,7 +83,7 @@ export default function SpeedPage() {
     >
       <div className="ly-page aiu spd">
         <AnalyticsHead view="speed" aside={opened && <Segments className="aiu-view" label="View" names={VIEWS} value={view.view} onChange={(next) => show({ ...WHOLE_LOG, view: next })} />} />
-        {failed && !data && <EmptyState title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
+        {failed && !data && <EmptyState failed title="Couldn’t load the figures" text="Retrying every 30 seconds." />}
         {data && !opened && (
           <section className="ly-pn aiu-none">
             <EmptyState title="No page was opened yet" query="page_opens" text="Every page you or a reader opens is timed from the first one. Open one and come back." />

@@ -285,7 +285,7 @@ export function AskList({ session, selection, onClose, onAsked = onClose }: { se
     if (view === "sort" && node)
       return tableColumns(node).flatMap((name, column) =>
         (["ascending", "descending"] as const).map((direction) =>
-          row(`${name} ${direction === "ascending" ? "↑" : "↓"}`, act(() => void (sortTable(session, from, column, direction) || session.notify({ icon: "✓", tone: "var(--dim)", text: "Already in that order" }))), direction === "ascending" ? "A to Z" : "Z to A"),
+          row(`${name} ${direction === "ascending" ? "↑" : "↓"}`, act(() => void (sortTable(session, from, column, direction) || session.notify({ icon: "check", tone: "var(--dim)", text: "Already in that order" }))), direction === "ascending" ? "A to Z" : "Z to A"),
         ),
       );
     return null;

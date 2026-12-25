@@ -33,7 +33,6 @@
   .mh { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line2); b { min-inline-size: 0; font-size: 16px; overflow-wrap: anywhere; } > .k-pill { margin-inline-start: auto; } @media (max-width: 560px) { flex-wrap: wrap; row-gap: 6px; > .k-pill { margin-inline-start: 0; } } }
   .mb { padding: 16px 18px; display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
   .mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line2); background: var(--inset); }
-  .err { color: var(--bad); font-size: 13px; }
 }
 .ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
 @media (max-width: 560px) {

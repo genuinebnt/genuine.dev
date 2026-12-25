@@ -6,7 +6,7 @@ import type { Background, OpenPage } from "./context";
 import { refreshJobs } from "./jobsStore";
 import { tellNewTurn } from "./newTurns";
 import { emptyView, reduce, waitingForOwner, type RunView } from "./reducer";
-import { capResetDate, refusalProblem, sentence } from "./messages";
+import { capResetDate, refusalProblem, sentence, type Problem } from "./messages";
 import { getThread, viewFromStored } from "./threads";
 import type { Frame } from "./wire";
 
@@ -101,30 +101,26 @@ export async function followAnswer(run: string, thread: string, { signal, watchi
   return view;
 }
 
-const NO_ANSWER = "The assistant did not answer. Try again.";
-const STOPPED = "Stopped before it answered.";
-const NEEDS_OK = "The assistant needs your OK for something. Open the conversation to answer.";
-
-/** Why a run gave no answer, in words for the owner; null when it did, or is still going. */
-function shortfall(view: RunView): string | null {
-  if (waitingForOwner(view).length > 0) return NEEDS_OK;
-  if (view.status === "failed") return sentence(view.problem ?? { id: "stopped_early" });
-  if (view.status === "paused") return sentence(view.problem ?? { id: "cap_reached", vars: { date: capResetDate(new Date()) } });
-  return view.status === "done" && !view.text.trim() ? NO_ANSWER : null;
+/** Why a run gave no answer; null when it did, or is still going. */
+function shortfall(view: RunView): Problem | null {
+  if (waitingForOwner(view).length > 0) return { id: "needs_your_yes" };
+  if (view.status === "failed") return view.problem ?? { id: "stopped_early" };
+  if (view.status === "paused") return view.problem ?? { id: "cap_reached", vars: { date: capResetDate(new Date()) } };
+  return view.status === "done" && !view.text.trim() ? { id: "no_answer" } : null;
 }
 
 /** The run as an Ask card draws it. */
 export function answerOf(view: RunView, label: string): AnswerState {
-  const message = shortfall(view);
-  if (message) return { phase: "failed", reason: "failed", message, partial: view.text };
+  const problem = shortfall(view);
+  if (problem) return { phase: "failed", reason: "failed", message: sentence(problem), partial: view.text };
   if (view.status === "streaming") return view.text ? { phase: "streaming", label, text: view.text } : { phase: "waiting", label };
   return view.text ? { phase: "done", label, text: view.text } : { phase: "idle" };
 }
 
-/** Why a question never started, in words for the owner. */
-export function notStarted(error: unknown): string {
-  if (error instanceof AgentRefused) return sentence(refusalProblem(error.status, error.message));
-  return sentence({ id: navigator.onLine ? "site_unreachable" : "offline" });
+/** Why a question never started. */
+export function notStarted(error: unknown): Problem {
+  if (error instanceof AgentRefused) return refusalProblem(error.status, error.message);
+  return { id: navigator.onLine ? "site_unreachable" : "offline" };
 }
 
 /**
@@ -135,12 +131,12 @@ export function notStarted(error: unknown): string {
 export async function askAssistant(prompt: string, options: AskOptions, onView?: (view: RunView, thread: string | null) => void): Promise<Asked> {
   const { view, thread } = await followQuestion(prompt, options, onView);
   const problem = shortfall(view) ?? noAnswer(view);
-  if (problem) throw new Error(problem);
+  if (problem) throw new Error(sentence(problem));
   return { text: view.text, thread };
 }
 
-/** Why a run that has ended has no answer to show, in words for the owner; null when it has one, or waits for the owner's yes. */
-export function noAnswer(view: RunView): string | null {
+/** Why a run that has ended has no answer to show; null when it has one, or waits for the owner's yes. */
+export function noAnswer(view: RunView): Problem | null {
   if (waitingForOwner(view).length > 0) return null;
-  return shortfall(view) ?? (view.text.trim() ? null : view.status === "stopped" ? STOPPED : NO_ANSWER);
+  return shortfall(view) ?? (view.text.trim() ? null : { id: view.status === "stopped" ? "stopped_by_you" : "no_answer" });
 }

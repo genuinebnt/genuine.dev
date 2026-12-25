@@ -5,6 +5,7 @@ import { areaProps } from "@/lib/fieldKinds";
 import { useCallback, useEffect, useState } from "react";
 import { addLine, loadStyleSheet, MAX_SHEET_BYTES, readVoice, saveStyleSheet, sheetBytes, sheetFill, sheetSize, voiceSummary, type Voice } from "../../../lib/agent/styleSheet";
 import { failureWords } from "../../../lib/failureWords";
+import ErrorNote from "../../ui/ErrorNote";
 
 /**
  * The style sheet (docs/AGENT-PLAN.md §48, board A12): a short text the assistant always has in front of it, apart from the
@@ -76,7 +77,7 @@ export default function StyleSheetPanel() {
         disabled={saved === null && !failed}
       />
       <Meter flat label="Size" value={sheetSize(draft)} fraction={sheetFill(draft) / 100} color={over ? "var(--bad)" : "var(--vio)"} />
-      {failed && <p className="err" role="alert">{failed}</p>}
+      {failed && <ErrorNote>{failed}</ErrorNote>}
       <div className="a">
         <button type="button" className="k-btn xs go" disabled={busy !== null || !dirty || over} onClick={() => void save()}>Save the sheet</button>
         {dirty && <button type="button" className="k-btn xs ghost" onClick={() => setDraft(saved ?? "")}>Discard changes</button>}

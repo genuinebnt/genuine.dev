@@ -27,7 +27,7 @@ export function PresenceLayer({ session, phone }: { session: EditorSession; phon
     const box = banner.current?.getBoundingClientRect();
     const on = box ? document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) : null;
     if (on && banner.current?.contains(on)) return;
-    notify({ icon: "↺", tone: "var(--vio)", text: `Run ${phase.run} undone`, detail: `${plural(phase.changes, "change")} put back`, action: { label: "Redo", run: () => press("redo") } });
+    notify({ icon: "undo", tone: "var(--vio)", text: `Run ${phase.run} undone`, detail: `${plural(phase.changes, "change")} put back`, action: { label: "Redo", run: () => press("redo") } });
   }, [phase, notify, press]);
 
   return (

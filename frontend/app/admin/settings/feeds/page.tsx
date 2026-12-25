@@ -22,7 +22,7 @@ const ITEMS: { value: FeedItems; label: string }[] = [
 
 /** Settings → Feeds (docs/redesign board 27, M211). */
 export default function FeedsSettingsPage() {
-  const { draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_FEED_SETTINGS, load: fetchFeedSettings, save: saveFeedSettings });
+  const { draft, set, field, reload } = useSettingsForm({ initial: DEFAULT_FEED_SETTINGS, load: fetchFeedSettings.stored, save: saveFeedSettings });
 
   return (
     <SettingsFrame section="feeds">

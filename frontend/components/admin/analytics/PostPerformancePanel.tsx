@@ -65,7 +65,7 @@ export default function PostPerformancePanel({
         <span>{data ? data.title : "Post"}</span>
         <span className="ax-note">{range}</span>
       </h5>
-      {failed && <EmptyState title="Couldn’t load this post" text="Try again in a moment." />}
+      {failed && <EmptyState failed title="Couldn’t load this post" text="Try again in a moment." />}
       {!failed && !data && <p className="k-help" role="status">Loading…</p>}
       {data && (
         <>

@@ -1,5 +1,7 @@
 "use client";
 
+import LineIcon from "./LineIcon";
+
 export type AgentMarkState = "idle" | "thinking" | "working" | "needs-you" | "done";
 
 const STATE_WORD: Record<AgentMarkState, string> = {
@@ -35,7 +37,7 @@ export default function AgentMark({ state, step = 0, steps = 0 }: { state: Agent
         </svg>
       ) : (
         <span className="k-mark-glyph" aria-hidden="true">
-          {state === "done" ? "✓" : "✦"}
+          {state === "done" ? <LineIcon name="check" size={16} /> : "✦"}
         </span>
       )}
       {state === "needs-you" && <i className="k-mark-dot" aria-hidden="true" />}
