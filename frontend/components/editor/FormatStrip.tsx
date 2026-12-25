@@ -12,6 +12,7 @@ import { MenuRow } from "../ui/MenuRow";
 import { Popover } from "./Popover";
 import { TURN_MARKS } from "./turnMarks";
 import type { EditorSession } from "./useEditorSession";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** A strip tool's label, which the rewrite card shows as what produced the change. */
 export type AiAction = string;
@@ -92,10 +93,10 @@ export function FormatStrip({ session, onAi }: { session: EditorSession; onAi: (
   return (
     <div className="tstrip" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
       <button type="button" aria-label="Undo" disabled={off || !state.canUndo} onClick={() => void runAction("editor.undo")}>
-        ↩
+        <LineIcon name="undo" />
       </button>
       <button type="button" aria-label="Redo" disabled={off || !state.canRedo} onClick={() => void runAction("editor.redo")}>
-        ↪
+        <LineIcon name="redo" />
       </button>
       <i />
       <span className="ed-menu">
@@ -218,7 +219,7 @@ export function PhoneToolbar({ session, onContinue }: { session: EditorSession; 
   return (
     <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
       <button type="button" aria-label="Insert" aria-haspopup="dialog" aria-expanded="false" onClick={(event) => void runAction("editor.openInsertMenu", {}, { anchor: event.currentTarget })}>
-        ＋
+        <LineIcon name="plus" />
       </button>
       <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => void runAction("editor.toggleMark", { mark: "bold" })}>
         <b>B</b>
@@ -245,7 +246,7 @@ export function PhoneToolbar({ session, onContinue }: { session: EditorSession; 
         ✦
       </button>
       <button type="button" aria-label="Undo" disabled={!state.canUndo} onClick={() => void runAction("editor.undo")}>
-        ↩
+        <LineIcon name="undo" />
       </button>
     </div>
   );

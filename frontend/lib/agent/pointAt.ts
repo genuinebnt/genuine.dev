@@ -64,15 +64,20 @@ export function matching<Item extends { title: string }>(items: readonly Item[],
 /** What one `@…` stands for: the words of it that go with the message. */
 export type Pointed = { ref: string; text: string; outside: boolean };
 
-/** The post `pointer` names, or the part of it. Null when the post has no such part any more. */
-export function pointedPost(pointer: Pointer, post: PostParts): Pointed | null {
+/**
+ * The post `pointer` names, or the part of it. Null when the post has no such part any more. `place` leaves its words out: it is only
+ * named as where something goes.
+ */
+export function pointedPost(pointer: Pointer, post: PostParts, place = false): Pointed | null {
   const of = `"${post.title}" (${post.status}), slug ${post.slug}`;
-  const place = (what: string, after: string | null) => (after === null ? "" : `\nTo add something right after ${what}, give the tool this as \`after\`: ${JSON.stringify(after)}`);
-  if (pointer.part === null) return { ref: pointer.ref, outside: post.outside, text: `Post ${of}:\n${post.text}${place("the end of the post", post.after)}` };
-  const part = post.parts.find(({ id }) => id === pointer.part);
-  if (!part) return null;
-  const what = part.kind === "section" ? "section" : `${part.kind} block`;
-  return { ref: pointer.ref, outside: post.outside, text: `The ${what}${part.title && ` "${part.title}"`} in the post ${of}:\n${part.text}${place(part.kind === "section" ? "the end of this section" : "this block", part.after)}` };
+  const part = pointer.part === null ? null : post.parts.find(({ id }) => id === pointer.part);
+  if (part === undefined) return null;
+  const what = part?.kind === "section" ? "section" : `${part?.kind} block`;
+  const [name, text, end, after] = part
+    ? [`The ${what}${part.title && ` "${part.title}"`} in the post ${of}`, part.text, part.kind === "section" ? "the end of this section" : "this block", part.after]
+    : [`Post ${of}`, post.text, "the end of the post", post.after];
+  const says = [`${name}${place ? "" : ":"}`, ...(place ? [] : [text]), ...(after === null ? [] : [`To add something right after ${end}, give the tool this as \`after\`: ${JSON.stringify(after)}`])];
+  return { ref: pointer.ref, outside: post.outside, text: says.join("\n") };
 }
 
 /** A series: what it is about and its parts. Their words are not in it; its titles may be someone else's when a part was imported. */
@@ -99,8 +104,8 @@ export function withPointed(pointed: readonly Pointed[], rest?: Background): Bac
   return joined([{ text, outside: pointed.some(({ outside }) => outside) }, rest]);
 }
 
-/** `text` without the pointer, and without the second space its place would leave. */
-export function withoutPointer(text: string, { start, end }: Pointer): string {
+/** `text` without an `@…` or a `/…`, and without the second space its place would leave. */
+export function withoutMark(text: string, { start, end }: { start: number; end: number }): string {
   const before = text.slice(0, start);
   const after = text.slice(end);
   return /(^|\s)$/.test(before) ? before + after.replace(/^ /, "") : before + after;

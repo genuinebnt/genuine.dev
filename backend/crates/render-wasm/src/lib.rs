@@ -380,6 +380,29 @@ pub unsafe extern "C" fn compile_diagram(pointer: *mut u8, len: usize, capacity:
     }
 }
 
+/// A drawing told in steps from a list (`render::diagram::stepped`): the request is `{"spec": {"nodes": [...], "steps": [...]}}`; the
+/// answer is `{"ok": {block, problems}}` (`block` is the `:::step-by-step` to insert) or `{"error": ["what is wrong", ...]}`.
+///
+/// # Safety
+/// As for [`parse`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn compile_stepped(pointer: *mut u8, len: usize, capacity: usize) {
+    #[derive(Deserialize)]
+    struct Request {
+        spec: render::diagram::stepped::SteppedSpec,
+    }
+    let json = unsafe { take_input(pointer, len, capacity) };
+    let answer = serde_json::from_str::<Request>(&json)
+        .map_err(|error| vec![format!("the steps are not the expected JSON: {error}")])
+        .and_then(|request| {
+            render::diagram::stepped::compile(&request.spec).map_err(|error| error.problems)
+        });
+    match answer {
+        Ok(ok) => write_json(&serde_json::json!({ "ok": ok })),
+        Err(problems) => write_json(&serde_json::json!({ "error": problems })),
+    }
+}
+
 /// A `:::flow` read, changed and drawn (`render::diagram::edit`). The request is `{"block": ":::flow ...", "edits": [{"do": "add", ...}]}`;
 /// the answer is `{"ok": {spec, block, outcomes, drawn: {wide, narrow}}}`, with one outcome per edit, or `{"error": ["what is wrong", ...]}`.
 ///

@@ -115,7 +115,7 @@ const editsRunActions = {
 };
 
 /** Characters that stand for a drawing the site has: a cross, dots, chevrons, a triangle, a pencil, two sheets, a pair of arrows. */
-const TYPED_ICON = /^[×✕✖⋯…‹›▾▸▴◂✎⧉⤢⤡]$/;
+const TYPED_ICON = /^(?:[×✕✖⋯…‹›▾▸▴◂✎⧉⤢⤡↑↓←→↩↪↻↺+＋−⋮⌕«»]|⋮⋮)$/;
 
 const drawnIcons = {
   meta: { type: "suggestion", schema: [], messages: { typed: "“{{character}}” as the whole of a button takes its size and weight from whatever font is there: use LineIcon or CloseIcon." } },

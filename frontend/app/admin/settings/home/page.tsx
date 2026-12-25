@@ -12,6 +12,7 @@ import Segmented from "../../../../components/ui/Segmented";
 import { isChanged } from "../../../../lib/admin/settingsDraft";
 import { fetchHomeLayout, saveHomeLayout } from "../../../../lib/siteTheme";
 import { DEFAULT_HOME_LAYOUT, HOME_SECTION_LABELS, type CardStyle, type HomeSection } from "../../../../lib/homeLayout";
+import LineIcon from "@/components/ui/LineIcon";
 
 const STYLES: { value: CardStyle; label: string }[] = [
   { value: "cover", label: "Cover" },
@@ -66,7 +67,7 @@ export default function HomeSettingsPage() {
                       aria-label={`Move ${HOME_SECTION_LABELS[row.key]}, use the arrow keys`}
                       onKeyDown={(e) => moveByKey(e, index, move)}
                     >
-                      ⋮⋮
+                      <LineIcon name="grip" size={14} />
                     </button>
                     <span className="set-name">{HOME_SECTION_LABELS[row.key]}</span>
                     {row.style && (

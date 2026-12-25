@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "../series";
-import { choicesOf, matching, pointedPost, pointedSeries, pointersIn, withPointed, withoutPointer, type PostParts } from "./pointAt";
+import { choicesOf, matching, pointedPost, pointedSeries, pointersIn, withPointed, withoutMark, type PostParts } from "./pointAt";
 
 const post: PostParts = {
   slug: "queue-crash",
@@ -23,7 +23,7 @@ describe("pointersIn", () => {
 
   it("can be taken out of the words again", () => {
     const text = "Draw it in @queue-crash today";
-    expect(withoutPointer(text, only(text))).toBe("Draw it in today");
+    expect(withoutMark(text, only(text))).toBe("Draw it in today");
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { pageCount, pageRange } from "../../lib/pagination";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** Under a list shown a page at a time: which of its rows these are, and the way to the others. */
 export default function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (page: number) => void }) {
@@ -11,7 +12,7 @@ export default function Pager({ page, pageSize, total, onPage }: { page: number;
       <span className="k-cap">{total === 0 ? "Nothing matches" : `${start}–${end} of ${total}`}</span>
       <nav className="k-pg" aria-label="Pages">
         <button type="button" disabled={page === 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-          ←
+          <LineIcon name="left" size={14} />
         </button>
         {pageWindow(page, pages).map((n, i) =>
           n === null ? (
@@ -23,7 +24,7 @@ export default function Pager({ page, pageSize, total, onPage }: { page: number;
           ),
         )}
         <button type="button" disabled={page === pages} onClick={() => onPage(page + 1)} aria-label="Next page">
-          →
+          <LineIcon name="right" size={14} />
         </button>
       </nav>
     </div>

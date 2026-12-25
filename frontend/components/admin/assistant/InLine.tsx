@@ -1,3 +1,4 @@
+import { apart } from "../../../lib/agent/blockAsk";
 import { standingWords } from "../../../lib/agent/waiting";
 import type { RunView } from "../../../lib/agent/reducer";
 import type { Turn } from "./useAssistant";
@@ -13,7 +14,7 @@ export function messageState(turns: Turn[], at: number): "waiting" | "unsent" | 
 export default function InLine({ view, onCancel, onAgain, onResume, prompt }: { view: RunView; prompt: string; onCancel: () => void; onAgain: () => void; /** Lets a paused conversation go on. */ onResume: () => void }) {
   if (view.status === "unsent") {
     return (
-      <button type="button" className="k-btn ag-again" aria-label={`Send it again: ${prompt}`} onClick={onAgain}>
+      <button type="button" className="k-btn ag-again" aria-label={`Send it again: ${apart(prompt).words}`} onClick={onAgain}>
         Send it again
       </button>
     );

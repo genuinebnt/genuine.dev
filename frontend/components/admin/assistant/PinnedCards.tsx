@@ -7,6 +7,7 @@ import { PinnedQuestions } from "./PinnedQuestions";
 import { usePinnedAnswers } from "./usePinnedAnswers";
 import { countAgain, getPins, noPins, pinCard, pinMeta, unpinCard, type Pin, type Pins } from "../../../lib/admin/pins";
 import CloseIcon from "../../ui/CloseIcon";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** How often the numbers are asked for again while the home is open; a card counts on its own schedule behind this. */
 const REFRESH_MS = 60_000;
@@ -119,7 +120,7 @@ function PinCard({ card, busy, onAgain, onUnpin }: { card: Pin; busy: boolean; o
       <span className="m">
         {timed && (
           <button type="button" className="ag-pin-again" data-tip={`Count again · ${card.refresh}`} aria-label={`Count ${card.title} again`} disabled={busy} onClick={onAgain}>
-            <i>↻</i>
+            <LineIcon name="retry" size={12} />
           </button>
         )}
         {pinMeta(card)}

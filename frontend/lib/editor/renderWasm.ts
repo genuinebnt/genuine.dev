@@ -68,6 +68,9 @@ export type DiagramCompiled = {
   block: string;
 };
 
+/** A drawing told in steps (`render::diagram::stepped`): the `:::step-by-step` block, and what a reader would see wrong with it. */
+export type SteppedCompiled = { block: string; problems: DiagramProblem[] };
+
 /** What a `:::flow` says: its boxes and arrows (`render::diagram::Spec`). */
 export type FlowSpec = {
   direction: "right" | "down";
@@ -201,6 +204,8 @@ export type Renderer = {
   cleanSvg(svg: string, words?: { title?: string; desc?: string }): SvgCleaned;
   /** A diagram spec (nodes, edges, direction) laid out and drawn on theme tokens. Returns every problem with the spec as a list when it can't be drawn, so the model can fix them in one round. */
   compileDiagram(spec: unknown): { ok: DiagramCompiled } | { error: string[] };
+  /** Boxes, and the arrows between them at each step, drawn as a `:::step-by-step`. Lists every problem with the list when it can't be drawn. */
+  compileStepped(spec: unknown): { ok: SteppedCompiled } | { error: string[] };
   /** The `:::flow` in `block` with `edits` made, drawn. Lists every problem when the block or an edit cannot be read. */
   editFlow(block: string, edits?: unknown[]): { ok: FlowEdited } | { error: string[] };
   /** Steps (show, hide, dim, move, on ids the drawing has) compiled to stepped frames, a timeline and CSS. Lists every problem when it can't. */
@@ -250,13 +255,14 @@ type Exports = {
   passages(ptr: number, len: number, capacity: number): void;
   clean_svg(ptr: number, len: number, capacity: number): void;
   compile_diagram(ptr: number, len: number, capacity: number): void;
+  compile_stepped(ptr: number, len: number, capacity: number): void;
   edit_flow(ptr: number, len: number, capacity: number): void;
   compile_choreography(ptr: number, len: number, capacity: number): void;
   block_markdown(ptr: number, len: number, capacity: number): void;
   formulas(ptr: number, len: number, capacity: number): void;
 };
 
-type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "calm_motion" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
+type Operation = "parse" | "serialize" | "render" | "set_link_targets" | "codebase_parse" | "codebase_write" | "mend_directives" | "access_issues" | "calm_motion" | "proposal_problems" | "plain_markdown" | "clean_svg" | "compile_diagram" | "compile_stepped" | "edit_flow" | "compile_choreography" | "block_markdown" | "formulas" | "passages";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -318,6 +324,11 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
       const reply = call("compile_diagram", JSON.stringify({ spec }));
       if (reply === "") throw new Error("The renderer couldn't read the diagram.");
       return JSON.parse(reply) as { ok: DiagramCompiled } | { error: string[] };
+    },
+    compileStepped: (spec) => {
+      const reply = call("compile_stepped", JSON.stringify({ spec }));
+      if (reply === "") throw new Error("The renderer couldn't read the steps.");
+      return JSON.parse(reply) as { ok: SteppedCompiled } | { error: string[] };
     },
     compileChoreography: (svg, spec) => {
       const reply = call("compile_choreography", JSON.stringify({ svg, spec }));

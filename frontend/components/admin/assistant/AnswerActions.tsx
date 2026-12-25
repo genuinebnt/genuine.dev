@@ -1,5 +1,6 @@
 "use client";
 
+import { apart } from "../../../lib/agent/blockAsk";
 import { useCopied } from "../../ui/useCopied";
 import { fieldProps } from "@/lib/fieldKinds";
 import { useRouter } from "next/navigation";
@@ -62,7 +63,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
     setExportFailed(false);
     try {
       const { hash } = await exportRun(turn.view.runId);
-      setExported(traceDirective(hash, turn.prompt));
+      setExported(traceDirective(hash, apart(turn.prompt).words));
     } catch {
       setExportFailed(true);
     }
@@ -87,7 +88,7 @@ export default function AnswerActions({ turn, last, onAskAgain, onAim, onReply }
       run: async () => {
         // An idea counts as the owner's own words everywhere, so what may be someone else's stays out of it.
         const answer = (await outside()) ? "" : turn.view.text;
-        void adminCreateIdea(ideaFrom(turn.prompt, answer)).then(
+        void adminCreateIdea(ideaFrom(apart(turn.prompt).words, answer)).then(
           (idea) => showToast({ tone: "ok", text: "Added to your ideas", detail: idea.title, action: { label: "Undo", run: () => void adminDeleteIdea(idea.id) } }),
           () => showToast({ tone: "error", text: "The idea could not be added. Try again." }),
         );

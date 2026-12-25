@@ -421,6 +421,29 @@ const openKept = async (p) => {
   await p.getByRole("option", { name: /Tighten the opening/ }).waitFor();
 };
 
+/** An answer to a message that asked for three blocks: one is in the text, one waits for a yes, and one is still to come. */
+const BLOCKS_ANSWER = [
+  { t: "started", run: "blocks-0", contract: "0.3.0" },
+  { t: "text", text: "Here is the first one.\n\n| Run | p99 |\n|---|---|\n| Before | 410 |\n| After | 71 |\n" },
+  { t: "effect", effect: { effect: "request_owner", call: { id: "b1", tool: "docs.insert_block", args: { slug: "raft-leader-election-walkthrough", after: "Raft exists because Paxos is correct and unreadable", directive: "chart", args: { unit: "ms", title: "p99 commit" }, body: "Run | p99\nBefore | 410\nAfter | 71" } } } },
+];
+const BLOCKS_THREAD = {
+  "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
+  "/api/admin/ai/availability": BELL["/api/admin/ai/availability"],
+  "/api/admin/agent/threads/blocks": {
+    ...CUT_OFF_THREAD, id: "blocks", title: "Three blocks", turns: 1,
+    turns_list: [{ run_id: "blocks-0", prompt: "Show the runs as a /table, the latency as a /chart and the vote as a /sequence in the post on elections", answer: null, status: "running", created_at: "2026-12-24T10:00:00Z" }],
+  },
+};
+const openBlocks = (answer, shown) => async (p) => {
+  await p.route("**/api/admin/agent/runs/blocks-0/events?*", (route) => {
+    if (route.request().url().endsWith("after=0")) void route.fulfill({ contentType: "application/x-ndjson", body: answer.map((frame) => `${JSON.stringify(frame)}\n`).join("") });
+  });
+  await p.reload();
+  await settle(p);
+  await p.locator(shown).first().waitFor();
+};
+
 /** An answer that offers three covers for a post, picked by the post's own words. */
 const COVERS_OFFERED = {
   "/api/admin/ai/features": CUT_OFF["/api/admin/ai/features"],
@@ -560,6 +583,32 @@ const pointAtParts = async (p) => {
   await box.pressSequentially("with @crafting-a-parser-lexer#not-there and @series/crafting-a-parser-in-rust in @crafting-a-parser-lexer#");
   await p.locator(".cz-pt.gone").waitFor();
   await p.getByRole("option", { name: /^All of it/ }).waitFor();
+};
+
+/** A message that asks for two blocks about a post, with something filled in and the menu of one field open. */
+const askForBlocks = async (p) => {
+  const box = p.locator(".cz textarea");
+  await box.fill("Show the latency as a /chart and a retry as a /sequence in @crafting-a-parser-lexer now");
+  await p.locator(".cz-pt").waitFor();
+  const card = p.locator("[data-block='0']");
+  const fields = card.locator(".fs button");
+  const open = async (name) => {
+    if (await fields.first().isVisible()) return fields.filter({ hasText: name }).click();
+    await card.locator(".all").click();
+    await p.getByRole("option", { name }).click();
+  };
+  await open("Data");
+  await p.getByLabel("Paste numbers or rows").fill("a very long name for a measurement 410; the same after 71; at night 96");
+  await p.keyboard.press("Enter");
+  await open("Where");
+  await p.getByRole("option", { name: "End of the post" }).waitFor();
+};
+
+/** Every kind of block `/` offers, with the commands under them. */
+const everyBlock = async (p) => {
+  await p.locator(".cz textarea").pressSequentially("/");
+  await p.getByRole("option", { name: /^All \d+ blocks$/ }).click();
+  await p.getByRole("option", { name: /^\/plan(?!-)/ }).waitFor();
 };
 
 /** The pages where a festival has drawings of its own besides Home, and the admin's. */
@@ -773,6 +822,10 @@ export const SCREENS = [
   }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
   admin("assistant-pointing", "/admin/assistant", { mock: HEARING, open: pointAtParts }),
+  admin("assistant-asking", "/admin/assistant", { mock: HEARING, open: askForBlocks }),
+  admin("assistant-every-block", "/admin/assistant", { mock: HEARING, open: everyBlock }),
+  admin("assistant-blocks-coming", "/admin/assistant", { mock: BLOCKS_THREAD, storage: { "genuine:assistant.thread": "blocks" }, open: openBlocks(BLOCKS_ANSWER.slice(0, 1), ".ag-place.wait .cz-pic") }),
+  admin("assistant-blocks-made", "/admin/assistant", { mock: BLOCKS_THREAD, storage: { "genuine:assistant.thread": "blocks" }, open: openBlocks(BLOCKS_ANSWER, ".ag-place .ag-drawn .nv-render *") }),
   admin("assistant-listening", "/admin/assistant", {
     mock: HEARING,
     open: async (p) => {

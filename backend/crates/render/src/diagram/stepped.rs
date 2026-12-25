@@ -9,7 +9,9 @@ use serde::{Deserialize, Serialize};
 
 use super::layout::{self, Layout, ROOMY, label_size, wrap};
 use super::verify::{Problem, verify};
-use super::{COLUMN_WIDTH, EdgeSpec, NodeSpec, PHONE_WIDTH, Spec, SpecError, emit, running_down, validate};
+use super::{
+    COLUMN_WIDTH, EdgeSpec, NodeSpec, PHONE_WIDTH, Spec, SpecError, emit, running_down, validate,
+};
 
 const MIN_STEPS: usize = 2;
 const MAX_STEPS: usize = 12;
@@ -75,7 +77,11 @@ pub fn compile(told: &SteppedSpec) -> Result<Stepped, SpecError> {
         block.push_str(&frame(&whole, &wide, &told.steps, at));
         if let Some(narrow) = &narrow {
             let phone = frame(&whole, narrow, &told.steps, at);
-            let _ = write!(block, "\n{}", phone.replacen("<svg", "<svg data-for=\"phone\"", 1));
+            let _ = write!(
+                block,
+                "\n{}",
+                phone.replacen("<svg", "<svg data-for=\"phone\"", 1)
+            );
         }
         block.push_str("\n:::\n");
     }
@@ -265,7 +271,11 @@ mod tests {
             .filter(|issue| issue.severity != Severity::Note)
             .collect();
 
-        assert!(rendered.diagnostics.is_empty(), "{:?}", rendered.diagnostics);
+        assert!(
+            rendered.diagnostics.is_empty(),
+            "{:?}",
+            rendered.diagnostics
+        );
         assert!(audit.is_empty(), "{audit:?}");
         assert!(rendered.html.contains("pl-step"));
     }
@@ -286,7 +296,12 @@ mod tests {
         ))
         .unwrap_err();
 
-        for part in ["2 to 12 steps", "caption of step 1", "`c`, which is not a box", "a node `b`"] {
+        for part in [
+            "2 to 12 steps",
+            "caption of step 1",
+            "`c`, which is not a box",
+            "a node `b`",
+        ] {
             assert!(error.to_string().contains(part), "{part}: {error}");
         }
     }

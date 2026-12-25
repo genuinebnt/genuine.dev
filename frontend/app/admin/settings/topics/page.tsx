@@ -30,6 +30,7 @@ import { Select } from "@/components/ui/Select";
 import BulkEditWithAi from "../../../../components/admin/editAi/BulkEditWithAi";
 import EditWithAi from "../../../../components/admin/editAi/EditWithAi";
 import CloseIcon from "../../../../components/ui/CloseIcon";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -339,7 +340,7 @@ function StartHere({
                 <span className="n">{i + 1}</span>
                 <span className={titleOf(slug) ? undefined : "gone"}>{titleOf(slug) ?? `${slug} (not published)`}</span>
                 <button type="button" className="x" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                  ↑
+                  <LineIcon name="up" size={14} />
                 </button>
                 <button
                   type="button"
@@ -348,7 +349,7 @@ function StartHere({
                   disabled={i === picked.length - 1}
                   onClick={() => move(i, i + 1)}
                 >
-                  ↓
+                  <LineIcon name="down" size={14} />
                 </button>
                 <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
                   <CloseIcon size={14} />

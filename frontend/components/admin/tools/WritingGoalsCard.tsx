@@ -12,6 +12,7 @@ import {
 } from "../../../lib/admin/authorTools";
 import { failureReason } from "../../../lib/admin/client";
 import { useSiteChanges } from "../../../hooks/useSiteChanges";
+import LineIcon from "@/components/ui/LineIcon";
 
 const MARK_CLASS: Record<WeekMark, string> = { published: "y", drafted: "p", missed: "", current: "n" };
 const MARK_LABEL: Record<WeekMark, string> = {
@@ -89,11 +90,11 @@ export default function WritingGoalsCard() {
       <div className="at-goal-set">
         <span className="k-cap">Goal</span>
         <button type="button" className="k-btn xs" aria-label="One post fewer a month" disabled={!stats || goal <= 1} onClick={() => void setGoal(goal - 1)}>
-          −
+          <LineIcon name="minus" size={12} />
         </button>
         <b>{goal}</b>
         <button type="button" className="k-btn xs" aria-label="One post more a month" disabled={!stats || goal >= MAX_GOAL} onClick={() => void setGoal(goal + 1)}>
-          +
+          <LineIcon name="plus" size={12} />
         </button>
         <span className="k-cap">posts a month</span>
       </div>
