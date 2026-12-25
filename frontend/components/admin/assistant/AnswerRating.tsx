@@ -85,7 +85,7 @@ export function WhyRated({ rating, onRate, onClose }: Props) {
 
   return (
     <div
-      className="why"
+      className="ag-why"
       ref={box}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
