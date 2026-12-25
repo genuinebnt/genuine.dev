@@ -54,8 +54,8 @@ export function props(paint: Paints, { line, skin, lamp }: { line: Rgb; skin: Rg
   const cord = (g: Pen, [x1, y1]: readonly [number, number], [x2, y2]: readonly [number, number], slack: number, t: number | null, { every = 7, size = 1.15, tints = COLOURED }: { every?: number; size?: number; tints?: readonly Rgb[] } = {}) => {
     const n = Math.max(2, Math.round(Math.hypot(x2 - x1, y2 - y1) / every));
     const on = (u: number) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + slack * 4 * u * (1 - u)] as const;
+    draw(g, `M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + slack * 2} ${x2} ${y2}`, 0.5, c(line, 0.62, 0.36));
     if (t === null) {
-      draw(g, `M${x1} ${y1}Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + slack * 2} ${x2} ${y2}`, 0.5, c(line, 0.7, 0.4));
       for (let i = 1; i < n; i++) disc(g, ...on(i / n), size * 0.8, shine(tints[i % tints.length], light ? 0.95 : 0.55), 0);
       return;
     }

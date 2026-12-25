@@ -7,18 +7,22 @@ import { festive } from "./brush";
 
 /** The hill falls from right to left: how high its snow is at x. Those who come down keep to the near side of it, those who go up to the far side. */
 const hill = (x: number) => -5 - 58 * smooth((x + 70) / 250) - Math.sin(x * 0.045) * 1.6 * smooth((x + 60) / 90);
-const NEAR = 7;
+const NEAR = 13;
+/** The rise with the village on it, far behind. */
+const rise = (x: number) => -20 - Math.sin(x * 0.012 + 2) * 12;
 /** A low bank in front of it, for those who are still at their first lesson. */
 const bank = (x: number) => 3 - 13 * smooth((x - 26) / 120) - Math.sin(x * 0.06) * 0.7;
 const slope = (x: number) => Math.atan2(hill(x + 2) - hill(x - 2), 4);
 /** The rope with handles that takes everyone back up, between two wheels. */
 const ROPE = { from: -46, to: 176, high: 16, every: 37 };
-/** Ways down, each with its own time in seconds; every one goes evenly into a minute. */
+/** Ways down: they come over the top from the right, and are out of sight behind the snow fort. Three share the lane and keep their distance; the fourth needs twice as long and keeps to its far side. */
+const TOP = 238;
+const FORT = { x: -204, w: 66 };
 const RUNS = [
-  { from: 168, to: -26, takes: 15, starts: 0, who: 0, on: "sledge" },
-  { from: 160, to: -58, takes: 20, starts: 7, who: 3, on: "skis" },
-  { from: 150, to: -140, takes: 12, starts: 4, who: 6, on: "tyre" },
-  { from: 166, to: 40, takes: 30, starts: 12, who: 1, on: "falls" },
+  { takes: 15, starts: 0, who: 0, on: "sledge" },
+  { takes: 15, starts: 5, who: 6, on: "tyre" },
+  { takes: 15, starts: 10, who: 3, on: "skis" },
+  { takes: 30, starts: 12, who: 1, on: "falls" },
 ] as const;
 /** Lanterns on sticks along the way down, on its near side. */
 const LANTERNS = [150, 112, 74, 36, -2, -38] as const;
@@ -59,8 +63,8 @@ export const nurserySlope: MakeOwnPage = (look) => {
   };
   /** The hut at the top where one gets warm again. */
   const hut = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
-    box(g, 26, -34, 7, 14, c(ink.stone, 0.9, 0.6));
-    snowOn(g, "M25.4-34L33.6-34", 2);
+    box(g, 13, -40, 7, 18, c(ink.stone, 0.9, 0.6));
+    snowOn(g, "M12.4-40L20.6-40", 2);
     plate(g, -22, -18, 44, 20, 0.6, wood(0.95), 0.6);
     for (let v = -14; v < 0; v += 4) draw(g, `M-22 ${v}L22 ${v}`, 0.45, shine(ink.bark, 0.6));
     form(g, "M-30-16L0-37L30-16Z", wood(0.84), 0.6);
@@ -82,7 +86,7 @@ export const nurserySlope: MakeOwnPage = (look) => {
     draw(g, "M-2-16.4L-4-11", 1.8, c(tint, 0.95, 0.86));
   });
   const hat = (g: Pen, x: number, s: number, up = 0, turn = 0) => at(g, x, hill(x) + 1 - (21.6 + up) * s, s, () => form(g, "M-3.4 0L-2.8-6L3.4-6L3.4 0ZM-5.2-.4L5.2-.4L5.2.8L-5.2.8Z", c(ink.line, 0.9, 0.34), 0.4), turn);
-  const lanternFoot = (x: number) => hill(x) + 15;
+  const lanternFoot = (x: number) => Math.min(1, hill(x) + 19);
   const lantern = (g: Pen, x: number) => {
     const y = lanternFoot(x);
     draw(g, `M${x} ${y + 1}L${x} ${y - 9}`, 1, wood(1));
@@ -109,50 +113,75 @@ export const nurserySlope: MakeOwnPage = (look) => {
     somebody(g, -1, 0, 17, wool[who], { lean: bent, near: arms, far: arms * 0.7, step: 0.12 });
     draw(g, "M4.4-7L-3 .2M3.4-7.4L-6 0", 0.6, c(ink.line, 0.8, 0.6));
   };
-  const lane = (x: number, on?: string) => hill(x) + NEAR + (on === "tyre" ? 2 : 0);
-  /** One of them on their way. `u` from 0 at the top to 1 when they have come to a stop. */
+  const lane = (x: number, on?: string) => Math.min(-1.4, hill(x) + (on === "falls" ? NEAR - 6 : NEAR));
+  /** How far somebody has come, from 0 to 1. */
+  const shareOf = (r: (typeof RUNS)[number], t: number) => ((((t - r.starts) / r.takes) % 1) + 1) % 1;
+  const along = (u: number) => TOP + (FORT.x + 24 - TOP) * (u * 0.7 + smooth(u) * 0.3);
+  const spray = (g: Pen, x: number, y: number, t: number, k: number) => {
+    for (let i = 0; i < 5; i++) {
+      const v = ((t / 60) * 100 + i / 5) % 1;
+      disc(g, x + v * 13 * k, y - Math.sin(v * Math.PI) * 6 * k, 0.5 + v * 1.3 * k, light ? shine(ink.shade, 0.8 * (1 - v)) : `rgba(226,234,250,${0.7 * (1 - v)})`, 0);
+    }
+  };
+  const ski = (g: Pen, x: number, y: number, turn: number) => at(g, x, y, 1, () => (g.scale(-1, 1), draw(g, "M-9 0L8 0q2.4-.2 3-2", 1.1, c(ink.blue, 0.95, 0.86))), turn);
+  /** Halfway one ski goes its own way. Its owner looks after it for a while, and then goes down as well, sitting. */
+  const falls = (g: Pen, t: number, r: (typeof RUNS)[number]) => {
+    const u = shareOf(r, t);
+    const [over, on] = [0.3, 0.56];
+    const down = 118;
+    const x = u < over ? TOP + (down - TOP) * (u / over) ** 1.2 : u < on ? down : down + (FORT.x + 20 - down) * ((u - on) / (1 - on)) ** 1.5;
+    const y = lane(x, r.on);
+    if (u < over) {
+      const wild = u / over;
+      spray(g, x + 9, lane(x + 9, r.on), t, 0.7);
+      at(g, x, y, 1, () => (g.scale(-1, 1), skier(g, r.who, 0.03 + Math.sin((t / 60) * TAU * 86) * 0.03 * wild, 1.3 + Math.sin((t / 60) * TAU * 104) * 0.6 * wild)), slope(x));
+      return;
+    }
+    const gone = down - 8 - 250 * ((u - over) / 0.2) ** 1.5;
+    if (gone > FORT.x + 20) ski(g, gone, lane(gone, r.on), slope(gone));
+    const slides = u > on;
+    if (slides) spray(g, x + 6, y, t, 0.5);
+    ski(g, x - 4, y + 0.4, slope(x));
+    at(g, x + 2, y + 1.4, 1, () => somebody(g, 0, 0, -17, wool[r.who], { sits: true, near: slides ? 2 : 1.1, far: slides ? 1.9 : 0.3, lean: -0.05 }), slope(x) * (slides ? 0.8 : 0));
+    if (!slides) for (let i = 0; i < 3; i++) {
+      const a = (t / 60) * TAU * 40 + (i * TAU) / 3;
+      disc(g, x + 1 + Math.cos(a) * 5, y - 16 + Math.sin(a) * 1.4, 0.7, c(ink.gold, 0.98, 0.95), 0);
+    }
+  };
   const run = (g: Pen, r: (typeof RUNS)[number], t: number, from: number) => {
-    const u = ((((t - r.starts) / r.takes) % 1) + 1) % 1;
-    const seen = smooth(u * 14) * smooth((1 - u) * 12);
-    if (seen < 0.02) return;
-    const go = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2;
-    const x = r.from + (r.to - r.from) * (u * 0.35 + go * 0.65);
-    if (x < from) return;
-    g.save();
-    g.globalAlpha = seen;
-    const tilt = slope(x);
-    const hop = r.on === "tyre" ? Math.abs(Math.sin(u * 26)) * 2.4 * Math.sin(u * Math.PI) : 0;
-    // Snow that is thrown up behind them.
-    const fast = Math.sin(u * Math.PI);
-    if (r.on !== "falls" || u < 0.5)
-      for (let i = 0; i < 5; i++) {
-        const k = (t * 1.7 + i / 5) % 1;
-        disc(g, x + 9 + k * 13 * fast, lane(x + 9) - Math.sin(k * Math.PI) * 6 * fast, 0.5 + k * 1.3 * fast, light ? shine(ink.shade, 0.8 * (1 - k)) : `rgba(226,234,250,${0.7 * (1 - k)})`, 0);
-      }
-    if (r.on === "falls") {
-      // Halfway, one ski goes its own way. The rest is spent sitting in the snow.
-      const over = smooth((u - 0.44) / 0.07);
-      if (over < 0.5) at(g, x, lane(x), 1, () => (g.scale(-1, 1), skier(g, r.who, 0.03 + Math.sin(t * 9) * 0.03, 1.3 + Math.sin(t * 11) * 0.5)), tilt);
+    if (r.on === "falls") return falls(g, t, r);
+    const u = shareOf(r, t);
+    const x = along(u);
+    if (x < from - 20) return;
+    const hop = r.on === "tyre" ? Math.abs(Math.sin(u * 26)) * 2.6 * Math.sin(u * Math.PI) : 0;
+    spray(g, x + 9, lane(x + 9), t, Math.sin(u * Math.PI));
+    at(g, x, lane(x) - hop, 1, () => {
+      g.scale(-1, 1);
+      if (r.on === "sledge") sledge(g, r.who, 3);
+      else if (r.on === "skis") skier(g, r.who, 0.06 + Math.sin((t / 60) * TAU * 32) * 0.015, 0.8);
       else {
-        somebody(g, x + 2, lane(x) + 1.6, -17, wool[r.who], { sits: true, near: 0.9 + Math.sin((t / 6) * 5 * TAU) * 0.3, far: 1.4, lean: -0.06 });
-        for (const [dx, a] of [[-11, -1.1], [13, 0.5]]) at(g, x + dx, lane(x + dx) - 5, 1, () => draw(g, "M-8 0L7 0q2.4-.2 3-2", 1.1, c(ink.blue, 0.95, 0.86)), a);
-        for (let i = 0; i < 3; i++) {
-          const a = (t / 60) * TAU * 40 + (i * TAU) / 3;
-          disc(g, x + 1 + Math.cos(a) * 5, lane(x) - 15.4 + Math.sin(a) * 1.4, 0.7, c(ink.gold, 0.98, 0.95), 0);
-        }
+        disc(g, 0, -2.4, 9.4, c(ink.line, 0.9, 0.36), 0.6, 3);
+        disc(g, 0, -3.4, 5, c(ink.gold, 0.94, 0.84), 0.4, 1.3);
+        somebody(g, -1, 0, 15, wool[r.who], { sits: true, near: 2, far: 2.2, lean: -0.05 + Math.sin(u * 20) * 0.03 });
       }
-    } else
-      at(g, x, lane(x, r.on) - hop, 1, () => {
-        g.scale(-1, 1);
-        if (r.on === "sledge") sledge(g, r.who, 3);
-        else if (r.on === "skis") skier(g, r.who, 0.07, 0.8);
-        else {
-          disc(g, 0, -2.4, 9.4, c(ink.line, 0.9, 0.36), 0.6, 3);
-          disc(g, 0, -3.4, 5, c(ink.gold, 0.94, 0.84), 0.4, 1.3);
-          somebody(g, -1, 0, 15, wool[r.who], { sits: true, near: 2, far: 2.2, lean: -0.05 + Math.sin(u * 20) * 0.03 });
-        }
-      }, (r.on === "tyre" ? Math.sin(u * 22) * 0.14 : 0) + tilt);
-    g.restore();
+    }, (r.on === "tyre" ? Math.sin(u * 22) * 0.14 : 0) + slope(x) * (lane(x) < -1.5 ? 1 : 0.2));
+  };
+  /** The fort: snow bricks, a flag, and somebody small who defends it. It is nearer than the lane. */
+  const fort = (g: Pen, t: number) => {
+    const { x, w } = FORT;
+    const throws = ((t / 60) * 20) % 1;
+    somebody(g, x + 14, -5, -15, wool[3], { up: true, near: 1.1 + Math.sin(throws * Math.PI) * 0.9, far: 0.8 });
+    somebody(g, x + 40, -6, -14, wool[6], { up: true, near: 1.4, far: 1.2 });
+    draw(g, `M${x + w - 5} -16L${x + w - 5} -37`, 1, wood(1));
+    const wave = Math.sin((t / 60) * TAU * 20) * 1.2;
+    form(g, `M${x + w - 5} -37Q${x + w - 10} ${-37 + wave} ${x + w - 17} ${-34 + wave}L${x + w - 5} -29Z`, c(ink.red, 0.95, 0.8), 0.4);
+    const brick = light ? "rgb(236,243,252)" : "rgb(150,166,204)";
+    const seam = light ? shine(ink.shade, 0.9) : "rgb(98,114,158)";
+    form(g, `M${x - 3} 3L${x} -13L${x + 6} -13L${x + 6} -17L${x + 14} -17L${x + 14} -13L${x + 24} -13L${x + 24} -17L${x + 32} -17L${x + 32} -13L${x + 43} -13L${x + 43} -17L${x + 51} -17L${x + 51} -13L${x + 58} -13L${x + 58} -17L${x + w} -17L${x + w + 4} 3Z`, brick, 0.5);
+    for (const [k, y] of [[0, -9], [1, -4.6], [0, -0.2]] as const) {
+      draw(g, `M${x - 1} ${y}L${x + w + 1} ${y}`, 0.6, seam);
+      for (let v = x + 5 + k * 5; v < x + w; v += 10) draw(g, `M${v} ${y - 4.2}L${v} ${y}`, 0.6, seam);
+    }
   };
 
   const rope = (x: number) => hill(x) - ROPE.high;
@@ -169,10 +198,14 @@ export const nurserySlope: MakeOwnPage = (look) => {
         stars(g, from, RIGHT, -60);
         peaks(g, from);
         // Two rises behind, blue with distance, and the wood on them.
-        land(g, from, RIGHT, (x) => -22 - Math.sin(x * 0.012 + 2) * 12, 0, light ? "rgb(214,226,244)" : shine(ink.shade, 0.42));
+        land(g, from, RIGHT, (x) => rise(x) - 2, 0, light ? "rgb(214,226,244)" : shine(ink.shade, 0.42));
         const q = seeded(6);
-        for (let x = -880; x < RIGHT; x += 9 + q() * 16) if (x > from) fir(g, seeded(Math.round(x + 900)), x, -20 - Math.sin(x * 0.012 + 2) * 12, 14 + q() * 14, pick(0.44, 0.34));
-        for (const [x, y, s] of [[-214, -14, 0.62], [-266, -18, 0.56], [-318, -22, 0.6], [-560, -24, 0.64], [-620, -18, 0.54]] as const) if (x > from) hut(g, x, y, s);
+        for (let x = -880; x < RIGHT; x += 9 + q() * 16) if (x > from) fir(g, seeded(Math.round(x + 900)), x, rise(x), 14 + q() * 14, pick(0.44, 0.34));
+        for (const [x, s] of [[-222, 0.62], [-272, 0.56], [-322, 0.6], [-560, 0.64], [-618, 0.54]] as const) if (x > from) {
+          // Each on a drift of its own, in front of the trees.
+          disc(g, x, rise(x) + 5.4, 40 * s, light ? "rgb(226,235,248)" : "rgb(98,116,164)", 0, 6);
+          hut(g, x, rise(x) + 3, s);
+        }
         snowfield(g, from, RIGHT, hill, 4);
         // The lane they have made, and what the others left in the snow.
         for (const [d, w] of [[2.6, 1.3], [5, 0.9], [9, 1.1]] as const) {
@@ -180,9 +213,9 @@ export const nurserySlope: MakeOwnPage = (look) => {
           for (let x = 168; x > -130; x -= 8) line += `${line ? "L" : "M"}${x} ${(hill(x) + d + Math.sin(x * 0.03 + d) * 0.8).toFixed(1)}`;
           draw(g, line, w, light ? "rgba(170,194,226,.8)" : "rgba(90,110,160,.5)");
         }
-        for (let i = 0; i < 9; i++) draw(g, `M${-160 - i * 34} ${3 + (i % 3)}q12-2 26 0`, 0.8, light ? "rgba(170,194,226,.7)" : "rgba(90,110,160,.45)");
+        for (let i = 0; i < 9; i++) draw(g, `M${-230 - i * 34} ${3 + (i % 3)}q12-2 26 0`, 0.8, light ? "rgba(170,194,226,.7)" : "rgba(90,110,160,.45)");
         hut(g, 206, hill(206) + 1, 0.96);
-        for (const [x, h] of [[-30, 34], [-150, 44], [-172, 32], [-350, 46], [-376, 34], [-470, 40], [-500, 50], [-690, 42]] as const) if (x > from) fir(g, seeded(Math.abs(x)), x, hill(x) + 1.4, h, pick(0.74, 0.48));
+        for (const [x, h] of [[-30, 34], [-236, 40], [-350, 46], [-376, 34], [-470, 40], [-500, 50], [-690, 42]] as const) if (x > from) fir(g, seeded(Math.abs(x)), x, hill(x) + 1.4, h, pick(0.74, 0.48));
         for (const x of [ROPE.from, ROPE.to]) wheel(g, x);
         if (!light) for (const x of LANTERNS) (pool(g, x, lanternFoot(x) + 1, 26, ink.lamp, 0.62, 7), glow(g, x, lanternFoot(x) - 11, 15, ink.lamp, 0.5));
         pool(g, SNOWMAN - 3, hill(SNOWMAN) + 1, 13, pick([86, 100, 158], [10, 12, 34]), pick(0.34, 0.5));
@@ -200,14 +233,14 @@ export const nurserySlope: MakeOwnPage = (look) => {
         plate(g, 80, bank(84) - 5, 15, 2, 0.5, wood(1), 0.4);
         draw(g, `M82.4 ${bank(84) - 3}l0 4M92.6 ${bank(84) - 3}l0 4`, 1.3, wood(0.9));
         // Those who watch, and the one who shows how it is done.
-        somebody(g, -98, hill(-98), 13, wool[3], { near: 1.7, far: 1.2, step: 0.1 });
-        somebody(g, 186, hill(186), -20, wool[2], { near: 1.1, far: 0.2 });
-        somebody(g, -84, hill(-84), 20, wool[4], { near: 1.6, far: 0.4 });
-        somebody(g, 87, bank(87) - 0.4, -20, wool[5], { sits: true, near: 1.35, far: 1.2 });
-        for (const [x, s, i, near] of [[-190, 19, 1, 0.3], [-200, 13, 6, 1.4], [-298, -18, 5, 0.8], [-396, 13, 0, 1.6], [-530, 18, 2, 0.3], [-540, 12, 3, 1.3]] as const) if (x > from) somebody(g, x, hill(x), s, wool[i], { near, step: 0.4 });
+        somebody(g, -97, hill(-97) - 3, 13, wool[2], { near: 1.7, far: 1.2, step: 0.1 });
+        somebody(g, 186, hill(186), -20, wool[5], { near: 1.1, far: 0.2 });
+        somebody(g, -84, hill(-84) - 3, 20, wool[4], { near: 1.6, far: 0.4 });
+        somebody(g, 87, bank(87) - 0.4, -20, { ...wool[1], hat: "bobble", hatInk: ink.red }, { sits: true, near: 1.35, far: 1.2 });
+        for (const [x, s, i, near] of [[-298, -18, 5, 0.8], [-396, 13, 0, 1.6], [-530, 18, 2, 0.3], [-540, 12, 3, 1.3]] as const) if (x > from) somebody(g, x, hill(x), s, wool[i], { near, step: 0.4 });
       },
       moves: (g, t, from) => {
-        steam(g, 206 + 28.6, hill(206) - 33, 18, t, 12, 1, 0.5);
+        steam(g, 206 + 16, hill(206) - 39, 18, t, 12, 1, 0.5);
         // The rope comes down over their heads and goes up at their hands.
         const span = ROPE.to - ROPE.from;
         for (const lift of [0, -7]) {
@@ -233,12 +266,11 @@ export const nurserySlope: MakeOwnPage = (look) => {
         for (const r of RUNS) run(g, r, t, from);
         // The lanterns are on this side of all that comes down.
         for (const x of LANTERNS) lantern(g, x);
-        // The tyre never stops in time, and the snowman lifts his hat to it.
-        const tyre = RUNS[2];
-        const bump = ((((t - tyre.starts) / tyre.takes) % 1) + 1) % 1;
-        const hop = smooth((bump - 0.8) / 0.03) * smooth((0.9 - bump) / 0.05);
-        const askew = smooth((bump - 0.82) / 0.05) * smooth((0.99 - bump) / 0.02) + smooth((0.4 - bump) / 0.1) * smooth(bump * 60);
-        hat(g, SNOWMAN + askew * 1.4, 1.05, hop * 5.6, askew * 0.3);
+        // To the one in the tyre the snowman lifts his hat.
+        const passed = SNOWMAN + 16 - along(shareOf(RUNS[1], t));
+        const hop = smooth(passed / 10) * smooth((44 - passed) / 26);
+        hat(g, SNOWMAN + hop * 1.6, 1.05, hop * 6, hop * 0.34);
+        fort(g, t);
         // First the teacher, then one after the other: arms out, knees bent, and up again.
         const lesson = (t / LESSON.every) % 1;
         const does = (late: number) => {
@@ -256,10 +288,8 @@ export const nurserySlope: MakeOwnPage = (look) => {
         LESSON.pupils.forEach((x, i) => inPlough(x, -16 + (i % 2) * 2, [3, 6, 0][i], 0.2 + i * 0.12, 1 + i));
         cord(g, [-66, hill(-66) - 32], [ROPE.from, rope(ROPE.from) - 6], 4, t, { tints: CANDLES });
         if (from < -240) (cord(g, [-440, -33], [-236, -36], 12, t, { tints: CANDLES }), cord(g, [-596, -33], [-440, -33], 10, t, { tints: CANDLES }));
-        // One small ball after the other goes to and fro at the foot of the hill.
-        const v = ((t / 60) * 20) % 1;
-        const bx = -120 - v * 66;
-        if (bx > from) disc(g, bx, -14 - Math.sin(v * Math.PI) * 14, 1.4, white, 0.3);
+        const v = (((t / 60) * 20) % 1) * 1.6 - 0.6;
+        if (v > 0) disc(g, FORT.x + 6 - v * 70, -17 - Math.sin(v * Math.PI) * 13, 1.4, white, 0.3);
         flakes(g, from, RIGHT, t, 4, 26);
       },
     },
