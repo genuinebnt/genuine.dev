@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The heights of the street, of the line that crosses the shaft, and of the hall under it. */
 const STREET = -104;

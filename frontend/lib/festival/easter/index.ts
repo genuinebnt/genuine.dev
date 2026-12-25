@@ -1,5 +1,5 @@
 import { fitIn } from "../adrift";
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -41,7 +41,7 @@ const comingSunday = () => {
 };
 
 /** Grass along every edge, with daisies and painted eggs in it. Point at a card and a chick looks over. */
-export const easter: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = easterAlive(look);
   const strip = onStrip(easterStrip(look));
   const { light, tone } = look;
@@ -324,7 +324,6 @@ export const easter: MakeCostume = (look, moving) => {
     ring: nestRing,
     tools: eggButton,
     strip,
-    place: ONE_SCENE,
     shelf: garden.besideTitle,
     lost: garden.downTheHole,
     empty: garden.downTheHole,
@@ -452,3 +451,5 @@ export const easter: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const easter: Theme = { make, pages: ONE_SCENE };

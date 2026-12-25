@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
@@ -23,7 +23,7 @@ import { tools } from "./tools";
 const PERIOD = 12;
 
 /** Cherry blossom: petals settle on every edge, and lift again when a reader points at one. */
-export const spring: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = springAlive(look);
   const strip = onStrip(springStrip(look));
   const { light, tone } = look;
@@ -225,7 +225,6 @@ export const spring: MakeCostume = (look, moving) => {
     ring: branchRing,
     tools: lanternButton,
     strip,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, grounds.besideTitle(part), moving, smaller(petals, 9, 0.8)),
     lost: grounds.adrift,
     empty: grounds.adrift,
@@ -307,3 +306,5 @@ export const spring: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const spring: Theme = { make, pages: ONE_SCENE };

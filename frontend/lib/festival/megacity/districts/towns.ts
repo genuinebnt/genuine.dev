@@ -1,8 +1,9 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import { lens } from "../lens";
 import type { Town } from "../town";
 import { settlements } from "./settlements";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The road out of the city, from a bridge 13 metres over it. */
 const see = lens({ x: 92, y: -52, focus: 200, high: 13 });

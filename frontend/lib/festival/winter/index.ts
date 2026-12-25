@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
@@ -41,7 +41,7 @@ const clearIce =
     !element.matches("table, :has(table)") && isBare({ x: x - BADGE_FRAME, y: y - BADGE_FRAME, w: w + BADGE_FRAME * 2, h: h + BADGE_FRAME * 2 });
 
 /** A frozen lake, and frost on everything that has an edge. It melts where a reader points. */
-export const winter: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = winterAlive(look);
   const strip = onStrip(winterStrip(look));
   const own = ownOf("winter", look);
@@ -278,7 +278,6 @@ export const winter: MakeCostume = (look, moving) => {
     rule: lines[own.line],
     ring: iceRing,
     tools: snowGlobe,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, lakeside.besideTitle(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     lost: hut.nobodyIn,
     empty: hut.nobodyIn,
@@ -393,3 +392,5 @@ export const winter: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const winter: Theme = { make, pages: ONE_SCENE };

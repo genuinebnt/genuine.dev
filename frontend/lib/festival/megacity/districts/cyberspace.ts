@@ -1,9 +1,10 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import { mix } from "../inks";
 import { lens } from "../lens";
 import { netrunner } from "../netrunner";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** Cyberspace has a floor without an end, and everything on it runs towards one point. In metres. */
 const see = lens({ x: 34, y: -66, focus: 210, high: 26 });

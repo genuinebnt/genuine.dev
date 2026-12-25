@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
+import { RIGHT } from "../../vista";
 import { mix } from "../inks";
 import type { Town } from "../town";
-import { RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 const BOLD = "ui-sans-serif, system-ui, 'Helvetica Neue', Arial, sans-serif";
 const SERIF = "ui-serif, Georgia, 'Times New Roman', serif";

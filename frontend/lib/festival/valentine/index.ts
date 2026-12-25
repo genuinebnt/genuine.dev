@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -26,7 +26,7 @@ const PERIOD = 12;
 const ROSE = { wide: 66, tall: 13, air: 6 };
 
 /** Swans, roses, and petals on everything. Point at a card and a letter looks out from behind it. */
-export const valentine: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = valentineAlive(look);
   const strip = onStrip(valentineStrip(look));
   const own = ownOf("valentine", look);
@@ -301,7 +301,6 @@ export const valentine: MakeCostume = (look, moving) => {
     ring: roseRing,
     tools: seal,
     strip,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65)),
     lost: garden.undelivered,
     empty: garden.undelivered,
@@ -407,3 +406,5 @@ export const valentine: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const valentine: Theme = { make, pages: ONE_SCENE };

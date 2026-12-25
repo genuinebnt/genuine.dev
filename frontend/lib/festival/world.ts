@@ -1,16 +1,14 @@
 import { inMargins, type Adrift } from "./adrift";
 import { SCENE } from "./backdrop";
-import { AIR, CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type Part, type Parts } from "./costume";
+import { AIR, CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import type { SitePage } from "./sitePage";
 import type { OnCards } from "./standing";
-import { worldTools, type Places, type WorldTools } from "./worldTools";
+import { worldTools, type WorldTools } from "./worldTools";
 
 /** What only one page of a world has on its cards and bars, and in its margins. */
 export type OnPage = Pick<WorldParts["cards"], "things" | "edge"> & Pick<WorldParts, "bar"> & { drifts: Adrift["one"] };
-/** A world made of many places: another one on every page, beside its title and on its cards. */
-export type Districts = { beside: Places; onPage: Record<SitePage, OnPage> };
 
 /** What a world of its own says about each part of the page. Everything measured from a middle has the pen there already. */
 export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
@@ -44,8 +42,8 @@ export type WorldParts = Pick<Costume, "icon" | "sign" | "tale" | "secret"> & {
   air: Adrift;
   /** The pages beyond Home, and the site's own tools. */
   beyond: WorldTools;
-  /** What is different from page to page, where the world has that. */
-  districts?: Districts;
+  /** What the page that is showing has on its cards and bars and in its margins, where a world has other things on each. */
+  onPage?: (page: SitePage) => OnPage;
 };
 
 /** The room a bar's small thing needs to each side and over it. Cards have it too where nothing larger stands on them, every other one. */
@@ -116,7 +114,7 @@ export function onBar(small: Small, low: Low, half = BAR.half, least = ROOM.leas
 }
 
 /** The costume of a world that lasts all year. It keeps to the rules every world has in common: nothing over words, and nothing else on the admin than what the festivals have there. */
-export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
+export function worldCostume({ ground }: Look, parts: WorldParts): ReturnType<MakeCostume> {
   const fromMiddle = ({ box }: Part, by: number, draw: (g: Pen, box: Box) => void): Drawing => ({
     area: around(box, by),
     still: (g) => {
@@ -127,8 +125,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
     },
   });
 
-  const { districts } = parts;
-  const here = (page: SitePage) => districts?.onPage[page] ?? { ...parts.cards, bar: parts.bar };
+  const here = (page: SitePage) => parts.onPage?.(page) ?? { ...parts.cards, bar: parts.bar };
   const small: Small = (g, x, { box, index, page }) => here(page).bar(g, x, box.w > 200, index);
   const low: Low = (g, x, index, page) => here(page).edge(g, x, index, 0);
   const card = (part: Part): Drawing | null => {
@@ -149,7 +146,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   };
 
   const dressed: Parts = {
-    ...worldTools(parts.beyond, districts?.beside),
+    ...worldTools(parts.beyond),
     card,
     // By turns: the same thing on all four reads as a pattern.
     tile: ({ box, index, page }) =>
@@ -199,7 +196,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): Costume {
   };
 
   const { period, avatarMargin, icon, sign, tale, secret } = parts;
-  const air: Costume["air"] = (g, t, at) => inMargins(period, { ...parts.air, one: districts?.onPage[at.page].drifts ?? parts.air.one })(g, t, at);
+  const air: Costume["air"] = (g, t, at) => inMargins(period, { ...parts.air, one: parts.onPage?.(at.page).drifts ?? parts.air.one })(g, t, at);
   return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
 }
 

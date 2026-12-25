@@ -9,12 +9,15 @@ import { rolldown } from "rolldown";
 const root = new URL("..", import.meta.url).pathname;
 const folder = `${root}.next/static/backup`;
 const PAGE_CODE = /^(react|next)(\/|$)/;
+/** The picture of each page, as a theme's `pages.ts` names them: each in a folder under the theme's own. This page has no title for one to be beside, so none is built for it. */
+const LISTS_PICTURES = /lib\/festival\/\w+\/pages\.ts$/;
+const isPicture = (id, importer = "") => LISTS_PICTURES.test(importer) && /^\.\/\w+\//.test(id);
 
 const bundle = await rolldown({
   input: { scene: `${root}lib/backup/scene.ts` },
   platform: "browser",
   // Some of the files it reads also hold hooks. Only what is used of them comes along, so neither React nor Next does.
-  external: PAGE_CODE,
+  external: (id, importer) => PAGE_CODE.test(id) || isPicture(id, importer),
   treeshake: { moduleSideEffects: false },
 });
 const { output } = await bundle.write({ dir: folder, format: "esm", minify: true, entryFileNames: "[name].js", chunkFileNames: "[name]-[hash].js" });
@@ -31,9 +34,12 @@ function withImports(name, seen = new Set()) {
   return seen;
 }
 
-/** `new_year` is drawn in `lib/festival/newYear/index.ts`. */
+/** `new_year` is drawn in `lib/festival/newYear/index.ts`. What else comes by itself is needed by all of them. */
+const folderOf = ({ facadeModuleId }) => facadeModuleId.match(/lib\/festival\/(\w+)\/index\.ts$/)?.[1];
 const themeOf = (folder) => folder.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-const themes = output.filter((chunk) => chunk.isDynamicEntry).map((chunk) => [themeOf(chunk.name), [...withImports(chunk.fileName, withImports("scene.js"))]]);
+const { true: drawn, false: shared = [] } = Object.groupBy(output.filter((chunk) => chunk.isDynamicEntry), (chunk) => folderOf(chunk) !== undefined);
+const always = () => shared.reduce((seen, { fileName }) => withImports(fileName, seen), withImports("scene.js"));
+const themes = drawn.map((chunk) => [themeOf(folderOf(chunk)), [...withImports(chunk.fileName, always())]]);
 await writeFile(`${folder}/files.json`, JSON.stringify(Object.fromEntries(themes)));
 
 const kilobytes = (names) => Math.round(names.reduce((sum, name) => sum + chunks.get(name).code.length, 0) / 1024);

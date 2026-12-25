@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, smooth, type Pen } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, traveller } from "../strip";
-import type { Vista, WorldTools } from "../worldTools";
+import type { Vista } from "../vista";
+import type { WorldTools } from "../worldTools";
 import type { giantCat } from "./cat";
 import { netrunner } from "./netrunner";
 import { megaOutskirts } from "./outskirts";

@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
@@ -12,7 +12,7 @@ import { tinyTools } from "./tools";
 const PERIOD = 60;
 
 /** A town inside a computer: chips are houses, a memory stick is a long house of flats. Each finished post is somebody who moves in there. */
-export const tiny: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = tinyAlive(look);
   const { light, tone } = look;
   const { fans: hasFans } = ownOf("tiny", look);
@@ -220,3 +220,5 @@ export const tiny: MakeCostume = (look, moving) => {
     },
   });
 };
+
+export const tiny: Theme = { make, pages: ONE_SCENE };

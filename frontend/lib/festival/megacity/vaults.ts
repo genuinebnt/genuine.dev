@@ -1,7 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../look";
 import { phase, phaseOn } from "../moon";
-import type { Vista, WorldTools } from "../worldTools";
-import { RIGHT } from "./districts/district";
+import { RIGHT, type Vista } from "../vista";
+import type { WorldTools } from "../worldTools";
 import type { Town } from "./town";
 
 /** The wall of drawers: how large one is, and where the arm that fetches from them runs. */

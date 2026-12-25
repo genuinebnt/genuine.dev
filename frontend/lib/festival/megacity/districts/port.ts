@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The lift to orbit: where its line leaves the tower at its foot, which is wider than the picture. */
 const LIFT = { x: 178, top: -97 };

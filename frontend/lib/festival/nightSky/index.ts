@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
@@ -29,7 +29,7 @@ const UNDER_HEADER = 16;
 const LAMPLIGHT = 28;
 
 /** Stars caught on every edge, and a small constellation over some. Point at a card and its line is drawn again, from star to star. */
-export const nightSky: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = nightSkyAlive(look);
   const strip = onStrip(nightSkyStrip(look));
   const { light, tone, ground } = look;
@@ -317,7 +317,6 @@ export const nightSky: MakeCostume = (look, moving) => {
     ring: orbit,
     tools: planetButton,
     strip,
-    place: ONE_SCENE,
     shelf: site.besideTitle,
     lost: site.offTheChart,
     empty: site.offTheChart,
@@ -443,3 +442,5 @@ export const nightSky: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.stars, avatarMargin: "0 15px 0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const nightSky: Theme = { make, pages: ONE_SCENE };

@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import { mix } from "../inks";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The roof the letters leave from. */
 const ROOF = { left: 62, y: -30 };

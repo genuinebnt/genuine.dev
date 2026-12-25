@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -19,7 +19,7 @@ const PERIOD = 24;
 const HALF = 12;
 
 /** Chinese New Year: a dragon over a palace with gold roofs, lanterns, plum blossom, red cord, a little gilt, and the year's animal cut from paper. */
-export const lunarNewYear: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = lunarNewYearAlive(look);
   const { far, flight, front, tree, near } = court(look);
   const { petal, twig, flower } = plum(look);
@@ -54,7 +54,6 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
     lost: place.lost,
     empty: place.lost,
     // No petal starts over the dragon: up there it would hang alone in an empty sky.
-    place: ONE_SCENE,
     shelf: (each) => withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75)),
     heading: place.besideLibrary,
     calendar: place.besideCalendar,
@@ -120,3 +119,5 @@ export const lunarNewYear: MakeCostume = (look, moving) => {
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
   return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const lunarNewYear: Theme = { make, pages: ONE_SCENE };

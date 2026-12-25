@@ -1,4 +1,4 @@
-import { ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -25,7 +25,7 @@ import { vineLine } from "./vine";
 const PERIOD = 6;
 
 /** Fallen leaves on the edges, webs in the corners, and bats. Point at a card and the wind takes its leaves. */
-export const halloween: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = halloweenAlive(look);
   const strip = onStrip(halloweenStrip(look));
   const { light, tone } = look;
@@ -286,7 +286,6 @@ export const halloween: MakeCostume = (look, moving) => {
     ring: readingMoon,
     tools: pumpkinButton,
     strip,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7)),
     lost: site.nobodyHome,
     empty: site.nobodyHome,
@@ -372,3 +371,5 @@ export const halloween: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, ...alive };
 };
+
+export const halloween: Theme = { make, pages: ONE_SCENE };

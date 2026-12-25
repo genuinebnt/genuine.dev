@@ -45,7 +45,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 ## What every theme fills in
 
 - The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
-- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `place`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
+- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`, `place`.
 
 ## Festivals
 

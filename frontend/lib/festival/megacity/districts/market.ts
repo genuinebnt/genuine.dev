@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The motorway over the roofs: its underside, how thick it is, and how far apart its pillars stand. */
 const ROAD = { y: -98, deep: 9, every: 190, first: 110 };

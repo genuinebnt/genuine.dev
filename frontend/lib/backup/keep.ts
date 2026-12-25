@@ -9,7 +9,7 @@ const BUILD_FILES = "/_next/static/";
  * HTML does not say which they are.
  */
 async function loadedFiles(theme: Outfit | null) {
-  if (theme) await Promise.all([import("../festival/wear"), loadCostume(theme)]);
+  if (theme) await Promise.all([import("../festival/wear"), loadCostume(theme, "other")]);
   const addresses = performance.getEntriesByType("resource").map(({ name }) => name);
   return [...new Set(addresses.filter((address) => address.startsWith(location.origin + BUILD_FILES)))];
 }

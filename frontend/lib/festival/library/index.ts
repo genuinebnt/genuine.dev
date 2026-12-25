@@ -1,5 +1,5 @@
 import { adrift } from "../adrift";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { TAU, type Look, type Pen } from "../look";
 import { fadingEnds, strongEnds } from "../kit";
 import { worldCostume } from "../world";
@@ -13,7 +13,7 @@ import { libraryTools } from "./tools";
 const PERIOD = 60;
 
 /** An archive the size of a canyon, where somebody still puts every book back by hand. Each finished post fills one more shelf. */
-export const library: MakeCostume = (look: Look, moving) => {
+const make: MakeCostume = (look: Look, moving) => {
   const alive = libraryAlive(look);
   const { light, tone } = look;
   const things = libraryThings(look);
@@ -182,3 +182,5 @@ export const library: MakeCostume = (look: Look, moving) => {
     },
   });
 };
+
+export const library: Theme = { make, pages: ONE_SCENE };

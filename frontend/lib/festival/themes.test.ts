@@ -22,6 +22,8 @@ import { TITLED, type SitePage } from "./sitePage";
  * that a theme is known to the few places that name themes outside TypeScript. docs/THEMES.md is written from the same list.
  */
 const THEMES: readonly Outfit[] = [...FESTIVALS, ...WORLDS];
+/** The others keep the small things they are known by, and have only another picture on each page. */
+const OTHER_THINGS_ON_EVERY_PAGE: readonly Outfit[] = ["megacity"];
 const FRONTEND = path.resolve(__dirname, "../..");
 /** What a phone shows of the scene's sheet begins here. */
 const PHONE_FROM = 840;
@@ -49,7 +51,7 @@ beforeAll(async () => {
   vi.stubGlobal("Path2D", fakeBrowser.Path2D);
   vi.stubGlobal("document", fakeBrowser.document);
   for (const theme of THEMES) {
-    const make = await loadCostume(theme);
+    const make = await loadCostume(theme, "home");
     costumes.set(theme, (light, hour = hourAt(NOON, light), own = {}, moving = false) => make(wornAt(light, hour, own), moving));
   }
 });
@@ -158,17 +160,28 @@ describe.each(THEMES)("the theme %s", (theme) => {
     }
   });
 
-  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme))("has another scene and other small things on every page, and each scene moves", () => {
-    for (const light of [true, false]) {
-      const { parts, air, period } = costumes.get(theme)!(light, undefined, undefined, true);
-      const wide = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
-      const beside = TITLED.map((page) => drawnFor(parts.place)!({ ...partOf("place", 0), page, room: wide })!);
+  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme))("has another picture beside every title, and each of them moves", async () => {
+    const wide = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
+    const strip = { x: -16, w: 390, free: 390, floor: 0, tall: 92, isStrip: true } as const;
+    const pages: SitePage[] = ["articles", ...TITLED];
+    const makes = await Promise.all(pages.map((page) => loadCostume(theme, page)));
+    for (const light of [true, false]) for (const room of [wide, strip]) {
+      const beside = pages.map((page, i) => {
+        const { parts, period } = makes[i](wornAt(light, hourAt(NOON, light)), true);
+        return { period, ...drawnFor(parts.place)!({ ...partOf("place", 0), page, room })! };
+      });
       expect(allDiffer(beside.map(({ still }) => notesFrom((g) => still!(g))))).toBe(true);
-      for (const { move } of beside) expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * period))))).toBe(true);
-      const pages: SitePage[] = ["home", "articles", "post", ...TITLED];
-      const onCards = (page: SitePage) => notesFrom((g) => [0, 1, 2, 3].forEach((index) => dressed(parts, { ...partOf("card", index), page })?.still?.(g)));
-      expect(allDiffer(pages.map(onCards))).toBe(true);
-      expect(allDiffer(pages.map((page) => notesFrom((g) => air(g, 1, { ...AIR, page }))))).toBe(true);
+      for (const [i, { move, period }] of beside.entries()) expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * period)))), pages[i]).toBe(true);
+    }
+  });
+
+  it.runIf(OTHER_THINGS_ON_EVERY_PAGE.includes(theme))("has other small things on the cards and in the margins of every page", async () => {
+    const pages: SitePage[] = ["home", "articles", "post", ...TITLED];
+    const makes = await Promise.all(pages.map((page) => loadCostume(theme, page)));
+    for (const light of [true, false]) {
+      const here = pages.map((page, i) => ({ page, ...makes[i](wornAt(light, hourAt(NOON, light)), true) }));
+      expect(allDiffer(here.map(({ page, parts }) => notesFrom((g) => [0, 1, 2, 3].forEach((index) => dressed(parts, { ...partOf("card", index), page })?.still?.(g)))))).toBe(true);
+      expect(allDiffer(here.map(({ page, air }) => notesFrom((g) => air(g, 1, { ...AIR, page }))))).toBe(true);
     }
   });
 

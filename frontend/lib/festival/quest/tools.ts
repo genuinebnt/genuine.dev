@@ -3,7 +3,8 @@ import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { at, fill, line } from "../pen";
 import { thinSmoke } from "../smoke";
 import { passed, places, traveller as along } from "../strip";
-import { WIDE_PLACE, gathers, isCorner, nightStars, type Stand, type WorldTools } from "../worldTools";
+import { WIDE_PLACE } from "../vista";
+import { gathers, isCorner, nightStars, type Stand, type WorldTools } from "../worldTools";
 import type { Icons } from "./icons";
 import type { things } from "./things";
 

@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { strongEnds } from "../kit";
 import { TAU, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
@@ -16,7 +16,7 @@ import { clockTrifles } from "./trifles";
 const PERIOD = 60;
 
 /** A town that is one exact clock: its dial shows the reader's own time. Each finished post is one more clock in the workshop's window. */
-export const clockwork: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = clockworkAlive(look);
   const { finished } = look;
   const own = ownOf("clockwork", look);
@@ -192,3 +192,5 @@ export const clockwork: MakeCostume = (look, moving) => {
     },
   });
 };
+
+export const clockwork: Theme = { make, pages: ONE_SCENE };

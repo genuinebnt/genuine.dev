@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
@@ -14,7 +14,7 @@ import { overgrownTools } from "./tools";
 const PERIOD = 60;
 
 /** A city many years after its people: plants have taken it back, and one small robot keeps a garden in the street. Each finished post is something more that grows there. */
-export const overgrown: MakeCostume = (look) => {
+const make: MakeCostume = (look) => {
   const alive = overgrownAlive(look);
   const { light } = look;
   const { animals } = ownOf("overgrown", look);
@@ -246,3 +246,5 @@ export const overgrown: MakeCostume = (look) => {
     },
   });
 };
+
+export const overgrown: Theme = { make, pages: ONE_SCENE };

@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { adrift, fitIn } from "../adrift";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { standAt } from "../pen";
@@ -16,7 +16,7 @@ import { neonTools } from "./tools";
 const PERIOD = 40;
 
 /** A city of neon in the rain. Point at a card and what stands on it wakes up. */
-export const neon: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = neonAlive(look);
   const { light, tone, ground } = look;
   const neonSigns = signs(look);
@@ -318,3 +318,5 @@ export const neon: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.world, avatarMargin: "0 14px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const neon: Theme = { make, pages: ONE_SCENE };

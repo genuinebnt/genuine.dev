@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen } from "../../look";
+import { RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The height of the eye: what is above it is seen from below, and the other way round. */
 const EYE = -52;

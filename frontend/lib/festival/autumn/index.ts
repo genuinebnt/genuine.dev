@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -24,7 +24,7 @@ import { wood } from "./wood";
 const PERIOD = 12;
 
 /** Fallen leaves and acorns on every edge. Point at a card and a gust takes them. */
-export const autumn: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = autumnAlive(look);
   const strip = onStrip(autumnStrip(look));
   const { light, tone, ground } = look;
@@ -210,7 +210,6 @@ export const autumn: MakeCostume = (look, moving) => {
     ring: wreath,
     tools: acornButton,
     strip,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 7, 0.6)),
     lost: site.waysPart,
     empty: site.waysPart,
@@ -328,3 +327,5 @@ export const autumn: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const autumn: Theme = { make, pages: ONE_SCENE };
