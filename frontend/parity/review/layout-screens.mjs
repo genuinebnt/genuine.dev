@@ -539,6 +539,32 @@ const pointAtParts = async (p) => {
   await p.getByRole("option", { name: /^All of it/ }).waitFor();
 };
 
+/** A message that asks for two blocks about a post, with something filled in and the menu of one field open. */
+const askForBlocks = async (p) => {
+  const box = p.locator(".cz textarea");
+  await box.fill("Show the latency as a /chart and a retry as a /sequence in @crafting-a-parser-lexer now");
+  await p.locator(".cz-pt").waitFor();
+  const card = p.locator("[data-block='0']");
+  const fields = card.locator(".fs button");
+  const open = async (name) => {
+    if (await fields.first().isVisible()) return fields.filter({ hasText: name }).click();
+    await card.locator(".all").click();
+    await p.getByRole("option", { name }).click();
+  };
+  await open("Data");
+  await p.getByLabel("Paste numbers or rows").fill("a very long name for a measurement 410; the same after 71; at night 96");
+  await p.keyboard.press("Enter");
+  await open("Where");
+  await p.getByRole("option", { name: "End of the post" }).waitFor();
+};
+
+/** Every kind of block `/` offers, with the commands under them. */
+const everyBlock = async (p) => {
+  await p.locator(".cz textarea").pressSequentially("/");
+  await p.getByRole("option", { name: /^All \d+ blocks$/ }).click();
+  await p.getByRole("option", { name: /^\/plan(?!-)/ }).waitFor();
+};
+
 /** The pages where a festival has drawings of its own besides Home, and the admin's. */
 const dressed = (festival) => {
   const name = festival.replaceAll("_", "-");
@@ -750,6 +776,8 @@ export const SCREENS = [
   }),
   admin("assistant-files", "/admin/assistant", { mock: HEARING, open: attachFiles }),
   admin("assistant-pointing", "/admin/assistant", { mock: HEARING, open: pointAtParts }),
+  admin("assistant-asking", "/admin/assistant", { mock: HEARING, open: askForBlocks }),
+  admin("assistant-every-block", "/admin/assistant", { mock: HEARING, open: everyBlock }),
   admin("assistant-listening", "/admin/assistant", {
     mock: HEARING,
     open: async (p) => {

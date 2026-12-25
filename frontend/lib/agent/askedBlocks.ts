@@ -13,3 +13,19 @@ export const blockOf = (kind: string): AskedBlock | undefined => ASKED_BLOCKS.fi
 
 /** "Chart", "Section": what a part of a post is, in a word or two. */
 export const partKind = (kind: string): string => OTHERS[kind] ?? blockOf(kind)?.label ?? kind;
+
+/** The blocks a typed name may mean: those that begin with it, those that have a word that does, then those that hold it anywhere. */
+export function blocksLike(query: string): AskedBlock[] {
+  const q = query.toLowerCase().replace(/-/g, " ").trim();
+  const rank = ({ name, label, hint, keywords }: AskedBlock) => {
+    const said = `${name.replace(/-/g, " ")} ${label} ${keywords} ${hint}`.toLowerCase();
+    if (said.startsWith(q) || label.toLowerCase().startsWith(q)) return 0;
+    if (said.includes(` ${q}`)) return 1;
+    // One letter is in nearly every hint.
+    return q.length > 1 && said.includes(q) ? 2 : 3;
+  };
+  return ASKED_BLOCKS.map((block) => ({ block, at: rank(block) }))
+    .filter(({ at }) => at < 3)
+    .sort((a, b) => a.at - b.at)
+    .map(({ block }) => block);
+}

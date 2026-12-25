@@ -3039,7 +3039,8 @@ and can stop.
 
 **71.3b Pointing and asking for blocks in a message** (asked by the owner 2026-12-24, board `redesign/ChatBlocks.html` approved 2026-12-25)
 - [x] (2026-12-25, `lib/agent/pointAt.ts`, `domain/parts.rs`, ADR 2026-12-25-the-words-of-a-message-are-what-it-points-at) P1 `@` points at a post, a series, or a section or drawing in a post, and the message carries it as it is when it is sent
-- [ ] P1 `/chart` and the other blocks inside a sentence, each with Data, Style and Where
+- [x] (2026-12-25, `lib/agent/blockAsk.ts`, `render::catalogue::asked`, ADR 2026-12-25-the-fields-of-a-block-are-lines-of-the-message) P1 `/chart` and the other blocks inside a sentence, each with Data, Style and Where. Not tried with a real model
+- [ ] P1 The answer as drawn: a place for each block asked for that fills with the real one, Insert, Ask for a change, and "or as" another kind
 
 **71.4 From the readiness report.** The money cap for a model with no price, refused questions that used up the readers' day, visitors behind
 Cloudflare and the address in the deploy guide were being fixed when this was written (pull requests 930 and 941) and are not repeated here.

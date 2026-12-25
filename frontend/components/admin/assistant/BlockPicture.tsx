@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { blockOf } from "../../../lib/agent/askedBlocks";
+import type { SentFile } from "../../../lib/agent/files";
+import { useKeptPicture } from "./FileCard";
 
 /** A box in one of the drawing colours, tinted inside. */
 const Tint = ({ at, tone, r = 4 }: { at: [number, number, number, number]; tone: string; r?: number }) => (
@@ -135,13 +137,43 @@ const PICTURES: Record<string, ReactNode> = {
   ),
 };
 
-/** What a kind of block looks like, small: its drawing, or for one that has none the mark the Insert menu gives it. */
-export default function BlockPicture({ kind }: { kind: string }) {
+/** Bars of these numbers, the first as what the others are measured against. */
+function Bars({ numbers }: { numbers: readonly number[] }) {
+  const most = Math.max(...numbers.map(Math.abs)) || 1;
+  const height = Math.min(12, 48 / numbers.length - 3);
+  return (
+    <>
+      <Line d="M12 2V54" />
+      {numbers.map((number, at) => (
+        <Bar key={at} at={[16, 4 + at * (height + 3), Math.max(2, (Math.abs(number) / most) * 74), height]} tone={at === 0 ? "dim" : "acc"} />
+      ))}
+    </>
+  );
+}
+
+/** What a kind of block looks like, small: its drawing, or for one that has none the mark the Insert menu gives it. `numbers` are drawn instead by a chart. */
+export default function BlockPicture({ kind, numbers }: { kind: string; numbers?: readonly number[] | null }) {
   const block = blockOf(kind);
-  const picture = PICTURES[kind] ?? (block && PICTURES[block.name]);
+  const picture = numbers && block?.name === "chart" ? <Bars numbers={numbers} /> : (PICTURES[kind] ?? (block && PICTURES[block.name]));
   return (
     <span className="cz-pic" aria-hidden="true">
       {picture ? <svg viewBox="0 0 100 56">{picture}</svg> : <i style={{ color: block?.tone ?? "var(--mut)" }}>{block?.icon || "▦"}</i>}
+    </span>
+  );
+}
+
+/** A picture that goes with a message: the one just chosen, or one the server keeps. */
+export type Sketch = { name: string; picture?: string; kept?: SentFile };
+
+/** The owner's own drawing, small, where a block's picture would be. */
+export function SketchPicture({ sketch }: { sketch: Sketch }) {
+  const kept = useKeptPicture(sketch.picture ? null : (sketch.kept?.id ?? null));
+  const from = sketch.picture ?? kept;
+  return (
+    <span className="cz-pic sketch" aria-hidden="true">
+      {/* A private picture the browser already holds, so there is nothing for an image optimiser to do. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {from && <img src={from} alt="" />}
     </span>
   );
 }

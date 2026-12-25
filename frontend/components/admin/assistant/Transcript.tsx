@@ -170,7 +170,7 @@ export default function Transcript({
             <Fragment key={turn.id}>
               <Speaker role="me" />
               <SentWith files={turn.files} />
-              <div className={`msg me${state === "waiting" ? " wait" : ""}`}><SentWords text={turn.text} /></div>
+              <div className={`msg me${state === "waiting" ? " wait" : ""}`}><SentWords text={turn.text} files={turn.files} /></div>
             </Fragment>
           );
         }

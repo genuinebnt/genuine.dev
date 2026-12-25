@@ -14,14 +14,17 @@ import {
   type Command,
   type Trigger,
 } from "../../../lib/agent/composer";
-import type { Background, OpenPage } from "../../../lib/agent/context";
-import { partKind } from "../../../lib/agent/askedBlocks";
-import { choicesOf, matching, withPointed, withoutPointer, type Pointed } from "../../../lib/agent/pointAt";
+import { useContextChips, type Background, type OpenPage } from "../../../lib/agent/context";
+import { FIELDS, apart, blocksIn, followed, fromPicture, named, placesOnly, recorded, together, withPicture, withPictures, type Drafted, type Field } from "../../../lib/agent/blockAsk";
+import { DRAFT_CHIP } from "../../../lib/agent/editorContext";
+import { withPointed, withoutMark, type Pointed } from "../../../lib/agent/pointAt";
 import { downloadConversation } from "../../../lib/agent/exportChat";
-import { ACCEPT, unreadWarning } from "../../../lib/agent/files";
+import { ACCEPT, isPicture, unreadWarning } from "../../../lib/agent/files";
 import { NO_LISTENER, insertWords } from "../../../lib/agent/speech";
 import { reportAsking } from "../../../lib/agent/typing";
+import { useViewport } from "../../../hooks/useViewport";
 import { useAiGate } from "../../../lib/ai/useAiGate";
+import { PHONE_MAX_WIDTH } from "../../../lib/phone";
 import { warmRenderer } from "../../../lib/editor/renderWasm";
 import { failureWords } from "../../../lib/failureWords";
 import { KeyHint } from "../../KeyHint";
@@ -31,7 +34,9 @@ import type { ChatSurface } from "../../../lib/actions/chat";
 import { runAction } from "../../../lib/actions/registry";
 import { useAssistantThread } from "./AssistantProvider";
 import Closable from "./Closable";
-import ComposerMenu, { type BoxMenu, type MenuRow } from "./ComposerMenu";
+import { BlockCard } from "./BlockCards";
+import { fieldMenu, pointMenu, slashMenu, type OpenField } from "./boxMenus";
+import ComposerMenu, { choicesIn, menuKey, type BoxMenu } from "./ComposerMenu";
 import { FileCard, KeptFile } from "./FileCard";
 import { Icon } from "./icons";
 import { pinAnswer } from "../../../lib/agent/pinnedAnswers";
@@ -57,6 +62,11 @@ export type ComposerHandle = {
   goOnFrom: (at: Aim, text?: string) => void;
   focus: () => void;
 };
+
+const NOTHING: Drafted = { words: "", fields: [] };
+
+/** How many kinds of block `/` shows before anything is typed: two rows of four, or on a narrow one three of two. */
+const FEW = { wide: 8, narrow: 6 };
 
 /** What is asked when files are sent with no words. */
 const WORDLESS = "Take a look at this.";
@@ -86,7 +96,7 @@ type Props = {
 
 /**
  * The one composer of the assistant, in the Assistant page and in the floating pane: the box, the Ask / Edit / Auto switch (and Interview while it is on), files and
- * what a message points at with `@`, `/` for a command, a message queued behind a run, and the meter of what goes along.
+ * what a message points at with `@`, the blocks it asks for with `/`, commands, a message queued behind a run, and the meter of what goes along.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
   const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin, setHistoryOpen } = useAssistantThread();
@@ -95,7 +105,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   /** The same words behind the box, which marks what they point at. */
   const mirror = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState("");
+  const [message, setMessage] = useState<Drafted>(NOTHING);
+  const draft = message.words;
+  /** Changes the words. The fields of a block stay with it. */
+  const setDraft = useCallback((words: string) => setMessage((was) => ({ words, fields: followed(was, words) })), []);
+  /** The block whose field is being filled in. */
+  const [field, setField] = useState<OpenField | null>(null);
+  const [everyBlock, setEveryBlock] = useState(false);
   const [aim, setAim] = useState<Aim | null>(null);
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
@@ -105,6 +121,10 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const { files, uploading, add: addFiles, remove: removeFile, release: releaseFiles, putBack } = useAttachedFiles(setNotice);
   const gate = useAiGate("agent");
   const unread = unreadWarning(files, gate.reads);
+  const pictures = useMemo(() => files.filter(({ name, type }) => isPicture({ name, type })), [files]);
+  /** The message with what still goes along: a sketch that was taken off is no block's any more. */
+  const written = useMemo(() => ({ words: message.words, fields: withPictures(message.fields, pictures.map(({ name }) => name)) }), [message, pictures]);
+  const asked = useMemo(() => blocksIn(draft), [draft]);
   const lastAsked = turns.findLast((turn) => turn.role === "me");
 
   // Another conversation has other turns to go back to.
@@ -117,16 +137,34 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     if (talking) warmRenderer();
   }, [talking]);
 
+  /** Puts a message in the box that was not typed here. The menu its last word would open stays closed until something is typed. */
+  const bring = useCallback((text: string) => {
+    const kept = apart(text);
+    const last = triggerAt(kept.words, kept.words.length);
+    if (last) setDismissed(triggerKey(last));
+    setMessage(kept);
+  }, []);
+
   // The unsent message survives a reload or leaving the page.
   useEffect(() => {
     const kept = window.sessionStorage.getItem(DRAFT_KEY);
     // Only what was kept: a question handed over as the panel opened is already in the box.
-    if (kept) setDraft(kept);
-  }, []);
+    if (kept) bring(kept);
+  }, [bring]);
   useEffect(() => {
-    if (draft) window.sessionStorage.setItem(DRAFT_KEY, draft);
+    if (message.words) window.sessionStorage.setItem(DRAFT_KEY, recorded(message));
     else window.sessionStorage.removeItem(DRAFT_KEY);
-  }, [draft]);
+  }, [message]);
+
+  // A sketch chosen after its block was asked for belongs to the first one that has nothing yet. One that came back with a kept message was given its place then.
+  const offered = useRef(new Set<string>());
+  useEffect(() => {
+    for (const { key, name, kept, picture } of pictures) {
+      if (!kept || !picture || offered.current.has(key)) continue;
+      offered.current.add(key);
+      setMessage((was) => ({ ...was, fields: withPicture(was.fields, name, was.fields.findIndex(({ data }) => !data)) }));
+    }
+  }, [pictures]);
 
   useLayoutEffect(() => {
     const field = box.current;
@@ -141,65 +179,109 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, [draft, caret, dismissed]);
 
   const mentioning = trigger?.kind === "mention" ? trigger : null;
-  const hash = mentioning?.query.indexOf("#") ?? -1;
-  const inside = mentioning && hash >= 0 ? mentioning.query.slice(0, hash) : null;
-  const partQuery = mentioning && hash >= 0 ? mentioning.query.slice(hash + 1) : "";
+  const openSlug = open?.()?.document;
+  const also = useMemo(() => {
+    const inside = mentioning?.query.includes("#") ? [mentioning.query.split("#")[0]] : [];
+    const filled = message.fields.flatMap((one) => Object.values(one)).flatMap((value) => {
+      const what = value ? named(value) : null;
+      return what && "ref" in what ? [what.ref.split("#")[0]] : [];
+    });
+    return [...inside, ...filled, ...(field && openSlug ? [openSlug] : [])];
+  }, [mentioning, message.fields, field, openSlug]);
   const noPosts = useCallback(() => setNotice("Your posts could not be listed. Try @ again in a moment."), [setNotice]);
-  const points = usePoints(draft, { listing: mentioning !== null, inside, onError: noPosts });
+  const points = usePoints(draft, { listing: mentioning !== null, also, onError: noPosts });
+
+  /** Puts the focus in the box with the caret at `at`. */
+  const caretTo = useCallback((at: number) => {
+    requestAnimationFrame(() => {
+      box.current?.focus();
+      box.current?.setSelectionRange(at, at);
+      setCaret(at);
+    });
+  }, []);
 
   const finishChoice = useCallback((replacement: string, at: Trigger) => {
     const next = applyChoice(draft, at, replacement);
-    setDraft(next.text);
-    requestAnimationFrame(() => {
-      box.current?.focus();
-      box.current?.setSelectionRange(next.caret, next.caret);
-      setCaret(next.caret);
+    setMessage((was) => {
+      const fields = followed(was, next.text);
+      const unused = pictures.find(({ name }) => !fields.some(({ data }) => data === fromPicture(name)));
+      const block = at.kind === "slash" ? blocksIn(next.text).findIndex(({ start }) => start === at.start) : -1;
+      return { words: next.text, fields: unused ? withPicture(fields, unused.name, block) : fields };
     });
-  }, [draft]);
+    caretTo(next.caret);
+  }, [draft, pictures, caretTo]);
 
-  const { chat, app } = useAppCommands(trigger?.kind === "command");
-  const openSlug = open?.()?.document;
+  /** Types the mark a menu opens with where the caret is. */
+  const typeMark = (mark: "@" | "/") => {
+    const at = box.current?.selectionStart ?? draft.length;
+    const typed = `${at === 0 || /\s$/.test(draft.slice(0, at)) ? "" : " "}${mark}`;
+    setField(null);
+    setDismissed(null);
+    setDraft(draft.slice(0, at) + typed + draft.slice(at));
+    caretTo(at + typed.length);
+  };
+
+  const closeField = useCallback(() => {
+    setField(null);
+    box.current?.focus();
+  }, []);
+  const setValue = useCallback((at: number, of: Field, value: string | undefined) => {
+    // One sketch is one block's.
+    const moved = of === "data" && value?.startsWith("picture ");
+    setMessage((was) => ({ ...was, fields: was.fields.map((one, k) => (k === at ? { ...one, [of]: value } : moved && one.data === value ? { ...one, data: undefined } : one)) }));
+  }, []);
+
+  const { chat, app } = useAppCommands(trigger?.kind === "slash" && trigger.opens);
+  const { width } = useViewport();
+  const few = variant === "page" && width > PHONE_MAX_WIDTH ? FEW.wide : FEW.narrow;
+  const cursor = useContextChips().some(({ id, off }) => !off && id.startsWith(DRAFT_CHIP));
+  const pointedAt = points.known.find(({ series }) => !series)?.slug ?? openSlug;
   const menu = useMemo((): BoxMenu | null => {
+    const block = field && asked[field.at];
+    if (block) {
+      return fieldMenu(field.field, {
+        asked: block,
+        fields: written.fields[field.at] ?? {},
+        pictures,
+        post: (pointedAt && points.posts[pointedAt]) || null,
+        cursor,
+        titleOf: points.titleOf,
+        open: (next) => setField({ at: field.at, field: next }),
+        type: (value) => setValue(field.at, "data", value),
+        fill: (of, value) => {
+          setValue(field.at, of, value);
+          closeField();
+        },
+      });
+    }
     if (!trigger) return null;
     const put = (words: string) => () => finishChoice(words, trigger);
-    if (trigger.kind === "command") {
-      const choose = (command: Command) => () => {
-        finishChoice(command.does === "call" ? "" : (command.text ?? ""), trigger);
-        if (command.does === "call") command.run();
-        else if (command.does === "mode") setMode(command.mode);
-      };
-      const rows = filterCommands(trigger.query, commands?.(), chat, app).map((command): MenuRow => ({ key: command.name, title: `/${command.name}`, about: command.hint, typed: true, choose: choose(command) }));
-      return rows.length > 0 ? { title: "Commands", rows } : null;
-    }
-    const { lists, posts } = points;
-    if (!lists) return { title: "Posts and series", rows: [], none: "Reading your posts…" };
-    if (inside === null) {
-      const rows = matching(choicesOf(lists.posts, lists.series, openSlug), trigger.query, ({ ref }) => ref).map((one): MenuRow => ({
-        key: one.ref,
-        title: one.title,
-        about: one.about,
-        inside: one.series ? undefined : { said: "its parts", open: put(`@${one.ref}#`) },
-        choose: put(`@${one.ref} `),
-      }));
-      return { title: "Posts and series", rows, none: `No post or series matches “${trigger.query}”.` };
-    }
-    const post = posts[inside];
-    const listed = lists.posts.find(({ slug }) => slug === inside);
-    if (!listed) return { title: "Posts and series", rows: [], none: `No post matches “${inside}”.` };
-    const title = `Inside “${listed.title}”`;
-    if (!post) return { title, rows: [], none: "Reading its parts…" };
-    const parts = matching(post.parts, partQuery, ({ id }) => id, Infinity).map((part): MenuRow => ({ key: part.id, title: part.title || partKind(part.kind), about: partKind(part.kind), picture: part.kind, choose: put(`@${inside}#${part.id} `) }));
-    const whole: MenuRow = { key: "", title: "All of it", about: post.title, choose: put(`@${inside} `) };
-    return { title, rows: partQuery ? parts : [whole, ...parts], none: `Nothing in it matches “${partQuery}”.` };
-  }, [trigger, points, inside, partQuery, openSlug, commands, chat, app, finishChoice, setMode]);
-  const menuSize = menu?.rows.length ?? 0;
+    if (trigger.kind === "mention") return pointMenu(trigger, { lists: points.lists, posts: points.posts, open: openSlug }, put);
+    const run = (command: Command) => () => {
+      finishChoice(command.does === "call" ? "" : (command.text ?? ""), trigger);
+      if (command.does === "call") command.run();
+      else if (command.does === "mode") setMode(command.mode);
+    };
+    return slashMenu(trigger, trigger.opens ? filterCommands(trigger.query, commands?.(), chat, app) : [], { few, all: everyBlock, showAll: () => setEveryBlock(true) }, put, run);
+  }, [field, asked, written.fields, pictures, pointedAt, points, cursor, setValue, closeField, trigger, openSlug, commands, chat, app, few, everyBlock, finishChoice, setMode]);
+  const menuSize = menu ? choicesIn(menu).length : 0;
   const around = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!trigger) return;
-    return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => setDismissed(triggerKey(trigger)));
+    if (!trigger && !field) return;
+    return onOutsidePress((target) => Boolean(around.current?.contains(target)), () => {
+      if (trigger) setDismissed(triggerKey(trigger));
+      setField(null);
+    });
+  }, [trigger, field]);
+  useEffect(() => {
+    if (!trigger) setEveryBlock(false);
   }, [trigger]);
-  useEffect(() => setChoice(0), [trigger?.kind, trigger?.query]);
+  const start = menu?.start ?? 0;
+  useEffect(() => setChoice(start), [trigger?.kind, trigger?.query, field, start]);
   const listId = useId();
+  const listNow = () => document.getElementById(listId);
+  /** The box was reached by going through the fields, so Tab goes on from it and not back into them. */
+  const cameThrough = useRef(false);
 
   const chars = points.shown.reduce((sum, one) => sum + one.chars, 0);
   const full = overBudget(chars);
@@ -218,7 +300,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   const putMessagesBack = useCallback(
     (messages: Outgoing[]) => {
       if (messages.length === 0) return;
-      setDraft((typed) => [...messages.map((message) => message.text), typed].filter((text) => text.trim()).join("\n\n"));
+      setMessage((typed) => together([...messages.map(({ text }) => apart(text)), typed]));
       putBack(messages.flatMap((message) => message.files ?? []));
     },
     [putBack],
@@ -234,18 +316,23 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       let pointed: Pointed[];
       reading.current = true;
       try {
-        pointed = await points.read(text);
+        pointed = await points.read(text, placesOnly(apart(text)));
       } catch (error) {
         if (!(error instanceof PartGone)) return setNotice("What you point at could not be read. Send again, or take the @ out.");
         const { pointer, post } = error;
         setNotice(`“${pointer.part}” is not in “${post.title}” any more. Pick another part of it, or take the # off for all of it.`);
         // The menu opens on what is there now, in place of what is gone.
-        if (box.current?.value.trim() !== text) return;
-        const at = box.current.value.indexOf(`@${pointer.ref}`) + pointer.ref.indexOf("#") + 2;
-        box.current.focus();
-        box.current.setSelectionRange(at, at);
-        setDismissed(null);
-        setCaret(at);
+        const { words, fields } = apart(text);
+        if (box.current?.value.trim() !== words.trim()) return;
+        const at = box.current.value.indexOf(`@${pointer.ref}`);
+        if (at >= 0) {
+          setDismissed(null);
+          caretTo(at + pointer.ref.indexOf("#") + 2);
+          return;
+        }
+        for (const [block, filled] of fields.entries()) {
+          for (const of of FIELDS) if (filled[of]?.endsWith(`@${pointer.ref}`)) return setField({ at: block, field: of });
+        }
         return;
       } finally {
         reading.current = false;
@@ -254,7 +341,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       // A reworded question had its files in the box, so having none there means they were taken out.
       const message: Outgoing = { text, context: withPointed(pointed, background?.()), files: released.length > 0 || aim?.kind === "editing" ? released : undefined, place, open: open?.() };
       // A question sent again from the conversation leaves what is being typed alone.
-      setDraft((kept) => (kept.trim() === typed.trim() ? "" : kept));
+      setMessage((kept) => (recorded(kept).trim() === typed.trim() || kept.words.trim() === typed.trim() ? NOTHING : kept));
       setAim(null);
       if (!busy && !restoring) {
         dispatch(message);
@@ -267,7 +354,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
         putMessagesBack([message]);
       });
     },
-    [aim, files.length, uploading, releaseFiles, points, background, open, busy, restoring, dispatch, putMessagesBack, steer, queue, setNotice],
+    [aim, files.length, uploading, releaseFiles, points, background, open, busy, restoring, dispatch, putMessagesBack, steer, queue, setNotice, caretTo],
   );
 
   useImperativeHandle(handle, () => ({
@@ -275,11 +362,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     goOnFrom: (at, text) => {
       setAim(at);
       if (at.kind === "editing") putBack(filesOfSame(turns, "", at.place) ?? []);
-      if (text !== undefined) setDraft(text);
+      if (text !== undefined) bring(text);
       box.current?.focus();
     },
     setDraft: (text) => {
-      setDraft(text);
+      bring(text);
       box.current?.focus();
     },
     focus: () => box.current?.focus(),
@@ -302,13 +389,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     (words: string) => {
       const next = insertWords(draft, box.current?.selectionStart ?? draft.length, words);
       setDraft(next.text);
-      requestAnimationFrame(() => {
-        box.current?.focus();
-        box.current?.setSelectionRange(next.caret, next.caret);
-        setCaret(next.caret);
-      });
+      caretTo(next.caret);
     },
-    [draft],
+    [draft, setDraft, caretTo],
   );
   const { state: voice, start: listen, finish, cancel: cancelVoice, retry: writeAgain, refuse } = useDictation(takeWords);
   const speaking = voice.phase === "opening" || voice.phase === "listening" || voice.phase === "writing";
@@ -390,29 +473,30 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
   }, [busy, halt, menu, globalKeys]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (menu && menuSize > 0) {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (menu && !field) {
+      if (event.key === "Tab" && !event.shiftKey && menuSize > 0) {
         event.preventDefault();
-        setChoice((index) => (index + (event.key === "ArrowDown" ? 1 : menuSize - 1)) % menuSize);
+        choicesIn(menu)[choice]?.choose();
         return;
       }
-      if (event.key === "Enter" || event.key === "Tab") {
-        event.preventDefault();
-        menu.rows[choice]?.choose();
-        return;
-      }
-      const into = menu.rows[choice]?.inside;
-      if (event.key === "ArrowRight" && into) {
-        event.preventDefault();
-        into.open();
-        return;
-      }
+      if (menuKey(event, menu, choice, setChoice, listNow())) return;
     }
     if (menu && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       if (trigger) setDismissed(triggerKey(trigger));
       return;
+    }
+    // Tab goes from a `/…` to its fields, once: the next one goes on to the buttons under the box.
+    if (event.key === "Tab" && !event.shiftKey && !cameThrough.current) {
+      const at = asked.findLastIndex(({ start }) => start < event.currentTarget.selectionStart);
+      const fields = around.current?.querySelectorAll<HTMLElement>(`[data-block="${at}"] :is(.all, .fs button)`) ?? [];
+      const first = [...fields].find((one) => one.offsetParent);
+      if (first) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
     }
     // The pane's own Escape (minimise) must not also fire while this one stops a run.
     if (event.key === "Escape" && busy) {
@@ -425,13 +509,13 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     if (sends || (event.key === "Enter" && (event.metaKey || event.ctrlKey || (busy && event.altKey)))) {
       event.preventDefault();
       // While a run goes, Enter adds to it and Alt+Enter waits for it to end.
-      void submit(draft, event.altKey ? "queue" : "steer");
+      void submit(recorded(written), event.altKey ? "queue" : "steer");
       return;
     }
     // Up in an empty box brings back the last question, as a terminal does.
     if (event.key === "ArrowUp" && !draft && lastAsked?.role === "me") {
       event.preventDefault();
-      setDraft(lastAsked.text);
+      bring(lastAsked.text);
     }
   };
 
@@ -459,7 +543,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           </svg>
         </button>
       ) : (
-        <button className="send" type="button" aria-label="Send" disabled={disabled || uploading || (!draft.trim() && files.length === 0)} onClick={() => void submit(draft)}>
+        <button className="send" type="button" aria-label="Send" disabled={disabled || uploading || (!draft.trim() && files.length === 0)} onClick={() => void submit(recorded(written))}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
           </svg>
@@ -483,11 +567,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
     >
-      {menu && <ComposerMenu id={listId} menu={menu} choice={choice} onChoice={setChoice} />}
+      {menu && <ComposerMenu id={listId} menu={menu} choice={choice} onChoice={setChoice} onClose={field ? closeField : undefined} />}
       {queued.map((message, at) => (
         <div className="att" role="status" key={message.key}>
           <span className="tp" style={{ ["--c" as string]: "var(--warn)" }}>queued</span>
-          <span className="q">“{message.text}”</span>
+          <span className="q">“{apart(message.text).words}”</span>
           {at === queued.length - 1 && (
             <button className="k-btn xs ghost" type="button" onClick={() => void unqueue()}>
               Cancel{queued.length > 1 && " all"}
@@ -514,9 +598,9 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           </button>
         </div>
       )}
-      {(files.length > 0 || points.shown.length > 0) && (
-        <div className="atch">
-          {files.map((file) =>
+      {(files.length > 0 || asked.length > 0 || points.shown.length > 0) && (
+        <div className="atch" onKeyDown={(event) => void (cameThrough.current = event.key === "Tab" && !event.shiftKey)}>
+          {files.filter(({ name }) => !written.fields.some(({ data }) => data === fromPicture(name))).map((file) =>
             // Put back from a question or the queue: this page never opened it, so there is no preview of its own.
             file.kept && !file.picture ? (
               <KeptFile key={file.key} file={file.kept} onRemove={() => removeFile(file.key)} />
@@ -524,8 +608,15 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
               <FileCard key={file.key} file={{ name: file.name, media_type: file.type, bytes: file.bytes }} picture={file.picture} sent={file.sent} onRemove={() => removeFile(file.key)} />
             ),
           )}
+          {asked.map((one, at) => (
+            <BlockCard key={`${one.block.name} ${at}`} at={at} asked={one} fields={written.fields[at] ?? {}} sketches={pictures} titleOf={points.titleOf} open={field} onOpen={(which) => setField((now) => (now?.at === at && now.field === which.field ? null : which))} onRemove={() => {
+              setField(null);
+              setDraft(withoutMark(draft, one));
+              box.current?.focus();
+            }} />
+          ))}
           {points.shown.map((shown) => (
-            <PointCard key={shown.pointer.ref} shown={shown} onRemove={() => setDraft(withoutPointer(draft, shown.pointer))} />
+            <PointCard key={shown.pointer.ref} shown={shown} onRemove={() => setDraft(withoutMark(draft, shown.pointer))} />
           ))}
         </div>
       )}
@@ -533,7 +624,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
       <div className="wr">
         <div className="cz-box">
           <div ref={mirror} className="mir" aria-hidden="true">
-            <Marked text={draft} pointers={points.known} />{"\u200b"}
+            <Marked text={draft} pointers={points.known} asked={asked} />{"\u200b"}
           </div>
           <textarea
             {...areaProps("chat")}
@@ -544,13 +635,16 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
             aria-activedescendant={menuSize > 0 ? `${listId}-${choice}` : undefined}
             autoFocus={autoFocus}
             disabled={disabled}
-            placeholder={variant === "page" ? `${placeholder}. @ to point at something, / for a command` : "Ask, or say what to change"}
+            placeholder={variant === "page" ? `${placeholder}. / for a block, @ to point at something` : "Ask, or say what to change"}
             value={draft}
             onChange={(event) => {
               reportAsking();
+              cameThrough.current = false;
+              setField(null);
               setDraft(event.target.value);
               setCaret(event.target.selectionStart);
             }}
+            onFocus={() => setField(null)}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
             onScroll={(event) => mirror.current?.scrollTo({ top: event.currentTarget.scrollTop })}
@@ -596,19 +690,11 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
               <Icon name="clip" />
             )}
           </button>
-          <button type="button" className="k-btn xs ghost" aria-label="Point at something" data-tip="Point at a post, a series, a section or a drawing" onClick={() => {
-            setDraft((text) => `${text}${text && !/\s$/.test(text) ? " " : ""}@`);
-            box.current?.focus();
-            requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
-          }}>
-            @
-          </button>
-          <button type="button" className="k-btn xs ghost" aria-label="Commands" data-tip="Commands" onClick={() => {
-            setDraft((text) => (text === "" || text.endsWith("\n") ? `${text}/` : `${text}\n/`));
-            box.current?.focus();
-            requestAnimationFrame(() => setCaret(box.current?.value.length ?? 0));
-          }}>
+          <button type="button" className="k-btn xs ghost" aria-label="Pick a block" data-tip="Ask for a kind of block where you are in the sentence; first in a message, also a command" onClick={() => typeMark("/")}>
             /
+          </button>
+          <button type="button" className="k-btn xs ghost" aria-label="Point at something" data-tip="Point at a post, a series, a section or a drawing" onClick={() => typeMark("@")}>
+            @
           </button>
           <div className="seg" role="radiogroup" aria-label="What it may do" data-tip={modeNote}>
             {MODES.filter((item) => !item.byCommand || item.id === mode).map((item) => (
@@ -629,10 +715,10 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
           {(variant === "page" || (variant === "dock" && busy)) && <KeyHint as="span">{hint}</KeyHint>}
           {busy && draft.trim() && (
             <>
-              <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(draft, "steer")}>
+              <button className="k-btn xs" type="button" data-tip="Adds your message to the run at its next step" onClick={() => void submit(recorded(written), "steer")}>
                 Steer
               </button>
-              <button className="k-btn xs ghost" type="button" data-tip="Sends your message when the run ends" onClick={() => void submit(draft, "queue")}>
+              <button className="k-btn xs ghost" type="button" data-tip="Sends your message when the run ends" onClick={() => void submit(recorded(written), "queue")}>
                 Queue
               </button>
             </>

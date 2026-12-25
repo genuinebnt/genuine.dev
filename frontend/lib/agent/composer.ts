@@ -34,23 +34,52 @@ export function meterText(chars: number): string {
 
 export const overBudget = (chars: number) => chars > CONTEXT_BUDGET_CHARS;
 
-/** A menu the text around the caret asks for: `@` for something to point at (`pointAt.ts`), `/` for a command (at the start of a line only). */
-export type Trigger = { kind: "mention" | "command"; query: string; start: number; end: number };
+/**
+ * A menu the text around the caret asks for: `@` for something to point at (`pointAt.ts`), `/` for a block (`blockAsk.ts`), and for a command
+ * too where nothing stands before it (`opens`).
+ */
+export type Trigger = { kind: "mention" | "slash"; query: string; start: number; end: number; opens: boolean };
 
 /** Names a menu that was closed, so it stays closed while the same `@` or `/` is typed on. */
 export const triggerKey = ({ kind, start }: Trigger) => `${kind}:${start}`;
 
+const TRIGGERS = [
+  { kind: "mention", typed: /(?:^|[\s(])@((?:series\/)?[\w-]*(?:#[\w-]*)?)$/, goesOn: /^[\w/#-]*/ },
+  { kind: "slash", typed: /(?:^|[\s(])\/([\w-]*)$/, goesOn: /^[\w-]*/ },
+] as const;
+
 export function triggerAt(text: string, caret: number): Trigger | null {
   const before = text.slice(0, caret);
-  const mention = /(?:^|[\s(])@((?:series\/)?[\w-]*(?:#[\w-]*)?)$/.exec(before);
-  if (mention) {
+  for (const { kind, typed, goesOn } of TRIGGERS) {
+    const query = typed.exec(before)?.[1];
+    if (query === undefined) continue;
     // The rest of a name the caret stands in goes too when another is chosen; what is typed before a word does not eat the word.
-    const rest = mention[1] ? (/^[\w/#-]*/.exec(text.slice(caret))?.[0].length ?? 0) : 0;
-    return { kind: "mention", query: mention[1], start: caret - mention[1].length - 1, end: caret + rest };
+    const rest = query ? (goesOn.exec(text.slice(caret))?.[0].length ?? 0) : 0;
+    const start = caret - query.length - 1;
+    return { kind, query, start, end: caret + rest, opens: !text.slice(0, start).trim() };
   }
-  const command = /(?:^|\n)\/([\w-]*)$/.exec(before);
-  if (command) return { kind: "command", query: command[1], start: caret - command[1].length - 1, end: caret };
   return null;
+}
+
+/**
+ * Where an arrow key goes in a menu of `tiles` drawings, `columns` side by side, with `rows` lines under them. Lines alone go round; with
+ * drawings the ends hold, as in any grid. Null for a key that means nothing here.
+ */
+export function menuStep(key: string, at: number, { tiles, columns, rows }: { tiles: number; columns: number; rows: number }): number | null {
+  const count = tiles + rows;
+  const down = key === "ArrowDown";
+  if (down || key === "ArrowUp") {
+    if (tiles === 0) return (at + (down ? 1 : count - 1)) % count;
+    if (at >= tiles) return Math.min(count - 1, at + (down ? 1 : -1));
+    const next = at + (down ? columns : -columns);
+    if (next < 0) return at;
+    if (next < tiles) return next;
+    // Past the last row of drawings are the lines; a short last row is met at its end.
+    const lastRow = Math.floor((tiles - 1) / columns);
+    return Math.floor(at / columns) < lastRow ? tiles - 1 : Math.min(count - 1, tiles);
+  }
+  if (at >= tiles || (key !== "ArrowLeft" && key !== "ArrowRight")) return null;
+  return Math.max(0, Math.min(tiles - 1, at + (key === "ArrowRight" ? 1 : -1)));
 }
 
 /** Puts `replacement` where the trigger was and says where the caret goes. */

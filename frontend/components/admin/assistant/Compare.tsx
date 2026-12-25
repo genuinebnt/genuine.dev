@@ -13,6 +13,7 @@ import LineIcon from "../../ui/LineIcon";
 import { Select } from "../../ui/Select";
 import { useAssistantThread } from "./AssistantProvider";
 import { SentWith } from "./FileCard";
+import { SentWords } from "./PointedAt";
 import { useDifferences } from "./useDifferences";
 
 const timeOf = (way: Way) => formatTime(way.turns[0].created_at, { local: true });
@@ -134,7 +135,7 @@ export default function Compare({ thread, run, onClose }: { thread: string; run:
                     {shared.map((turn) =>
                       turn.role === "me" ? (
                         <p key={turn.id} className="me">
-                          {turn.text}
+                          <SentWords text={turn.text} files={turn.files} />
                         </p>
                       ) : (
                         turn.view.text && <RichAnswer key={turn.id} text={turn.view.text} streaming={false} />
@@ -201,7 +202,7 @@ function Said({ turn, part }: { turn: StoredTurn; part: number }) {
     <>
       <SentWith files={turn.files} />
       <p className="me" data-part={`${part} question`}>
-        {turn.prompt}
+        <SentWords text={turn.prompt} files={turn.files} />
       </p>
       {turn.answer ? (
         <div data-part={`${part} answer`}>

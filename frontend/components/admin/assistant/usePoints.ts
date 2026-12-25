@@ -7,7 +7,7 @@ import { partKind } from "../../../lib/agent/askedBlocks";
 import { pointedPost, pointedSeries, pointersIn, type Pointed, type Pointer, type PostParts } from "../../../lib/agent/pointAt";
 import type { SeriesRecord } from "../../../lib/series";
 
-type Lists = { posts: AdminItem[]; series: SeriesRecord[] };
+export type Lists = { posts: AdminItem[]; series: SeriesRecord[] };
 
 /** How long the list of posts and series is good for: a post made in another tab is there the next time `@` is typed. */
 const LISTS_KEEP_MS = 30_000;
@@ -51,6 +51,20 @@ export function useKnownPointers(text: string): Pointer[] {
   return useMemo(() => (lists ? pointers.filter((pointer) => names(lists, pointer)) : []), [lists, pointers]);
 }
 
+/** What a thing that is pointed at is called: a part by its own words once its post was read, until then by its address. */
+function titleIn(ref: string, lists: Lists | null, posts: Record<string, PostParts>): string {
+  const [slug, id] = ref.split("#");
+  if (id === undefined) return lists?.posts.find((post) => post.slug === slug)?.title ?? ref;
+  const part = posts[slug]?.parts.find((one) => one.id === id);
+  return part ? part.title || partKind(part.kind) : id.replace(/-/g, " ");
+}
+
+/** The same for a message that was sent, whose posts are not read again to show it. */
+export function useTitles(needed: boolean): (ref: string) => string {
+  const lists = useLists(needed);
+  return useCallback((ref: string) => titleIn(ref, lists, {}), [lists]);
+}
+
 /** A thing the message points at, as its card under the box says it. */
 export type Shown = { pointer: Pointer; title: string; about: string; /** The post has no such part any more. */ missing: boolean; chars: number };
 
@@ -66,11 +80,11 @@ export class PartGone extends Error {
 
 /**
  * What the words in the message box point at: the lists the `@` menu offers, the parts of a post once they are asked for, and what all of it is called.
- * `inside` is the post whose parts the menu shows.
+ * `also` are the posts whose parts are needed besides those the words name, for a menu or for the fields of a block.
  */
-export function usePoints(text: string, { listing, inside, onError }: { listing: boolean; inside: string | null; onError: () => void }) {
+export function usePoints(text: string, { listing, also, onError }: { listing: boolean; also: readonly string[]; onError: () => void }) {
   const pointers = useMemo(() => pointersIn(text), [text]);
-  const lists = useLists(listing || pointers.length > 0, onError);
+  const lists = useLists(listing || pointers.length > 0 || also.length > 0, onError);
   const [posts, setPosts] = useState<Record<string, PostParts>>({});
   const known = useMemo(() => (lists ? pointers.filter((pointer) => names(lists, pointer)) : []), [lists, pointers]);
 
@@ -80,7 +94,7 @@ export function usePoints(text: string, { listing, inside, onError }: { listing:
     return read;
   }, []);
 
-  const wanted = [...new Set([...known.filter(({ series }) => !series).map(({ slug }) => slug), ...(inside && lists?.posts.some(({ slug }) => slug === inside) ? [inside] : [])])].join(" ");
+  const wanted = [...new Set([...known.filter(({ series }) => !series).map(({ slug }) => slug), ...also.filter((slug) => lists?.posts.some((post) => post.slug === slug))])].join(" ");
   useEffect(() => {
     // Sending reads them again and says so when it cannot; until then a card without its title is the only loss.
     for (const slug of wanted.split(" ").filter(Boolean)) void readPost(slug).catch(() => undefined);
@@ -107,9 +121,11 @@ export function usePoints(text: string, { listing, inside, onError }: { listing:
     });
   }, [lists, known, posts]);
 
-  /** What `said` points at, read as it is now. Throws `PartGone` for a part that is not there. */
+  const titleOf = useCallback((ref: string) => titleIn(ref, lists, posts), [lists, posts]);
+
+  /** What `said` points at, read as it is now; of `places` only where they are. Throws `PartGone` for a part that is not there. */
   const read = useCallback(
-    async (said: string): Promise<Pointed[]> => {
+    async (said: string, places: ReadonlySet<string>): Promise<Pointed[]> => {
       const named = pointersIn(said);
       if (named.length === 0) return [];
       const all = await readLists();
@@ -120,7 +136,7 @@ export function usePoints(text: string, { listing, inside, onError }: { listing:
         if (series) return pointedSeries(pointer, series, all.posts);
         const post = taken.get(pointer.slug);
         if (!post) throw new Error(`${pointer.ref} was not read`);
-        const pointed = pointedPost(pointer, post);
+        const pointed = pointedPost(pointer, post, places.has(pointer.ref));
         if (!pointed) throw new PartGone(pointer, post);
         return pointed;
       });
@@ -128,5 +144,5 @@ export function usePoints(text: string, { listing, inside, onError }: { listing:
     [readPost],
   );
 
-  return useMemo(() => ({ lists, posts, known, shown, read }), [lists, posts, known, shown, read]);
+  return useMemo(() => ({ lists, posts, known, shown, titleOf, read }), [lists, posts, known, shown, titleOf, read]);
 }

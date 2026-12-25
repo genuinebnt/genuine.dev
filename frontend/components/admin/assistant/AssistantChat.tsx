@@ -304,7 +304,7 @@ export default function AssistantChat({ header, context, autoFocus = false }: { 
                     {turn.role === "me" ? (
                       <div className={state === "waiting" ? "me wait" : "me"}>
                         <SentWith files={turn.files} />
-                        <SentWords text={turn.text} />
+                        <SentWords text={turn.text} files={turn.files} />
                       </div>
                     ) : (
                       <Bot
