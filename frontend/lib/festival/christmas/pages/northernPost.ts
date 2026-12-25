@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { CANDLES } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -232,10 +233,10 @@ export const northernPost: MakeOwnPage = (look) => {
         const v = ((t / 60) * 30) % 1;
         const [a, b] = [-20 + 7, 14 - 7];
         envelope(g, a + (b - a) * v, -16 - Math.sin(v * Math.PI) * 9, 0.9, v * TAU, Math.floor(t / 2) % 3);
-        cord(g, [-66, -46], [-10, -46], 4, t, 6);
-        cord(g, [-10, -46], [50, -46], 4, t, 6);
-        cord(g, [-196, -33], [-74, -48], 10, t);
-        if (from < -400) (cord(g, [-390, -33], [-196, -33], 5, t), cord(g, [-590, -33], [-390, -33], 5, t));
+        cord(g, [-66, -46], [-10, -46], 4, t, { every: 6, tints: CANDLES });
+        cord(g, [-10, -46], [50, -46], 4, t, { every: 6, tints: CANDLES });
+        cord(g, [-196, -33], [-74, -48], 10, t, { tints: CANDLES });
+        if (from < -400) (cord(g, [-390, -33], [-196, -33], 5, t, { tints: CANDLES }), cord(g, [-590, -33], [-390, -33], 5, t, { tints: CANDLES }));
         // The sledge stands loaded, then it leaves.
         const u = (t - LEAVES.at) / LEAVES.takes;
         const go = -132 + 420 * Math.max(0, u) ** 1.7;
@@ -247,7 +248,7 @@ export const northernPost: MakeOwnPage = (look) => {
           team(g, -420 + 288 * smooth((t - 50) / 10), t);
           g.restore();
         }
-        flakes(g, from, RIGHT, t, 4);
+        flakes(g, from, RIGHT, t, 4, 40);
       },
     },
   };

@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { CANDLES } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -222,7 +223,7 @@ export const stables: MakeOwnPage = (look) => {
           const y = -84 + ((y0 + (t / 60) * (1 + Math.floor(k * 3))) % 1) * 78;
           if (x0 > from) disc(g, x0 + Math.sin((t / 60) * TAU * 3 + i) * 5, y, 0.4 + k * 0.3, light ? "rgba(255,250,230,.9)" : "rgba(255,220,150,.4)", 0);
         }
-        cord(g, [94, -80], [216, -80], 7, t);
+        cord(g, [94, -80], [216, -80], 7, t, { tints: CANDLES });
       },
     },
   };

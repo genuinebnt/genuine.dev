@@ -1,43 +1,61 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { CANDLES } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
 /** The hill falls from right to left: how high its snow is at x. Those who come down keep to the near side of it, those who go up to the far side. */
 const hill = (x: number) => -5 - 58 * smooth((x + 70) / 250) - Math.sin(x * 0.045) * 1.6 * smooth((x + 60) / 90);
 const NEAR = 7;
+/** A low bank in front of it, for those who are still at their first lesson. */
+const bank = (x: number) => 3 - 13 * smooth((x - 26) / 120) - Math.sin(x * 0.06) * 0.7;
 const slope = (x: number) => Math.atan2(hill(x + 2) - hill(x - 2), 4);
 /** The rope with handles that takes everyone back up, between two wheels. */
 const ROPE = { from: -46, to: 176, high: 16, every: 37 };
 /** Ways down, each with its own time in seconds; every one goes evenly into a minute. */
 const RUNS = [
-  { from: 168, to: -120, takes: 15, starts: 0, who: 0, on: "sledge" },
-  { from: 160, to: -96, takes: 20, starts: 7, who: 3, on: "skis" },
+  { from: 168, to: -26, takes: 15, starts: 0, who: 0, on: "sledge" },
+  { from: 160, to: -58, takes: 20, starts: 7, who: 3, on: "skis" },
   { from: 150, to: -140, takes: 12, starts: 4, who: 6, on: "tyre" },
   { from: 166, to: 40, takes: 30, starts: 12, who: 1, on: "falls" },
 ] as const;
+/** Lanterns on sticks along the way down, on its near side. */
+const LANTERNS = [150, 112, 74, 36, -2, -38] as const;
+const SNOWMAN = -112;
+/** The teacher, and three who do what they are shown, each a little later. */
+const LESSON = { at: 118, pupils: [142, 162, 180], every: 7.5 };
 
 /** TIL: the nursery slope. Everybody here has just learned one thing, and most of them by falling over. */
 export const nurserySlope: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, wool, fir, white, window, snowOn, snowfield, land, flakes, cord, lampPost, steam } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, pool, wool, fir, white, window, snowOn, snowfield, land, flakes, cord, lampPost, steam } = festive(look);
   const { form, draw, disc, plate, at } = pens;
   const wood = (k: number) => c(ink.wood, k, k * 0.72);
 
+  /** One mountain: its ridge comes down in steps to both sides, and its right side has the light. */
+  const mountain = (g: Pen, x: number, foot: number, h: number, w: number, seed: number, rock: Rgb, snow: string, k: number) => {
+    const q = seeded(seed);
+    const [left, right]: [number, number][][] = [[], []];
+    for (const [side, way] of [[left, -1], [right, 1]] as const) for (let u = 0.16 + q() * 0.08; u < 1; u += 0.12 + q() * 0.1) side.push([x + way * w * u, foot - h * (1 - u) ** 1.25 - (q() - 0.3) * h * 0.09]);
+    const path = (points: readonly (readonly [number, number])[]) => points.map(([px, py]) => `L${px.toFixed(1)} ${py.toFixed(1)}`).join("");
+    form(g, `M${x} ${foot - h}${path(right)}L${x + w} ${foot}L${x - w} ${foot}${path([...left].reverse())}Z`, c(rock, k, k * 0.62), 0);
+    // Snow lies on what looks to the light, down to where the rock comes through.
+    const teeth: [number, number][] = [];
+    for (let i = 11; i >= 0; i--) teeth.push([x + w * (i / 11) * 0.62 - w * 0.07 * (1 - i / 11), foot - h * (1 - (i / 11) * 0.62) ** 1.25 + (i % 2 ? 0.21 + q() * 0.1 : 0.07 + q() * 0.05) * h]);
+    form(g, `M${x} ${foot - h}${path(right.filter(([px]) => px < x + w * 0.62))}${path(teeth)}Z`, snow, 0);
+    // On the other side only in the gullies, and there it is blue.
+    for (const [u, long] of [[0.1, 0.34], [0.2, 0.26], [0.31, 0.3], [0.44, 0.2]] as const) {
+      const [a, b] = [x - w * u, foot - h * (1 - u) ** 1.25];
+      form(g, `M${a} ${b}L${a + w * 0.045} ${b - h * 0.03}L${a + w * 0.03} ${b + h * long * 0.5}L${a + w * 0.07} ${b + h * long}L${a - w * 0.01} ${b + h * long * 0.56}Z`, light ? "rgba(255,255,255,.7)" : shine(ink.shade, 0.24), 0);
+    }
+  };
   const peaks = (g: Pen, from: number) => {
-    const rock = (seed: number, foot: number, high: number, tint: Rgb, k: number) => {
-      const q = seeded(seed);
-      for (let x = RIGHT + 60; x > -940; x -= 74 + q() * 40) {
-        const [w, h] = [70 + q() * 46, high * (0.7 + q() * 0.4)];
-        if (x + w < from) continue;
-        form(g, `M${x - w} ${foot}L${x - w * 0.36} ${foot - h * 0.66}L${x} ${foot - h}L${x + w * 0.44} ${foot - h * 0.54}L${x + w} ${foot}Z`, c(tint, k, k * 0.7), 0);
-        // Their light side is snow, the other keeps the evening.
-        form(g, `M${x} ${foot - h}L${x - w * 0.36} ${foot - h * 0.66}L${x - w * 0.22} ${foot - h * 0.6}L${x - w * 0.1} ${foot - h * 0.72}L${x + w * 0.05} ${foot - h * 0.56}L${x + w * 0.16} ${foot - h * 0.68}L${x + w * 0.44} ${foot - h * 0.54}Z`, light ? "rgba(255,255,255,.92)" : shine(ink.shade, 0.5), 0);
-      }
-    };
-    rock(3, -26, 78, ink.dusk, 0.5);
-    mist(g, from, RIGHT, -80, -20, pick([230, 238, 250], [60, 66, 112]), pick(0.7, 0.5));
-    rock(14, -12, 48, mix(ink.dusk, ink.pine, 0.3), 0.6);
+    const pale = light ? "rgba(255,255,255,.8)" : shine(ink.shade, 0.3);
+    for (const [x, h, w, seed] of [[214, 52, 90, 3], [128, 40, 80, 8], [40, 47, 84, 5], [-196, 44, 84, 12], [-290, 60, 100, 9], [-404, 46, 90, 4], [-520, 64, 104, 7], [-650, 50, 96, 2], [-780, 60, 100, 11]] as const) if (x + w > from) mountain(g, x, -22, h, w, seed, ink.dusk, pale, 0.42);
+    // One stands over all the others, and the last of the sun is on it.
+    if (!light) glow(g, -66, -96, 70, [255, 150, 130], 0.2);
+    mountain(g, -72, -20, 84, 104, 21, mix(ink.dusk, ink.plum, 0.3), light ? "rgba(255,252,250,.96)" : "rgba(250,176,160,.74)", 0.56);
+    mist(g, from, RIGHT, -70, -18, pick([232, 238, 250], [62, 66, 114]), pick(0.75, 0.62));
   };
   /** The hut at the top where one gets warm again. */
   const hut = (g: Pen, x: number, y: number, s: number) => at(g, x, y, s, () => {
@@ -62,8 +80,22 @@ export const nurserySlope: MakeOwnPage = (look) => {
     for (const [a, b] of [[0.2, -21], [2.2, -20.8], [0.4, -14.4], [0.4, -11.4]]) disc(g, a, b, 0.55, "rgb(40,36,50)", 0);
     draw(g, "M-3.4-16.8L3.4-16.6", 2.2, c(tint, 0.95, 0.86));
     draw(g, "M-2-16.4L-4-11", 1.8, c(tint, 0.95, 0.86));
-    form(g, "M-3.4-22L-2.8-27.6L3.4-27.6L3.4-22.2ZM-5-22L5.2-22.2L5.2-21.2L-5-21Z", c(ink.line, 0.9, 0.34), 0.4);
   });
+  const hat = (g: Pen, x: number, s: number, up = 0, turn = 0) => at(g, x, hill(x) + 1 - (21.6 + up) * s, s, () => form(g, "M-3.4 0L-2.8-6L3.4-6L3.4 0ZM-5.2-.4L5.2-.4L5.2.8L-5.2.8Z", c(ink.line, 0.9, 0.34), 0.4), turn);
+  const lanternFoot = (x: number) => hill(x) + 15;
+  const lantern = (g: Pen, x: number) => {
+    const y = lanternFoot(x);
+    draw(g, `M${x} ${y + 1}L${x} ${y - 9}`, 1, wood(1));
+    plate(g, x - 1.9, y - 14, 3.8, 5, 0.7, light ? c(ink.cream, 0.9) : "rgb(255,222,150)", 0.5);
+    form(g, `M${x - 2.8} ${y - 13.8}L${x} ${y - 16.6}L${x + 2.8} ${y - 13.8}Z`, c(ink.red, 0.94, 0.7), 0.4);
+  };
+  /** The one who sits in the snow with a cup, skis stuck in beside them. */
+  const skisInSnow = (g: Pen, x: number, y: number, tints: readonly Rgb[]) => tints.forEach((tint, i) => {
+    const [a, lean] = [x + i * 4.4, (i % 2 ? 1 : -1) * 1.2];
+    draw(g, `M${a} ${y}L${a + lean} ${y - 23}q0-3 1.8-3.4`, 1.7, c(tint, 0.95, 0.84));
+    draw(g, `M${a + lean * 0.5 - 1} ${y - 11}l2.4 0`, 1.3, c(ink.line, 0.9, 0.3));
+  });
+
 
   // ── What takes them down ──
   const sledge = (g: Pen, who: number, second: number) => {
@@ -77,7 +109,7 @@ export const nurserySlope: MakeOwnPage = (look) => {
     somebody(g, -1, 0, 17, wool[who], { lean: bent, near: arms, far: arms * 0.7, step: 0.12 });
     draw(g, "M4.4-7L-3 .2M3.4-7.4L-6 0", 0.6, c(ink.line, 0.8, 0.6));
   };
-  const lane = (x: number) => hill(x) + NEAR;
+  const lane = (x: number, on?: string) => hill(x) + NEAR + (on === "tyre" ? 2 : 0);
   /** One of them on their way. `u` from 0 at the top to 1 when they have come to a stop. */
   const run = (g: Pen, r: (typeof RUNS)[number], t: number, from: number) => {
     const u = ((((t - r.starts) / r.takes) % 1) + 1) % 1;
@@ -110,7 +142,7 @@ export const nurserySlope: MakeOwnPage = (look) => {
         }
       }
     } else
-      at(g, x, lane(x) - hop, 1, () => {
+      at(g, x, lane(x, r.on) - hop, 1, () => {
         g.scale(-1, 1);
         if (r.on === "sledge") sledge(g, r.who, 3);
         else if (r.on === "skis") skier(g, r.who, 0.07, 0.8);
@@ -152,14 +184,26 @@ export const nurserySlope: MakeOwnPage = (look) => {
         hut(g, 206, hill(206) + 1, 0.96);
         for (const [x, h] of [[-30, 34], [-150, 44], [-172, 32], [-350, 46], [-376, 34], [-470, 40], [-500, 50], [-690, 42]] as const) if (x > from) fir(g, seeded(Math.abs(x)), x, hill(x) + 1.4, h, pick(0.74, 0.48));
         for (const x of [ROPE.from, ROPE.to]) wheel(g, x);
-        snowman(g, -112, 1.05, ink.red);
+        if (!light) for (const x of LANTERNS) (pool(g, x, lanternFoot(x) + 1, 26, ink.lamp, 0.62, 7), glow(g, x, lanternFoot(x) - 11, 15, ink.lamp, 0.5));
+        pool(g, SNOWMAN - 3, hill(SNOWMAN) + 1, 13, pick([86, 100, 158], [10, 12, 34]), pick(0.34, 0.5));
+        snowman(g, SNOWMAN, 1.05, ink.red);
         snowman(g, -410, 1, ink.blue);
+        hat(g, -410, 1);
+        if (!light) pool(g, -66, hill(-66) + 1, 44, ink.lamp, 0.5, 6);
         lampPost(g, -66, hill(-66), 36);
         for (const x of [-236, -440, -596]) if (x > from) lampPost(g, x, hill(x), 34);
+        // The bank in front, with the lesson on it: it is nearer, so all of it is a little larger.
+        land(g, 18, RIGHT, (x) => bank(x) - 1.2, 3, light ? "rgb(206,220,242)" : "rgb(92,110,156)");
+        snowfield(g, 18, RIGHT, bank, 4, 1);
+        for (let i = 0; i < 7; i++) draw(g, `M${64 + i * 24} ${bank(64 + i * 24) + 3.6 + (i % 3)}q9-1.6 19-.8`, 0.8, light ? "rgba(170,194,226,.7)" : "rgba(90,110,160,.55)");
+        skisInSnow(g, 64, bank(64) + 1, [ink.blue, ink.gold, ink.red]);
+        plate(g, 80, bank(84) - 5, 15, 2, 0.5, wood(1), 0.4);
+        draw(g, `M82.4 ${bank(84) - 3}l0 4M92.6 ${bank(84) - 3}l0 4`, 1.3, wood(0.9));
         // Those who watch, and the one who shows how it is done.
         somebody(g, -98, hill(-98), 13, wool[3], { near: 1.7, far: 1.2, step: 0.1 });
         somebody(g, 186, hill(186), -20, wool[2], { near: 1.1, far: 0.2 });
         somebody(g, -84, hill(-84), 20, wool[4], { near: 1.6, far: 0.4 });
+        somebody(g, 87, bank(87) - 0.4, -20, wool[5], { sits: true, near: 1.35, far: 1.2 });
         for (const [x, s, i, near] of [[-190, 19, 1, 0.3], [-200, 13, 6, 1.4], [-298, -18, 5, 0.8], [-396, 13, 0, 1.6], [-530, 18, 2, 0.3], [-540, 12, 3, 1.3]] as const) if (x > from) somebody(g, x, hill(x), s, wool[i], { near, step: 0.4 });
       },
       moves: (g, t, from) => {
@@ -187,13 +231,36 @@ export const nurserySlope: MakeOwnPage = (look) => {
           g.restore();
         }
         for (const r of RUNS) run(g, r, t, from);
-        cord(g, [-66, hill(-66) - 32], [ROPE.from, rope(ROPE.from) - 6], 4, t);
-        if (from < -240) (cord(g, [-440, -33], [-236, -36], 12, t), cord(g, [-596, -33], [-440, -33], 10, t));
+        // The lanterns are on this side of all that comes down.
+        for (const x of LANTERNS) lantern(g, x);
+        // The tyre never stops in time, and the snowman lifts his hat to it.
+        const tyre = RUNS[2];
+        const bump = ((((t - tyre.starts) / tyre.takes) % 1) + 1) % 1;
+        const hop = smooth((bump - 0.8) / 0.03) * smooth((0.9 - bump) / 0.05);
+        const askew = smooth((bump - 0.82) / 0.05) * smooth((0.99 - bump) / 0.02) + smooth((0.4 - bump) / 0.1) * smooth(bump * 60);
+        hat(g, SNOWMAN + askew * 1.4, 1.05, hop * 5.6, askew * 0.3);
+        // First the teacher, then one after the other: arms out, knees bent, and up again.
+        const lesson = (t / LESSON.every) % 1;
+        const does = (late: number) => {
+          const u = lesson - late;
+          return smooth(u / 0.1) * smooth((0.34 - u) / 0.1);
+        };
+        const inPlough = (x: number, tall: number, who: number, late: number, wobbles: number) => {
+          const k = does(late);
+          const y = bank(x) + 0.6;
+          const shaky = Math.sin((t / 60) * TAU * 60) * 0.02 * k * wobbles;
+          draw(g, `M${x - 9} ${y + 1.2}L${x + 7} ${y - 0.4 - k}M${x - 8} ${y - 1.4 + k}L${x + 8} ${y + 0.4}`, 1.2, c([ink.red, ink.blue, ink.gold, ink.pine][who % 4], 0.95, 0.86));
+          at(g, x, y, 1, () => (g.scale(1, 1 - 0.1 * k), somebody(g, 0, 0, tall, wool[who], { near: 0.3 + k * 0.8, far: 0.2 + k * 0.9, lean: 0.01 + k * 0.03 + shaky, step: 0.2 + k * 0.2 })));
+        };
+        inPlough(LESSON.at, 23, 2, 0, 0);
+        LESSON.pupils.forEach((x, i) => inPlough(x, -16 + (i % 2) * 2, [3, 6, 0][i], 0.2 + i * 0.12, 1 + i));
+        cord(g, [-66, hill(-66) - 32], [ROPE.from, rope(ROPE.from) - 6], 4, t, { tints: CANDLES });
+        if (from < -240) (cord(g, [-440, -33], [-236, -36], 12, t, { tints: CANDLES }), cord(g, [-596, -33], [-440, -33], 10, t, { tints: CANDLES }));
         // One small ball after the other goes to and fro at the foot of the hill.
         const v = ((t / 60) * 20) % 1;
         const bx = -120 - v * 66;
         if (bx > from) disc(g, bx, -14 - Math.sin(v * Math.PI) * 14, 1.4, white, 0.3);
-        flakes(g, from, RIGHT, t, 5);
+        flakes(g, from, RIGHT, t, 4, 26);
       },
     },
   };

@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen } from "../../look";
 import { FARTHEST, mix } from "../../paint";
+import { CANDLES, COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -14,7 +15,7 @@ const CRANE = { x: 190, y: -106 };
 
 /** Changelog: the great tree goes up, and every day something is added to it. */
 export const bigTree: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, wool, white, window, snowOn, snowfield, flakes, cord, bauble, star, lampPost, gift, LIGHTS } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, wool, white, window, snowOn, snowfield, flakes, cord, bauble, star, lampPost, gift } = festive(look);
   const { form, draw, disc, plate, at, label } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
   const wood = (k: number) => c(ink.wood, k, k * 0.74);
@@ -147,7 +148,7 @@ export const bigTree: MakeOwnPage = (look) => {
         for (const [x, i, size, near] of [[-34, 4, 17, 1.4], [-42, 3, 11, 1.7], [-60, 2, 17, 0.2], [-68, 6, 16, 1.2], [-92, 0, 11, 1.8], [-100, 1, 17, 0.3], [-146, 5, 18, 0.4], [-174, 6, -11, 0.6], [-164, 4, -17, 0.3], [-230, 2, 17, 0.8], [-290, 1, 17, 0.4], [-300, 3, 11, 1.2], [-350, 0, -17, 0.4], [-430, 5, 17, 0.3], [-560, 4, 17, 0.5], [-610, 2, -17, 0.4]] as const) if (x > from) somebody(g, x, 0.2, size, wool[i], { near, step: near < 0.6 ? 0.5 : 0.12 });
       },
       moves: (g, t, from) => {
-        for (const [a, b] of [[-126, -20], [-260, -126], [-386, -260], [-520, -386], [-660, -520]]) if (b > from) cord(g, [a, -36], [b, -36], 9, t);
+        for (const [a, b] of [[-126, -20], [-260, -126], [-386, -260], [-520, -386], [-660, -520]]) if (b > from) cord(g, [a, -36], [b, -36], 9, t, { tints: CANDLES });
         // A list of what is done, as tall as a person. The last thing on it is the star.
         if (from < -196) {
           for (const x of [-214, -186]) draw(g, `M${x} 0L${x}-30`, 1.4, wood(1));
@@ -182,7 +183,7 @@ export const bigTree: MakeOwnPage = (look) => {
           draw(g, `M${a[0]} ${a[1]}Q${m[0]} ${m[1] * 2 - a[1]} ${b[0]} ${b[1]}`, 0.6, c(ink.pine, 0.6, 0.34));
           for (let i = 0; i <= n; i++) {
             const [lx, ly] = lampAt(row, i / n);
-            const tint = LIGHTS[(i + row) % 4];
+            const tint = COLOURED[(i + row) % 4];
             const bright = on * (0.72 + 0.28 * Math.sin((t / 60) * TAU * (12 + (i % 3) * 5) + i * 2 + row));
             if (on > 0.02) glow(g, lx, ly, light ? 5 : 5.4, light ? tint : mix(tint, ink.lamp, 0.4), (light ? 0.4 : 0.44) * bright);
             disc(g, lx, ly, 1.25, shine(mix(mix(tint, [70, 70, 80], light ? 0.1 : 0.55), [255, 246, 214], bright * 0.6), 1), 0.2);
@@ -199,7 +200,7 @@ export const bigTree: MakeOwnPage = (look) => {
         // One who pulls the lights up on a line, and one who counts.
         somebody(g, 58, 0, 17, wool[6], { near: 1.3 + 0.4 * Math.sin((t / 60) * TAU * 30), far: 1.3 - 0.4 * Math.sin((t / 60) * TAU * 30), lean: -0.02 });
         bauble(g, 131 - 6, -40 + Math.sin((t / 60) * TAU * 9) * 0.6, 2.8, ink.red, 1.4, Math.sin((t / 60) * TAU * 12) * 0.1);
-        flakes(g, from, RIGHT, t, 5);
+        flakes(g, from, RIGHT, t, 4, 6);
       },
     },
   };

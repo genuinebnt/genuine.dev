@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { FARTHEST, mix } from "../../paint";
+import { COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -12,7 +13,7 @@ const ROUNDS = 3;
 
 /** Discover: under the tree on the night before, seen by a mouse. Everything is wrapped, and everything is huge. */
 export const underTheTree: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, white, gift, bauble, star, LIGHTS } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, white, gift, bauble, star } = festive(look);
   const { form, draw, disc, plate, at, label } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
 
@@ -208,8 +209,8 @@ export const underTheTree: MakeOwnPage = (look) => {
           if (x < from) break;
           draw(g, `M${x} ${y - 2.6}Q${(x + x2) / 2} ${Math.max(y, y2) + 5} ${x2} ${y2 - 2.6}`, 0.8, c(ink.pine, 0.95, 0.6));
           const bright = 0.45 + 0.55 * Math.sin((t / 60) * TAU * (10 + (i % 4) * 3) + i * 1.7) ** 2;
-          if (!light) glow(g, x, y, 16, LIGHTS[i % 4], 0.6 * bright);
-          disc(g, x, y, 2, shine(mix(LIGHTS[i % 4], [255, 255, 255], bright * 0.4), 1), 0.3, 2.8);
+          if (!light) glow(g, x, y, 16, COLOURED[i % 4], 0.6 * bright);
+          disc(g, x, y, 2, shine(mix(COLOURED[i % 4], [255, 255, 255], bright * 0.4), 1), 0.3, 2.8);
         }
         track(g, false);
         train(g, t, false);

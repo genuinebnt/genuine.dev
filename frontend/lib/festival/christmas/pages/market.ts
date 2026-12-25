@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
 import { FARTHEST, mix } from "../../paint";
+import { COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -17,7 +18,7 @@ type Goods = "hearts" | "candles" | "toys" | "almonds" | "wine" | "balls" | "woo
 
 /** Topics: the Christmas market. Every stall has one thing, and does it properly. */
 export const market: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, wool, fir, white, window, snowOn, snowfield, flakes, cord, bauble, star, lampPost, steam, LIGHTS } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, sky, stars, mist, somebody, wool, fir, white, window, snowOn, snowfield, flakes, cord, bauble, star, lampPost, steam } = festive(look);
   const { form, draw, disc, plate, at } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
   const wood = c(ink.wood, 0.9, 0.66);
@@ -71,7 +72,7 @@ export const market: MakeOwnPage = (look) => {
       const [cx, cy] = [Math.cos(a), Math.sin(a)];
       draw(g, `M${x} ${y}L${(x + cx * r).toFixed(2)} ${(y + cy * r).toFixed(2)}`, 0.5, light ? c(ink.red, 0.5) : c(ink.cloth, 0, 0.4));
       for (const share of [0.4, 0.62, 0.84]) {
-        const tint = LIGHTS[(i + Math.round(share * 10)) % 4];
+        const tint = COLOURED[(i + Math.round(share * 10)) % 4];
         if (!light) glow(g, x + cx * r * share, y + cy * r * share, 5, tint, 0.5);
         disc(g, x + cx * r * share, y + cy * r * share, 0.8, shine(tint, 0.95), 0);
       }
@@ -257,7 +258,7 @@ export const market: MakeOwnPage = (look) => {
         cord(g, [-26, -48], [PYRAMID.x, -96], 7, t);
         pyramid(g, t);
         ride(g, t);
-        flakes(g, from, RIGHT, t, 5);
+        flakes(g, from, RIGHT, t, 5, 2);
       },
     },
   };

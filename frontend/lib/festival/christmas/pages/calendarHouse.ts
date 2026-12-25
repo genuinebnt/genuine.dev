@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { FARTHEST, mix } from "../../paint";
+import { CANDLES } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -186,7 +187,7 @@ export const calendarHouse: MakeOwnPage = (look) => {
       moves: (g, t, from) => {
         // Chimneys, cords over the street, and the light in them.
         for (const at0 of [38.5, 150.5]) steam(g, HOUSE.x + at0, HOUSE.ridge - 6, 12, t + at0, 12, 0.8, 0.34);
-        for (const [x1, x2] of [[-160, -20], [-350, -160], [-470, -350], [-640, -470]]) if (x2 > from) cord(g, [x1, -36], [x2, -36], 9, t);
+        for (const [x1, x2] of [[-160, -20], [-350, -160], [-470, -350], [-640, -470]]) if (x2 > from) cord(g, [x1, -36], [x2, -36], 9, t, { tints: CANDLES });
         const open = smooth((t - OPENS) / 2.6) * (1 - smooth((t - CLOSES) / 2.6));
         pane(g, todayAt, TODAY, open);
         dog(g, 56, Math.sin((t / 60) * TAU * (open > 0.5 ? 90 : 30)) * 1.6);
@@ -201,7 +202,7 @@ export const calendarHouse: MakeOwnPage = (look) => {
           somebody(g, walk, 0, 19, wool[2], { near: 0.1, far: 0.6, step: Math.sin((t / 6) * 5 * TAU) * 0.7 });
           g.restore();
         }
-        flakes(g, from, RIGHT, t, 5);
+        flakes(g, from, RIGHT, t, 3, 16);
       },
     },
   };

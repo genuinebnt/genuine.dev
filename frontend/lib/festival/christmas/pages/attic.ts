@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -44,7 +45,7 @@ const knot = () => {
 
 /** Graph: the attic, where last year's lights have been in a box all year, and are one great knot. */
 export const attic: MakeOwnPage = (look) => {
-  const { light, ink, c, shine, box, pens, stars, somebody, wool, white, gift, bauble, catAsleep, LIGHTS } = festive(look);
+  const { light, ink, c, shine, box, pens, stars, somebody, wool, white, gift, bauble, catAsleep } = festive(look);
   const { form, draw, disc, plate, at, label } = pens;
   const { spots, ties, far, first, most } = knot();
   const plank = (k: number) => c(mix(ink.wood, ink.stone, 0.24), k, k * 0.74);
@@ -197,7 +198,7 @@ export const attic: MakeOwnPage = (look) => {
         for (const [i, dx] of [[4, 6], [19, -8], [33, 10]]) draw(g, `M${now[i][0]} ${now[i][1]}q${dx} 14 ${dx * 0.4} 26`, 0.9, cable);
         now.forEach(([x, y], i) => {
           const on = lit(far[i], t);
-          const tint: Rgb = LIGHTS[i % 4];
+          const tint: Rgb = COLOURED[i % 4];
           const breath = 0.8 + 0.2 * Math.sin((t / 60) * TAU * 16 + i * 1.7);
           if (on > 0.02) glow(g, x, y + 1, light ? 7 : 11.5, tint, (light ? 0.42 : 0.56) * on * breath);
           box(g, x - 1, y - 2.6, 2, 2, cable);

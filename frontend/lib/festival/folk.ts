@@ -1,8 +1,8 @@
 import type { Paints } from "./paint";
 import { TAU, type Pen, type Rgb } from "./look";
 
-/** How somebody stands: `lean` forward in parts of a turn, the arms from hanging down (0) to straight ahead (1) and up (2), a step from 0 to 1. */
-export type Pose = { lean?: number; near?: number; far?: number; step?: number; sits?: boolean };
+/** How somebody stands: `lean` forward in parts of a turn, the arms from hanging down (0) to straight ahead (1) and up (2), a step from 0 to 1. Whoever is `up` on a ladder or in the air has no ground under their feet. */
+export type Pose = { lean?: number; near?: number; far?: number; step?: number; sits?: boolean; up?: boolean };
 export type Hat = "cap" | "hood" | "helmet" | "straw" | "visor" | "bun" | "bobble" | "pointed" | "top" | "chef";
 export type Clothes = {
   coat: Rgb;

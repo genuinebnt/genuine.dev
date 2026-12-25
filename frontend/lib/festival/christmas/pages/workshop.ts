@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -18,7 +19,7 @@ const TOYS: readonly Toy[] = ["bear", "engine", "duck", "doll", "drum", "boat", 
 
 /** Wiki: the workshop, where every toy is on a shelf under its own name, and somebody small knows where. */
 export const workshop: MakeOwnPage = (look) => {
-  const { light, ink, c, shine, box, pens, somebody, elf, white, snowOn, gift, star, steam, stars, LIGHTS } = festive(look);
+  const { light, ink, c, shine, box, pens, somebody, elf, white, snowOn, gift, star, steam, stars } = festive(look);
   const { form, draw, disc, plate, at, label } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
   const plank = (k: number) => c(mix(ink.wood, ink.gold, 0.18), k, k * 0.78);
@@ -171,7 +172,7 @@ export const workshop: MakeOwnPage = (look) => {
       disc(g, x + v, y - 7.6, 4.4, "#fff", 0.5);
       draw(g, `M${x + v} ${y - 7.6}l${(Math.cos(a) * 3.2).toFixed(2)} ${(Math.sin(a) * 3.2).toFixed(2)}`, 0.8, c(ink.red, 1));
     }
-    LIGHTS.forEach((tint, i) => disc(g, x - 4.4 + i * 3, y - 7.6, 1.1, shine(tint, Math.floor(t * 2) % 4 === i ? 1 : 0.35), 0.2));
+    COLOURED.forEach((tint, i) => disc(g, x - 4.4 + i * 3, y - 7.6, 1.1, shine(tint, Math.floor(t * 2) % 4 === i ? 1 : 0.35), 0.2));
   };
   const cog = (g: Pen, x: number, y: number, r: number, turn: number, tint: Rgb) => at(g, x, y, 1, () => {
     const n = Math.round(r * 1.1);

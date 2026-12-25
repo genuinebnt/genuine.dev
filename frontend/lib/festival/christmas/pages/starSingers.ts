@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { FARTHEST, mix } from "../../paint";
+import { CANDLES, COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -14,7 +15,7 @@ const BEFORE = 13;
 
 /** Series, one of them: the star singers go from door to door, and each door is the next part. */
 export const starSingers: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, sky, stars, somebody, wool, fir, window, snowOn, snowfield, flakes, cord, star, LIGHTS } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, sky, stars, somebody, wool, fir, window, snowOn, snowfield, flakes, cord, star } = festive(look);
   const { form, draw, disc, plate, at, label } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
   const wood = (k: number, tint: Rgb = ink.wood) => c(tint, k, k * 0.74);
@@ -171,7 +172,7 @@ export const starSingers: MakeOwnPage = (look) => {
     for (let i = 0; i < 7; i++) {
       const u = ((t / 60) * 14 + i / 7) % 1;
       const [nx, ny] = [x - 56 + ((i * 23) % 62) + Math.sin(u * 6 + i) * 4 + u * 12, -46 - u * 44];
-      const tint = c(LIGHTS[i % 4], 0.96, 0.95);
+      const tint = c(COLOURED[i % 4], 0.96, 0.95);
       g.save();
       g.globalAlpha = sings * smooth(u * 6) * smooth((1 - u) * 3);
       if (i % 3) (disc(g, nx, ny, 2.2, tint, 0, 1.7), draw(g, `M${nx + 1.9} ${ny}l0-8.6q.4 2.6 3.4 3.4`, 0.9, tint));
@@ -225,7 +226,7 @@ export const starSingers: MakeOwnPage = (look) => {
         });
         for (let i = first; i < 4; i++) {
           const x = houseAt(i);
-          if (x + HOUSE.w > from && x < RIGHT) cord(g, [x, -76], [x + HOUSE.w, -76], 4, t, 9, 1.3);
+          if (x + HOUSE.w > from && x < RIGHT) cord(g, [x, -76], [x + HOUSE.w, -76], 4, t, { every: 9, size: 1.3, tints: CANDLES });
         }
         const { x, walks } = walk(t);
         const sings = Math.max(...DOORS.map((d) => smooth((t - d.from) / 1.4) * (1 - smooth((t - d.until + 1) / 1.2))));
@@ -234,7 +235,7 @@ export const starSingers: MakeOwnPage = (look) => {
         g.globalAlpha = smooth(t / 1.6) * smooth((60 - t) / 1.2);
         singers(g, x, t, walks, sings);
         g.restore();
-        flakes(g, from, RIGHT, t, 5);
+        flakes(g, from, RIGHT, t, 6, 10);
       },
     },
   };

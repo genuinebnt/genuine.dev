@@ -1,6 +1,7 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { mix } from "../../paint";
+import { COLOURED } from "../../props";
 import { RIGHT } from "../../vista";
 import { festive } from "./brush";
 
@@ -13,7 +14,7 @@ const BRINGS = { from: 5, hangs: 17, gone: 56 };
 
 /** Guestbook: the evening by the fire, with a card on the string from everyone who has written. */
 export const fireside: MakeOwnPage = (look) => {
-  const { light, ink, pick, c, shine, box, pens, stars, somebody, wool, white, snowOn, bauble, star, fir, gift, LIGHTS } = festive(look);
+  const { light, ink, pick, c, shine, box, pens, stars, somebody, wool, white, snowOn, bauble, star, fir, gift } = festive(look);
   const { form, draw, disc, plate, at } = pens;
   const gold = c(ink.gold, 0.98, 0.94);
   const wood = (k: number, tint: Rgb = ink.wood) => c(tint, k, k * 0.74);
@@ -243,7 +244,7 @@ export const fireside: MakeOwnPage = (look) => {
           draw(g, "M13.4-6.6q1.4 1 2.6 0", 0.6);
           disc(g, 23.6, -4.4, 1.1, "#1c1822", 0);
         });
-        if (from < -500) LIGHTS.forEach((tint, i) => bauble(g, -700 + i * 14, -88, 3, tint, 3, Math.sin((t / 60) * TAU * 8 + i) * 0.05));
+        if (from < -500) COLOURED.forEach((tint, i) => bauble(g, -700 + i * 14, -88, 3, tint, 3, Math.sin((t / 60) * TAU * 8 + i) * 0.05));
       },
     },
   };
