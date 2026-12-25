@@ -31,6 +31,8 @@ export async function drawingsOf(page) {
     }
   });
   await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
+  // A cover is an empty frame until its code has come, which a busy runner can take longer over. One that stays empty is counted as missing.
+  await page.waitForFunction(() => !document.querySelector("main .cva:empty"), undefined, { timeout: 15_000 }).catch(() => {});
   const names = await page.evaluate(({ width, height }) => {
     // What stays on the screen while the page moves would stand over a drawing.
     for (const element of document.querySelectorAll("body *")) if (["fixed", "sticky"].includes(getComputedStyle(element).position)) element.style.setProperty("visibility", "hidden", "important");
