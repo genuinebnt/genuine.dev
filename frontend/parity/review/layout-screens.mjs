@@ -417,7 +417,7 @@ const KEPT_THREAD = {
   },
 };
 /** The same conversation when its answer failed. */
-const FAILED_ANSWER = [KEPT_ANSWER[0], { t: "finished", run: { id: "kept-0", state: { state: "failed", kind: "model", class: "server" } } }];
+const FAILED_ANSWER = [KEPT_ANSWER[0], { t: "finished", run: { id: "kept-0", state: { state: "failed", kind: "model", class: "server" }, steps: 1, usage: { input_tokens: 0, output_tokens: 0, cost_micros: 0 } } }];
 const openKept = async (p, answer = KEPT_ANSWER) => {
   await p.route("**/api/admin/agent/runs/kept-0/events?*", (route) => {
     // After the change nothing more comes until it is answered, so a later look at the stream is left open.
