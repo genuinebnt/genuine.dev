@@ -6,6 +6,7 @@ import type { ProjectCommand } from "../../../lib/codeProject/commands";
 import type { CodeProject } from "../../../lib/codeProject/model";
 import { filterPalette, paletteItems, promptCommand, promptStart, type PaletteAction, type PromptKind } from "../../../lib/codeProject/palette";
 import { useFocusBack } from "./useFocusBack";
+import LineIcon from "../../ui/LineIcon";
 
 interface CommandPaletteProps {
   project: CodeProject;
@@ -119,6 +120,7 @@ export function CommandPalette({ project, activePath, onClose, onAction, onComma
               <div key={item.id}>
                 {heading && <div className="grp" role="presentation">{item.group}</div>}
                 <div id={`cpe-pal-${i}`} role="option" aria-selected={i === current} className={`r${i === current ? " on" : ""}`} onMouseEnter={() => setActive(i)} onClick={() => choose(i)}>
+                  <LineIcon name={item.icon} />
                   <span className="nm">{item.label}</span>
                   {item.keys && <small>{item.keys}</small>}
                 </div>

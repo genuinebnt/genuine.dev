@@ -2,6 +2,7 @@ import { plainLine } from "../../../lib/agent/chatText";
 import { openAssistant } from "../../../lib/agent/dock";
 import { pinnedMeta, type PinnedAnswer } from "../../../lib/agent/pinnedAnswers";
 import CloseIcon from "../../ui/CloseIcon";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** More than the card has lines for, so the cut is where the lines end. */
 const SHOWN_CHARS = 400;
@@ -22,7 +23,7 @@ export default function PinnedAnswerCard({ card, onAskAgain, onUnpin }: { card: 
       )}
       <span className="m">
         <button type="button" className="ag-pin-again" aria-label={`Ask “${question}” again`} disabled={card.asking} onClick={onAskAgain}>
-          <i aria-hidden="true">↻</i> Ask again
+          <LineIcon name="retry" size={12} /> Ask again
         </button>
         <span role="status">· {pinnedMeta(card)}</span>
       </span>

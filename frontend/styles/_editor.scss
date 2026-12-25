@@ -707,7 +707,7 @@
 .ed-ws .ed-tbl { position: absolute; z-index: 4; pointer-events: none; button { pointer-events: auto; } }
 .ed-ws .ed-tblh {
   position: absolute; inline-size: 30px; block-size: 16px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 5px;
-  background: var(--panel); color: var(--dim); font: 700 12px/1 var(--mono); translate: -50% -50%; cursor: pointer;
+  background: var(--panel); color: var(--dim); translate: -50% -50%; cursor: pointer;
   &.col { inset-inline-start: var(--x); inset-block-start: 0; }
   &.row { inset-inline-start: 0; inset-block-start: var(--y); inline-size: 16px; block-size: 26px; }
   &:hover { border-color: var(--mut); color: var(--fg); }
@@ -1136,7 +1136,7 @@
   font: 500 11px var(--mono); transition: color 0.15s, border-color 0.15s;
   &:hover { color: var(--fg); border-color: var(--mut); }
 }
-.ed-ws .nv-codebase .cpe-add-row { display: flex; gap: 6px; .cpe-add { flex: 1; inline-size: auto; min-inline-size: 0; } }
+.ed-ws .nv-codebase .cpe-add-row { display: flex; flex-wrap: wrap; gap: 0 6px; .cpe-add { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 5px; inline-size: auto; white-space: nowrap; } }
 .ed-ws .nv-codebase .cpe-hint { margin: 10px 2px 0; font: 400 11.5px/1.5 var(--sans); color: var(--dim); code { font: 500 11px var(--mono); color: var(--mut); } }
 // The label and "+ Step" stay put; only the chips scroll, fading at the edges so a cut-off chip reads as "more this way".
 .ed-ws .nv-codebase .cpe-steps {
@@ -1378,7 +1378,7 @@
 .ed-ws .nv-codebase .cpe .cpe-pal {
   .in { gap: 8px; }
   .cpe-pal-lab { flex: none; font: 600 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--acc); white-space: nowrap; }
-  .r { cursor: pointer; }
+  .r { font: 500 13.5px var(--sans); cursor: pointer; > .k-ico { color: var(--mut); } &.on > .k-ico { color: var(--acc); } }
 }
 
 // Dragging in the explorer: the folder a row would land in.

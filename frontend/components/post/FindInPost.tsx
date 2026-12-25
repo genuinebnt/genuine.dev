@@ -6,6 +6,7 @@ import { motionIsReduced } from "../../lib/motion";
 import { oncePageSettled } from "../../lib/pageSettled";
 import { findInText, findTerms } from "../../lib/search/findInText";
 import CloseIcon from "../ui/CloseIcon";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** How far under the sticky header a match is scrolled to. */
 const SCROLL_CLEARANCE = 150;
@@ -75,16 +76,16 @@ function FindBar({ query }: { query: string }) {
         if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
       }}
     >
-      <b aria-hidden="true">⌕</b>
+      <LineIcon name="search" size={14} />
       <span className="q">{query}</span>
       <span className="n" aria-live="polite">
         {current + 1} of {matches.length}
       </span>
       <button type="button" aria-label="Previous match" onClick={() => step(-1)}>
-        ↑
+        <LineIcon name="up" size={14} />
       </button>
       <button type="button" aria-label="Next match" onClick={() => step(1)}>
-        ↓
+        <LineIcon name="down" size={14} />
       </button>
       <button type="button" aria-label="Clear highlights" onClick={clear}>
         <CloseIcon size={14} />

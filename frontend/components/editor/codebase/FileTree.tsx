@@ -9,6 +9,7 @@ import { visibleForFilter } from "../../../lib/codeProject/filter";
 import { folderOf, type CodeProject } from "../../../lib/codeProject/model";
 import { canDropInto, iconKey, treeRows, type TreeRow } from "../../../lib/codeProject/tree";
 import { onOutsidePress } from "../../../lib/outsidePress";
+import LineIcon from "@/components/ui/LineIcon";
 
 interface FileTreeProps {
   project: CodeProject;
@@ -34,7 +35,7 @@ interface FileTreeProps {
   onAdd: (path: string) => string | null;
 }
 
-/** The "+ File" button is not a row, but focus returns to it like one. */
+/** The New file button is not a row, but focus returns to it like one. */
 const ADD = "+file";
 
 /** A project with this many files gets a filter field above the explorer (the reader's number). */
@@ -283,10 +284,12 @@ export function FileTree({ project, activePath, collapsed, folders, stepCounts, 
       ) : (
         <div className="cpe-add-row">
           <button type="button" className="cpe-add" data-path={ADD} onClick={() => setAdding({ kind: "file", initial: "" })}>
-            + File
+            <LineIcon name="plus" size={12} />
+            File
           </button>
           <button type="button" className="cpe-add" onClick={() => setAdding({ kind: "folder", initial: "" })}>
-            + Folder
+            <LineIcon name="plus" size={12} />
+            Folder
           </button>
           <button type="button" className="cpe-add" data-tip="Import a folder or zip, or drop one here" onClick={onImport}>
             Import…

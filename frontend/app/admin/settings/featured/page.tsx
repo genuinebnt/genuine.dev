@@ -19,6 +19,7 @@ import { getPosts, type PostItem } from "../../../../lib/api";
 import { withDefaultCovers } from "../../../../lib/cover/defaults";
 import { MAX_FEATURED, fetchFeatured, saveFeatured, slotName } from "../../../../lib/featured";
 import { fetchTopics } from "../../../../lib/topic";
+import LineIcon from "@/components/ui/LineIcon";
 
 const NO_PICKS: string[] = [];
 const sameOrder = (a: string[], b: string[]) => a.join() === b.join();
@@ -116,7 +117,7 @@ export default function FeaturedSettingsPage() {
                     data-sortable
                   >
                     <button type="button" className="h" data-grip aria-label={`Move ${name}, use the arrow keys`} onKeyDown={(e) => moveByKey(e, index, move)}>
-                      ⋮⋮
+                      <LineIcon name="grip" size={14} />
                     </button>
                     <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>
                     <span className="tt">

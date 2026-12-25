@@ -258,11 +258,11 @@ button.sp-status { padding: 0; border: 0; background: none; font: 400 13px/1.65 
   position: sticky; top: 16px; z-index: 5; display: flex; align-items: center; gap: 8px; width: max-content; max-width: 100%;
   margin-bottom: 16px; padding: 6px 8px 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
   box-shadow: 0 18px 40px -22px var(--shadow);
-  b { font: 600 12px var(--mono); color: var(--acc); }
+  > .k-ico { color: var(--acc); }
   .q { font: 500 13px var(--mono); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
   .n { font: 500 11.5px var(--mono); color: var(--dim); }
   button {
-    all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--dim); font: 600 13px var(--mono);
+    all: unset; cursor: pointer; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--dim);
     &:hover, &:focus-visible { background: var(--hover); color: var(--fg); }
   }
 }

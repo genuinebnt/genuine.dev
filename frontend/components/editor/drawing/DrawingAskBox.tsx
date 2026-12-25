@@ -10,6 +10,7 @@ import type { Suggestion } from "../../../lib/editor/askKinds";
 import { Checkbox } from "../../ui/Checkbox";
 import { InlineMarkdown } from "../Rendered";
 import type { useDrawingAsk } from "./useDrawingAsk";
+import LineIcon from "@/components/ui/LineIcon";
 
 /** A press on the box leaves the block selected, or the browser would put the cursor in code beside it and close the box; a field still takes the focus. */
 const keepSelection = (event: MouseEvent) => {
@@ -192,7 +193,7 @@ export function DrawingAskBox({ ask, noun, prompt, suggestions, recipe, parts, p
               onChange={(event) => setQuestion(event.target.value)}
             />
             <button type="submit" className="go" aria-label="Send" disabled={!question.trim()}>
-              ↑
+              <LineIcon name="up" />
             </button>
           </form>
           <div className="fa-sugs" data-cloud="">
