@@ -478,6 +478,10 @@ const openReplied = async (p) => {
   await p.getByRole("button", { name: /^Replying to: You say the queue was full/ }).waitFor();
   await p.waitForFunction(() => !document.querySelector(".ag-ans.streaming"));
 };
+const rateLast = async (p, reason) => {
+  await p.getByRole("button", { name: "Not good" }).last().click();
+  await p.getByRole("button", { name: reason, exact: true }).click();
+};
 /** Selects the second paragraph's words in the last answer, as three clicks do. */
 const selectWords = (p) => p.evaluate(() => {
   const words = [...document.querySelectorAll("[data-run] p, [data-run] li")].at(-1);
@@ -1069,6 +1073,24 @@ export const SCREENS = [
       await openReplied(p);
       await p.getByRole("button", { name: /^Replying to: / }).click();
       await p.getByRole("button", { name: "Back to where you were" }).waitFor();
+    },
+  }),
+  admin("assistant-rated", "/admin/assistant", {
+    mock: { ...REPLIED, "/api/admin/agent/runs/re-2/rating": { rule: { state: "asked", text: "Keep answers short: the answer first, detail only when asked.", reasons: ["Too long"], answers: 3 } } },
+    storage: { "genuine:assistant.thread": "beef0001" },
+    open: async (p) => {
+      await openReplied(p);
+      await rateLast(p, "Too long");
+      await p.getByRole("button", { name: "Make it a rule" }).waitFor();
+    },
+  }),
+  admin("assistant-rated-wrong", "/admin?agent=beef0001", {
+    mock: { ...REPLIED, "/api/admin/agent/runs/re-2/rating": { rule: null } },
+    open: async (p) => {
+      await openReplied(p);
+      await rateLast(p, "This was wrong");
+      await p.getByRole("textbox", { name: "What was wrong" }).fill("It named the wrong post, and the number is from the year before.");
+      await p.getByRole("button", { name: "Remember it" }).waitFor();
     },
   }),
   admin("assistant-search", "/admin/assistant", {

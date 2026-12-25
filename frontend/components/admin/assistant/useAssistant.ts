@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AgentRefused, cancelRun, flagAnswer, followRun, forkRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered, type GoOnFrom } from "../../../lib/agent/client";
+import { failureWords } from "../../../lib/failureWords";
+import { showToast } from "../../../lib/toast";
+import { rateAnswer, type Rating } from "../../../lib/agent/ratings";
+import { AgentRefused, cancelRun, followRun, forkRun, sayToRun, sendToolResult, startRun, turnBack, wasAnswered, type GoOnFrom } from "../../../lib/agent/client";
 import type { Reply } from "../../../lib/agent/reply";
 import { MODE_KEY, parseMode, type ChatMode } from "../../../lib/agent/composer";
 import { registerSurface } from "../../../lib/actions/surfaces";
@@ -106,6 +109,8 @@ export function useAssistant() {
   const [historyOpen, setHistoryOpen] = useState(false);
   /** The chat takes it back once it is there. */
   const [target, setTarget] = useState<Target | null>(null);
+  /** The turn whose thumb was just pressed, which asks why. */
+  const [whyRated, setWhyRated] = useState<number | null>(null);
   const reached = useCallback(() => setTarget(null), []);
   const goToAnswer = useCallback((run: string, from: HTMLElement) => setTarget({ run, from }), []);
   const [wayBack, setWayBack] = useState<WayBack | null>(null);
@@ -328,6 +333,7 @@ export function useAssistant() {
         return;
       }
       dropFailed();
+      setWhyRated(null);
       const message: Outgoing = { ...rest, text, files: chosen ?? filesOfSame(turnsNow.current, text, rest.place) };
       const request = requestOf(message);
       const bot = show(message, { ...emptyView, status: "streaming" }, { shown, planned: request.planFirst });
@@ -662,17 +668,36 @@ export function useAssistant() {
     [changed],
   );
 
-  /** Marks an answer wrong (with the owner's words) or takes the mark back; shown at once, put back if the server refuses. */
-  const markWrong = useCallback(
-    (turn: number, note: string | null) => {
-      const run = turns.find((item) => item.id === turn && item.role === "bot");
-      const runId = run?.role === "bot" ? run.view.runId : undefined;
-      if (!runId || run?.role !== "bot") return;
-      const before = run.view.flag ?? null;
-      apply(turn, { t: "flagged", note });
-      void flagAnswer(runId, note).catch(() => apply(turn, { t: "flagged", note: before }));
+  /** Keeps what the owner thought of an answer, or takes it back with null: shown at once, put back if the server refuses. */
+  const rate = useCallback(
+    async (turn: number, rating: Rating | null) => {
+      const answer = turnsNow.current.find((item) => item.id === turn);
+      if (answer?.role !== "bot" || !answer.view.runId) return null;
+      const before = answer.view.rating ?? null;
+      apply(turn, { t: "rated", rating });
+      try {
+        return await rateAnswer(answer.view.runId, rating);
+      } catch (error) {
+        apply(turn, { t: "rated", rating: before });
+        throw error;
+      }
     },
-    [apply, turns],
+    [apply],
+  );
+
+  /** One press on a thumb: it marks the answer and asks why, or takes the mark back when that thumb was pressed already. */
+  const thumb = useCallback(
+    (run: string, good: boolean) => {
+      const answer = turnsNow.current.find((item) => item.role === "bot" && item.view.runId === run);
+      if (answer?.role !== "bot") return;
+      const pressed = answer.view.rating?.good === good;
+      setWhyRated(pressed ? null : answer.id);
+      void rate(answer.id, pressed ? null : { good, reason: null, note: "" }).catch((error: unknown) => {
+        setWhyRated(null);
+        showToast({ tone: "error", text: failureWords(error, "That could not be kept. Try again.") });
+      });
+    },
+    [rate],
   );
 
   /** Pins or unpins the open conversation, so it comes first in History and under Recent. */
@@ -690,5 +715,5 @@ export function useAssistant() {
     smallNext.current = true;
   }, []);
 
-  return { turns, busy, restoring, target, reached, goToAnswer, wayBack, setWayBack, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, markWrong, togglePin, rename };
+  return { turns, busy, restoring, target, reached, goToAnswer, wayBack, setWayBack, send, queued: queued.map((one) => ({ key: one.key, text: one.message.text })), queue, unqueue, resume, showVersion, goOnFrom, leaveOut, armSmallModel, stop, steer, keepWaiting, decide, thread, newChat, openThread, changed, listVersion, historyOpen, setHistoryOpen, mode, setMode, planFirst, togglePlanFirst, rate, thumb, whyRated, setWhyRated, togglePin, rename };
 }

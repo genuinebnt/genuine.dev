@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 
 use genuine_dev::app::ports::ContentRepository;
 use genuine_dev::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug};
+use genuine_dev::infra::agent::answer_ratings::{self, Rating, Reason};
 use genuine_dev::infra::agent::findings::TookIn;
 use genuine_dev::infra::agent::reply::{self, Reply};
 use genuine_dev::infra::agent::threads::{self, Asked, Ending};
@@ -412,12 +413,25 @@ async fn a_conversation_comes_back_as_it_was_shown_with_its_other_ways_and_its_c
         .await
         .unwrap();
     finish(&source, three).await;
+    let clear = Rating {
+        good: true,
+        reason: Some(Reason::ClearWords),
+        note: String::new(),
+    };
+    answer_ratings::rate(&source, &held, one, &clear)
+        .await
+        .unwrap();
     let backup = export::snapshot(&source).await.unwrap();
 
     let restored = fresh_database().await;
     import::import(&restored, &backup, true).await.unwrap();
     let replied = reply::of(&stores(&restored), three).await.unwrap();
     assert_eq!(replied, Some(about));
+    let (_, turns) = threads::get(&restored, &stores(&restored), copy)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(turns[0].rating, Some(clear));
     assert_eq!(shown(&restored, thread).await, ["one", "two"]);
     assert_eq!(shown(&restored, copy).await, ["one", "two", "three"]);
 

@@ -15,6 +15,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use super::answer_ratings::{self, Rating};
 use super::findings::TookIn;
 use super::given::Given;
 use super::memory_scope::Scope;
@@ -41,6 +42,8 @@ pub struct ThreadRow {
     pub hit_run: Option<Uuid>,
     /// Whether the owner marked that turn's answer wrong.
     pub hit_wrong: bool,
+    /// Whether they gave it a thumbs up.
+    pub hit_liked: bool,
     /// What it was started over: `series` or `document` with its slug; none for one about the site.
     pub about_scope: Option<String>,
     pub about_ref: Option<String>,
@@ -149,6 +152,7 @@ impl Beside {
             hit: listed.hit,
             hit_run: listed.hit_run.map(|run| run.0),
             hit_wrong: false,
+            hit_liked: false,
             about_scope,
             about_ref,
             last_status: listed.newest,
@@ -186,10 +190,8 @@ pub struct TurnRow {
     pub status: TurnState,
     #[serde(with = "time::serde::rfc3339")]
     pub created_at: OffsetDateTime,
-    /// The owner marked the answer wrong.
-    pub flagged: bool,
-    /// What they said was wrong with it; empty when they said nothing.
-    pub flag_note: String,
+    /// What the owner thought of the answer.
+    pub rating: Option<Rating>,
     /// Whether its run held text people outside wrote, which the answer may repeat. Known once the turn has ended.
     pub outside_text: bool,
     /// The posts it offered covers for, by slug.
@@ -599,7 +601,10 @@ pub async fn find(
     let listed = stores.conversations.list(&filter).await?;
     let hits: Vec<RunId> = listed.iter().filter_map(|one| one.hit_run).collect();
     let mut wrong = HashSet::new();
+    let mut ratings = HashMap::new();
     if !hits.is_empty() {
+        let runs: Vec<Uuid> = hits.iter().map(|run| run.0).collect();
+        ratings = answer_ratings::of_runs(pool, &runs).await?;
         let turns = stores.conversations.by_run(&hits).await?;
         let flagged = turns.iter().filter(|turn| turn.flag.is_some());
         wrong.extend(flagged.map(|turn| turn.asked.run.0));
@@ -610,6 +615,8 @@ pub async fn find(
         .map(|one| {
             let mut row = beside.row(one);
             row.hit_wrong = row.hit_run.is_some_and(|run| wrong.contains(&run));
+            let rating = row.hit_run.and_then(|run| ratings.get(&run));
+            row.hit_liked = rating.is_some_and(|rating| rating.good);
             row
         })
         .collect())
@@ -632,6 +639,7 @@ struct Shown<'a> {
     held: &'a [Turn],
     files: HashMap<Uuid, Vec<files::FileRow>>,
     changed: HashSet<Uuid>,
+    ratings: HashMap<Uuid, Rating>,
 }
 
 impl<'a> Shown<'a> {
@@ -640,11 +648,12 @@ impl<'a> Shown<'a> {
         let runs: Vec<Uuid> = held.iter().map(|turn| turn.asked.run.0).collect();
         let changed: Vec<Uuid> =
             sqlx::query_scalar("select distinct run_id from action_journal where run_id = any($1)")
-                .bind(runs)
+                .bind(&runs)
                 .fetch_all(pool)
                 .await?;
         Ok(Self {
             held,
+            ratings: answer_ratings::of_runs(pool, &runs).await?,
             files: files::of_thread(pool, thread).await?,
             changed: changed.into_iter().collect(),
         })
@@ -659,8 +668,7 @@ impl<'a> Shown<'a> {
             answer: turn.answer.clone(),
             status: turn.state,
             created_at: moment(turn.asked_at_ms),
-            flagged: turn.flag.is_some(),
-            flag_note: turn.flag.clone().unwrap_or_default(),
+            rating: Rating::of(turn.flag.as_deref(), self.ratings.get(&run.0)),
             outside_text: turn.outside_text,
             covers: turn.offered.clone(),
             changed: self.changed.contains(&run.0),
@@ -774,6 +782,7 @@ mod tests {
             hit: None,
             hit_run: None,
             hit_wrong: false,
+            hit_liked: false,
             about_scope: None,
             about_ref: None,
             last_status: Some(last),

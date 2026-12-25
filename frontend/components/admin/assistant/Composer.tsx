@@ -92,7 +92,7 @@ type Props = {
  * what a message points at with `@`, `/` for a command, a message queued behind a run, and the meter of what goes along.
  */
 const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, placeholder = "Message the assistant", autoFocus = false, background, open, onSent, commands, globalKeys = true, disabled = false }, handle) {
-  const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin, setHistoryOpen } = useAssistantThread();
+  const { turns, busy, restoring, send, queued, queue, unqueue: takeQueued, stop, steer, mode, setMode, planFirst, togglePlanFirst, thread, newChat, togglePin, thumb, setHistoryOpen } = useAssistantThread();
   const deeds = useConversationDeeds();
   const box = useRef<HTMLTextAreaElement>(null);
   /** The same words behind the box, which marks what they point at. */
@@ -357,6 +357,7 @@ const Composer = forwardRef<ComposerHandle, Props>(function Composer({ variant, 
     stop: halt,
     newChat,
     togglePin,
+    thumb: lastRun ? ({ run = lastRun, good }) => thumb(run, good) : null,
     pinAnswer: pinnable ? () => void pinAnswer(pinnable) : null,
     reply: lastRun ? ({ run = lastRun, quote = null }) => {
       giveUpAim();

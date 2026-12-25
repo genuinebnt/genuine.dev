@@ -12,6 +12,7 @@ use genuine_dev::app::ports::{
     AiRequest, AiUsage, Embedded, EmbeddingProvider, ModelAnswer, TextModel,
 };
 use genuine_dev::error::AppError;
+use genuine_dev::infra::agent::answer_ratings::{self, Rating, Reason};
 use genuine_dev::infra::agent::context;
 use genuine_dev::infra::agent::findings::{Finding, TookIn};
 use genuine_dev::infra::agent::given::LeftOut;
@@ -801,8 +802,9 @@ async fn a_wrong_mark_and_its_words_stay_on_the_turn_until_taken_back() {
         .await
         .expect("get")
         .expect("thread");
-    assert!(turns[0].flagged);
-    assert_eq!(turns[0].flag_note, "It missed the ABA bug");
+    let rating = turns[0].rating.as_ref().expect("rated");
+    assert_eq!(rating.reason, Some(Reason::Wrong));
+    assert_eq!(rating.note, "It missed the ABA bug");
 
     assert!(
         threads::flag_wrong(&stores(&pool), run, None)
@@ -813,8 +815,7 @@ async fn a_wrong_mark_and_its_words_stay_on_the_turn_until_taken_back() {
         .await
         .expect("get")
         .expect("thread");
-    assert!(!turns[0].flagged);
-    assert_eq!(turns[0].flag_note, "");
+    assert_eq!(turns[0].rating, None);
 
     assert!(
         !threads::flag_wrong(&stores(&pool), Uuid::now_v7(), Some("x"))
@@ -1390,6 +1391,19 @@ async fn a_search_with_filters_finds_the_one_turn_that_has_it_all() {
         .map(|row| row.hit_wrong)
         .collect();
     assert_eq!(marked, [false, false, true]);
+    let good = Rating {
+        good: true,
+        reason: None,
+        note: String::new(),
+    };
+    answer_ratings::rate(&pool, &stores, edit, &good)
+        .await
+        .expect("rate");
+    let liked = Search {
+        liked: true,
+        ..has(&[Has::Code])
+    };
+    assert_eq!(find(liked).await, [("Tidy".to_owned(), Some(edit))]);
     let waiting = Search {
         needs_you: true,
         ..Search::default()
