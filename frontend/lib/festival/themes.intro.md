@@ -40,7 +40,10 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
    five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
    all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
-   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It can have a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
+   behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. For now every page shows it at noon or at midnight. A place without a sky says `hasNoSky`. **What
+   comes down in a theme comes down in it too**: snow, petals, leaves (`falls` of the theme, `comingDown.ts`). A picture inside a house says
+   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with

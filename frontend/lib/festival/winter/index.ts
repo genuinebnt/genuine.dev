@@ -8,7 +8,7 @@ import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
 import { driftDown, withFallingBeside, type Falling } from "../scatter";
-import { lightSnow } from "../snow";
+import { lightSnow, snowInPicture } from "../snow";
 import { restingEnd, trifleOn, withStanding } from "../standing";
 import { onStrip } from "../strip";
 import { winterAlive } from "./alive";
@@ -390,8 +390,9 @@ const make: MakeCostume = (look, moving) => {
 
   const flakes: Falling = { count: 10 * HOW_HEAVY[own.snow], seconds: PERIOD, half: 5.6, place: (g, x, y, q, i, p) => flake(g, x, y, 2.6 + q() * 2.6, p * 3 + i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, flakes);
+  const falls = snowInPicture(look, HOW_HEAVY[own.snow]);
 
-  return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
 export const winter: Theme = { make, pages: winterPages };

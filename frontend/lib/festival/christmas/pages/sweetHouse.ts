@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { momentOf } from "../../small";
 import { thinSmoke } from "../../smoke";
@@ -24,7 +25,7 @@ export const sweetHouse: MakeOwnPage = (look) => {
   const crust = ink(0.9, 0.6, [142, 88, 52]);
   const icing = light ? "#fffaf2" : "#e4dacb";
   const red = ink(0.86, 0.8, [198, 58, 62]);
-  const pane = light ? "#e6edf5" : `rgb(${warm})`;
+  const pane = lamplight(look, warm).glass("#e6edf5", `rgb(${warm})`);
   const dark = light ? "#2c3040" : "#20242f";
 
   const house = (g: Pen) => {

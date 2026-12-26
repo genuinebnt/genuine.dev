@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
+import { TAU, haze, smooth, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { mix } from "../../paint";
 import { PICTURE_LOOP } from "../../stage";
@@ -23,6 +24,7 @@ const SWINGS = 11;
 export const windowHouse: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { white, drift, trees, roofSnow, warm } = quietSnow(look);
+  const { shed } = lamplight(look, warm);
   const wall = tone(light ? 0.5 : 0.34, [96, 122, 152]);
   const seam = tone(light ? 0.68 : 0.46, [84, 108, 138]);
   const trim = light ? "#fff8ee" : tone(0.66, [214, 204, 190]);
@@ -39,7 +41,7 @@ export const windowHouse: MakeOwnPage = (look) => {
   };
   /** One pane, `on` from 0 to 1, with its number. */
   const pane = (g: Pen, top: number, n: number, on: number) => {
-    if (!light && on > 0) glow(g, 0, top + 5, 32, warm, 0.26 * on);
+    shed(g, 0, top + 5, 32, 0.26 * on, on);
     g.fillStyle = `rgb(${mix(dim, lit, on).map(Math.round).join()})`;
     g.fillRect(-PANE.w / 2, top, PANE.w, PANE.h);
     number(g, n, 0, top + PANE.h / 2 + 0.5, on);
@@ -57,7 +59,7 @@ export const windowHouse: MakeOwnPage = (look) => {
   /** The cat at the fifth window, its tail out over the sill: `swings` is where that is, from -1 to 1. */
   const cat = (g: Pen, on: number, open: number, swings: number) => {
     const window = "M-14 -62 V-74.6 Q0 -88.6 14 -74.6 V-62";
-    if (!light) glow(g, 0, -71, 40, warm, 0.1 + 0.14 * on);
+    shed(g, 0, -71, 40, 0.1 + 0.14 * on, on);
     fill(g, `rgb(${mix(dim, lit, light ? on : 0.62 + 0.38 * on).map(Math.round).join()})`, `${window} Z`);
     number(g, 5, -8.2, -68.2, 1);
     at(g, 4.2, -4.4, 0, 0.93, () => {

@@ -16,7 +16,7 @@ export const bearsDen: MakeOwnPage = (look) => {
   const [cubFur, cubDark] = [pick("#c39a74", "#a98668"), pick("#a98260", "#8c6e56")];
   const nose = pick("#2f2422", "#171112");
 
-  const hollow = "M-54 -4 C-60 -34 -36 -62 4 -62 C44 -62 62 -36 56 -4 Q0 1 -54 -4 Z";
+  const hollow = "M-24 -4 C-30 -34 -6 -62 34 -62 C74 -62 92 -36 86 -4 Q30 1 -24 -4 Z";
   /** Asleep on its paws, its back up to 0, 0. */
   const back = (g: Pen) => {
     fill(g, fur, "M-24 38 C-28 14 -16 0 6 0 C30 0 42 16 40 38 Z");
@@ -44,6 +44,7 @@ export const bearsDen: MakeOwnPage = (look) => {
   };
 
   return {
+    nothingFalls: hollow,
     beside: {
       view: (g) => {
         wood(g, [[146, 88, 1, 0.03]], 0);
@@ -51,14 +52,14 @@ export const bearsDen: MakeOwnPage = (look) => {
         at(g, DEN, 0, 0, 1, () => {
           fill(g, light ? white : tone(0.26, snow), `${hill} Z`);
           line(g, edge, 0.5, hill);
-          fill(g, light ? "#d9c6b2" : tone(0.16, [150, 120, 104]), hollow);
-          g.save();
-          g.clip(new Path2D(hollow));
-          fill(g, pick("#cdb288", "#5f4e40"), "M-60 1 V-6 Q-30 -10 0 -7 Q30 -10 60 -6 V1 Z");
-          // Nobody has lit a lamp: it is warm from the two of them.
-          glow(g, 0, -20, 58, light ? [255, 228, 176] : warm, light ? 1 : 0.62);
-          g.restore();
         });
+        fill(g, light ? "#d9c6b2" : tone(0.16, [150, 120, 104]), hollow);
+        g.save();
+        g.clip(new Path2D(hollow));
+        fill(g, pick("#cdb288", "#5f4e40"), "M-30 1 V-6 Q0 -10 30 -7 Q60 -10 90 -6 V1 Z");
+        // Nobody has lit a lamp: it is warm from the two of them.
+        glow(g, DEN, -20, 58, light ? [255, 228, 176] : warm, light ? 1 : 0.62);
+        g.restore();
       },
       moves: (g, t) => {
         const breath = Math.sin((t / 60) * TAU * BREATHS);

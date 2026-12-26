@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line, stroke } from "../../pen";
 import { mix } from "../../paint";
 import { blinks, eyes } from "../../small";
@@ -29,6 +30,7 @@ const RESTS = { head: [71, -71], paws: [85, -23] } as const;
 export const adventWreath: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { drift, trees, warm } = quietSnow(look);
+  const { shed } = lamplight(look, [250, 196, 100]);
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const dark = light ? "#2c3040" : "#20242f";
   const fur = ink(0.8, 0.66, [150, 132, 124]);
@@ -113,7 +115,7 @@ export const adventWreath: MakeOwnPage = (look) => {
         const sway = (late: number) => 0.13 * often(23, late) + 0.07 * often(41, late * 2);
         CANDLES.forEach(({ x, y }, i) => {
           if (burns[i] <= 0) return;
-          if (!light) glow(g, STUMP + x, y - TALL - 6, 13, [250, 196, 100], 0.4 * burns[i]);
+          shed(g, STUMP + x, y - TALL - 6, 13, 0.4 * burns[i], burns[i]);
           flame(g, STUMP + x, y - TALL - 1.4, (10 + 1.2 * often(31, i * 2)) * burns[i], sway(i * 2));
         });
         const far = Math.hypot(px - hx, py - hy);
@@ -121,7 +123,7 @@ export const adventWreath: MakeOwnPage = (look) => {
         stroke(g, ink(0.8, 0.8, [206, 164, 110]), 1.9, hx, hy, hx + ax * MATCH, hy + ay * MATCH);
         stroke(g, ink(0.9, 0.7, [110, 50, 46]), 3, hx, hy, hx + ax * 2.4, hy + ay * 2.4);
         if (matchBurns > 0) {
-          if (!light) glow(g, hx, hy - 3, 13, [250, 196, 100], 0.4 * matchBurns);
+          shed(g, hx, hy - 3, 13, 0.4 * matchBurns, matchBurns);
           flame(g, hx, hy + 0.6, 7 * matchBurns, sway(5));
         }
         line(g, fur, 3.6, `M${MOUSE - 5} -18Q${px + 7} -14 ${px + 0.6} ${py + 1}`);

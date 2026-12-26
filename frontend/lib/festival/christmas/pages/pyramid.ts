@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { DAY_LAMP } from "../inks";
 import { blinks, eyes } from "../../small";
@@ -17,6 +18,7 @@ const CHILD = 56;
 export const pyramid: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { white, edge, drift, trees, warm } = quietSnow(look);
+  const { shed } = lamplight(look, warm);
   const flame = light ? DAY_LAMP : `rgb(${warm})`;
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const wood = ink(0.7, 0.6, [150, 104, 68]);
@@ -75,7 +77,7 @@ export const pyramid: MakeOwnPage = (look) => {
     line(g, green, 2, `M-25 -10L-9.6 ${HUB + 6}M25 -10L9.6 ${HUB + 6}M-9.6 ${HUB + 6}H9.6`);
     for (const x of [-31, 31]) {
       const sway = Math.sin((t / 60) * TAU * 20 + x) * 0.3;
-      if (!light) glow(g, x, -19, 20, warm, 0.34);
+      shed(g, x, -19, 20, 0.34);
       line(g, wood, 1.6, `M${x * 0.82} -7L${x} -7`);
       fill(g, light ? "#f6e3c2" : "#efe6d2", `M${x - 1.8} -6.4V-15H${x + 1.8}V-6.4Z`);
       fill(g, flame, `M${x} -15.4C${x - 2.4} -17.4 ${x - 0.8 + sway} -19.6 ${x + sway} -22C${x + 0.8 + sway} -19.6 ${x + 2.4} -17.4 ${x} -15.4Z`);

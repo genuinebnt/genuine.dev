@@ -63,6 +63,7 @@ export const oneFlake: MakeOwnPage = (look) => {
   };
 
   return {
+    nothingFalls: true,
     beside: {
       view: (g) => {
         wood(g, [[-84, 50, 0.6], [-70, 72, 0.8], [-52, 60, 0.7]], 2);

@@ -8,7 +8,7 @@ import { onFacts } from "../onTools";
 import { at } from "../pen";
 import { rimLight } from "../rim";
 import { withFallingBeside } from "../scatter";
-import { lightSnow, snowInks, snowfall } from "../snow";
+import { lightSnow, snowInPicture, snowInks, snowfall } from "../snow";
 import { trifleOn, withStanding, type Trifle } from "../standing";
 import { onStrip } from "../strip";
 import { christmasAlive } from "./alive";
@@ -461,8 +461,9 @@ const make: MakeCostume = (look, moving) => {
   };
 
   const air = snowInTheAir(flakeInk, look.dpr, HOW_HEAVY[own.snow]);
+  const falls = snowInPicture(look, HOW_HEAVY[own.snow]);
 
-  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, ...alive };
+  return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, falls, ...alive };
 };
 
 export const christmas: Theme = { make, pages: christmasPages };

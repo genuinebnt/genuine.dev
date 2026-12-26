@@ -1,5 +1,6 @@
 import type { Icon } from "./icon";
 import { seeded, type Box, type Look, type Pen } from "./look";
+import type { Falling } from "./scatter";
 import type { Sign } from "./sign";
 import type { SitePage, TitledPage } from "./sitePage";
 import type { Vista } from "./vista";
@@ -165,6 +166,8 @@ export const NO_DAY = {
 };
 /** Until every theme has a picture for each page, one stands beside the title of Articles. */
 export const ONE_SCENE = leftOut("It has one scene for a title, beside that of Articles.");
+/** A theme that is not about one thing coming down everywhere. */
+export const NOTHING_FALLS = leftOut("Nothing comes down in all of its places. Where something does, it belongs to that one picture.");
 /** Home's words begin right under its other corner. */
 export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page or spins a web there has a place over the headline.");
 export type Dress = (part: Part) => Drawing | null;
@@ -223,10 +226,19 @@ export type Costume = {
   icon: Icon;
   footer: (footer: Footer) => Drawing[];
   air: (g: Pen, t: number, air: Air) => void;
+  /** What comes down through the picture beside the title of every page, the one of Articles too: snow, petals, leaves. */
+  falls: Falling | LeftOut;
 };
 
 /** What a theme has on one page and nowhere else: the picture beside its title, and what is on its cards, on its bars and in its margins if that is not the same everywhere. */
-export type OwnPage = { beside: Vista; onPage?: OnPage };
+export type OwnPage = {
+  beside: Vista;
+  /** What comes down in the theme's other pictures stays out of this one, for it is inside a house or about one single flake; or only out of a part of it, a path round what is under a roof. */
+  nothingFalls?: true | string;
+  /** It is under the ground or behind the screens. There is no sky at dawn and at dusk, and only its lamps tell the hour. */
+  hasNoSky?: true;
+  onPage?: OnPage;
+};
 export type MakeOwnPage = (look: Look) => OwnPage;
 /** Each comes with its page and no other, so a theme with thirteen pictures is as quick as one with a single one. */
 export type OwnPages = Record<TitledPage, () => Promise<MakeOwnPage>>;

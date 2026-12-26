@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, type Pen } from "../../look";
+import { TAU, type Pen } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { quietQuay } from "./quietQuay";
 
@@ -12,6 +13,7 @@ const BREATHS = 10;
 export const harbourLight: MakeOwnPage = (look) => {
   const { light } = look;
   const { quay, litter, pick, lamp } = quietQuay(look);
+  const { burns, shed } = lamplight(look, lamp);
   const [red, white] = [pick("#d2646c", "#b05a62"), pick("#fffdf8", "#cfcdcc")];
   const iron = pick("#5f6a80", "#4a5265");
 
@@ -29,7 +31,7 @@ export const harbourLight: MakeOwnPage = (look) => {
   };
   /** The glass on top. `on` is how bright the lamp in it is, from 0 to 1. */
   const glass = (g: Pen, on: number) => {
-    const [dim, full] = light ? [[232, 226, 210], [250, 200, 104]] : [[150, 122, 92], [255, 232, 176]];
+    const [dim, full] = !burns ? [[214, 223, 234], [250, 250, 244]] : light ? [[232, 226, 210], [250, 200, 104]] : [[150, 122, 92], [255, 232, 176]];
     fill(g, `rgb(${dim.map((v, i) => Math.round(v + (full[i] - v) * on))})`, "M-6.8 -52.6 V-66.4 H6.8 V-52.6 Z");
     line(g, iron, 1, "M-6.8 -52.6 V-66.4 M6.8 -52.6 V-66.4 M-2.3 -52.6 V-66.4 M2.3 -52.6 V-66.4");
   };
@@ -63,7 +65,7 @@ export const harbourLight: MakeOwnPage = (look) => {
       moves: (g, t) => {
         const breath = (late: number) => 0.5 + 0.5 * Math.cos((t / 60) * TAU * BREATHS - late);
         const on = breath(0);
-        if (!light) glow(g, LIGHT.x, LIGHT.y, 26 + 8 * on, lamp, 0.24 + 0.4 * on);
+        shed(g, LIGHT.x, LIGHT.y, 26 + 8 * on, 0.24 + 0.4 * on, on);
         at(g, LIGHT.x, 0, 0, 1, () => glass(g, on));
         at(g, SEAL, 0, 0, 1, () => seal(g, breath(1)));
       },

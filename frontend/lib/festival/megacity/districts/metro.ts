@@ -466,6 +466,7 @@ export function metroDistrict(town: Town): District {
   ];
   return {
     beside,
+    hasNoSky: true,
     onPage: {
       things: [commuter, notes, machine],
       edge: (g, x, i, aside) => at(g, x + aside, 0.2, 1, () => lying[i % lying.length](g)),

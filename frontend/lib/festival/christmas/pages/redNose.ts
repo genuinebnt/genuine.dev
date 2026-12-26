@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, type Pen } from "../../look";
+import { lamplight } from "../../lowSun";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
 import { PICTURE_LOOP } from "../../stage";
@@ -9,6 +10,8 @@ import { quietSnow, type Fir } from "./quietSnow";
 
 const STABLE = 22;
 const WOOD: readonly Fir[] = [[STABLE - 40, 80, 0.42], [STABLE + 44, 70, 0.4], [STABLE - 112, 44, 0.5], [STABLE + 132, 40, 0.5], [STABLE - 84, 64, 0.85], [STABLE - 62, 42, 1], [STABLE + 78, 82, 0.85], [STABLE + 104, 54, 1], [STABLE + 160, 30, 0.8]];
+/** Its doorway, where no flake lies on its brow. */
+const DOORWAY = `M${STABLE - 17.4} 1 V-46.6 H${STABLE + 17.4} V1 Z`;
 /** How often its nose glows in a minute: as slowly as somebody breathes who is asleep. */
 const BREATHS = 10;
 const NOSE = { x: 0, y: -27.4 };
@@ -17,6 +20,7 @@ const NOSE = { x: 0, y: -27.4 };
 export const redNose: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { white, drift, trees, roofSnow, warm } = quietSnow(look);
+  const { burns } = lamplight(look, warm);
   const boards = tone(light ? 0.62 : 0.36, [134, 96, 70]);
   const seam = tone(light ? 0.8 : 0.24, [112, 78, 58]);
   const beam = tone(light ? 0.8 : 0.5, [122, 84, 60]);
@@ -30,7 +34,7 @@ export const redNose: MakeOwnPage = (look) => {
     line(g, seam, 0.5, "M-28 1 V-48 M-21.4 1 V-54 M21.4 1 V-54 M28 1 V-48 M-14 -50 V-60 M-7 -50 V-65 M0 -50 V-70 M7 -50 V-65 M14 -50 V-60");
     if (!light) glow(g, 0, -26, 58, warm, 0.34);
     const inner = g.createRadialGradient(0, -34, 2, 0, -30, 32);
-    for (const [share, day, night] of [[0, "#ffd98a", "#ffdc98"], [1, DAY_LAMP, "#c98a45"]] as const) inner.addColorStop(share, light ? day : night);
+    for (const [share, day, dusk, night] of [[0, "#6f5443", "#ffd98a", "#ffdc98"], [1, "#4f3b30", DAY_LAMP, "#c98a45"]] as const) inner.addColorStop(share, !burns ? day : light ? dusk : night);
     fill(g, inner, "M-17.4 0 V-46.6 H17.4 V0 Z");
     roofSnow(g, "M-42 -39 C-38 -46 -30 -52 -22 -59 C-12 -68 -6 -78 0 -78 C6 -78 12 -68 22 -59 C30 -52 38 -46 42 -39 C39 -36.4 35 -37.4 32 -40.4 C22 -48 10 -59 0 -67 C-10 -59 -22 -48 -32 -40.4 C-35 -37.4 -39 -36.4 -42 -39 Z", "M-42 -39 C-38 -46 -30 -52 -22 -59 C-12 -68 -6 -78 0 -78 C6 -78 12 -68 22 -59 C30 -52 38 -46 42 -39");
   };
@@ -58,6 +62,7 @@ export const redNose: MakeOwnPage = (look) => {
   };
 
   return {
+    nothingFalls: DOORWAY,
     beside: {
       view: (g) => {
         trees(g, WOOD);

@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { mix } from "../../paint";
 import { blinks, eyes } from "../../small";
@@ -21,6 +22,7 @@ const [STEP, STAR] = [-32, [TREE + 0.4, -73.4]] as const;
 export const lastStar: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { edge, drift, trees, warm } = quietSnow(look);
+  const { shed } = lamplight(look, warm);
   const { starOn } = trims(look);
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const dark = light ? "#2c3040" : "#20242f";
@@ -78,7 +80,7 @@ export const lastStar: MakeOwnPage = (look) => {
         const [sx, sy] = STAR;
         // It holds the star a little higher, a little lower: is it straight?
         const lifts = 2 * Math.sin((t / 60) * TAU * 6);
-        if (!light) glow(g, sx, sy - lifts, 18, warm, 0.4);
+        shed(g, sx, sy - lifts, 18, 0.4);
         at(g, sx, sy - lifts, 0.06 * lifts, 1, () => starOn(g, 0, 0, 7));
         line(g, ink(0.9, 0.56, [70, 112, 156]), 5, `M${LADDER - 8.6} ${STEP - 14}Q${LADDER - 16} ${STEP - 20} ${sx + 9} ${sy + 4 - lifts}`);
         fill(g, skin, `M${sx + 4.4} ${sy + 2.6 - lifts}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0`);

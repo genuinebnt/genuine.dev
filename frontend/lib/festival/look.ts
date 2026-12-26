@@ -17,7 +17,7 @@ export type Look = {
   /** Sharpness of the canvases, so a shadow's blur (which ignores the pen's scale) can be sized. */
   dpr: number;
   ground: string;
-  /** The reader's hour, for a scene whose sky and lamps follow it. Everywhere else it is plain day or night. */
+  /** The reader's hour, for Home's scene and the picture beside a title, whose sky and lamps follow it. Everywhere else it is plain day or night. */
   hour: Hour;
   /** Whether the lamp or window at `place` is on: any number of its own, such as its x. They come on one by one. */
   isLit: (place: number) => boolean;
@@ -36,19 +36,21 @@ export type ReaderLook = Pick<Look, "light" | "hour" | "finished" | "series" | "
 
 export const TAU = Math.PI * 2;
 
+/** The same look at another hour. */
+export const atHour = (look: Omit<Look, "hour" | "isLit">, hour: Hour): Look => ({ ...look, hour, isLit: (place) => lampIsOn(hour, place) });
+
 export function lookOf(ground: Rgb, dpr: number, { light, hour, finished, series, own }: ReaderLook): Look {
-  const ownInk = light ? [38, 48, 72] : [196, 208, 232];
-  return {
+  const ownInk: Rgb = light ? [38, 48, 72] : [196, 208, 232];
+  const look = {
     light,
     dpr,
     ground: `rgb(${ground.join()})`,
-    hour,
-    isLit: (place) => lampIsOn(hour, place),
     finished,
     series,
     own,
-    tone: (amount, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,
+    tone: (amount: number, ink = ownInk) => `rgb(${ground.map((v, i) => Math.round(v + (ink[i] - v) * amount)).join()})`,
   };
+  return atHour(look, hour);
 }
 
 /** mulberry32. */

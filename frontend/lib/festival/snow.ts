@@ -1,5 +1,5 @@
 import type { Area } from "./costume";
-import { TAU, seeded, type Box, type Look, type Pen } from "./look";
+import { TAU, seeded, type Box, type Look, type Pen, type Rand } from "./look";
 import type { Falling } from "./scatter";
 
 export const snowInks = ({ light }: Look) => ({
@@ -8,21 +8,28 @@ export const snowInks = ({ light }: Look) => ({
   snowEdge: light ? [120, 146, 176] : [110, 134, 160],
 });
 
-/** Light snow coming down through a scene. */
-export function lightSnow(look: Look, count: number): Falling {
-  const ink = look.light ? look.tone(0.5, snowInks(look).snowEdge) : "#e6eefa";
+/** Most flakes are far away, and a few are near. */
+const near = (q: Rand) => q() ** 2;
+/** Snow coming down through a scene. The sizes are half the width of the flake that is furthest away and of the nearest one. */
+const snowOf = (look: Look, count: number, [least, most]: readonly [number, number], byDay: number): Falling => {
+  const ink = look.light ? look.tone(byDay, snowInks(look).snowEdge) : "#e6eefa";
   return {
     count,
     seconds: 12,
-    half: 1.5,
+    half: most,
+    near,
     place: (g, x, y, q) => {
       g.fillStyle = ink;
       g.beginPath();
-      g.arc(x, y, 0.55 + q() ** 2 * 0.95, 0, TAU);
+      g.arc(x, y, least + near(q) * (most - least), 0, TAU);
       g.fill();
     },
   };
-}
+};
+/** Light snow, for a scene with much in it. */
+export const lightSnow = (look: Look, count: number) => snowOf(look, count, [0.55, 1.5], 0.5);
+/** What comes down through a picture beside a title. There the page is the sky, so by day the flakes are larger and darker, or nobody sees them on white. */
+export const snowInPicture = (look: Look, heavy: number) => snowOf(look, 56 * heavy, look.light ? [0.6, 1.9] : [0.6, 1.8], 0.62);
 
 /** How far what hangs from an edge stays over a button or words under it. */
 const DRIP_AIR = 3;

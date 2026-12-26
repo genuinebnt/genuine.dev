@@ -1,5 +1,5 @@
 import { fitIn } from "../adrift";
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NOTHING_FALLS, ONE_SCENE, PLAIN_NUMBERS, around, edge, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -449,7 +449,7 @@ const make: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  return { period: PERIOD, day: comingSunday(), avatarMargin: "0 12px 0 20px", scene, corner: CLEAR_CORNER, parts, footer, air, falls: NOTHING_FALLS, ...alive };
 };
 
 export const easter: Theme = { make, pages: ONE_SCENE };

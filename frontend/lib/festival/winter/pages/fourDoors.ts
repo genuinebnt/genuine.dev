@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, haze, smooth, type Pen } from "../../look";
+import { TAU, haze, smooth, type Pen } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { blinks } from "../../small";
 import { birchWood } from "./birchWood";
@@ -15,11 +16,12 @@ const [EVERY, CURIOUS, SLEEPER, FROM] = [5, [1, 3, 0], 2, 1.6];
 export const fourDoors: MakeOwnPage = (look) => {
   const { light } = look;
   const { wood, drift, cap, warm, pick } = birchWood(look);
+  const { glass, shed } = lamplight(look, warm);
   const { blueTit, bullfinch, goldfinch, longTail } = birdFaces(look);
   const birds = [blueTit, bullfinch, longTail, goldfinch];
   const [boards, seam, post] = [pick("#dcbb90", "#8f7760"), pick("#c09a6c", "#6f5b48"), pick("#a08a76", "#77655b")];
   // They have a light on at home.
-  const inside = pick("#8d6f57", "#f0b868");
+  const inside = glass("#8d6f57", "#f0b868");
 
   const house = (g: Pen) => {
     line(g, post, 5, "M0 1 V-20");
@@ -42,7 +44,7 @@ export const fourDoors: MakeOwnPage = (look) => {
         at(g, HOUSE, 0, 0, 1, () => {
           if (!light) haze(g, 0, 0, 44, 4, 0, `rgb(${warm})`, 0.3);
           house(g);
-          if (!light) for (const [x, y] of DOORS) glow(g, x, y, 28, warm, 0.34);
+          for (const [x, y] of DOORS) shed(g, x, y, 28, 0.34);
         });
       },
       moves: (g, t) => {

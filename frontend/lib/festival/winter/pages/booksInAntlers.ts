@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
+import { TAU, haze, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { blinks, momentOf } from "../../small";
 import { birchWood } from "./birchWood";
@@ -17,6 +18,7 @@ const [SLIPS, HOLDS] = [[7, 27, 47], 5];
 export const booksInAntlers: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { wood, drift, warm, scarf, pick } = birchWood(look);
+  const { glass, shed } = lamplight(look, warm);
   const inks: Rgb[] = [scarf, light ? [208, 152, 58] : [226, 178, 100], light ? [58, 128, 140] : [104, 172, 182], light ? [88, 112, 160] : [130, 152, 200]];
   const [coat, dark, muzzle, horn] = [pick("#7d5b46", "#745a4b"), pick("#5a4031", "#4b3a32"), pick("#a98468", "#957662"), pick("#d8c2a0", "#bda988")];
 
@@ -67,8 +69,8 @@ export const booksInAntlers: MakeOwnPage = (look) => {
   };
   /** Its lantern, hanging from the antler at 0, 0. */
   const hangs = (g: Pen) => {
-    if (!light) glow(g, 0, 14, 40, warm, 0.42);
-    fill(g, pick("#f2d28f", "#ffe3a6"), "M-3.4 8 h6.8 v9 h-6.8 z");
+    shed(g, 0, 14, 40, 0.42);
+    fill(g, glass("#e2e9f1", "#ffe3a6"), "M-3.4 8 h6.8 v9 h-6.8 z");
     line(g, pick("#46546c", "#5c6a84"), 1.1, "M0 0 V4 M-3.6 7.6 q3.6 -6.6 7.2 0 M-4.4 7.8 h8.8 M-4.4 17.4 h8.8 M-3.4 8 v9.4 M3.4 8 v9.4");
   };
 

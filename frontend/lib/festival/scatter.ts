@@ -125,7 +125,14 @@ export function gusty(box: Box, middle: number | null, count: number, index: num
 }
 
 /** One kind of small thing that comes down through the air: `count` of them, `seconds` from top to bottom, the largest reaching `half` to each side however it turns. `p` is how far each one is. */
-export type Falling = { count: number; seconds: number; half: number; place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void };
+export type Falling = {
+  count: number;
+  seconds: number;
+  half: number;
+  place: (g: Pen, x: number, y: number, q: Rand, i: number, p: number) => void;
+  /** Where they come down at every depth of a picture, how near one is, from 0 to 1, by the first number of its own stream. */
+  near?: (q: Rand) => number;
+};
 
 /** How far one sways beside a page's words, where there is room. */
 const SWAYS = 13;

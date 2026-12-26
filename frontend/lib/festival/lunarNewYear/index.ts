@@ -54,7 +54,7 @@ const make: MakeCostume = (look, moving) => {
     lost: place.lost,
     empty: place.lost,
     // No petal starts over the dragon: up there it would hang alone in an empty sky.
-    shelf: (each) => withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, smaller(petals, 7, 0.75)),
+    shelf: (each) => withFallingBeside({ ...each, room: each.room && { ...each.room, tall: Math.min(each.room.tall, 62) } }, place.besideArticles(each), moving, falls),
     heading: place.besideLibrary,
     calendar: place.besideCalendar,
     day: place.theDay,
@@ -117,7 +117,8 @@ const make: MakeCostume = (look, moving) => {
 
   const petals: Falling = { count: 7 * HOW_MANY[ownOf("lunar_new_year", look).petals], seconds: HALF, half: 4.4, place: (g, x, y, q, i, p) => petal(g, x, y, p * 11 + i, 4 + q() * 1.8, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, petals);
-  return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  const falls = smaller(petals, 7, 0.75);
+  return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
 export const lunarNewYear: Theme = { make, pages: ONE_SCENE };

@@ -26,7 +26,7 @@ export function quietQuay(look: Look) {
   const pick = dayOrNight(look);
   const iron = pick(tone(0.7, [66, 76, 98]), tone(0.44, [150, 160, 184]));
   const rope = pick("#b79a72", "#9a8468");
-  const [litLamp, darkLamp] = [streetLamp(look, lamp), streetLamp(look, lamp, false)];
+  const [brightLamp, faintLamp] = [streetLamp(look, lamp), streetLamp(look, lamp, true)];
 
   /** A bollard 9 high with a turn of rope, its foot at 0, 0. */
   const bollard = (g: Pen) => {
@@ -43,8 +43,8 @@ export function quietQuay(look: Look) {
     if (ink) streamer(g, x, ink);
   };
   /**
-   * The quay itself: draw it first, with the posts and `bollards` of the picture. The lamps on those posts are dark. `lit` is the one that
-   * burns, if there is one: no more than one light a picture, and none where the thing shines by itself. `end` is how it goes on at the far left.
+   * The quay itself: draw it first, with the posts and `bollards` of the picture. The lamps on those posts are faint. `lit` is the one that
+   * sheds light, if there is one: no more than one a picture, and none where the thing shines by itself. `end` is how it goes on at the far left.
    */
   const quay = (g: Pen, posts: readonly Post[], bollards: readonly Post[] = [], { lit, end = 0 }: { lit?: Post; end?: 0 | 1 | 2 } = {}) => {
     const across = (rgb: string, alpha: number) => {
@@ -64,8 +64,8 @@ export function quietQuay(look: Look) {
       g.globalAlpha = 1;
     };
     if (lit && !light) haze(g, lit[0], -1, 40 * lit[1], 4, 0, `rgb(${lamp})`, 0.34 * lit[1]);
-    stand([...LAST[end].lamps, ...posts], darkLamp);
-    if (lit) stand([lit], litLamp);
+    stand([...LAST[end].lamps, ...posts], faintLamp);
+    if (lit) stand([lit], brightLamp);
     stand([...LAST[end].bollards, ...bollards], bollard);
     for (const [x, w, n] of [[-210, 70, 9], [-290, 60, 6], [-352, 50, 4], [-440, 40, 2]] as const) litter(g, x, w, n);
   };

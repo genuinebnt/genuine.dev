@@ -1,4 +1,5 @@
-import { glow, haze, seeded, type Look, type Pen, type Rgb } from "../../look";
+import { haze, seeded, type Look, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { dayOrNight, fill, line } from "../../pen";
 import { RIGHT } from "../../vista";
 import { winterInks } from "../inks";
@@ -31,6 +32,7 @@ export function birchWood(look: Look) {
   /** The shaded side of something made of snow. */
   const shade = light ? "#e3ecf6" : tone(0.38, snow);
   const warm: Rgb = [255, 198, 120];
+  const { glass, shed } = lamplight(look, warm);
 
   /** Snow lying in a heap, `w` wide and `h` high. */
   const drift = (g: Pen, x: number, w: number, h: number) => {
@@ -59,11 +61,9 @@ export function birchWood(look: Look) {
   };
   /** A lantern 13 high, its foot at 0, 0: the one warm light of a picture that has no other. On the ground it lies on the snow as well. */
   const lantern = (g: Pen, isOnGround = true) => {
-    if (!light) {
-      glow(g, 0, -6, 52, warm, 0.34);
-      if (isOnGround) haze(g, 0, 0, 46, 4, 0, `rgb(${warm})`, 0.36);
-    }
-    fill(g, pick("#e9c98a", "#ffdf9c"), "M-3 -10 h6 v8.4 h-6 z");
+    shed(g, 0, -6, 52, 0.34);
+    if (!light && isOnGround) haze(g, 0, 0, 46, 4, 0, `rgb(${warm})`, 0.36);
+    fill(g, glass("#e2e9f1", "#ffdf9c"), "M-3 -10 h6 v8.4 h-6 z");
     line(g, pick("#46546c", "#54627c"), 1.1, "M-3.6 -10.2 h7.2 M-4 -.8 h8 M0 -10.6 v-2 M-3 -12 q3 -4 6 0 M-3 -10 v8.6 M3 -10 v8.6");
   };
   return { ...inks, pick, white, edge, shade, warm, wood, drift, cap, lantern };

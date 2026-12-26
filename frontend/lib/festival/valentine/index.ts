@@ -301,7 +301,7 @@ const make: MakeCostume = (look, moving) => {
     ring: roseRing,
     tools: seal,
     strip,
-    shelf: (part) => withFallingBeside(part, garden.besideTitle(part), moving, smaller(falling, 6, 0.65)),
+    shelf: (part) => withFallingBeside(part, garden.besideTitle(part), moving, falls),
     lost: garden.undelivered,
     empty: garden.undelivered,
     search: gardenSearch,
@@ -403,8 +403,9 @@ const make: MakeCostume = (look, moving) => {
 
   const falling: Falling = { count: 8 * HOW_MANY[own.petals], seconds: PERIOD, half: 6, place: (g, x, y, q, i, p) => petal(g, x, y, p * 7 + i, 6 + q() * 2, Math.cos(p * 19 + i), i) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
+  const falls = smaller(falling, 6, 0.65);
 
-  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
 export const valentine: Theme = { make, pages: ONE_SCENE };

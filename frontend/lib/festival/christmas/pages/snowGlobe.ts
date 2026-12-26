@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes, momentOf } from "../../small";
 import { quietSnow, type Fir } from "./quietSnow";
@@ -17,7 +18,7 @@ export const snowGlobe: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { white, edge, drift, trees, warm } = quietSnow(look);
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
-  const pane = light ? "#e6edf5" : `rgb(${warm})`;
+  const pane = lamplight(look, warm).glass("#e6edf5", `rgb(${warm})`);
   const dark = light ? "#2c3040" : "#20242f";
   const fur = ink(0.84, 0.66, [158, 108, 74]);
   const pale = ink(0.94, 0.8, [240, 214, 180]);
@@ -74,6 +75,8 @@ export const snowGlobe: MakeOwnPage = (look) => {
   };
 
   return {
+    // Here it snows in the glass, and nowhere else.
+    nothingFalls: true,
     beside: {
       view: (g) => {
         trees(g, WOOD);
