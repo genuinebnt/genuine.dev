@@ -32,9 +32,11 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    **Every page has a moving picture of its own beside its title.** `pages` of the theme (its `pages.ts`) names one for each page with a title,
    and a reader loads only that of the page they are on: each is a module of its own that exports a `MakeOwnPage`. A picture is a `Vista`
    (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
-   A phone shows it as a strip over the title and sees only the lower 96 of that; the stylesheet keeps the room (`--fest-strip`). What moves in it
-   is even after a minute (`PICTURE_LOOP`). `paint.ts` has its brushes, `folk.ts` its people, and a theme its own colours and small things
-   (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   The large card of a series shows only the last 220 of them, and the first 50 of those are thin. A phone and a tablet show the picture as a
+   strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
+   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds. `paint.ts` has its brushes, `folk.ts` its people and where their
+   hands are (`handOf`), `props.ts` what every theme needs (cords with lamps, windows, snow, a cat asleep), and a theme its own colours and
+   small things (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
