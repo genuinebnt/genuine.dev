@@ -56,9 +56,9 @@ export const nurserySlope: MakeOwnPage = (look) => {
   const peaks = (g: Pen, from: number) => {
     const pale = light ? "rgba(255,255,255,.8)" : shine(ink.shade, 0.3);
     for (const [x, h, w, seed] of [[214, 52, 90, 3], [128, 40, 80, 8], [40, 47, 84, 5], [-196, 44, 84, 12], [-290, 60, 100, 9], [-404, 46, 90, 4], [-520, 64, 104, 7], [-650, 50, 96, 2], [-780, 60, 100, 11]] as const) if (x + w > from) mountain(g, x, -22, h, w, seed, ink.dusk, pale, 0.42);
-    // One stands over all the others, and the last of the sun is on it.
-    if (!light) glow(g, -66, -96, 70, [255, 150, 130], 0.2);
-    mountain(g, -72, -20, 84, 104, 21, mix(ink.dusk, ink.plum, 0.3), light ? "rgba(255,252,250,.96)" : "rgba(250,176,160,.74)", 0.56);
+    // One stands over all the others, and has the most of the light.
+    if (!light) glow(g, -66, -96, 70, [170, 160, 240], 0.16);
+    mountain(g, -72, -20, 84, 104, 21, mix(ink.dusk, ink.plum, 0.3), light ? "rgba(255,252,250,.96)" : "rgba(196,182,226,.5)", 0.56);
     mist(g, from, RIGHT, -70, -18, pick([232, 238, 250], [62, 66, 114]), pick(0.75, 0.62));
   };
   /** The hut at the top where one gets warm again. */
