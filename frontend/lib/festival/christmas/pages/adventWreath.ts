@@ -20,7 +20,7 @@ const TALL = 19;
 const BEGINS = 46;
 /** Seconds of that minute at which each begins to burn, and from when on they go out, one after the other too. */
 const LIT = [5, 17, 29, 41] as const;
-const OUT = 54;
+const OUT = 55.4;
 /** The match is longer than the mouse. It slides through its paws, and between two candles its head is up in the air. */
 const MATCH = 64;
 const RESTS = { head: [71, -71], paws: [85, -23] } as const;

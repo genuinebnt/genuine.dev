@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, type Pen } from "../../look";
+import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
 import { PICTURE_LOOP } from "../../stage";
 import { DAY_LAMP } from "../inks";
@@ -72,7 +73,9 @@ export const redNose: MakeOwnPage = (look) => {
         const breath = 0.5 - 0.5 * Math.cos((t / PICTURE_LOOP) * TAU * BREATHS);
         if (!light) glow(g, NOSE.x, NOSE.y, 11 + 8 * breath, [255, 70, 60], 0.26 + 0.26 * breath);
         eyes(g, [[-4.6, -37], [4.6, -37]], 1.7, blinks(t), coal);
-        g.fillStyle = `rgb(${[214 + 34 * breath, 48 + 30 * breath, 48 + 20 * breath].map(Math.round).join()})`;
+        // By day it has no halo, so its own red goes further down and up.
+        const deep = light ? [182, 38, 42] : [214, 48, 48];
+        g.fillStyle = `rgb(${mix(deep, [248, 78, 68], breath).map(Math.round).join()})`;
         g.beginPath();
         g.ellipse(NOSE.x, NOSE.y, 4.4, 3.8, 0, 0, TAU);
         g.fill();
