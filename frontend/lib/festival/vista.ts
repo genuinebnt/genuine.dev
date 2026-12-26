@@ -27,7 +27,7 @@ export const HIGH = 122;
 /** Narrower than this no picture fits, and smaller than this nobody can see what is on it: it loses its far end first. */
 const NARROWEST = 150;
 const SMALLEST = 0.65;
-/** How much of it a phone's strip shows, how large it may get in a page's large card, and over how much it fades out. */
+/** How much of it the strip of a phone shows, how large it may get in a page's large card, and over how much it fades out. */
 const STRIP_SHOWS = 0.86;
 const LARGEST = 1.34;
 const FADES = { left: 130, right: 26, top: 14 };
@@ -36,8 +36,9 @@ const FADES = { left: 130, right: 26, top: 14 };
 export function vistaIn(room: Room, { view, moves }: Vista): Drawing | null {
   const { isStrip = false, isDeep = false } = room;
   if (room.w < NARROWEST) return null;
-  // In a large card it fills the height, and only its right end may fit.
-  const size = isDeep ? Math.min(LARGEST, room.tall / HIGHEST) : Math.min(1, Math.max(SMALLEST, room.free / (isStrip ? WIDE_PLACE * STRIP_SHOWS : WIDE_PLACE)), (room.tall + OVER_ROW) / HIGHEST);
+  // In a large card it fills the height, and only its right end may fit. A strip goes from edge to edge.
+  const most = isStrip ? room.free / LONGEST : 0;
+  const size = isDeep ? Math.min(LARGEST, room.tall / HIGHEST) : Math.max(most, Math.min(1, Math.max(SMALLEST, room.free / (isStrip ? WIDE_PLACE * STRIP_SHOWS : WIDE_PLACE)), (room.tall + OVER_ROW) / HIGHEST));
   const from = RIGHT - Math.min(room.free / size, LONGEST);
   const [x, y] = [room.x + room.w, room.floor - 1];
   // It ends where the box under it begins: a foot over that edge would lie on the box.
@@ -51,7 +52,7 @@ export function vistaIn(room: Room, { view, moves }: Vista): Drawing | null {
       g.fillStyle = G;
       g.fillRect(area.x, area.y, area.w, area.h);
     };
-    const thin = Math.min(0.4, FADES.left / (RIGHT - from));
+    const thin = Math.min(0.22, FADES.left / (RIGHT - from));
     if (!isStrip) fade(g.createLinearGradient(area.x, 0, area.x + area.w, 0), [[0, 0], [thin * 0.5, 0.4], [thin, 1], [1 - FADES.right / (RIGHT - from), 1], [1, 0]]);
     fade(g.createLinearGradient(0, area.y, 0, area.y + area.h), [[0, 0], [FADES.top / TALLEST, 1], [1, 1]]);
     g.restore();

@@ -27,6 +27,8 @@
 .gr-wrap {
   position: relative; height: max(560px, calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 210px)); overflow: hidden;
   border: 1px solid var(--line2); border-radius: 16px;
+  // A festival's strip over the title takes its height from the canvas.
+  @media (max-width: $tablet-max) { height: max(560px, calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 210px - var(--fest-strip, 0px))); }
 }
 .gr-wrap, .gcanvas {
   background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--panel) 80%, transparent), var(--bg));

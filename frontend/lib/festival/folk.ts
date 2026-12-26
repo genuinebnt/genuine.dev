@@ -23,6 +23,23 @@ const HAIR: Rgb = [60, 44, 40];
 const STRAW: Rgb = [226, 198, 132];
 /** How tall somebody is in their own units. */
 const TALL = 30;
+/** From the ground to the hips. Who sits is 4 lower. */
+const [HIPS, SITS] = [12.6, 4];
+
+/** An arm that is stretched so far, counted from the hips: the elbow, the wrist, and the hand. */
+const armTo = (reach: number) => {
+  const turn = reach * Math.PI * 0.5;
+  const [ex, ey] = [Math.sin(turn * 0.7) * 4.6, -9 + Math.cos(turn * 0.7) * 4.6];
+  const [dx, dy] = [Math.sin(turn), Math.cos(turn)];
+  return { elbow: [ex, ey], wrist: [ex + dx * 4.4, ey + dy * 4.4], hand: [ex + dx * 5.2, ey + dy * 5.2] } as const;
+};
+
+/** Where the hand of somebody is, counted from their feet, so that what they hold is really in it. */
+export const handOf = (s: number, reach: number, { lean = 0, sits = false }: Pick<Pose, "lean" | "sits"> = {}): readonly [x: number, y: number] => {
+  const [x, y] = armTo(reach).hand;
+  const [cos, sin] = [Math.cos(lean * TAU), Math.sin(lean * TAU)];
+  return [((x * cos - y * sin) * s) / TALL, ((x * sin + y * cos - HIPS + (sits ? SITS : 0)) * Math.abs(s)) / TALL];
+};
 
 /** The people of every picture, drawn from the side and looking to the right. They are the measure for everything else. `line` is what shoes and the dark parts of a hat are made of. */
 export function folk({ c, light, pens, shine }: Paints, { line, skin, glass }: { line: Rgb; skin: Rgb; glass: Rgb }) {
@@ -72,21 +89,19 @@ export function folk({ c, light, pens, shine }: Paints, { line, skin, glass }: {
     if (sits) {
       limb(g, "M-.6-9L5.6-8.6L5.8-1", 3, trousers);
       draw(g, "M5.2-.4L8.2-.4", 1.9, shoe);
-      g.translate(0, 4);
+      g.translate(0, SITS);
     } else {
       const [a, b] = [step * 5, -step * 5];
       limb(g, `M0-13L${b * 0.4}-7L${b - 0.4}-1`, 2.8, trousers);
       limb(g, `M0-13L${a * 0.6 + 0.8}-7L${a}-1`, 3, trousers);
       for (const at of [a, b - 0.4]) draw(g, `M${at - 0.6}-.5L${at + 2.4}-.5`, 1.8, shoe);
     }
-    g.translate(0, -12.6);
+    g.translate(0, -HIPS);
     g.rotate(lean * TAU);
     const arm = (reach: number, width: number, colour: string) => {
-      const turn = reach * Math.PI * 0.5;
-      const [ex, ey] = [Math.sin(turn * 0.7) * 4.6, -9 + Math.cos(turn * 0.7) * 4.6];
-      const [hx, hy] = [ex + Math.sin(turn) * 4.4, ey + Math.cos(turn) * 4.4];
-      limb(g, `M.2-9.4L${ex} ${ey}L${hx} ${hy}`, width, colour);
-      disc(g, hx + Math.sin(turn) * 0.8, hy + Math.cos(turn) * 0.8, 1.1, tone(own), 0.3);
+      const { elbow, wrist, hand } = armTo(reach);
+      limb(g, `M.2-9.4L${elbow}L${wrist}`, width, colour);
+      disc(g, ...hand, 1.1, tone(own), 0.3);
     };
     arm(far, 2.1, tone(coat, 0.72));
     if (skirt && !sits) form(g, "M-3.2-1L3-1L5 7.4C2 8.6-2.4 8.6-5.2 7.4Z", tone(coat), 0.55);
