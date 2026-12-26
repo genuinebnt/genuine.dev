@@ -43,8 +43,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It has a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
    behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. A place without a sky says `hasNoSky`. **What
    comes down in a theme comes down in it too**: snow, petals, leaves (`falls` of the theme, `comingDown.ts`). A picture inside a house says
-   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A theme that has them is in
-   `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
+   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.

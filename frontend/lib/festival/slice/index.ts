@@ -1,12 +1,13 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import type { Standing } from "../standing";
 import { EVENING_LAMP, twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
 import { sliceAlive } from "./alive";
+import { slicePages } from "./pages";
 import { sliceThings } from "./things";
 import { sliceTools } from "./tools";
 
@@ -442,4 +443,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const slice: Theme = { make, pages: ONE_SCENE };
+export const slice: Theme = { make, pages: slicePages };

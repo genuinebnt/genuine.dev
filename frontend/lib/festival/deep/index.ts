@@ -1,11 +1,12 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
 import { TAU, glow, seeded, type Pen, type Rgb } from "../look";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { banks, worldCostume } from "../world";
 import { deepAlive } from "./alive";
 import { city } from "./city";
 import { life } from "./life";
+import { deepPages } from "./pages";
 import { deepTools } from "./tools";
 
 const PERIOD = 60;
@@ -190,4 +191,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const deep: Theme = { make, pages: ONE_SCENE };
+export const deep: Theme = { make, pages: deepPages };
