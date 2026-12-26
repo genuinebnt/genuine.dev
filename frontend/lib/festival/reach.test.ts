@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { FESTIVALS, loadCostume } from "../festivals";
-import { drawnFor, type Part } from "./costume";
+import { FESTIVALS, WORLDS, loadCostume } from "../festivals";
+import type { Part } from "./costume";
 import { fakeBrowser, notesFrom } from "./fakePen";
 import { hourAt } from "./hour";
 import type * as Joints from "./joints";
@@ -36,11 +36,11 @@ beforeAll(() => {
 });
 afterAll(() => void vi.unstubAllGlobals());
 
-describe.each(FESTIVALS)("beside the titles of %s", (theme) => {
+describe.each([...FESTIVALS, ...WORLDS])("beside the titles of %s", (theme) => {
   it.each(TITLED)("nobody on %s reaches further than their arms and legs are long", async (page) => {
     const look = lookOf([250, 251, 252], 1, { light: true, hour: hourAt(NOON, true), finished: 5, series: { finished: 1, posts: 3 }, own: {} });
     const room = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
-    const { still, move, loop = 60 } = drawnFor((await loadCostume(theme, page))(look, true).parts.place)!({ kind: "place", page, room, index: 0, box: { x: 0, y: 0, w: 540, h: 110, r: 0 } } as unknown as Part)!;
+    const { still, move, loop = 60 } = (await loadCostume(theme, page))(look, true).parts.place({ kind: "place", page, room, index: 0, box: { x: 0, y: 0, w: 540, h: 110, r: 0 } } as unknown as Part)!;
     reach.furthest = 0;
     notesFrom((g) => {
       still!(g);

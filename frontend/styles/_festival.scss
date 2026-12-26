@@ -69,6 +69,7 @@ $header-rows: ":is(.hd-t1, .hd-rd, .hd-t2, .fest-layer)";
 // ── a scene on every page, where there is no room beside the title ──────────
 // On a phone and a tablet its strip lies over the title, from one edge of the screen to the other. The page begins under it from the first
 // paint, and the script draws it where `--strip-over` says that there is room. Only the pages of readers are in a `.ly-main`.
+html[data-festival]:not([data-festival-off~="places"]) { --fest-strip: 92px; }
 @media (max-width: $tablet-max) {
   main :is(.pa-head, .php-page > .pa-top:first-child, .xt-head, .su, .dsc > .ly-head), .ly-main :is(.ly-head, .hero-pn) { --strip-over: var(--fest-strip, 0px); margin-block-start: var(--strip-over); }
   // These begin with a line of small letters, which would touch it.

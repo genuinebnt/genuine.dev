@@ -1,12 +1,13 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { strongEnds } from "../kit";
 import { TAU, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
 import { clockworkAlive } from "./alive";
 import { clockBuildings } from "./buildings";
 import { clockCity } from "./city";
+import { clockworkPages } from "./pages";
 import { clockPeople } from "./people";
 import { BLUED, STONE, clockThings, n } from "./things";
 import { clockTools } from "./tools";
@@ -193,4 +194,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const clockwork: Theme = { make, pages: ONE_SCENE };
+export const clockwork: Theme = { make, pages: clockworkPages };

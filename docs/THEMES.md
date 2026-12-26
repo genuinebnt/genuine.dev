@@ -43,8 +43,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It has a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
    behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. A place without a sky says `hasNoSky`. **What
    comes down in a theme comes down in it too**: snow, petals, leaves (`falls` of the theme, `comingDown.ts`). A picture inside a house says
-   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A theme that has them is in
-   `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
+   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
@@ -320,11 +319,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A map; each post read inks in one more place
 - **Over the days:** Off the coast an island is put on the map, a bit more every week
 - **Hidden on Home:** A cross where nobody has dug yet
-- **Dawn and dusk:** The towns, the camp and the castle on the map light up
+- **Dawn and dusk:** The towns, the camp and the castle on the map light up. On other pages the sky and the lamps change too
 - **Cards and buttons:** Signposts, a chest, books; a trail when you point
 - **Blocks in articles:** A signpost, a chest or a pile of books
 - **Progress ring:** A brass compass
 - **Articles:** Two travellers at rest beside the title, a castle far behind them
+- **Other pages:** Each a small picture that moves, with a quiet place behind it: a boating lake in a footprint, a cow on the beanstalk, a goat that eats the map, a knot of three necks, a rod that wants bread, a horse beside a hobby horse, a unicorn with an apple, a dragon and its candle, a wizard and a hen, an ogre with a tiny guest, two frogs, post by catapult, armour that stands guard alone
 - **Progress line:** Somebody with a pack walks along it, and the country is drawn behind them
 - **Search:** A camp on its edge, a stretch of the road in the cards
 - **Section lines:** A stretch of the trail, past a tree and a hill, to its cross
@@ -344,11 +344,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A cockpit; each series read is a planet reached
 - **Over the days:** Beyond the window a station is built, one part a week
 - **Hidden on Home:** Something planted in a ration tin
-- **Dawn and dusk:** The sun sinks behind the planet and the instruments come on
+- **Dawn and dusk:** The sun sinks behind the planet and the instruments come on. On other pages the sky and the lamps change too
 - **Cards and buttons:** A shuttle, a rover; they wake when you point
 - **Blocks in articles:** A shuttle, a rover or a small dome
 - **Progress ring:** A docking ring; its lamps light as you read
 - **Articles:** A small base on a quiet moon beside the title; its rover is out
+- **Other pages:** Each a small picture that moves, with a quiet place behind it: the last suitcase on the belt, a plait that stands up, a broken-down rocket, everything on a string, where all the lost socks are, washing with eight legs, a cat that looks for down, a hamster that turns the station, a house drawn round the home planet, two who both turn round, a finger in the leak, a small moon that follows, arms that float up in sleep
 - **Progress line:** A ship flies along it, and stars come out behind it
 - **Search:** The base on its edge, the moon’s ground in the cards
 - **Section lines:** A course, flown behind the ship and dashed ahead of it
@@ -368,11 +369,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A game level; each post read is a gem for the fox
 - **Over the days:** On an island in the air a house is put together, block by block
 - **Hidden on Home:** A block that cannot be seen
-- **Dawn and dusk:** A sun made of cells sets in the valley and the houses light up
+- **Dawn and dusk:** A sun made of cells sets in the valley and the houses light up. On other pages the sky and the lamps change too
 - **Cards and buttons:** Grass, gems and a snail; they hop when you point
 - **Blocks in articles:** A strip of grass with a snail, a bush and gems
 - **Progress ring:** Pixel blocks that fill as you read
 - **Articles:** The same level further along, beside the title
+- **Other pages:** Each a small picture in cells that moves, with a quiet place behind it: three lives on a bench, lunch at the last cell of the loading bar, a tortoise that thinks, somebody who must stay on the switch, who carries the cloud, whom you will be, a boss on his break, dust blown out of a cartridge, a hare paused in the air with a carrot, a first place that is hers, the old elephant and the new one, a pit that is better taken tomorrow, a guard and his worn path
 - **Progress line:** The fox runs along it; there is grass where it has been and gems where it has not
 - **Search:** The fox on its edge, a run of ground in the cards
 - **Section lines:** A run of ground, with gems over it and a flag at its end
@@ -392,11 +394,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A city in the rain; each post read lights a sign
 - **Over the days:** Behind the rail a tower goes up, one floor a week
 - **Hidden on Home:** A robot cat that has run down
-- **Dawn and dusk:** The signs come on one by one and the wet street shines
+- **Dawn and dusk:** The signs come on one by one and the wet street shines. On other pages the sky and the lamps change too
 - **Cards and buttons:** A food stall, a drone; they wake when you point
 - **Blocks in articles:** A lit tube along the top, with a food stall, a drone or a vending machine
 - **Progress ring:** A neon tube, lit as far as you have read
 - **Articles:** A tea house between tall houses beside the title
+- **Other pages:** Each a small picture that moves, with the city behind it: a night surgery for broken lamps, a cook that doubles its noodles, a kiosk that knows the way, a kettle and a dark city, finders with a sausage, three taxis, a house one backs out of, a cat and a lady of light, a head on one side, a door that likes pigeons, a new arm, a carrier that shakes itself, an owl at the laundrette
 - **Progress line:** A train goes along it, and the city stands up behind it
 - **Search:** A stop of the line on its edge, a wet street in the cards
 - **Section lines:** A trace on a board that meets a chip
@@ -416,11 +419,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Towers in the clouds; each post read adds a floor
 - **Over the days:** A small island grows from a rock with one sapling to somebody’s home
 - **Hidden on Home:** A kite left on a cloud
-- **Dawn and dusk:** The sun sinks into the clouds and the towers light up floor by floor
+- **Dawn and dusk:** The sun sinks into the clouds and the towers light up floor by floor. On other pages the sky and the lamps change too
 - **Cards and buttons:** A robot gardener, a pod; they wake when you point
 - **Blocks in articles:** A landing pad with a balloon, a pod or a wind turbine
 - **Progress ring:** A ring of panels that light as you read
 - **Articles:** A quay with gardens beside the title
+- **Other pages:** Each a small picture that moves, high up among the clouds: pelicans that queue again and again, pigs that fly, a cloud that changes while it is painted, a cake on the line, rain for one, a floor for every weather, a cloud that is milked, softly past the tower, a head in the clouds, cherries in passing, a hair cut for a cloud, a goose cleared to land, a stork's nest on the wind wheel
 - **Progress line:** A pod flies along it, and gardens grow behind it
 - **Search:** A gardener on its edge, a stretch of the quay in the cards
 - **Section lines:** A rail, with its train at a stop
@@ -440,11 +444,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A city of domes; each post read grows a coral
 - **Over the days:** Round the great dome a reef grows, one coral a week
 - **Hidden on Home:** A shell that is shut tight
-- **Dawn and dusk:** The light from above turns gold and the domes light up from inside
+- **Dawn and dusk:** The light from above turns gold and the domes light up from inside. On other pages the sky and the lamps change too
 - **Cards and buttons:** Shells, an octopus; they wake when you point
 - **Blocks in articles:** A submarine, a hermit crab or a diver, among coral
 - **Progress ring:** A porthole whose rim shines as you read
 - **Articles:** The town’s port, with a diver, beside the title; a submarine sails over it
+- **Other pages:** Each a small picture that moves, deep down in the sea: hermit crabs that all move up one shell, a room blown like a bubble, a school of fish at a window, three fish in a ring, a plug better not pulled, the joiners of the reef, a pufferfish stuck in its door, a seahorse and its children, ink for a letter, a hand and a flipper on the glass, a shark at the dentist, lobsters looking up, a whale asleep standing
 - **Progress line:** A fish swims along it to a clam that opens over its pearl
 - **Search:** An octopus on its edge, the sea bed in the cards
 - **Section lines:** The sand, and the way a hermit crab came along it
@@ -464,11 +469,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A mountain village; each post read lights a lantern
 - **Over the days:** A lantern a week along the steps, and nobody has seen who hangs them
 - **Hidden on Home:** A rice ball that has been put out
-- **Dawn and dusk:** The lanterns on the steps and the paper windows come on
+- **Dawn and dusk:** The lanterns on the steps and the paper windows come on. On other pages the sky and the lamps change too
 - **Cards and buttons:** A log, a target, a scroll; they move when you point
 - **Blocks in articles:** Grass, with somebody in it who should not be seen, a target or a badger
 - **Progress ring:** One stroke of a brush, as long as you have read
 - **Articles:** A yard under an old pine beside the title, and somebody so quiet that they leave the ground
+- **Other pages:** Each a small picture that moves, somewhere in the village: a floor that sings when somebody creeps over it, a jump over a plant that grows every day, the scroll on how to come back, somebody too lazy to get up, a bamboo that is too thin, a wall that turns behind the guard’s back, the safest place in the garden, a frog with its hand on the breathing reed, silence at supper, two over the same wall, a hole in his shape, a cat that knows the way, soup that is ready
 - **Progress line:** Somebody runs along it, and at the end there is only a log
 - **Search:** Eyes between the leaves, the mountains in the cards
 - **Section lines:** A brook, and the stones across it
@@ -488,11 +494,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A station by the sea; each post read brings a bird
 - **Over the days:** Along the railway sunflowers come up over the weeks
 - **Hidden on Home:** A box by the wall with a note on it
-- **Dawn and dusk:** The station, the crossing and the shops light up
+- **Dawn and dusk:** The station, the crossing and the shops light up. On other pages the sky and the lamps change too
 - **Cards and buttons:** Cats, a bicycle, noodles; they wake when you point
 - **Blocks in articles:** Instant noodles, a vending machine or a bicycle, among daisies
 - **Progress ring:** A station clock whose hand is where you are
 - **Articles:** The last bus stop and the house behind it, beside the title; somebody cycles home
+- **Other pages:** Each a small picture that moves, from one long summer: exercises to the radio, a goldfish that is not caught, the way on a rubbed-out map, a game with string, the cats’ meeting, tongues in four colours, a bird on a turning melon, a voice in the fan, beware of the dog, a bow to the telephone, a tooth thrown on the roof, birds that run from the wave, three bottles of milk
 - **Progress line:** A small train goes along it
 - **Search:** A cat on its edge, the street in the cards
 - **Section lines:** The railway along the coast, with a small train
@@ -512,11 +519,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A town in a computer; each post read lights a window
 - **Over the days:** On an empty lot chips are stacked to a tower, one a week
 - **Hidden on Home:** A small light on the board that has gone out
-- **Dawn and dusk:** Low sun falls in through the vents and the windows in the chips come on
+- **Dawn and dusk:** Low sun falls in through the vents and the windows in the chips come on. On other pages the sky and the lamps change too
 - **Cards and buttons:** A street sweeper, a fan; they wake when you point
 - **Blocks in articles:** A clock, a lit shop or somebody sweeping, no bigger than a thumb
 - **Progress ring:** A coil, its copper wound as far as you have read
 - **Articles:** The town further along the board, beside the title
+- **Other pages:** Each a small picture that moves, inside the computer: four bits that count, a crumb for everybody, the manual from below, a walk along the hair, coffee on a screw, the museum of what fell in, a dust bunny on a lead, hair on end, the first bug, three with one pencil and a dot too few, a gust, ants at the crossing, a cat and a cup
 - **Progress line:** The track is laid as you read
 - **Search:** A chip on its edge, the board in the cards
 - **Section lines:** The ribbon cable out of town, with the bus on it
@@ -536,11 +544,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A great clock with the reader’s own time; each post read adds one to the shop
 - **Over the days:** Behind the viaduct a bell tower goes up inside its scaffold
 - **Hidden on Home:** A tin bird that has run down
-- **Dawn and dusk:** The street lamps come on and the great dial slowly brightens
+- **Dawn and dusk:** The street lamps come on and the great dial slowly brightens. On other pages the sky and the lamps change too
 - **Cards and buttons:** A tin mouse, an alarm clock; they wake when you point
 - **Blocks in articles:** A metronome, a wind-up mouse or a glass clock
 - **Progress ring:** A dial whose hand is where you are
 - **Articles:** The town beside the title
+- **Other pages:** Each a small picture that moves, with the reader’s own time wherever there is a clock: the figures of the tower and one that is late, a dog with eight legs, five watches that agree, one pedal for everything, something that ticks in the rhinoceros, tea that is taken away too soon, five more minutes, one drop of oil, time that flies, each the other’s key, one wheel left over, a sparrow on the hand, an egg by the great clock
 - **Progress line:** A rack is laid as you read, and the tram comes with it
 - **Search:** A tin mouse on its edge, the town in the cards
 - **Section lines:** One long hand of blue steel, lying down
@@ -560,11 +569,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Shelves up to the window; each post read fills one
 - **Over the days:** The books people bring back pile up on the bridge
 - **Hidden on Home:** The book somebody was reading, left on the rail
-- **Dawn and dusk:** Low sun falls through the great window and the lamps come on along the shelves
+- **Dawn and dusk:** Low sun falls through the great window and the lamps come on along the shelves. On other pages the sky and the lamps change too
 - **Cards and buttons:** A lamp, a globe, a trolley; they wake when you point
 - **Blocks in articles:** A card catalogue, a book trolley or a globe
 - **Progress ring:** Books in a circle, a new one with every part
 - **Articles:** The great hall beside the title, and a trolley of books going back to their shelves
+- **Other pages:** The hall with galleries, the reading room and the cellar, a page turned over on foot, a page of letters that comes down all at once, a book in bed with a cough, and the last lamp of the evening.
 - **Progress line:** What has been read is put on the shelf
 - **Search:** A lamp on its edge, the stacks in the cards
 - **Section lines:** A shelf with a few books on it
@@ -584,11 +594,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A robot waters a street gone green; each post read lets something grow
 - **Over the days:** A tree grows out through the roof of an old car
 - **Hidden on Home:** Something that has come up in a crack in the street
-- **Dawn and dusk:** The greenhouse, the robot and a few empty houses light up
+- **Dawn and dusk:** The greenhouse, the robot and a few empty houses light up. On other pages the sky and the lamps change too
 - **Cards and buttons:** A bird on a parking meter, flowers; they wake when you point
 - **Blocks in articles:** A hydrant, a letter box or an old screen, taken over by grass
 - **Progress ring:** A wreath whose leaves come out as you read
 - **Articles:** Meadows and a broken motorway bridge beside the title
+- **Other pages:** Everything people left is good for something else: a race of three tortoises, a sunflower in the photo booth, geese at the departures board, nuts from the machine, a supermarket that grows its own, bushes that wait at the red light, a zebra on its crossing, a vine on the escalator, a bus with fur, and the robot
 - **Progress line:** What you have read is green, and the robot goes home at the end of it
 - **Search:** The robot on its edge, the green city in the cards
 - **Section lines:** An old road, broken by what came up through it
@@ -639,4 +650,3 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
-- `place`: It has one scene for a title, beside that of Articles. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)

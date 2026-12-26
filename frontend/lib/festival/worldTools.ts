@@ -103,8 +103,10 @@ export function worldTools(tools: WorldTools): Pick<Parts, Beyond> {
     const put = (g: Pen) => (from: number, draw: (g: Pen) => void, scale = 1) => at(g, from, 0, 0, scale, () => draw(g));
     const long = Math.min(room.free / size, LONGEST);
     const from = wide && long > across + THIN ? across / 2 - long : -across / 2;
+    // A phone's strip goes from edge to edge of the screen, and wider than that the page could be pushed sideways.
+    const sides = room.isStrip ? { x: room.x, w: room.w } : { x: middle + from * size - 10, w: (across / 2 - from) * size + 20 };
     return {
-      area: { x: middle + from * size - 10, y: y - TALLEST, w: (across / 2 - from) * size + 20, h: TALLEST + 5 },
+      area: { ...sides, y: y - TALLEST, h: TALLEST + 5 },
       still: (g) =>
         inPlace(g, () => {
           at(g, 0, up, 0, 1, () => tools.aloft?.under(g, from, across / 2 - from));

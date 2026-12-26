@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { doesAt } from "../../components/admin/settings/festivals/does";
 import { contrastRatio, parseHex } from "../contrast";
-import { ONE_FOR_EVERY_PAGE, PLACES, placesOf, type Place } from "../themeChoices";
+import { PLACES, placesOf, type Place } from "../themeChoices";
 import { THEME_OPTIONS, type OwnChoices, type ThemeOption } from "../themeOptions";
 import { FESTIVALS, WORLDS, loadCostume, outfitName, type Outfit } from "../festivals";
 import { sceneOf } from "./alive";
@@ -26,9 +26,9 @@ const THEMES: readonly Outfit[] = [...FESTIVALS, ...WORLDS];
 const OTHER_THINGS_ON_EVERY_PAGE: readonly Outfit[] = ["megacity"];
 const FRONTEND = path.resolve(__dirname, "../..");
 /** Under the ground and behind the screens there is no sky. */
-const WITHOUT_A_SKY: Partial<Record<Outfit, SitePage[]>> = { megacity: ["graph", "til"] };
+const WITHOUT_A_SKY: Partial<Record<Outfit, SitePage[]>> = { megacity: ["graph", "til"], space: ["wiki", "discover", "topics", "til", "follow"] };
 /** Rooms without a window: at dusk they are darker and their lamps burn, but dawn is no different. */
-const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"], easter: ["wiki"], halloween: ["serie", "wiki"] };
+const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"], easter: ["wiki"], halloween: ["serie", "wiki"], space: ["serie", "graph", "topic", "glossary", "guestbook", "changelog", "status"], neon: ["series", "status"], library: ["glossary"] };
 /** The room beside a title on a wide page. */
 const BESIDE_TITLE = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
 /** What a phone shows of the scene's sheet begins here. */
@@ -166,14 +166,14 @@ describe.each(THEMES)("the theme %s", (theme) => {
     }
   });
 
-  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme))("has another picture beside every title, and each of them moves", async () => {
+  it("has another picture beside every title, and each of them moves", async () => {
     const strip = { x: -16, w: 390, free: 390, floor: 0, tall: 92, isStrip: true } as const;
     const pages: SitePage[] = ["articles", ...TITLED];
     const makes = await Promise.all(pages.map((page) => loadCostume(theme, page)));
     for (const light of [true, false]) for (const room of [BESIDE_TITLE, strip]) {
       const beside = pages.map((page, i) => {
         const { parts, period } = makes[i](wornAt(light, hourAt(NOON, light)), true);
-        return { period, ...drawnFor(parts.place)!({ ...partOf("place", 0), page, room })! };
+        return { period, ...parts.place({ ...partOf("place", 0), page, room })! };
       });
       expect(allDiffer(beside.map(({ still }) => notesFrom((g) => still!(g))))).toBe(true);
       // Any wider than the screen and the page can be pushed sideways.
@@ -182,10 +182,10 @@ describe.each(THEMES)("the theme %s", (theme) => {
     }
   });
 
-  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme)).each(TITLED)("has a picture for %s with a dawn and a dusk, in which more moves than what comes down", async (page) => {
+  it.each(TITLED)("has a picture for %s with a dawn and a dusk, in which more moves than what comes down", async (page) => {
     const make = await loadCostume(theme, page);
     for (const light of [true, false]) {
-      const picture = (now: Date) => drawnFor(make(wornAt(light, hourAt(now, light)), false).parts.place)!({ ...partOf("place", 0), page, room: BESIDE_TITLE })!;
+      const picture = (now: Date) => make(wornAt(light, hourAt(now, light)), false).parts.place({ ...partOf("place", 0), page, room: BESIDE_TITLE })!;
       const hours = [DUSK, ...(WITHOUT_A_WINDOW[theme]?.includes(page) ? [] : [DAWN]), light ? NOON : MIDNIGHT];
       if (!WITHOUT_A_SKY[theme]?.includes(page)) expect(allDiffer(hours.map((now) => {
         const { still, move } = picture(now);
@@ -296,8 +296,6 @@ it("docs/THEMES.md says what the themes have (`npx vitest run lib/festival/theme
   await expect(guide()).toMatchFileSnapshot(path.join(FRONTEND, "../docs/THEMES.md"));
 });
 
-/** How high the strip is that a phone's page keeps for its scene. */
-const STRIP = 92;
 /** The page takes these colours from the stylesheet, so that they are right from the first paint and no script has to run for them. */
 const colourStyles = () =>
   [
@@ -306,7 +304,7 @@ const colourStyles = () =>
       const { light, dark } = ICONS[theme].colours;
       const set = (names: string[]) => names.map((name, i) => `--${name}: light-dark(${light[i]}, ${dark[i]});`).join(" ");
       const where = (place: Place) => `html[data-festival="${theme}"]:not([data-festival-off~="${place}"])`;
-      return [`${where("menu")} { ${set(["area-writing", "area-series", "area-wiki", "area-explore"])} }`, `${where("logo")} { ${set(["mark-a", "mark-b", "mark-c"])} }`, ...(ONE_FOR_EVERY_PAGE.includes(theme) ? [`${where("places")} { --fest-strip: ${STRIP}px; }`] : [])];
+      return [`${where("menu")} { ${set(["area-writing", "area-series", "area-wiki", "area-explore"])} }`, `${where("logo")} { ${set(["mark-a", "mark-b", "mark-c"])} }`];
     }),
     "",
   ].join("\n");

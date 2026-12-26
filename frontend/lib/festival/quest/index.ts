@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { adrift, fitIn, inMargins } from "../adrift";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, NOTHING_FALLS, ONE_SCENE, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, NOTHING_FALLS, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, glow, seeded, type Box, type Pen } from "../look";
 import { standAt } from "../pen";
@@ -10,6 +10,7 @@ import { worldTools } from "../worldTools";
 import { questAlive } from "./alive";
 import { icons } from "./icons";
 import { questMap } from "./map";
+import { questPages } from "./pages";
 import { things } from "./things";
 import { questTools } from "./tools";
 
@@ -375,4 +376,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.world, avatarMargin: "6px 12px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, falls: NOTHING_FALLS, ...alive };
 };
 
-export const quest: Theme = { make, pages: ONE_SCENE };
+export const quest: Theme = { make, pages: questPages };

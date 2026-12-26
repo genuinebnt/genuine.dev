@@ -23,7 +23,7 @@ const pictureOf = (look: Look, moving: boolean, { beside, nothingFalls, isInside
  * picture does not come, the page is dressed like one that has nothing of its own.
  */
 export async function forPage({ make, pages }: Theme, page: SitePage): Promise<MakeForPage> {
-  const own = isTitled(page) ? await drawnFor(pages)?.[page]().catch(() => null) : null;
+  const own = isTitled(page) ? await pages[page]().catch(() => null) : null;
   return (look, moving) => {
     const here = own?.(look) ?? null;
     const costume = make(isTitled(page) ? atHour(look, plainHour(look.light)) : look, moving, here);
@@ -31,6 +31,6 @@ export async function forPage({ make, pages }: Theme, page: SitePage): Promise<M
     const overArticles = drawnFor(costume.parts.shelf);
     const falls = drawnFor(costume.falls);
     const place: Dress = (part) => (part.page === "articles" ? (overArticles?.(part) ?? null) : here && part.room && vistaIn(part.room, pictureOf(look, moving, here, falls, part.room)));
-    return { ...costume, parts: { ...costume.parts, place: "leftOut" in pages ? pages : place } };
+    return { ...costume, parts: { ...costume.parts, place } };
   };
 }

@@ -1,10 +1,11 @@
 import { ownOf } from "../../themeOptions";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
 import { tinyAlive } from "./alive";
 import { tinyBuildings } from "./buildings";
+import { tinyPages } from "./pages";
 import { square } from "./square";
 import { tinyThings } from "./things";
 import { tinyTools } from "./tools";
@@ -221,4 +222,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const tiny: Theme = { make, pages: ONE_SCENE };
+export const tiny: Theme = { make, pages: tinyPages };
