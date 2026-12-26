@@ -120,6 +120,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
+- **Other pages:** Each a small picture that moves: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den
 - **Progress line:** A skater, with frost growing behind
 - **Search:** A fox by the birches, the frozen lake in the cards
 - **Section lines:** Footprints of whoever went through the snow
@@ -623,7 +624,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
-- `place`: It has one scene for a title, beside that of Articles. (Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `place`: It has one scene for a title, beside that of Articles. (Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)

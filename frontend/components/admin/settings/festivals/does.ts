@@ -58,6 +58,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Ice along the top, with a lantern, a hare or a sledge on it",
     ring: "Ice, with ferns of frost",
     articles: "A fisher and skaters on a frozen lake beside the title",
+    places: "Each a small picture that moves: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den",
     line: "A skater, with frost growing behind",
     search: "A fox by the birches, the frozen lake in the cards",
     series: "Footprints of whoever went through the snow",
