@@ -1,13 +1,19 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, haze, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietWood } from "./quietWood";
 
 /** Where the boot is stuck, and where the other one stands. */
 const [STUCK, STANDS] = [14, 52];
+/** How long each half of his arms is. */
+const ARM = 13.8;
+/** How large the foot in its sock is drawn: it has to look as if it fitted into that boot. */
+const SOCK = 0.74;
 /** Seconds of every twenty: the foot tries to find its boot again, and he almost loses his balance. */
 const [TRIES, REELS] = [4.4, 7.6];
 
@@ -17,7 +23,7 @@ export const bootStays: MakeOwnPage = (look) => {
   const own = skinOf("fair");
   const white = ink(0.5, 0.7, light ? [176, 172, 184] : [206, 202, 212]);
   const [red, redDark] = [ink(0.96, 0.74, [206, 60, 50]), ink(0.96, 0.6, [152, 38, 36])];
-  const [coat, coatDark, trousers] = [ink(0.88, 0.62, [70, 98, 92]), ink(0.9, 0.5, [44, 68, 66]), ink(0.84, 0.54, [120, 104, 88])];
+  const [coat, coatFar, coatDark, trousers] = [ink(0.88, 0.62, [70, 98, 92]), ink(0.9, 0.58, [58, 84, 80]), ink(0.9, 0.5, [44, 68, 66]), ink(0.84, 0.54, [120, 104, 88])];
   const [wool, woolDark, heel] = [ink(0.94, 0.78, [240, 212, 158]), ink(0.94, 0.62, [206, 166, 108]), ink(0.94, 0.7, [214, 122, 62])];
   const [mud, mudDark, wet] = [ink(0.8, 0.5, [142, 104, 74]), ink(0.86, 0.42, [104, 72, 52]), ink(0.36, 0.44, [178, 146, 116])];
 
@@ -85,19 +91,20 @@ export const bootStays: MakeOwnPage = (look) => {
           const hip = [-8, -34];
           const foot = mix([-36.6, -43 + 0.8 * often(21)], [-37, -37.6], tries);
           const knee = mix([-22, -24], [-23, -20], tries);
-          sleeve(g, trousers, coatDark, 8, `M${hip[0]} ${hip[1]}L${knee[0]} ${knee[1]}L${foot[0] + 6} ${foot[1] + 6.4}`);
-          at(g, foot[0], foot[1], 2.2 - 0.36 * tries, 1, () => sock(g, (1 - tries) * often(33) + tries * often(60)));
-          line(g, trousers, 8.4, `M${hip[0]} ${hip[1]}Q-1 -28 0 -17`);
+          sleeve(g, trousers, coatDark, 8, `M${hip[0]} ${hip[1]}L${knee[0]} ${knee[1]}L${foot[0] + 4.4} ${foot[1] + 4.8}`);
+          at(g, foot[0], foot[1], 2.2 - 0.36 * tries, SOCK, () => sock(g, (1 - tries) * often(33) + tries * often(60)));
+          // Its lower end stands in the boot, however far he reels: only the hip goes with him.
+          line(g, trousers, 8.4, `M${hip[0]} ${hip[1]}Q-1 -28 ${-17 * Math.sin(sways)} -17`);
         });
         at(g, STANDS, 1, 0, 1, () => boot(g));
         at(g, STANDS, 0, sways, 1, () => {
-          const shoulder = [2, -55];
           // The arm at the back, spread out like that of somebody on a rope.
-          const back = [-24 - 3 * reels, -65 - 8 * reels * often(75)];
-          sleeve(g, coatDark, coatDark, 5.6, `M${shoulder[0] - 3} ${shoulder[1] + 2}Q-14 -52 ${back[0]} ${back[1]}`);
+          const back: Place = [-25, -62 - 5 * reels * often(75)];
           oval(g, own.skin, back[0] - 2.4, back[1] - 0.6, 2.8);
+          // It begins at the shoulder, right below the collar.
           fill(g, coat, "M-17 -31C-16 -42 -9 -55 -2 -59Q4 -61 8 -57C11 -50 8 -38 3 -28.6Q-7 -25.6 -17 -31Z");
           line(g, coatDark, 0.9, "M7 -54Q8 -42 1 -29");
+          sleeve(g, coatFar, coatDark, 6, `M-1.4 -55.4L${elbow([-1.4, -55.4], back, ARM, [0, 1])}L${back}`);
           line(g, coatDark, 2.6, "M-1.4 -58.6Q3 -55.4 7.6 -57");
           const looksBack = 0.35 + 0.65 * Math.max(tries, momentOf(since, [13], 3.4, 0.5));
           at(g, 6.4, -67, 0.1 - 0.12 * looksBack, 1, () => {
@@ -110,8 +117,8 @@ export const bootStays: MakeOwnPage = (look) => {
             warmEdge(g, 1, 9.4, 9.4, -1);
           });
           // In front the lantern, held out as far as it goes.
-          const front = [27 + 2 * reels, -50 - 5 * reels * often(75, 1)];
-          sleeve(g, coat, coatDark, 6, `M${shoulder[0] + 3} ${shoulder[1] + 3}Q14 -44 ${front[0] - 1.6} ${front[1]}`);
+          const front: Place = [27 + 2 * reels, -50 - 5 * reels * often(75, 1)];
+          sleeve(g, coat, coatDark, 6, `M5 -52L${elbow([5, -52], front, ARM, [0, 1])}L${front}`);
           at(g, front[0], front[1] + 16, 0, 1, () => at(g, 0, -16, -1.6 * sways + 0.06 * often(19), 1, () => lantern(g, 0, 16, false)));
           oval(g, own.skin, front[0], front[1], 2.8);
         });

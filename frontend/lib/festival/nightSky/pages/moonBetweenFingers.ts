@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, glow, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
@@ -9,11 +10,13 @@ import { quietNight } from "./quietNight";
 
 const CHILD = 6;
 /** The moon, how large it is, and where it is when somebody has taken it down to look at it; the child counts from its own feet. */
-const [MOON, R, LAP] = [{ x: 40, y: -58 }, 5.8, { x: 27, y: -27 }];
+const [MOON, R, LAP] = [{ x: 30, y: -45.4 }, 3, { x: 24.6, y: -28 }];
 /** From the wrist to the middle of what is held, and how far finger and thumb are from that middle: with air round the moon, and when they have it. */
-const [REACH, FREE, HOLDS] = [16, 8.7, 6.7];
+const [REACH, FREE, HOLDS] = [9.4, 4.9, 3.9];
 /** How the hand is turned: along the look of the one eye that is open, and in the lap. */
-const [AIMS, RESTS] = [-0.5, -0.08];
+const [AIMS, RESTS] = [-0.38, -0.16];
+/** How long each half of the arm is. */
+const ARM = 9.4;
 /** Seconds at which it is squeezed a little, and what comes after that: it is plucked, looked at, and put back, not quite straight; so it has to be pushed once more. */
 const SQUEEZES = [4.6, 8.2, 11, 47, 51.6, 55] as const;
 const [PLUCKS, HAS_IT, GIVES_BACK, IS_BACK, PUSHES] = [15, 17.4, 25, 28, 30.4];
@@ -57,31 +60,20 @@ export const moonBetweenFingers: MakeOwnPage = (look) => {
       warmEdge(g, 1, 10, 10, -1.6);
     });
   };
-  /** The hand from its side, its wrist at 0, 0, as large as the face: the first finger comes over the moon and the thumb under it, each `gap` from its middle, and the other three are curled up. */
+  /** The hand from its side, its wrist at 0, 0: the first finger comes over the moon and the thumb under it, each `gap` from its middle, and the other three are folded into the palm. */
   const fingers = (g: Pen, gap: number) => {
     const { skin, shade } = small;
-    fill(g, skin, "M-3 -3C-2 -7 4 -8.4 7.4 -6C9.4 -3 8.6 3.4 6 5.6C2.6 7 -1.4 5.6 -3 3Z");
-    // The ball of the thumb.
-    oval(g, skin, 3.4, 3.4, 4.2, 3.4, 0.4);
-    for (const [x, y] of [[7, 3], [7.6, 0.4], [7.2, -2.2]] as const) {
-      oval(g, shade, x, y + 0.2, 2.6, 1.9);
-      oval(g, skin, x, y - 0.2, 2.2, 1.5);
+    const thumb = `M2.6 1.4Q4.4 ${gap * 0.78} 6.6 ${gap * 0.92}L${REACH - 0.4} ${gap}`;
+    const first = `M4.4 -1.8Q5.2 ${-gap - 0.5} 7.4 ${-gap - 0.5}L${REACH + 0.2} ${-gap}`;
+    line(g, shade, 2.7, first);
+    line(g, skin, 2, first);
+    fill(g, skin, "M-1.6 -1.9C.4 -3.4 3.4 -3.6 5 -2.2C6 -1 5.6 1.8 4 2.6C2 3.2 -.4 2.6 -1.6 1.9Z");
+    for (const y of [-1, 0.5, 1.8]) {
+      oval(g, shade, 5, y + 0.1, 1.5, 1);
+      oval(g, skin, 4.8, y - 0.1, 1.4, 0.85);
     }
-    const [nail, tips] = [pick("#f6d9c6", "#dcb9a2"), REACH + 0.6];
-    // Each has a round joint in the middle, gets thinner to its tip, and ends in a pad.
-    for (const [side, from, joint, wide] of [[-1, [5, -4.6], [9.4, -gap - 2.4], 3.4], [1, [3.4, 4], [8.6, gap + 2.2], 3.9]] as const) {
-      const [tx, ty] = [tips - (side > 0 ? 1.2 : 0), side * gap];
-      const path = `M${from}Q${joint[0] - 1.6} ${joint[1] - side * 0.6} ${joint}Q${joint[0] + 3} ${joint[1] + side * 0.6} ${tx} ${ty + side * 0.6}`;
-      line(g, shade, wide + 0.8, path);
-      line(g, skin, wide, path);
-      oval(g, skin, tx + 0.2, ty + side * 0.4, wide * 0.56, wide * 0.54);
-      // The nail lies on the outside of the tip.
-      at(g, tx + 0.7, ty + side * (0.5 + wide * 0.34), side * -0.24, 1, () => {
-        oval(g, shade, 0, 0, 1.9, 0.95);
-        oval(g, nail, 0.1, 0, 1.6, 0.7);
-      });
-      line(g, shade, 0.5, `M${joint[0] - 0.6} ${joint[1] + side * 1.2}q.8 ${side * -0.8} 1.6 0`);
-    }
+    line(g, shade, 2.9, thumb);
+    line(g, skin, 2.2, thumb);
   };
 
   return {
@@ -113,13 +105,13 @@ export const moonBetweenFingers: MakeOwnPage = (look) => {
         const place = [MOON.x + 1.6 * low, MOON.y + 3.4 * low];
         const [mx, my] = mix(place, lap, away);
         const holds = smooth((t - PLUCKS + 0.5) / 0.5) * (1 - smooth((t - PUSHES - 0.7) / 0.5));
-        const gap = FREE + (HOLDS - FREE) * holds + (R * 0.74 + 1.1 - FREE) * squeezed;
+        const gap = FREE + (HOLDS - FREE) * holds + (R * 0.74 + 0.9 - FREE) * squeezed;
         if (!light) glow(g, mx, my, 32, moonlight, 0.34);
         const aim = AIMS + (RESTS - AIMS) * away + 0.03 * often(12) * (1 - away);
         const [wx, wy] = [mx - REACH * Math.cos(aim), my - REACH * Math.sin(aim)];
         at(g, CHILD, 0, 0, 1, () => child(g, 1 - away, away < 0.3 ? 1 : 0, blinks(t, 21), away, (t / 60) * TAU * 18));
-        const [ex, ey] = mix([CHILD + 15, -37], [CHILD + 8, -17], away);
-        for (const [colour, wide] of [[redDark, 6.2], [red, 5.2]] as const) line(g, colour, wide, `M${CHILD + 3} -29.4Q${ex} ${ey} ${wx - 1.6} ${wy + 1}`);
+        const bends = elbow([CHILD + 3.2, -28], [wx, wy], ARM, [0.2, 1]);
+        for (const [colour, wide] of [[redDark, 6.2], [red, 5.2]] as const) line(g, colour, wide, `M${CHILD + 3.2} -28L${bends}L${wx - 1} ${wy + 0.6}`);
         at(g, mx, my, 0, 1, () => {
           g.scale(1 + 0.2 * squeezed - wobbles, 1 - 0.26 * squeezed + wobbles);
           fullMoon(g, R);

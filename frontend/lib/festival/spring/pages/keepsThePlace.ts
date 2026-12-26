@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -17,6 +18,8 @@ const [LANTERN, SHOES] = [68, 164];
 /** A long row of cherry trees along the moat. */
 const TREES: readonly FarTree[] = [[-292, 0.6], [-134, 0.66], [-84, 0.54], [190, 0.62]];
 const ROUND = 20;
+/** How long each half of an arm is. */
+const ARM = 11.4;
 const between = (s: number, from: number, to: number, slow = 0.5) => smooth((s - from) / slow) * (1 - smooth((s - to) / slow));
 
 /** Follow: the one who keeps the place for everybody. Since sunrise, on a very large blue cloth, with ten cups put out. They said they would be here soon. */
@@ -103,13 +106,18 @@ export const keepsThePlace: MakeOwnPage = (look) => {
     fill(g, jumper, "M-8.4 -11 C-9.6 -20 -8 -29 -4 -31.6 H4 C8 -29 9.6 -20 8.4 -11 Q0 -8.6 -8.4 -11 Z");
     line(g, jumperDark, 1.6, "M-4 -30.6 Q0 -27.6 4 -30.6");
     for (const side of [-1, 1]) fill(g, sock, `M${side * 0.6} 1 q${side * 0.6} -5 ${side * 5} -5 q${side * 4.6} 0 ${side * 4.6} 5 Z`);
-    at(g, 0, -32.6 + 2.4 * nods, 0.24 * nods, 1, () => head(g, { skin: skins.fair, hair: "tail", ink: pick("#4a3630", "#5a4742") }, { gaze, open, says, brows, laughs }));
+    at(g, 0, -32.6 + 2.4 * nods, 0.24 * nods, 1, () => head(g, { skin: skins.fair, hair: "tail", ink: pick("#4a3630", "#5a4742"), hangs: 1 }, { gaze, open, says, brows, laughs }));
 
-    const calls = mix([-12, -11], [-33 + flutters, -23 + 0.6 * flutters], waves);
-    arm(g, jumper, 5.4, skins.fair, [-9, -25], mix([-13, -18], [-22, -16], waves), calls);
+    // At rest it lies all under the blanket, the elbow too.
+    const calls = mix([-13, -5], [-29.6 + flutters, -23 + 0.6 * flutters], waves);
+    arm(g, jumper, 5.4, skins.fair, [-9, -25], elbow([-9, -25], calls, ARM, [-0.6, 1]), calls);
     // The lid of a flask, for the cups are for the others.
     const hand = mix([18, -10], mix([4, -20], [5.6, -30], drinks), sips);
-    arm(g, jumper, 5.4, skins.fair, [9, -24], mix([15, -14], [15, -17 - 3 * drinks], sips), hand);
+    // When the hand is at the mouth, the elbow comes forward and is seen end on, all under the blanket.
+    const sipping = mix(elbow([9, -24], hand, ARM, [0.3, 1]), [10, -26], drinks);
+    // An edge, or the sleeve would be lost on the jumper and the hand would hang there alone.
+    arm(g, jumperDark, 6.8, skins.fair, [9, -24], sipping, hand);
+    arm(g, jumper, 5.4, skins.fair, [9, -24], sipping, hand);
     at(g, hand[0] - 3.4, hand[1] + 3.6, -0.34 * drinks, 1, () => {
       fill(g, pick("#5f7f6c", "#4c6658"), "M-4.2 -8 H4.2 L3.4 0 H-3.4 Z");
       line(g, pick("#c3cad0", "#8b939d"), 1.4, "M-4.2 -7.6 H4.2");

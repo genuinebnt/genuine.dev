@@ -4,11 +4,16 @@ import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
 import { blinks } from "../../small";
+import { elbow } from "../../joints";
 import { people, type Place } from "../../people";
 import { quietCourt } from "./quietCourt";
 import { shapesOf, type Sign } from "./signs";
 
-const [FATHER, LEFT, RIGHT, DAUGHTER, STOOL] = [10, 36, 112, 76, 18];
+const [FATHER, LEFT, RIGHT, DAUGHTER, STOOL] = [14, 36, 112, 76, 18];
+/** Half an arm of the father, who is 66 high, and of the daughter, who is 48. */
+const HALF = { father: 12.8, daughter: 10.4 } as const;
+/** Where the daughter has her torch, from her own feet, and which way it points: at the paper. */
+const [TORCH, POINTS]: [Place, number] = [[-6, -16], 0.86];
 /** The strips of paper: how high their upper edge is, how wide and how long they are. The first line of the couplet hangs at the right, for one reads from there. */
 const [EDGE, WIDE, LONG] = [-79, 11.4, 56];
 const [FIRST, SECOND] = [["one", "first", "again", "begins"], ["myriad", "shapes", "changes", "fresh"]] as const;
@@ -84,35 +89,47 @@ export const leftABitHigher: MakeOwnPage = (look) => {
     line(g, wood, 2.2, `M${FATHER - 9} 0 L${FATHER - 6} ${-STOOL + 2} M${FATHER + 9} 0 L${FATHER + 6} ${-STOOL + 2} M${FATHER - 7} -7 H${FATHER + 7}`);
     line(g, pick("#a9744a", "#836253"), 3.4, `M${FATHER - 10} ${-STOOL + 1.4} H${FATHER + 10}`);
   };
-  /** The father, 66 high, turned to the right. His hands are at the paper, or on his hips when he is `proud`. */
-  const father = (g: Pen, hands: readonly [Place, Place], proud: number, stretches: number, gaze: Place, laughs: number, says: number, open: number, breath: number) => {
+  /** The father, 66 high, turned to the right. His hands lie flat on the paper, which leans by `tilt`, one at the top of its edge and one lower down; or they are on his hips when he is `proud`. */
+  const father = (g: Pen, hands: readonly [Place, Place], tilt: number, proud: number, stretches: number, gaze: Place, laughs: number, says: number, open: number, breath: number) => {
     const [knit, knitDark] = [pick("#c07a3e", "#ab7145"), pick("#9c5f2d", "#895735")];
     fill(g, dark, "M-7 0 v-1.6 q.4 -2.4 3.4 -2.4 h2 q3 .2 3.4 4 Z M.6 0 v-1.6 q.4 -2.4 3.4 -2.4 h2 q3 .2 3.4 4 Z");
     at(g, 0, -1.6 * stretches, 0, 1, () => {
       fill(g, pick("#4a5f8c", "#54678f"), `M-7.4 -25 H7.8 L7 ${-2 + stretches} H1.4 L.2 -16 L-.8 ${-2 + stretches} H-6.4 Z`);
       const hold = (hand: Place, hip: Place): Place => [hand[0] + (hip[0] - hand[0]) * proud, hand[1] + (hip[1] - hand[1]) * proud];
-      const [far, near] = [hold(hands[1], [11, -24]), hold(hands[0], [-7, -24])];
-      arm(g, knitDark, 6.4, skins.warm, [6, -43], [15 + 2 * proud, -44 + 10 * proud], far);
+      // Between his hip and the paper the far arm swings out until it is straight: then nobody sees on which side its elbow is.
+      const swings = 66 * proud * (1 - proud);
+      const [[farX, farY], near] = [hold(hands[0], [11, -25]), hold(hands[1], [-8, -25])];
+      const far: Place = [farX + swings, farY];
+      const flat = ([x, y]: Place) => oval(g, skins.warm.skin, x, y, 2.7 - 0.2 * (1 - proud), 2.7 + 1.1 * (1 - proud), tilt * (1 - proud));
+      arm(g, knitDark, 6.4, skins.warm, [5.4, -42.6], elbow([5.4, -42.6], far, HALF.father, [1, 0]), far);
+      flat(far);
       fill(g, knit, `M-9.6 -22 C${-11.2 - breath * 0.4} -32 -10.6 -43 -4 -46 Q0 -47.6 4.4 -46 C10 -43 ${11.4 + breath * 0.4} -32 10 -22 Q0 -19.6 -9.6 -22 Z`);
       line(g, knitDark, 1.6, "M-9 -22 Q0 -19.8 9.4 -22");
-      at(g, 1, -46.6, 0, 1, () => head(g, { skin: skins.warm, hair: "short", ink: pick("#3a3038", "#4a4250"), glasses: pick("#5a4a50", "#5b4c54") }, { gaze, laughs, says, open, brows: says }));
-      arm(g, pick("#cc8748", "#b67b4e"), 6.6, skins.warm, [-3, -41], [10 - 24 * proud, -40 + 7 * proud], near);
+      at(g, 1.8 * proud - 0.8, -46.6, 0, 1, () => head(g, { skin: skins.warm, hair: "short", ink: pick("#3a3038", "#4a4250"), glasses: pick("#5a4a50", "#5b4c54") }, { gaze, laughs, says, open, brows: says }));
+      // Its edge is darker, so that one can follow it over the jumper.
+      const shoulder: Place = [-1.6 - 3.2 * proud, -41];
+      const joint = elbow(shoulder, near, HALF.father, [-0.6 * proud, 1 - 0.8 * proud]);
+      arm(g, knitDark, 8, skins.warm, shoulder, joint, near);
+      arm(g, pick("#d08c4d", "#ba8054"), 6.4, skins.warm, shoulder, joint, near);
+      flat(near);
     });
   };
   /** The daughter, 48 high, who looks up to the left; her `shows` is how high her hand is. */
   const daughter = (g: Pen, shows: Place, gaze: Place, laughs: number, open: number, hops: number, breath: number) => {
     const [down, downDark] = [pick("#e0708c", "#c76880"), pick("#c25673", "#a9536a")];
-    const torch: Place = [-6, -16];
     at(g, 0, -hops, 0, 1, () => {
       fill(g, pick("#4a4656", "#5a5870"), "M-6.4 -13 H6.4 V-2 H1 L0 -8 L-1 -2 H-6.4 Z");
       fill(g, pick("#f1e6d2", "#cfc3ae"), "M-8 1 v-1.6 q.4 -2.6 3.6 -2.6 q3.4 0 3.6 2.6 v1.6 Z M0 1 v-1.6 q.4 -2.6 3.6 -2.6 q3 0 3.4 2.6 v1.6 Z");
-      arm(g, downDark, 6, skins.warm, [-4, -25], [-9 + shows[0] * 0.24, -23 + shows[1] * 0.3], [shows[0], -24 + shows[1]]);
+      arm(g, downDark, 6, skins.warm, [-4, -25], elbow([-4, -25], [shows[0], -24 + shows[1]], HALF.daughter, [-0.8, 1]), [shows[0], -24 + shows[1]]);
       fill(g, down, `M-9 -10 C${-11 - breath * 0.4} -18 -9 -27 -3 -28.4 H3.4 C9 -27 ${11 + breath * 0.4} -18 9.4 -10 Q0 -7 -9 -10 Z`);
       line(g, downDark, 0.9, "M-9.8 -21 Q0 -18.4 10 -21 M-10 -15 Q0 -12.4 10 -15");
       at(g, -0.6, -28.6, 0, 1, () => head(g, { skin: skins.warm, hair: "tail", ink: pick("#3a3038", "#4a4250") }, { gaze, laughs, open }));
-      arm(g, pick("#e8839c", "#d1788e"), 6, skins.warm, [6, -24], burns ? [6, -15.4] : [11.6, -17], burns ? torch : [6.4, -11.4]);
+      const other = burns ? TORCH : ([6.4, -11.4] as const);
+      const otherJoint = elbow([6, -24], other, HALF.daughter, burns ? [0.4, 1] : [1, 0]);
+      arm(g, downDark, 7.2, skins.warm, [6, -24], otherJoint, other);
+      arm(g, pick("#ea8ba3", "#d57f95"), 5.8, skins.warm, [6, -24], otherJoint, other);
       if (burns) {
-        at(g, ...torch, 0.98, 1, () => {
+        at(g, ...TORCH, POINTS, 1, () => {
           line(g, pick("#6d7386", "#8f93a4"), 3, "M-1 0 H-5");
           oval(g, pick("#ffcf74", "#fff3d0"), -7, 0, 1.2, 2.2);
         });
@@ -127,12 +144,14 @@ export const leftABitHigher: MakeOwnPage = (look) => {
     g.fillStyle = spot;
     g.fillRect(-WIDE, 0, WIDE, LONG);
   };
-  const ray = (g: Pen, wide: number) => {
-    const [x, y] = [DAUGHTER - 11, -22];
+  /** The light comes out of the front of the torch, also while she hops. */
+  const ray = (g: Pen, wide: number, hops: number) => {
+    const [x, y] = [DAUGHTER + TORCH[0] - 7 * Math.cos(POINTS), TORCH[1] - 7 * Math.sin(POINTS) - hops];
+    const [px, py] = [2 * Math.sin(POINTS), -2 * Math.cos(POINTS)];
     const thins = g.createLinearGradient(x, y, LEFT + 6, -48);
     thins.addColorStop(0, `rgba(${lamp},.12)`);
     thins.addColorStop(1, `rgba(${lamp},0)`);
-    fill(g, thins, `M${x - 1} ${y - 1.6} L${LEFT + 4 + 11 * wide} ${-50 - 17 * wide} L${LEFT + 4 - 11 * wide} ${-50 + 17 * wide} L${x - 2} ${y + 1.4} Z`);
+    fill(g, thins, `M${x + px} ${y + py} L${LEFT + 4 + 11 * wide} ${-50 - 17 * wide} L${LEFT + 4 - 11 * wide} ${-50 + 17 * wide} L${x - px} ${y - py} Z`);
   };
 
   return {
@@ -143,9 +162,9 @@ export const leftABitHigher: MakeOwnPage = (look) => {
         door(g);
         stool(g);
         // The pot of paste.
-        fill(g, pick("#e9e4da", "#b9b3aa"), "M24 1 L22.8 -7 H33.2 L32 1 Z");
-        line(g, wood, 1.5, "M30 -7 L34 -14");
-        line(g, pick("#c9c2b4", "#99938b"), 1, "M22.8 -7 H33.2");
+        fill(g, pick("#e9e4da", "#b9b3aa"), "M29 1 L27.8 -7 H38.2 L37 1 Z");
+        line(g, wood, 1.5, "M35 -7 L39 -14");
+        line(g, pick("#c9c2b4", "#99938b"), 1, "M27.8 -7 H38.2");
       },
       moves: (g, t) => {
         const beat = (t / 60) * TAU;
@@ -154,12 +173,12 @@ export const leftABitHigher: MakeOwnPage = (look) => {
         const [[from, a], [to, b]] = [TILTS[next - 1], TILTS[next]];
         const tilt = a + (b - a) * smooth((s - from) / (to - from));
         const breath = Math.sin(beat * 15);
-        const proud = between(s, 11.8, 17.4, 0.8);
+        const proud = between(s, 11, 16.9, 0.8);
         const isRight = between(s, 10.8, 15.8, 0.4);
         const slips = between(s, 15.9, 17.6, 0.2);
         const corner = LEFT + WIDE / 2 - 0.4;
-        const grip: Place = [corner - Math.cos(tilt) * (WIDE + 0.4), EDGE - Math.sin(tilt) * WIDE + 1.4];
-        const onStool = ([x, y]: Place): Place => [x - FATHER, y + STOOL];
+        /** A place on the paper, so `far` below its upper edge and `aside` from its left one, seen from the stool. */
+        const onPaper = (far: number, aside: number): Place => [corner - Math.cos(tilt) * (WIDE - aside) - Math.sin(tilt) * far - FATHER, EDGE - Math.sin(tilt) * (WIDE - aside) + Math.cos(tilt) * far + STOOL];
         line(g, near, 1.2, `M${HOOK[0] - 2} ${HOOK[1]} h11`);
         at(g, HOOK[0] + 8, HOOK[1], 0.16 * Math.sin(beat * 9), 1, () => {
           line(g, near, 0.8, "M0 0 v5 M0 13 v5");
@@ -171,15 +190,17 @@ export const leftABitHigher: MakeOwnPage = (look) => {
           if (!light) patch(g);
         });
         const asks = between(s, 4.6, 6.6, 0.5) + between(s, 9, 10, 0.4);
-        at(g, FATHER, -STOOL, 0, 1, () => father(g, [onStool(grip), onStool([corner - 2.6, EDGE - 0.4])], proud, Math.max(0, between(s, 2.4, 5, 0.8)), [1 - 0.1 * asks, -0.7 + 1.7 * Math.min(1, asks) + 0.7 * isRight + 0.4 * proud - 1 * slips], isRight * 0.8, slips, blinks(t, 7), breath));
+        at(g, FATHER, -STOOL, 0, 1, () => father(g, [onPaper(2.8, 4.6), onPaper(24, 1.4)], tilt, proud, Math.max(0, between(s, 2.4, 5, 0.8)), [1 - 0.1 * asks, -0.7 + 1.7 * Math.min(1, asks) + 0.7 * isRight + 0.4 * proud - 1 * slips], isRight * 0.8, slips, blinks(t, 7), breath));
         // Up with it; down with it; so it is right!
         const up = between(s, -1, 3.4) + smooth((s - 18.6) / 0.8);
         const down = between(s, 4.6, 8, 0.6);
         const waves = Math.sin((s / ROUND) * 16 * TAU);
-        const shows: Place = [-11 - 6 * up, -11 * up + (up * 4 + down * 2.6) * waves + -6 * (1 - up) - 14 * isRight];
-        at(g, DAUGHTER, 0, 0, 1, () => daughter(g, shows, [-1, -0.9 + 0.3 * isRight], Math.max(isRight, 0.6 * slips, 0.35 * (up + down)), blinks(t, 14), 2.4 * isRight * Math.abs(Math.sin((s - 11) * 4)) * between(s, 11, 14.4, 0.4), breath));
-        if (light) shed(g, DAUGHTER - 14, -20, 12, 0.9);
-        else for (const wide of [0.25, 0.5, 0.75, 1]) ray(g, wide);
+        const shows: Place = [-14.6 - 2.4 * up + 3 * isRight, -11 * up + (up * 4 + down * 2.6) * waves + -6 * (1 - up) - 14 * isRight];
+        const hops = 2.4 * isRight * Math.abs(Math.sin((s - 11) * 4)) * between(s, 11, 14.4, 0.4);
+        // Behind her raised arm, which would turn red in it.
+        if (!light) for (const wide of [0.25, 0.5, 0.75, 1]) ray(g, wide, hops);
+        at(g, DAUGHTER, 0, 0, 1, () => daughter(g, shows, [-1, -0.9 + 0.3 * isRight], Math.max(isRight, 0.6 * slips, 0.35 * (up + down)), blinks(t, 14), hops, breath));
+        if (light) shed(g, DAUGHTER - 14, -20 - hops, 12, 0.9);
       },
     },
   };

@@ -2,11 +2,14 @@ import type { MakeOwnPage } from "../../costume";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietWood } from "./quietWood";
 
 /** The chair, the stool the feet lie on, the basket with the wool, and the stove. */
-const [CHAIR, STOOL, BASKET, STOVE] = [-26, 42, 12, 118];
+const [CHAIR, STOOL, BASKET, STOVE] = [-20, 25, 15, 116];
+/** Where the two heels lie on the stool, side by side: the nearer one, in its sock, and the bare one behind it. */
+const [SOCK, BARE] = [[50, -22.6], [35, -30.4]] as const;
 /** Seconds between two pulls at the thread. */
 const PULL = 5;
 
@@ -16,7 +19,7 @@ export const secondSock: MakeOwnPage = (look) => {
   const own = skinOf("tan");
   const [chair, chairDark, chairLight] = [ink(0.92, 0.62, [92, 124, 104]), ink(0.94, 0.52, [62, 92, 78]), ink(0.88, 0.68, [124, 156, 130])];
   const [wool, stripe, stripeDark] = [ink(0.96, 0.8, [232, 172, 74]), ink(0.96, 0.72, [204, 78, 62]), ink(0.96, 0.6, [160, 52, 46])];
-  const [trousers, trousersDark, sleeveInk, sleeveDark] = [ink(0.92, 0.6, [98, 92, 116]), ink(0.92, 0.5, [70, 66, 90]), ink(0.92, 0.7, [150, 110, 140]), ink(0.92, 0.56, [114, 78, 106])];
+  const [trousers, trousersFar, trousersDark, sleeveInk, sleeveDark] = [ink(0.92, 0.6, [98, 92, 116]), ink(0.92, 0.54, [82, 77, 101]), ink(0.92, 0.46, [60, 56, 78]), ink(0.92, 0.7, [150, 110, 140]), ink(0.92, 0.56, [114, 78, 106])];
   const [grey, greyDark, steel] = [pick("#cbc7ce", "#b4aeb8"), pick("#b9b4be", "#9d97a3"), pick("#8d8a99", "#c4c0cc")];
   const [iron, ironLight, ironDark] = [pick("#565260", "#4a4656"), pick("#767282", "#625e70"), pick("#3c3944", "#322f3c")];
   const [embers, flame] = [light ? "#ec7e3a" : "#d9803c", light ? "#ffd27a" : "#fff0c8"];
@@ -35,7 +38,7 @@ export const secondSock: MakeOwnPage = (look) => {
       line(g, stripeDark, 0.7, "M-21.6 -9V2.4");
       return;
     }
-    fill(g, own.skin, "M-22 -6.6L-4 -7.2Q-1.6 -8 -1.2 -13L6.4 -13L6 -3Q5.6 1.4 1 1.4Q-4 1.4 -8 .2L-22 .6Z");
+    fill(g, own.skin, "M-12.4 -7L-4 -7.4Q-1.6 -8 -1.2 -13L6.4 -13L6 -3Q5.6 1.4 1 1.4Q-4 1.4 -8 .2L-13 .4Z");
     line(g, own.shade, 0.7, "M-1.6 -7.4Q-.4 -4.6 -2 -2.4");
     // The toes, the big one next to us, and they do not keep still.
     for (const [x, y, late] of [[7.4, -13, -0.8], [5.6, -14.6, 0.6], [3.6, -15.8, -0.4]] as const) at(g, x, y, 0.3 + 0.24 * toes * late, 1, () => oval(g, own.shade, 0, -1, 1.7, 2.8));
@@ -118,18 +121,19 @@ export const secondSock: MakeOwnPage = (look) => {
           line(g, sleeveDark, 2.6, "M-1 -58.8Q4 -55.4 9 -58.2");
           at(g, 5.4 + rocks * 0.5 + 0.8 * glances, -67.6 + rocks * 0.4 - 0.6 * glances, 0.3 - 0.26 * glances, 1, () => head(g, t, glances));
         });
-        const hip = [CHAIR + 4, -27] as const;
-        /** One leg: the knee, the heel, and whether its sock is ready. */
-        const leg = (heel: number, y: number, toes: number, ready: boolean, turn: number) => {
-          sleeve(g, ready ? trousers : trousersDark, trousersDark, 10, `M${hip[0]} ${hip[1]}Q${CHAIR + 22} -36 ${CHAIR + (ready ? 38 : 46)} ${-33 + (ready ? 0 : 4) + rocks * 0.3}L${heel - 21} ${y - 3.4}`);
-          at(g, heel, y, turn, 1, () => foot(g, toes, ready));
+        /** One leg: where its heel is, and whether its sock is ready. The one behind lies a little higher, so that one sees all of both. */
+        const leg = ([x, y]: Place, toes: number, ready: boolean, turn: number) => {
+          sleeve(g, ready ? trousers : trousersFar, trousersDark, 9.6, `M${CHAIR + 8} ${ready ? -28 : -34}Q${CHAIR + 26} ${(ready ? -37 : -45) + rocks * 0.3} ${x - (ready ? 21 : 13.6)} ${y - 3.4}`);
+          at(g, x, y, turn, 1, () => foot(g, toes, ready));
+          if (!ready) line(g, trousersDark, 1.8, `M${x - 12} ${y - 8.6}L${x - 14.4} ${y + 1}`);
         };
         fill(g, wood, `M${STOOL - 18} -17H${STOOL + 30}V-13.6H${STOOL - 18}Z`);
         line(g, woodDark, 3, `M${STOOL - 13} -13.6L${STOOL - 16} 0M${STOOL + 25} -13.6L${STOOL + 28} 0`);
-        fill(g, chairLight, `M${STOOL - 19} -17Q${STOOL - 18} -22 ${STOOL - 12} -22H${STOOL + 24}Q${STOOL + 30} -22 ${STOOL + 31} -17Z`);
+        fill(g, chair, `M${STOOL - 19} -17V-23H${STOOL + 31}V-17Z`);
+        fill(g, chairLight, `M${STOOL - 19} -22Q${STOOL - 18} -31 ${STOOL - 10} -31H${STOOL + 22}Q${STOOL + 30} -31 ${STOOL + 31} -22Q${STOOL + 6} -20 ${STOOL - 19} -22Z`);
         const wriggles = momentOf(since, [6, 14, 19.6], 1.4, 0.2) * Math.sin((t / 60) * TAU * 90);
-        leg(STOOL + 21, -23.4, wriggles, false, 0.04 * wriggles);
-        leg(STOOL + 1 + 5.4 * rubs + 1.8 * rub, -23.4 - 2.4 * rubs, 0, true, 0.2 * rubs + 0.05 * rub);
+        leg(BARE, wriggles, false, 0.04 * wriggles);
+        leg([SOCK[0] - 7.4 * rubs + 1.8 * rub, SOCK[1] - 2.4 * rubs], 0, true, 0.05 * rub - 0.12 * rubs);
         at(g, CHAIR, 0, 0, 1, () => {
           fill(g, chair, "M-24 -8C-30 -40 -29 -70 -23 -79C-19 -84 -9 -83 -7 -76C-5 -66 -9 -52 -6 -40H22Q29 -40 29 -33Q29 -28 25 -27L26 -8Q0 -5 -24 -8Z");
           line(g, chairDark, 1.1, "M-6 -40Q-5 -32 2 -31H22M-19 -72Q-24 -44 -19 -14");

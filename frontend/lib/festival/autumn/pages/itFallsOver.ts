@@ -1,19 +1,25 @@
 import type { MakeOwnPage } from "../../costume";
-import { smooth, type Pen } from "../../look";
+import { elbow } from "../../joints";
+import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
-import { momentOf } from "../../small";
+import type { Place } from "../../people";
+import { blinks, momentOf } from "../../small";
 import { quietWood } from "./quietWood";
 
-/** Seconds of every twenty: it sways, it falls on its nose, a hand sets it up again, the other one brings what has come off, and both let go. */
+/** Seconds of every twenty: it sways, it falls on its nose, somebody sets it up again with a hand under its neck, brings with the other what has come off, and lets go. */
 const [SWAYS, FALLS, LIES, UP, BRINGS, LETS_GO] = [5.2, 8.2, 8.8, 11.4, 13.6, 18.2];
-/** At the beginning the two hands have just let go. */
+/** At the beginning both hands have just let go. */
 const BEGINS = 0.6;
 /** It is built as if it looked to the left. On the page it is the other way round, and falls to where there is room: x becomes this much less x. */
-const TURNED = 100;
+const TURNED = 94;
 /** The tea light on the table. */
 const LIGHT = 204;
+/** The child behind the table: where its head is, how large that is, how far apart and how high its shoulders are, how long each half of an arm is, and how large a hand. */
+const [CHILD, LARGE, SHOULDERS, ARM, HAND] = [123, 2, { x: 17, y: -42 }, 14, 0.75] as const;
+/** All of them are drawn this large, seen from between the two. */
+const SIZE = 0.92;
 /** It falls over its front feet. */
 const FOOT = { x: 23, y: 0 };
 
@@ -29,22 +35,26 @@ const PARTS: readonly Part[] = [
   { is: "head", built: [17, -44, 0] },
   { is: "cup", built: [16.4, -51, -0.16] },
 ];
-/** Each time something else comes off: its hat, its head with the hat on it, a hind leg. There it lies, and so far has the rest leaned over: with its head it stands on its nose, without it on its chest. */
+/** Each time something else comes off: its hat, its head with the hat on it, and its hat again. There it lies, and so far has the rest leaned over: with its head it stands on its nose, without it on its chest. */
 const LOST: readonly { is: Part["is"]; index: number; lies: Pose; over: number }[] = [
-  { is: "cup", index: 6, lies: [-50, -2.4, 0.3], over: -1.27 },
-  { is: "head", index: 5, lies: [-52, -8, -6.5], over: -1.75 },
-  { is: "near", index: 4, lies: [-40, -1.4, -1.5], over: -1.27 },
+  { is: "cup", index: 6, lies: [-57, -2.4, 0.3], over: -1.27 },
+  { is: "head", index: 5, lies: [-59, -8, -6.5], over: -1.75 },
+  { is: "cup", index: 6, lies: [-57, -2.4, 0.3], over: -1.27 },
 ];
 /** Where the hat sits, seen from the middle of the head. */
 const ON_HEAD = { x: PARTS[6].built[0] - PARTS[5].built[0], y: PARTS[6].built[1] - PARTS[5].built[1], turn: PARTS[6].built[2] };
 
-/** One series: an animal of chestnuts and toothpicks, a hat for it, and it is finished. It stands. It thinks about it. It falls over. */
+/** One series: an animal of chestnuts and toothpicks, a hat for it, and it is finished. It stands. Nobody breathes. It falls over. */
 export const itFallsOver: MakeOwnPage = (look) => {
-  const { light, ground, shine: shines, burns, glass, maple, leafInk, sleeve, pick, ink, dark, pale, near, behind, wood, woodDark, skinOf } = quietWood(look);
-  const { skin, shade } = skinOf("tan");
+  const { light, ground, shine: shines, burns, glass, maple, leafInk, sleeve, pick, ink, dark, pale, near, behind, wood, woodDark, skinOf, hairOf, face, warmEdge } = quietWood(look);
+  const own = skinOf("tan");
+  const { skin, shade } = own;
+  const [hair, wool, woolDark] = [hairOf([84, 56, 46]), ink(0.94, 0.78, [236, 172, 70]), ink(0.94, 0.64, [204, 130, 48])];
   const [nut, nutDark, shine, spot] = [ink(0.94, 0.74, [138, 66, 38]), ink(0.96, 0.6, [98, 44, 28]), ink(0.7, 0.6, [214, 140, 96]), pick("#ecd6b4", "#c9b190")];
   const [pick1, pick2] = [ink(0.9, 0.76, [226, 186, 126]), ink(0.88, 0.56, [186, 142, 88])];
-  const [jumper, jumperDark] = [ink(0.94, 0.7, [70, 128, 130]), ink(0.94, 0.56, [46, 94, 98])];
+  const [jumper, jumperDark] = [ink(0.94, 0.7, [78, 140, 142]), ink(0.94, 0.5, [36, 78, 82])];
+  // The arms lie in front of the chest, and in one colour with it nobody could tell where they begin.
+  const chest = ink(0.94, 0.58, [54, 106, 110]);
 
   const draws: Record<Part["is"], (g: Pen) => void> = {
     far: (g) => line(g, pick2, 2, "M0 -8V18"),
@@ -81,13 +91,53 @@ export const itFallsOver: MakeOwnPage = (look) => {
     fill(g, "#f7a64a", "M-3 -12.8C-3.4 -17 -.6 -19 .2 -24C1.6 -19 3.6 -17 3 -12.8Q0 -9.6 -3 -12.8Z");
     fill(g, "#fff0c0", "M-1.7 -12.6C-1.8 -15.4 -.4 -16.6 .1 -19.4C1 -16.6 1.9 -15.4 1.7 -12.6Q0 -10.8 -1.7 -12.6Z");
   };
-  /** A child's hand that holds something between thumb and finger at 0, 0, on an arm that comes up from under the table: from the right, or from the left if `side` is -1. */
-  const hand = (g: Pen, side: number, [x, y]: readonly number[], opens: number) => {
-    const elbow = x + side * (33 + y * 0.1);
-    sleeve(g, jumper, jumperDark, 13, `M${elbow} 14Q${elbow - side * 1} ${y * 0.5 + 6} ${x + side * 23} ${y + 9}`);
-    at(g, x, y, 0, 1, () => {
-      g.scale(side, 1);
-      line(g, jumperDark, 3, "M20.6 1.4L24.6 13.4");
+  type Child = { leans: Place; tilts: number; turn: number; down: number; open: number; lift: number; smile: number; holdsBreath: number };
+  /** The child, as far as it is to be seen behind the table: its jumper and its face. */
+  const child = (g: Pen, { leans: [lx, ly], tilts, turn, down, open, lift, smile, holdsBreath }: Child) => {
+    const top = SHOULDERS.y + ly;
+    fill(g, chest, `M${CHILD - 25 + lx * 0.4} 0C${CHILD - 27 + lx * 0.7} ${top + 22} ${CHILD - 25 + lx} ${top + 4} ${CHILD - 14 + lx} ${top - 5}H${CHILD + 14 + lx}C${CHILD + 25 + lx} ${top + 4} ${CHILD + 27 + lx * 0.7} ${top + 22} ${CHILD + 25 + lx * 0.4} 0Z`);
+    fill(g, shade, `M${CHILD - 7 + lx} ${top - 12}H${CHILD + 7 + lx}V${top - 3}Q${CHILD + lx} ${top + 3} ${CHILD - 7 + lx} ${top - 3}Z`);
+    line(g, jumperDark, 3.6, `M${CHILD - 9 + lx} ${top - 4.4}Q${CHILD + lx} ${top + 3.6} ${CHILD + 9 + lx} ${top - 4.4}`);
+    at(g, CHILD + 1.2 * lx, top - 25 + ly * 0.2, tilts, LARGE, () => {
+      oval(g, hair, -turn * 1.8, -1, 10, 9.6);
+      const { x, mouth, wide } = face(g, own, hair, { turn, down, open, lift, smile, blush: 0.7 * holdsBreath, r: 1.5 });
+      if (holdsBreath > 0.1) {
+        // As long as it stands: two full cheeks and a very small mouth.
+        g.save();
+        g.clip(new Path2D("M-8.6 0A8.6 8.9 0 0 0 8.6 0A8.6 8.9 0 0 0 -8.6 0Z"));
+        oval(g, skin, x, mouth + 0.4, 3.8 * wide, 1.7);
+        g.restore();
+        oval(g, dark, x, mouth + 0.2, 1.1 * wide, 0.8);
+      }
+      fill(g, hair, "M-9 1C-9.8 -4 -8.6 -7 -7.6 -7.8L8 -7.8C8.8 -6 9.6 -3 9 1Q8.2 -2 6.6 -4.6Q0 -3 -6.4 -4.6Q-8.2 -2 -9 1Z");
+      fill(g, wool, "M-10 -4.4C-11 -15.4 11 -15.4 10 -4.4Q0 -8 -10 -4.4Z");
+      line(g, woolDark, 2.6, "M-9.8 -4.8Q0 -8.4 9.8 -4.8");
+      oval(g, woolDark, 0, -13, 2.6);
+      warmEdge(g, 1, 9.8, 9.4, -1.6);
+    });
+  };
+  /** Where a hand is: what it holds is at x, y, and its wrist lies in that direction from there. */
+  type Grip = readonly [x: number, y: number, wrist: number];
+  /** An arm from its shoulder over its elbow to the wrist of a hand. */
+  const arm = (g: Pen, shoulder: Place, [x, y, wrist]: Grip, bends: Place, hand: () => void) => {
+    const end: Place = [x + 23.8 * HAND * Math.cos(wrist), y + 23.8 * HAND * Math.sin(wrist)];
+    sleeve(g, jumper, jumperDark, 10.4, `M${shoulder}L${elbow(shoulder, end, ARM, bends)}L${end}`);
+    at(g, x, y, wrist, HAND, () => {
+      line(g, jumperDark, 3, "M23.4 -6.6V6.6");
+      hand();
+    });
+  };
+  /** The open hand that comes from below and carries: its palm up, the four fingers side by side, and the thumb away from them. */
+  const palm = (g: Pen) => {
+    line(g, skin, 8.4, "M20 0H14");
+    line(g, shade, 5.4, "M12 1.6Q4 4 -3.4 .6");
+    line(g, skin, 5, "M12 0Q4 2.4 -4.4 -1.4");
+    oval(g, skin, 12.6, 0.4, 7, 5.6);
+    line(g, skin, 4.4, "M13 -2.6Q9.4 -6 8.6 -10.4");
+  };
+  /** The hand that holds something between thumb and finger. */
+  const tweezes = (g: Pen, opens: number) => {
+    at(g, 0, 0, -0.32, 1, () => {
       oval(g, skin, 14, 5.6, 7.4, 6.6, 0.5);
       for (const [fx, fy] of [[7.4, 8.4], [9.6, 11], [12.8, 12.6]] as const) { oval(g, shade, fx - 0.5, fy + 0.5, 3, 2.6); oval(g, skin, fx, fy, 3, 2.6); }
       line(g, skin, 4.6, `M11.4 6.4Q6 7.4 ${2.2 + opens} ${2.4 + 2.6 * opens}`);
@@ -152,19 +202,42 @@ export const itFallsOver: MakeOwnPage = (look) => {
           }
           if (PARTS[lost.index] !== part) return inIt;
           const [x, y, turn] = mix(mix(inIt, lost.lies, rolls), inIt, back);
-          return [x, y - 16 * Math.sin(back * Math.PI) - 4 * Math.sin(rolls * Math.PI), turn];
+          return [x, y - 3 * Math.sin(back * Math.PI) - 4 * Math.sin(rolls * Math.PI), turn];
         };
-        g.save();
-        g.transform(-1, 0, 0, 1, TURNED, 0);
-        for (const part of PARTS) { const [x, y, turn] = place(part); at(g, x, y, turn, 1, () => draws[part.is](g)); }
-        // One hand sets it up and holds it; the other one brings what has come off, and holds it until it stays.
+        // One hand sets it up and holds it; the other one brings what has come off, and holds it until it stays. Until then both are under the table.
         const holds = momentOf(since, [UP], LETS_GO - UP - 0.9, 0.9);
-        const [bx, by] = leaning([51, -24, 0]);
-        hand(g, 1, mix([84, -12], [bx, by], holds), 1 - momentOf(since, [UP + 0.7], LETS_GO - UP - 1, 0.3));
+        const brings = momentOf(since, [BRINGS], LETS_GO - BRINGS - 0.8, 1);
+        const leans: Place = [-11 * brings * back + 3 * brings * (1 - back) - 2 * wobbles, 2 * wobbles];
+        const shoulderOf = (side: number): Place => [CHILD + side * SHOULDERS.x + leans[0], SHOULDERS.y + leans[1]];
+        const under = (side: number): Grip => [CHILD + side * 19, 3.4, -Math.PI / 2];
+        const [bx, by] = leaning([20, -30, 0]);
+        const holding: Grip = [TURNED - bx, Math.min(-12, by + 5), 0.2 * rises - 0.5 * (1 - rises)];
         const [px, py] = place(PARTS[lost.index]);
-        const [dx, dy] = { head: [-9.4, 1], cup: [-7, -1], near: [-1.6, 3], far: [0, 0], belly: [0, 0] }[lost.is];
-        hand(g, -1, mix([-58, 26], [px + dx, py + dy], momentOf(since, [BRINGS], LETS_GO - BRINGS - 0.8, 1)), 1 - momentOf(since, [BRINGS + 0.8], LETS_GO - BRINGS - 1, 0.3));
-        g.restore();
+        const [dx, dy] = lost.is === "head" ? [9.4, 1] : [7, -1];
+        // On its way past the chest the hand is ahead of the elbow, else the arm would have to fold up.
+        const bringing: Grip = [TURNED - px + dx, Math.min(-3, py + dy), -1.5 + 1.7 * back + 1.1 * Math.sin(back * Math.PI)];
+        const waits = smooth((since - 1.6) / 1) * (1 - smooth((since - FALLS - 0.2) / 0.2));
+        const oh = momentOf(since, [FALLS + 0.2], UP - FALLS - 0.4, 0.25);
+        const works = Math.max(holds, brings);
+        const glad = Math.max(0, 1 - waits - oh - works);
+        at(g, TURNED / 2 + 30, 0, 0, SIZE, () => {
+          g.translate(-TURNED / 2 - 30, 0);
+          g.beginPath();
+          g.rect(-60, -130, 300, 130);
+          g.clip();
+          child(g, {
+            leans, tilts: -0.1 * waits + 0.1 * glad * Math.sin((t / 60) * TAU * 27) - 0.05 * brings * back,
+            turn: -0.75 * (waits + glad) - 0.1 * oh - (0.7 * back - 0.5 * brings * (1 - back)) * works, down: 0.6 + 0.8 * works + 1.4 * oh - 0.3 * glad,
+            open: blinks(t, 8.6) * (1 + 0.2 * waits), lift: 0.3 + 0.8 * waits + 1.2 * oh, smile: 1.7 * glad + 0.8 * works - 0.5 * oh, holdsBreath: waits,
+          });
+          // This arm is behind the animal, so that one sees all of what it sets up.
+          arm(g, shoulderOf(-1), mix([...under(-1)], [...holding], holds) as unknown as Grip, [1.6 * rises - 1, rises], () => palm(g));
+          g.save();
+          g.transform(-1, 0, 0, 1, TURNED, 0);
+          for (const part of PARTS) { const [x, y, turn] = place(part); at(g, x, y, turn, 1, () => draws[part.is](g)); }
+          g.restore();
+          arm(g, shoulderOf(1), mix([...under(1)], [...bringing], brings) as unknown as Grip, [1, 0.6], () => tweezes(g, 1 - momentOf(since, [BRINGS + 0.8], LETS_GO - BRINGS - 1, 0.3)));
+        });
       },
     },
   };

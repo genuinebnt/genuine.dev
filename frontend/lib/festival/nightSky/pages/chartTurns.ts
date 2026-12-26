@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, glow, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -8,6 +9,8 @@ import { quietNight } from "./quietNight";
 
 /** Where she stands, where the rucksack lies that she stands on with her head, and how large she is. */
 const [STANDS, CUSHION, SIZE] = [-6, 28, 1.24];
+/** How long each half of an arm is. */
+const ARM = 7.1;
 /** The five stars that are looked for, as they stand in the sky, and the same on the chart. */
 const FIGURE = [[-31, -8, 2.4], [-14, 9, 2.9], [0, -4, 3.1], [15, 11, 2.5], [31, -7, 2.7]] as const;
 const SKY = { x: 132, y: -72 };
@@ -16,7 +19,7 @@ const [ROUND, UP, TURNS, FOUND, BACK, LONG] = [15, [0.5, 3.1], 5, 6.2, 13.2, 1.3
 /** So far it has gone at the beginning: she has just found it. */
 const BEGINS = 7;
 /** Her middle, seen from her feet, and how high it is when she stands on her head. */
-const [MIDDLE, UPSIDE_DOWN] = [-29, -35.4];
+const [MIDDLE, UPSIDE_DOWN] = [-29, -33.8];
 
 /** Wiki: the star chart is upside down. She looks up, she looks at it, and then she turns herself round. */
 export const chartTurns: MakeOwnPage = (look) => {
@@ -103,12 +106,17 @@ export const chartTurns: MakeOwnPage = (look) => {
           const my = -24.6 + 2.4 * puzzled + breath;
           at(g, 0, my, Math.PI + 0.1 * puzzled, 0.86, () => chart(g));
           for (const side of [-1, 1]) {
-            for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${side * 6.6} -31Q${side * 17} -31 ${side * 14.8} ${my + 2}`);
+            for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${side * 6.6} -31L${elbow([side * 6.6, -31], [side * 14.8, my + 2], ARM, [side, -0.3])}L${side * 14.8} ${my + 2}`);
             oval(g, own.skin, side * 13, my + 3.4, 2.8, 2.6);
           }
           // Seen from below or from above, she looks where the stars are.
           const looks = 0.75 * Math.max(looksUp, found) * Math.cos(Math.PI * round);
-          for (const side of [-1, 1]) line(g, hair, 4, hangs(side * 8.6, -45, 14, 0.1 * often(19, side)));
+          // Two short bunches; upside down they lie to the sides, so that nobody takes them for arms that carry her.
+          for (const side of [-1, 1]) {
+            const bunch = hangs(side * 9, -46, 7.4, side * (0.3 - 1.4 * (late / Math.PI)) + 0.1 * often(19, side));
+            line(g, hair, 4.4, bunch);
+            line(g, scarf, 1.8, `M${side * 8.8} -47.4L${side * 10.4} -45.4`);
+          }
           at(g, 0, -44.6 - breath, 0.1 * looks + 0.1 * puzzled * Math.sin(s * 5), 1, () => {
             oval(g, hair, -looks * 1.6, -1.8, 9.8, 9.6);
             face(g, own, hair, { turn: looks, down: 1.5 * (1 - Math.max(looksUp, found)) - 1.4 * looksUp + 0.9 * found, open: blinks(t, 9.6), lift: 0.8 * puzzled + 1.2 * found, smile: 0.4 + 1.4 * found - 1.2 * puzzled, r: 1.6 });

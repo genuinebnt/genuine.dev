@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -9,6 +10,8 @@ import { quietEve } from "./quietEve";
 
 /** The grown-up; the post that somebody hides behind; and how far one comes who jumps out from there. */
 const [GRANDPA, POST, BOO] = [70, -26, 24] as const;
+/** How long each half of the arms of the grown-up is. */
+const ARM = 10.6;
 /** The round window over the stairs: its middle and its radius. */
 const [WX, WY, WR] = [-74, -74, 15] as const;
 const GLASS = `M${WX - WR} ${WY}a${WR} ${WR} 0 1 0 ${2 * WR} 0a${WR} ${WR} 0 1 0 ${-2 * WR} 0Z`;
@@ -131,9 +134,14 @@ export const booOnTheStairs: MakeOwnPage = (look) => {
       line(g, gownLight, 2, "M-5.4 -39.4L-1.6 -29L-1 -8M4.4 -39.4L-1.6 -29");
       line(g, gownLight, 2, "M-12.4 -22.6Q0 -19.6 12.6 -22.6M-2 -21L-4.6 -13.4M-1 -21L1.6 -14");
       const tremble = fright * Math.sin(since * 50) * 0.7;
-      const [left, right]: readonly Place[] = [mix(mix([-8, -22], [-3, -32], heart), [-21 + tremble, -57], fright), mix([10, -20], [20 - tremble, -58], fright)];
-      arm(g, gown, 6.4, skins.fair, [-8.6, -35.6], mix([-15.4, -28], [-17, -43], fright), left);
-      arm(g, gownDark, 6.4, skins.fair, [8.6, -35.6], mix([15.6, -27.6], [17, -44], fright), right);
+      const [left, right]: readonly Place[] = [mix(mix([-8, -22], [-3, -32], heart), [-16 + tremble, -54.4], fright), mix([10, -20], [15.4 - tremble, -54.8], fright)];
+      // Each sleeve has an edge, or it could not be told from the gown behind it.
+      const seam = ink(0.94, 0.72, [88, 32, 50]);
+      for (const [side, hand, cloth, edge] of [[-1, left, gown, gownDark], [1, right, gownDark, seam]] as const) {
+        const [shoulder, bends]: Place[] = [[side * 8.6, -35.6], elbow([side * 8.6, -35.6], hand, ARM, [side, 0.4])];
+        arm(g, edge, 7.8, skins.fair, shoulder, bends, hand);
+        arm(g, cloth, 6.4, skins.fair, shoulder, bends, hand);
+      }
       if (fright > 0.3) for (const [[x, y], side] of [[left, -1], [right, 1]] as const) line(g, skins.fair.skin, 1.6, `M${x - 2} ${y - 1}l${-2.4 + side * 0.4} -3M${x} ${y - 2}l${side * 0.6} -3.8M${x + 2} ${y - 1}l${2.4 + side * 0.4} -3`);
       at(g, 0, -40.4 - 1.4 * fright + 0.5 * laughs * Math.sin(since * 16), -0.1 * fright - 0.04 * laughs, 1, () => {
         head(g, { skin: skins.fair, hair: "bald", ink: pick("#cfcad2", "#b4b0be"), whiskers: pick("#e9e5e6", "#c8c3cc") }, { gaze, open: open * (1 + 0.24 * fright), laughs: 0.8 * laughs, says: 1.3 * fright + 0.35 * whistles, brows: 2.4 * fright, isMerry });

@@ -1,4 +1,5 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, haze, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -6,6 +7,8 @@ import { blinks, momentOf } from "../../small";
 import { quietWood } from "./quietWood";
 
 const [MUSHROOM, BOOK] = [40, 98];
+/** How long each half of his arms is: of the one under his chin, and of the one that points. */
+const ARMS = { props: 14.4, points: 12.6 };
 /** Seconds of every twenty at which he looks at the book, and when he looks up, no wiser than before. */
 const [READS, SIGHS] = [[4.4, 10.6], 15.6];
 
@@ -14,6 +17,10 @@ export const sameOnBothPages: MakeOwnPage = (look) => {
   const { light, ground, leavesLie, lamp, glass, burns, shed, sleeve, pick, ink, pale, near, behind, skinOf, hairOf, face, warmEdge } = quietWood(look);
   const own = skinOf("light");
   const hair = hairOf([84, 58, 44]);
+  // The back is a tone darker than the sleeves, for both arms lie in front of it.
+  const back = ink(0.9, 0.56, [68, 112, 95]);
+  // The far arm is darker still, so that nobody takes the two for one.
+  const [farJacket, farJacketDark] = [ink(0.94, 0.46, [46, 84, 72]), ink(0.96, 0.38, [32, 60, 52])];
   const [jacket, jacketDark, trousers, boot, sole] = [ink(0.9, 0.64, [84, 132, 112]), ink(0.92, 0.52, [54, 96, 82]), ink(0.84, 0.52, [98, 96, 126]), ink(0.88, 0.54, [120, 82, 60]), ink(0.94, 0.5, [72, 52, 48])];
   const [wool, woolDark] = [ink(0.94, 0.72, [226, 160, 62]), ink(0.94, 0.58, [184, 120, 40])];
   const [cap, capDark, stem, stemDark] = [ink(0.96, 0.76, [184, 96, 54]), ink(0.96, 0.62, [142, 66, 40]), pick("#f3e6cc", "#c9bb9f"), pick("#dcc7a2", "#a5957a")];
@@ -72,7 +79,7 @@ export const sameOnBothPages: MakeOwnPage = (look) => {
         const breath = 0.6 * often(15);
         // Down to the mushroom, up to the book; and in between he looks at nobody, for it cannot be.
         const passes = 4 * reads * (1 - reads);
-        const [hx, hy] = [1.6 - 1.4 * reads - 1.6 * sighs, -25.8 - 7 * reads - 0.4 * breath - 3 * sighs];
+        const [hx, hy] = [1.6 - 1.4 * reads - 1.6 * sighs, -27.6 - 5.2 * reads - 0.4 * breath - 3 * sighs];
         // The lamp on his forehead shines on whatever he looks at.
         const shines = 8.4 * (0.62 + 0.3 * reads - 0.4 * passes - 0.5 * sighs);
         if (burns) shed(g, hx + shines + 5, hy - 5, 66, 0.4);
@@ -87,9 +94,14 @@ export const sameOnBothPages: MakeOwnPage = (look) => {
           });
         }
         fill(g, trousers, "M-60 .4L-62 -12.4Q-50 -15.8 -40 -15.4L-28 -13V1Z");
-        fill(g, jacket, `M-40 1C-44 -13 -36 ${-17 - breath} -26 ${-18.6 - breath}C-16 -22 -4 -23 2 -17Q4 -8 -2 1Z`);
+        // Between the collar and the beard there is a neck, for he lifts his head to look at the book.
+        line(g, own.shade, 7, `M-3 -16L${hx - 0.6} ${hy + 5}`);
+        // The chin is on the far fist, whose elbow is on the ground on the other side of him. When he lifts his head, there is nothing left to prop, and the fist sinks to the ground.
+        const [fistX, fist] = [4.6 + 5 * reads, -17 - 0.4 * breath * (1 - reads) + 12 * reads - 0.8 * sighs];
+        const farShoulder = [-3, -14] as const;
+        sleeve(g, farJacket, farJacketDark, 6.2, `M${farShoulder}L${elbow(farShoulder, [fistX, fist + 1.6 * (1 - reads)], ARMS.props, [0.3, 1])}L${fistX} ${fist + 1.6 * (1 - reads)}`);
+        fill(g, back, `M-40 1C-44 -13 -36 ${-17 - breath} -26 ${-18.6 - breath}C-16 -22 -4 -23 2 -17Q4 -8 -2 1Z`);
         line(g, jacketDark, 0.9, "M-36 -1Q-20 -5 -4 -2");
-        // The chin on one fist, and the other hand not far from the stem.
         at(g, hx, hy, 0.34 - 0.44 * reads - 0.36 * sighs, 1, () => {
           oval(g, hair, -1.8, -0.6, 10, 9.6);
           const { x, wide, mouth } = face(g, own, hair, { turn: 0.62 + 0.38 * reads - 0.42 * passes - 0.5 * sighs, down: 1.5 - 1.2 * reads - 2 * sighs, open: blinks(t, 9), lift: 0.4 + 0.8 * reads, smile: 0.1 - 0.7 * sighs, r: 1.6 });
@@ -103,14 +115,12 @@ export const sameOnBothPages: MakeOwnPage = (look) => {
           fill(g, sole, `M${shines - 3.6} -10.4h5.6q1.4 0 1.4 1.4v3.6q0 1.4 -1.4 1.4h-5.6Z`);
           oval(g, glass("#e9eef2", "#fff0c4"), shines + 2.4, -7.2, 1.7, 2.7);
         });
-        const fist = -15.4 - 0.4 * breath - 5.4 * reads - 1.6 * sighs;
-        sleeve(g, jacket, jacketDark, 6.6, `M-13 -13L-3 -1.6L4 ${fist + 1.6}`);
-        oval(g, own.skin, 4.6, fist, 3.3, 2.8);
-        // One finger points at what it means: here, and in the book.
-        const [px, py] = [20 - 2.4 * reads + 1.4 * Math.sin(reads * Math.PI), -8 - 29 * reads + 0.5 * often(33)];
-        sleeve(g, jacket, jacketDark, 6, `M-2 -8Q${7 + 5 * reads} ${2 - 3 * reads} ${px - 2 + 0.6 * reads} ${py + 1.4 + 2 * reads}`);
+        oval(g, own.skin, fistX + 0.6 + 0.8 * reads, fist, 3.3, 2.8);
+        // The near arm lies before him from its own shoulder on, and one finger points at what he means: this one here.
+        const [px, py] = [13.4 - 0.6 * reads, -6.6 - 7 * reads + 0.4 * often(33)];
+        sleeve(g, jacket, jacketDark, 6.4, `M-11 -13L${elbow([-11, -13], [px, py], ARMS.points, [0.2, 1])}L${px - 0.8} ${py + 0.4}`);
         oval(g, own.skin, px, py, 2.9, 2.6);
-        line(g, own.skin, 1.9, `M${px} ${py - 0.6}l${5 + 0.6 * reads} ${-1 + 2.2 * reads}`);
+        line(g, own.skin, 1.9, `M${px} ${py - 0.6}l5.4 ${-0.8 - 1.4 * reads}`);
       },
     },
   };

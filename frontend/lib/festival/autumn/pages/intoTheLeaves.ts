@@ -1,30 +1,31 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { skins } from "../../skins";
 import { blinks, eyes, momentOf } from "../../small";
-import { PICTURE_LOOP } from "../../stage";
 import { streetLamp } from "../../streetLamp";
 import { quietWood } from "./quietWood";
 
 /** The heap: its middle, half its width and its height. */
 const [HEAP, HALF, TALL] = [40, 58, 40];
-/** Where the child's head comes up, seen from the middle of the heap. */
-const HEAD = 12;
-/** Seconds of the minute at which it comes up, and for how long. In between it giggles under there. */
-const [UP, LONG] = [[3, 23, 43], 7] as const;
-const GIGGLES = [15.4, 18.6, 35.2, 38.8, 55.6, 58.2];
-const FROM = UP[0] + 1.1;
+/** Where the child sits in it, seen from the middle of the heap, and how high its head is. */
+const CHILD = { x: 0, y: -57 };
+/** Seconds of every twenty: it ducks into the leaves, giggles there, and before anybody can worry it is out again. */
+const [DUCKS, OUT] = [14.4, 15.9];
+/** Its shoulders, seen from the middle of its head, and how long each half of an arm is. */
+const [SHOULDER, ARM] = [{ x: 9.4, y: 17 }, 8.6] as const;
 
-/** Discover: what is in there? A heap of leaves with two boots, a hand, and somebody who cannot keep quiet. */
+/** Discover: what is in there? A heap of leaves with two boots, and in the middle of it somebody who jumped, and has half the wood in its hair. */
 export const intoTheLeaves: MakeOwnPage = (look) => {
   const { ground, leavesLie, shine, lamp, tree, maple, oak, leafInk, pick, ink, pale, near, behind } = quietWood(look);
   const { brown, eye } = skins(look);
   const parkLamp = streetLamp(look, lamp);
   const [curls, curlsDark] = [pick("#41322f", "#3a2d2c"), pick("#302423", "#292020")];
   const [boot, sole] = [pick("#e0b53f", "#c39d3c"), pick("#b98d2c", "#957528")];
-  const sleeve = ink(0.86, 0.7, [86, 132, 134]);
+  const [jumper, jumperDark, trousers] = [ink(0.92, 0.72, [104, 156, 156]), ink(0.92, 0.56, [62, 104, 108]), ink(0.92, 0.6, [84, 98, 128])];
 
   type Leaf = { x: number; y: number; turn: number; long: number; colour: string; isMaple: boolean };
   /** The leaves of a heap `half` wide to each side and `tall` high. */
@@ -41,25 +42,44 @@ export const intoTheLeaves: MakeOwnPage = (look) => {
   };
   const under = heaped(HALF, TALL, 110, 4);
   const over = [...heaped(HALF - 2, TALL - 8, 80, 9), ...heaped(HALF + 2, 7, 22, 5)];
+  /** What lies on the legs, so that the boots come out of the heap and not from before it. */
+  const onLegs = heaped(15, 18, 16, 3);
   const q = seeded(21);
   const thrown = Array.from({ length: 8 }, (_, i) => ({ out: (i - 3.5) * 7 + q() * 4, high: 20 + q() * 13, spin: (q() - 0.5) * 5, colour: leafInk(q), long: 7.6 + q() * 2.4 }));
 
+  /** Two legs that come out of the heap in front, the toes up. */
   const boots = (g: Pen, t: number) => {
-    for (const [x, y, turn, shift] of [[-53, -16, -0.7, 0], [-36, -21, -0.26, 1.4]] as const) at(g, x, y, turn + 0.1 * Math.sin((t / 60) * TAU * 20 + shift), 1, () => {
-      fill(g, sleeve, "M-3 20V-1H4V20Z");
+    for (const [x, y, shift] of [[-36, -12, 1.4], [-44, -5, 0]] as const) at(g, x, y, 0.06 - Math.PI / 2 + 0.1 * Math.sin((t / 60) * TAU * 20 + shift), 0.92, () => {
+      g.scale(-1, 1);
+      fill(g, trousers, "M-3.6 24V6H4V24Z");
       fill(g, boot, "M-4 8V-4.6Q-12.6 -5.6 -12.6 -11.4H4.4V8Z");
       fill(g, sole, "M-13.2 -11.2H4.8V-14H-10.6Q-13 -13.6 -13.2 -11.2Z");
     });
   };
-  const hand = (g: Pen, t: number) =>
-    at(g, 38, -8, 0.5 + 0.16 * Math.sin((t / 60) * TAU * 26), 1, () => {
-      line(g, sleeve, 6, "M0 4V-14");
-      line(g, brown.skin, 2, "M-2.4 -19L-4.4 -23.4M-.6 -20L-1 -25.6M1.4 -20L2.4 -25M2.6 -17.4L5.8 -20");
-      oval(g, brown.skin, 0, -18, 3.3, 3.5);
+  /** An arm from its shoulder over its elbow, and a hand with its fingers spread at the end of it. */
+  const arm = (g: Pen, side: 1 | -1, hand: Place, bends: Place) => {
+    const shoulder: Place = [side * SHOULDER.x, SHOULDER.y];
+    const bent = elbow(shoulder, hand, ARM, bends);
+    for (const [colour, wide] of [[jumperDark, 7], [jumper, 5.8]] as const) line(g, colour, wide, `M${shoulder}L${bent}L${hand}`);
+    at(g, ...hand, Math.atan2(hand[1] - bent[1], hand[0] - bent[0]) + Math.PI / 2, 1, () => {
+      line(g, brown.skin, 1.9, "M-1.8 -3.6L-3.6 -6.8M-.6 -4L-1 -8.2M1 -4L1.8 -7.8M2 -2.4L4.8 -4.6");
+      oval(g, brown.skin, 0, -2, 3.1, 3.3);
     });
+  };
+  /** The upper half of the child: it waves with one hand, and has a leaf in the other one. */
+  const child = (g: Pen, t: number, laughs: number, open: number) => {
+    fill(g, brown.shade, "M-3.4 7H3.4V14H-3.4Z");
+    fill(g, jumper, "M-5 12Q-12 13 -12.4 21L-13 44H13L12.4 21Q12 13 5 12Q0 15.6 -5 12Z");
+    line(g, jumperDark, 1.8, "M-5 12.4Q0 16 5 12.4");
+    const waves = -1.02 + 0.24 * Math.sin((t / 60) * TAU * 44);
+    arm(g, 1, [SHOULDER.x + 15.6 * Math.cos(waves), SHOULDER.y + 15.6 * Math.sin(waves)], [1, 0.6]);
+    const holds: Place = [-22 + 0.8 * Math.sin((t / 60) * TAU * 12), 21];
+    maple(g, holds[0] - 3, holds[1] - 7, -0.3, 11, thrown[1].colour, 0.95);
+    arm(g, -1, holds, [-0.4, 1]);
+    head(g, laughs, open);
+  };
   /** Laughing, with half the wood in its hair. */
   const head = (g: Pen, laughs: number, open: number) => {
-    line(g, sleeve, 13, "M0 24V15");
     for (const [x, y, r] of [[-8.6, -4, 5], [8.6, -4, 5], [-6, -9.6, 5.4], [6, -9.6, 5.4], [0, -11.4, 5.8], [-10, 1.6, 3.6], [10, 1.6, 3.6]]) oval(g, x > 5 ? curlsDark : curls, x, y, r);
     oval(g, brown.skin, 0, 0.6, 9.8, 10);
     for (const x of [-5, 0, 5]) oval(g, curls, x, -8, 3.6, 2.9);
@@ -91,8 +111,7 @@ export const intoTheLeaves: MakeOwnPage = (look) => {
         shine(g, 121, -48, 60, 0.6);
         at(g, 121, 0, 0, 1.12, () => parkLamp(g));
       },
-      moves: (g, seconds) => {
-        const t = (seconds + FROM) % PICTURE_LOOP;
+      moves: (g, t) => {
         behind(g, () => {
           // A dog far away, which runs once along the whole avenue and has no time.
           const [x, gallops] = [240 - ((t + 24) % 60) * 9.6, (t / 60) * TAU * 130];
@@ -101,28 +120,29 @@ export const intoTheLeaves: MakeOwnPage = (look) => {
             line(g, near, 1.8, `M-7 -4L${-8 - 4 * Math.sin(gallops)} 2M6 -5L${8 + 4 * Math.sin(gallops)} 2M7 -7Q12 -9 13 ${-12 + Math.sin(gallops)}`);
           });
         });
-        const up = momentOf(t, UP, LONG, 0.7);
-        const giggles = momentOf(t, GIGGLES, 1.2, 0.2);
-        const laughs = momentOf(t, UP.map((at) => at + 0.3), 2.6, 0.3) + momentOf(t, UP.map((at) => at + 4.4), 1.2, 0.3);
+        const second = t % 20;
+        const up = 1 - smooth((second - DUCKS) / 0.6) + smooth((second - OUT) / 0.4);
+        const giggles = momentOf(second, [DUCKS + 0.5], OUT - DUCKS - 0.6, 0.2);
+        const since = (second - OUT + 20) % 20;
+        const laughs = Math.max(momentOf(since, [0], 7.4), momentOf(since, [11.6], 2));
         const shakes = Math.sin(t * TAU * 4) * 0.6 * giggles;
         const breath = Math.sin((t / 60) * TAU * 15);
-        const since = Math.min(...UP.map((from) => (t - from + PICTURE_LOOP) % PICTURE_LOOP)) - 0.2;
         at(g, HEAP + shakes, 1, 0, 1, () => {
           g.scale(1 + 0.008 * breath, 1 + 0.028 * breath + 0.05 * giggles);
           lay(g, under);
-          boots(g, t);
-          hand(g, t);
-          if (up > 0.01) at(g, HEAD, -16 - 30 * up - (laughs > 0.5 ? Math.abs(Math.sin(t * TAU * 1.5)) * 1.2 : 0), -0.1 + 0.05 * breath, 1, () => head(g, laughs, blinks(t, 9.2)));
+          at(g, CHILD.x, CHILD.y + 48 * (1 - up) - Math.abs(Math.sin(t * TAU * 1.5)) * 1.2 * laughs, 0.05 * breath, 1, () => child(g, t, laughs, blinks(t, 9.2)));
           fill(g, ink(0.7, 0.44, [184, 116, 60]), "M-36 0C-32 -15 -20 -25 0 -26C20 -25 32 -15 36 0Z");
           lay(g, over);
+          boots(g, t);
+          at(g, -23, 0, 0, 1, () => lay(g, onLegs));
         });
         // What it throws up when it comes out sinks back on the heap.
-        if (since > 0 && since < 5) thrown.forEach(({ out, high, spin, colour, long }, i) => {
+        if (since < 5) thrown.forEach(({ out, high, spin, colour, long }, i) => {
           const rises = 1 - Math.exp(-since * 4);
           const sinks = Math.max(0, since - 0.5) * (9 + (i % 3) * 2.4);
-          const y = Math.min(-44 - high * rises + sinks, -24 + Math.abs(out) * 0.3);
+          const y = Math.min(-40 - (high + 14) * rises + sinks, -24 + Math.abs(out) * 0.3);
           g.globalAlpha = 1 - smooth((since - 4) / 0.9);
-          maple(g, HEAP + HEAD + out * rises * 1.3 + Math.sin(since * 2 + i) * 3 * rises, y, spin * rises + 0.5 * Math.sin(since * 2.2 + i), long, colour, 0.55 + 0.4 * Math.cos(since * 3 + i));
+          maple(g, HEAP + CHILD.x + out * rises * 1.3 + Math.sin(since * 2 + i) * 3 * rises, y, spin * rises + 0.5 * Math.sin(since * 2.2 + i), long, colour, 0.55 + 0.4 * Math.cos(since * 3 + i));
           g.globalAlpha = 1;
         });
       },

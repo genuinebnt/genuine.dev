@@ -1,14 +1,19 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces, type Mood } from "../../faces";
-import { TAU, type Pen } from "../../look";
+import { elbow } from "../../joints";
+import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
-import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import { mix, type Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietNight } from "./quietNight";
 
 /** The two on their bench. */
 const [ONE, OTHER, LAMP] = [2, 40, 74];
+/** How long each half of an arm is. */
+const ARM = 10.4;
+/** His flask stands beside him on the bench, and it is before his chest while he pours; each time that is its middle, seen from him. */
+const [STANDS, POURED]: Place[] = [[21.4, -23], [5.4, -28.8]];
 /** A star falls and only the one sees it, for the other is pouring the tea; then it is the other way round, for the one is drinking it. */
 const [FIRST, SECOND, BEGINS] = [4, 34, 4.8];
 /** In between there is one that nobody sees, for the one is drinking and the other looks at the flask; and once an arm goes up, and there was nothing. */
@@ -38,8 +43,9 @@ export const didYouSeeIt: MakeOwnPage = (look) => {
     line(g, coatDark, 0.9, "M0 -36.8V-15");
     line(g, coatDark, 2.6, "M-5.6 -36Q0 -33 5.6 -36");
   };
-  const arm = (g: Pen, coat: string, coatDark: string, skin: string, x: number, bend: readonly number[], hand: readonly number[], points = 0) => {
-    for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${x} -32.6Q${bend[0]} ${bend[1]} ${hand[0]} ${hand[1]}`);
+  const bent = (x: number, hand: Place) => elbow([x, -32.6], hand, ARM, [Math.sign(x), 0.5]);
+  const arm = (g: Pen, coat: string, coatDark: string, skin: string, x: number, hand: Place, points = 0, bends = bent(x, hand)) => {
+    for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${x} -32.6L${bends}L${hand}`);
     oval(g, skin, hand[0], hand[1], 2.8, 2.6);
     if (points > 0) line(g, skin, 1.9, `M${hand[0]} ${hand[1]}l${3.4 * points} ${-3.8 * points}`);
   };
@@ -84,7 +90,7 @@ export const didYouSeeIt: MakeOwnPage = (look) => {
         shine(g, LAMP, -10, 56, 1);
         // The bench: two halves of a trunk on their feet.
         for (const x of [-14, 54]) fill(g, woodDark, `M${x - 3} 1L${x - 2} -13H${x + 4}L${x + 5} 1Z`);
-        fill(g, wood, "M-24 -17Q-26 -13 -22 -12.4H62Q66 -13 64 -17Z");
+        fill(g, wood, "M-24 -17Q-26 -13 -22 -12.4H65Q69 -13 67 -17Z");
         line(g, woodDark, 0.8, "M-18 -14.6H8M22 -14.2H56");
         // A lamp on a stone beside it.
         fill(g, pick("#b4bccc", "#454e66"), `M${LAMP - 11} 1C${LAMP - 11} -5 ${LAMP - 4} -6.4 ${LAMP} -6C${LAMP + 8} -6 ${LAMP + 11} -3 ${LAMP + 11} 1Z`);
@@ -106,7 +112,7 @@ export const didYouSeeIt: MakeOwnPage = (look) => {
         const [one, two] = [turnAt([FIRST, NOTHING]), turnAt([SECOND])];
         const sighs = Math.max(momentOf(now, [FIRST + GIVES_UP + 0.6], 2.4, 0.5), momentOf(now, [SECOND + GIVES_UP + 0.6], 2.4, 0.5));
         // He pours until he looks up, and a little longer than he should.
-        const pours = momentOf(now, [1], 7, 0.7);
+        const pours = momentOf(now, [1], 7, 1);
         const spills = momentOf(now, [FIRST + LOOKS + 0.4], 1.6, 0.4);
         // Her mug is empty before it is his turn to have seen one.
         const drinks = momentOf(now, [18, 26, 33.2], 2.8, 0.7);
@@ -115,38 +121,39 @@ export const didYouSeeIt: MakeOwnPage = (look) => {
         const breath = 0.4 * often(15);
         at(g, ONE, 0, 0, 1, () => {
           sits(g, green, greenDark, ink(0.84, 0.46, [86, 96, 132]), 0);
-          arm(g, green, greenDark, ones.skin, -6.4, [-13, -25], [-7.4, -19.4]);
           hers(g, {
             turn: 0.85 * one.shows + 0.7 * two.seeks + 0.4 * waits + 0.5 * drinks * (1 - two.seeks), down: -1.4 * (one.shows + two.seeks + 0.7 * waits) + 1 * drinks * (1 - two.seeks) + 1.4 * sighs,
             open: Math.min(blinks(t, 11), 1 - 0.85 * sighs), lift: 1.2 * one.shows + 0.8 * two.seeks, smile: 1.1 + 0.8 * one.shows - 1.2 * two.seeks - 0.7 * sighs,
           });
-          const hand = mix(mix([11, -20.6 + breath], [22, -55], one.shows), [8.6, -36.6], drinks);
-          if (one.shows < 0.5) mug(g, hand[0] + 3, hand[1] - 1, -0.5 * drinks);
-          else mug(g, -5, -20.6, 0);
-          arm(g, green, greenDark, ones.skin, 6, mix([15, -24], [17, -38], one.shows), hand, one.shows);
+          arm(g, green, greenDark, ones.skin, 6, mix([9, -17.4], [18.2, -49.4], one.shows), one.shows);
+          // One hand always has the mug, so the other one is free to point.
+          const [rests, sips]: Place[] = [[-2.6, -21 + breath], [-7.9, -34.6]];
+          const hand = mix(rests, sips, drinks);
+          mug(g, hand[0] + 3.4 + 2.4 * drinks, hand[1] - 0.6, 0.4 * drinks);
+          // Her elbow stays down by her side when she drinks, and only the lower half of the arm comes up.
+          arm(g, green, greenDark, ones.skin, -6.4, hand, 0, mix(bent(-6.4, rests), bent(-6.4, sips), drinks));
         });
         at(g, OTHER, 0, 0, 1, () => {
           sits(g, plum, plumDark, ink(0.84, 0.46, [104, 96, 112]), 0);
           his(g, {
-            turn: -0.7 * pours * (1 - one.seeks) + 0.8 * one.seeks + 0.85 * two.shows + 0.4 * waits - 0.4 * drinks * (1 - two.shows), down: 1.5 * Math.max(pours, screws) * (1 - one.seeks) - 1.4 * (one.seeks + two.shows + 0.7 * waits) + 1.4 * sighs,
+            turn: (0.5 * screws - 0.25 * pours) * (1 - one.seeks) + 0.8 * one.seeks + 0.85 * two.shows + 0.4 * waits - 0.4 * drinks * (1 - two.shows), down: 1.5 * Math.max(pours, screws) * (1 - one.seeks) - 1.4 * (one.seeks + two.shows + 0.7 * waits) + 1.4 * sighs,
             open: Math.min(blinks(t, 15), 1 - 0.85 * sighs), lift: 0.9 * one.seeks + 1.2 * two.shows, smile: 0.9 + 0.7 * two.shows - 1.1 * one.seeks - 0.6 * sighs,
           });
-          // His own mug stands on the bench, and he has the flask over it.
-          mug(g, -18.8, -18.6, 0);
-          const tips = -2.1 * pours;
-          const flaskAt = mix([-7.4, -22], [-9.4, -36], pours);
+          // One hand has his mug on his knees, and with the other one he holds the flask over it.
+          mug(g, -4, -19.6, 0);
+          arm(g, plum, plumDark, others_.skin, -6, [-8, -20.4]);
+          const flaskAt = mix(STANDS, POURED, pours);
           if (pours > 0.9) {
-            line(g, tea, 1.5, `M-18.8 ${-30.6 + 0.3 * often(200)}V-23.4`);
-            if (spills > 0) line(g, tea, 1.2 * spills, "M-22.4 -23.8Q-23.6 -20 -23.2 -16.6M-15 -23.8Q-14 -20 -14.4 -16.6");
+            line(g, tea, 1.5, `M-4 ${-26 + 0.3 * often(200)}V-24.4`);
+            if (spills > 0) line(g, tea, 1.2 * spills, "M-5.6 -25Q-6 -21 -5.6 -16.4M-1.6 -25Q-1.4 -21 -1.8 -15.6");
           }
-          at(g, flaskAt[0], flaskAt[1], tips, 1, () => {
+          at(g, flaskAt[0], flaskAt[1], -1.8 * smooth(2 * pours - 1), 1, () => {
             fill(g, flask, "M-3.4 6H3.4V-6L2.2 -8H-2.2L-3.4 -6Z");
             fill(g, pick("#dfe4ee", "#a9b0c4"), "M-2 -7.8H2V-10.6H-2Z");
             line(g, pick("#ffffff", "#d8d2da"), 0.9, "M-1.4 -4V3");
           });
-          arm(g, plum, plumDark, others_.skin, -6, mix([-13, -26], [-13, -24], pours), [flaskAt[0] + 0.6, flaskAt[1] + 1]);
           const shown = two.shows;
-          arm(g, plum, plumDark, others_.skin, 6.4, mix([13.4, -25], [17, -38], shown), mix([7.4, -19.4], [23, -52], shown), shown);
+          arm(g, plum, plumDark, others_.skin, 6.4, mix(mix([18.2, -19.4], [8.8, -29.6], pours), [19.2, -48.8], shown), shown);
         });
       },
     },

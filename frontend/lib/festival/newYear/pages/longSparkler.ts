@@ -1,6 +1,8 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { smooth, type Pen } from "../../look";
 import { at, fill, line, stroke } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, eyes } from "../../small";
 import { PICTURE_LOOP } from "../../stage";
 import { people } from "../people";
@@ -8,7 +10,9 @@ import { quietQuay } from "./quietQuay";
 
 const RACCOON = 56;
 /** The paw that holds the sparkler, seen from the raccoon's feet, and which way the wire goes from there. */
-const PAW = { x: 29, y: -27 };
+const PAW = { x: 24.8, y: -27 };
+/** How long each half of its foreleg is. */
+const ARM = 8.5;
 const WIRE = { turn: -0.98, long: 47, bare: 12 };
 /** Seconds at which it is lit and burnt down, and between which a new one is there. Whoever opens the page finds it burning. */
 const [LIT, BURNT, FROM] = [1, 56, 6];
@@ -25,6 +29,8 @@ export const longSparkler: MakeOwnPage = (look) => {
   const { sparks } = people(look);
   const grey = light ? [128, 126, 138] : [158, 158, 180];
   const fur = tone(light ? 0.86 : 0.72, grey);
+  /** The edge of a foreleg where it lies on the body. */
+  const sleeve = tone(light ? 0.92 : 0.6, grey.map((v) => v * 0.8));
   const dark = pick("#3f3d4c", "#2c2c3a");
   const pale = pick("#f4f0ea", "#d6d4dc");
 
@@ -42,6 +48,10 @@ export const longSparkler: MakeOwnPage = (look) => {
     fill(g, fur, "M-11 1 C-17 -10 -13 -22 -7 -28 H8 C13 -22 15.4 -9 11 1 Z");
     fill(g, pale, "M-5.6 -1 C-9 -10 -6 -20 1 -22 C8 -20 10.6 -9 7.4 -1 Q1 .6 -5.6 -1 Z");
     fill(g, dark, "M-11.6 1 C-12 -3.6 -2 -3.6 -2 1 Z M2.4 1 C2.4 -3.6 12.4 -3.6 12 1 Z");
+    // The paw that has nothing to hold lies on its belly.
+    line(g, sleeve, 5.6, "M-9 -21.6 Q-13.6 -14 -5.6 -10.6");
+    line(g, fur, 4.4, "M-9 -21.6 Q-13.6 -14 -5.6 -10.6");
+    fill(g, dark, "M-6.6 -10.4 a2.9 2.6 0 1 0 5.8 0 a2.9 2.6 0 1 0 -5.8 0");
   };
   /** Its head, looking at us, `wide` from 0 to 1 how large its eyes have grown over the sparkler. */
   const head = (g: Pen, wide: number, open: number) => {
@@ -90,9 +100,12 @@ export const longSparkler: MakeOwnPage = (look) => {
             body(g);
             head(g, nerve, blinks(t, 12));
           });
-          const shoulder = [9 * Math.cos(leans) + 22 * Math.sin(leans), 9 * Math.sin(leans) - 22 * Math.cos(leans)] as const;
+          const shoulder: Place = [9 * Math.cos(leans) + 22 * Math.sin(leans), 9 * Math.sin(leans) - 22 * Math.cos(leans)];
+          const wrist: Place = [PAW.x - 3, PAW.y + 0.6];
           g.lineCap = "round";
-          stroke(g, fur, 5, ...shoulder, PAW.x - 3, PAW.y + 0.6);
+          const foreleg = `M${shoulder}L${elbow(shoulder, wrist, ARM, [0, 1])}L${wrist}`;
+          line(g, sleeve, 6.2, foreleg);
+          line(g, fur, 5, foreleg);
           fill(g, dark, `M${PAW.x - 3} ${PAW.y} a3 2.8 0 1 0 6 0 a3 2.8 0 1 0 -6 0`);
           g.globalAlpha = smooth((t - LIT) / 1.2) * (1 - smooth((t - BURNT) / 1.4));
           if (g.globalAlpha) sparks(g, ...alongWire(left), 11, Math.floor(t * BEATS), { shine: 28 });

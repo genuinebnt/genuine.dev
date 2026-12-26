@@ -1,13 +1,16 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, haze, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
-import { people } from "../../people";
+import { mix, people } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietEve } from "./quietEve";
 
 const X = 34;
+/** How long each half of an arm of the upper one is, and how far the lower one can reach: they are of the same age. */
+const [ARM, REACH] = [10.3, 20] as const;
 /** Between which two buttons somebody looks out. */
 const GAP = -36;
 /** Seconds of every twenty: the lower one opens the coat, takes a sweet, and eats it; then the moustache of the upper one begins to slip. */
@@ -68,11 +71,12 @@ export const twoInOneCoat: MakeOwnPage = (look) => {
     // A collar turned up, and lapels.
     fill(g, clothLight, "M-9.6 -65L0 -57L-4.4 -52.6L-12.4 -60ZM9.6 -65L0 -57L4.4 -52.6L12.4 -60Z");
   };
-  /** Whoever is below has a torch, a red cap and a collar as green as its jumper. `looks` is where it turns to, `wants` how much it hopes for something. */
-  const lower = (g: Pen, half: number, looks: number, open: number, wants: number) => {
+  /** Whoever is below has a torch, a red cap and a collar as green as its jumper. `ducks` is how far it has gone down behind the cloth, `looks` where it turns to, `wants` how much it hopes for something. */
+  const lower = (g: Pen, half: number, ducks: number, looks: number, open: number, wants: number) => {
     fill(g, inside, gap(half));
     g.save();
     g.clip(new Path2D(gap(half)));
+    g.translate(0, 26 * ducks);
     fill(g, jumper, `M-9 ${GAP + 12}Q-7 ${GAP + 6.6} 0 ${GAP + 6.6}T9 ${GAP + 12}Z`);
     at(g, 0, GAP + 6.6, 0, 0.8, () => {
       if (burns) haze(g, 0, -4, 15, 13, 0, `rgb(${lamp})`, 0.5);
@@ -133,7 +137,9 @@ export const twoInOneCoat: MakeOwnPage = (look) => {
         });
         const often = (times: number, late = 0) => Math.sin((seconds / 60) * TAU * times + late);
         const t = seconds % 20;
-        const parts = 0.8 + 0.2 * momentOf(t, [LOOKS], EATS - LOOKS, 0.5) - 0.68 * momentOf(t, [SLIPS - 1.4], 3.6, 0.4);
+        const parts = 0.8 + 0.2 * momentOf(t, [LOOKS], EATS - LOOKS, 0.5) - 0.8 * momentOf(t, [SLIPS - 1.3], 3.2, 0.4);
+        // It goes down first, and only then is the coat closed: a face in a narrow slit would be no nice sight.
+        const ducks = momentOf(t, [SLIPS - 1.6], 3.9, 0.35);
         // Somebody on somebody's shoulders is never quite still.
         const totters = 0.022 * often(13) + 0.05 * momentOf(t, [EATS + 0.6], 1.8, 0.5) * often(48);
         const munches = momentOf(t, [EATS + 0.4], 3, 0.3) * often(170);
@@ -149,20 +155,24 @@ export const twoInOneCoat: MakeOwnPage = (look) => {
           feet(g);
           at(g, 0, 0, totters, 1, () => {
             coat(g, sways);
-            lower(g, 1.6 + 12.4 * parts, 0.9 * momentOf(t, [LOOKS + 0.6], 7, 0.3) - 0.8 * momentOf(t, [14.6], 2.4, 0.3), blinks(t, 13), momentOf(t, [LOOKS + 0.4], TAKES - LOOKS + 0.4, 0.4));
+            lower(g, 14 * parts, ducks, 0.9 * momentOf(t, [LOOKS + 0.6], 7, 0.3) - 0.8 * momentOf(t, [14.6], 2.4, 0.3), blinks(t, 13), momentOf(t, [LOOKS + 0.4], TAKES - LOOKS + 0.4, 0.4));
             at(g, 0, -63.4 + 0.4 * munches, -0.5 * totters, 1, () => upper(g, [0.75 * (1 - fixes) - 0.4 * notMe, 0.5 * notMe], blinks(t, 9.4), slips, 0.9 * Math.max(slips, notMe)));
-            // One sleeve hangs down, much too long, and comes up when the moustache has to be put straight.
-            const [hx, hy] = [-20 + 10 * fixes, -34 - 31 * fixes];
-            if (fixes > 0.1) oval(g, skins.warm.skin, hx + 3.4, hy - 2, 2.7);
-            sleeve(g, `M-11 -58Q${-22 - 4 * fixes} ${-48 + 4 * fixes} ${hx} ${hy}`);
+            // One arm hangs down, and comes up when the moustache has to be put straight.
+            const hand = mix([-17.4, -38.6], [-7.4, -66], fixes);
+            const bent = elbow([-11, -58], hand, ARM, [-1, 0]);
+            sleeve(g, `M-11 -58L${bent}L${mix(bent, hand, 0.54)}`);
+            oval(g, skins.warm.skin, ...hand, 2.9);
             // The other one holds the bucket out.
-            sleeve(g, "M11 -58Q23 -50 30 -43");
-            oval(g, skins.warm.skin, 34, -40.6, 2.7);
-            at(g, 35, -20 + 0.3 * often(19), 0.04 * often(17), 1, () => {
+            sleeve(g, `M11 -58L${elbow([11, -58], [25.4, -44], ARM, [1, -0.6])}L23.4 -46.4`);
+            oval(g, skins.warm.skin, 25.4, -44, 2.7);
+            at(g, 26.4, -22.4 + 0.3 * often(19), 0.04 * often(17), 1, () => {
               pail(g, false);
               if (takes > 0.01) {
-                const [x, y] = [-32 + 31 * takes, -6 - 8 * takes - 22 * takes * (1 - takes)];
-                line(g, jumper, 3.8, `M-31.6 -5.6Q${-32 + 16 * takes} ${-5.4 + 0.4 * takes} ${x - 3} ${y + 0.6}`);
+                // It comes out of the coat as far as it goes over the rim. What is not out yet nobody sees.
+                const [x, y] = [-23 + 18.4 * takes, -4.4 - 9 * takes - 9 * takes * (1 - takes)];
+                const [toX, toY] = [-24.4 - x, -4.2 - y];
+                const out = Math.min(1, REACH / (Math.hypot(toX, toY) || 1));
+                line(g, jumper, 3.8, `M${x + toX * out} ${y + toY * out}L${x} ${y}`);
                 if (has) sweet(g, x + 2.6, y + 2.4, pick("#7fae6c", "#779f66"));
                 oval(g, skins.dark.skin, x, y, 2.7);
               }

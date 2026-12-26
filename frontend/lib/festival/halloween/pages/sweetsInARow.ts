@@ -1,21 +1,26 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import { mix, people, type Place } from "../../people";
+import { blinks, momentOf } from "../../small";
 import { waypoints } from "../../waypoints";
 import { quietEve } from "./quietEve";
 
 /** The table: where it begins and ends, and how high its top is. */
 const [TABLE, TOP] = [[-108, 260], -12] as const;
 const LAMP = -62;
-/** Where the largest one stands, and where the crook is that pushes it away by its stick, twice, and after some thought fetches it back. */
-const APPLE_AT = waypoints([[0.4, 70, 0], [1.6, 61, 0], [3, 61, 0], [4.2, 53, 0], [12.6, 53, 0], [14.6, 70, 0]]);
+/** Where the largest one stands, and where the crook is that pushes it away by its stick, twice, and after some thought fetches it back; and how the stick of that lies. */
+const APPLE_AT = waypoints([[0.4, 37, 0], [1.6, 32, 0], [3, 32, 0], [4.2, 26, 0], [12.6, 26, 0], [14.6, 37, 0]]);
 const CROOK_AT = waypoints([
-  [0.4, 85, -74], [1.6, 76, -74], [3, 76, -74], [4.2, 68, -74], [5.4, 88, -80], [7.4, 82, -76], [9.4, 90, -82], [11.2, 57, -94],
-  [12.2, 61.6, -80], [12.6, 61.6, -80], [14.6, 78.6, -80], [15.8, 78, -94], [17.2, 94, -84], [19.4, 85, -74],
+  [0.4, 52, -74], [1.6, 47, -74], [3, 47, -74], [4.2, 41, -74], [5.4, 49, -78], [7.4, 47, -75], [9.4, 50, -80], [11.2, 35, -90],
+  [12.2, 34.6, -80], [12.6, 34.6, -80], [14.6, 45.6, -80], [15.8, 46, -90], [17.2, 53, -82], [19.4, 52, -74],
 ]);
 const FROM = 0.7;
+/** The small witch: where she kneels behind the table, how large she is, how long each half of her arm is, and how far along the stick she holds it. */
+const [WITCH, LARGE, ARM, HOLDS] = [170, 1.62, 16.8, 96] as const;
 /** The window: its left and right edge, its top and its sill. */
 const [LEFT, RIGHT_EDGE, HEAD, SILL] = [-236, -118, -92, -34];
 
@@ -29,17 +34,19 @@ export const sweetsInARow: MakeOwnPage = (look) => {
   const [violet, violetDark] = [ink(0.88, 0.8, [140, 108, 184]), ink(0.9, 0.72, [104, 76, 148])];
   const [cream, brown] = [pick("#fbf3e4", "#ded3c4"), ink(0.92, 0.8, [128, 78, 58])];
   const [stick, wood, woodDark] = [pick("#d9b48a", "#b8946e"), ink(0.78, 0.6, [150, 112, 92]), ink(0.86, 0.5, [112, 82, 72])];
-  const [glove, gloveDark, sleeve] = [ink(0.86, 0.7, [98, 150, 90]), ink(0.92, 0.6, [66, 112, 70]), pick("#4a4060", "#544a74")];
+  const [glove, gloveDark, sleeve, sleeveDark, felt] = [ink(0.86, 0.7, [98, 150, 90]), ink(0.92, 0.6, [66, 112, 70]), pick("#5b4e78", "#5e5383"), pick("#4a4060", "#4a4169"), pick("#4a4060", "#544a74")];
+  const { skins, head } = people(pick);
+  const curls = pick("#c4703f", "#a65f38");
 
   const sweets: readonly (readonly [x: number, draw: (g: Pen) => void])[] = [
-    [193, (g) => oval(g, ink(0.94, 0.84, [240, 196, 74]), 0, -3.6, 4.4, 3.8)],
-    [175, (g) => {
+    [143, (g) => oval(g, ink(0.94, 0.84, [240, 196, 74]), 0, -3.6, 4.4, 3.8)],
+    [127, (g) => {
       // Candy corn, in its three colours.
       fill(g, orange, "M-6.4 -1.6Q-6.8 0 -5 0H5Q6.8 0 6.4 -1.6L1.6 -13Q0 -15 -1.6 -13Z");
       fill(g, ink(0.94, 0.84, [246, 204, 84]), "M-6.4 -1.6Q-6.8 0 -5 0H5Q6.8 0 6.4 -1.6L5 -4.6H-5Z");
       fill(g, cream, "M-3 -9.6L-1.6 -13Q0 -15 1.6 -13L3 -9.6Z");
     }],
-    [154, (g) => {
+    [108, (g) => {
       // A bear of orange jelly.
       for (const side of [-1, 1]) {
         oval(g, orange, side * 5, -22.6, 2.8);
@@ -53,7 +60,7 @@ export const sweetsInARow: MakeOwnPage = (look) => {
       oval(g, orangeDark, 0, -16.4, 2.4, 1.7);
       for (const x of [-2.8, 2.8]) oval(g, dark, x, -19, 0.8);
     }],
-    [117, (g) => {
+    [82, (g) => {
       // A muffin, and on its cream sits a bat of chocolate.
       fill(g, violet, "M-15 -15H15L11.4 0H-11.4Z");
       line(g, violetDark, 1, "M-9.4 -15L-7.4 0M-3.4 -15L-2.8 0M3.4 -15L2.8 0M9.4 -15L7.4 0");
@@ -73,18 +80,45 @@ export const sweetsInARow: MakeOwnPage = (look) => {
     fill(g, shiny, "M-18.6 -26C-18.8 -34 -15 -39.4 -9 -40.4C-13.6 -36 -15 -32 -15.4 -26.4Q-17 -24.6 -18.6 -26Z");
     oval(g, shiny, -16.4, -20.6, 1.7, 2.2, 0.2);
   };
-  /** Whoever wants to be good has to be out of reach: a stick with a crook, a glove of striped wool, and a sleeve that goes off to the right. The crook is at 0, 0. */
+  /** A stick with a crook. The crook is at 0, 0. */
   const crook = (g: Pen) => {
-    line(g, woodDark, 4.2, "M-3 9.6Q-8.4 9.4 -8.4 4Q-8 -2.4 0 -1.6Q40 3 74 3T130 11");
-    line(g, wood, 1.4, "M-9 4Q-8.6 -3 0 -2.4Q40 2 74 2T130 10");
-    g.translate(-22, 0);
-    fill(g, sleeve, "M136 -1Q180 -4 260 2V46Q186 42 134 19Z");
-    for (const [x, y] of [[137, 0], [135, 6], [134, 12], [133.4, 18]]) oval(g, violet, x, y, 4.6, 4.2);
-    fill(g, glove, "M106 -1Q112 -4 122 -3L135 -1L132 17L120 16Q108 16 105 11Q103 4 106 -1Z");
-    line(g, gloveDark, 1.7, "M121 -2.6Q119.4 6 120.6 15.4M127 -2Q125.4 6 126.4 16");
-    // Four fingers go round the stick, and the thumb lies along it.
-    for (const [x, y] of [[107, 9], [111.4, 10.4], [115.4, 11]]) line(g, gloveDark, 0.7, `M${x + 2} ${y - 8}Q${x + 3} ${y - 3} ${x + 1.4} ${y + 2.6}`);
-    line(g, glove, 5.4, "M112 -1.4Q104 -3.4 98 .4");
+    line(g, woodDark, 4.2, "M-3 9.6Q-8.4 9.4 -8.4 4Q-8 -2.4 0 -1.6Q40 2 74 0T101 1.6");
+    line(g, wood, 1.4, "M-9 4Q-8.6 -3 0 -2.4Q40 1 74 -1T101 .6");
+  };
+  type Good = { leans: number; hand: Place; gaze: Place; open: number; laughs: number; brows: number; longs: number };
+  /** Whoever wants to be good has the largest one out of reach: a small witch, who kneels behind the table. What is below its top nobody sees. */
+  const witch = (g: Pen, { leans, gaze, open, laughs, brows, longs }: Good) => {
+    fill(g, sleeve, `M${-13 + leans} -30Q${leans} -36 ${13 + leans} -30Q19 -24 19 ${TOP}H-19Q-19 -24 ${-13 + leans} -30Z`);
+    // Her other hand holds on to the table, or else it would be off after the apple. When she leans far over it slides along with her.
+    const holds = Math.min(21, 32 + leans);
+    line(g, sleeveDark, 9, `M${13 + leans} -26L${elbow([13 + leans, -26], [holds, -17], 10.6, [1, -0.4])}L${holds} -17`);
+    oval(g, violet, holds - 0.4, -16, 5, 3.4);
+    line(g, glove, 3.8, `M${holds - 4} -13.4V-9.4M${holds - 0.4} -13.6V-8.8M${holds + 3.2} -13.4V-9.4`);
+    at(g, 1.2 * leans, -33, 0.012 * leans + 0.06 * longs, LARGE, () => {
+      for (const side of [-1, 1]) for (const [x, y, size] of [[9.4, -10, 4], [11, -5, 4.2], [10, 0, 3.6]] as const) oval(g, curls, side * x, y, size);
+      head(g, { skin: skins.fair, hair: "fringe", ink: curls }, { gaze, open, laughs, brows });
+      const x = 3 * gaze[0];
+      for (const [dx, dy] of [[-5.6, -5.4], [-3.8, -4.4], [3.8, -4.4], [5.6, -5.4]] as const) oval(g, skins.fair.shade, x * 0.9 + dx, 1.7 * gaze[1] + dy, 0.45);
+      // The hat has been sat on more than once.
+      at(g, -0.4 * x, -14.4, 0.06, 1, () => {
+        fill(g, felt, "M-10.6 0C-8.4 -8 -6 -14 -2.6 -19.6C-.4 -23.4 6 -24 9.4 -18.6C6 -19.6 3.8 -17.4 5 -13C6.4 -8 9 -4 10.6 0Z");
+        line(g, sleeveDark, 0.8, "M-4.4 -13.4Q0 -11.6 4.6 -13.6");
+        fill(g, glove, "M-9.8 -1.6L-8 -6Q0 -3.4 8 -6L9.8 -1.6Q0 1 -9.8 -1.6Z");
+        fill(g, felt, "M-17 .4Q-10 -3.4 0 -1.4T17 .4Q9 4 0 3T-17 .4Z");
+      });
+    });
+  };
+  /** The arm with the stick, out of a wide sleeve; and the glove of striped wool round it. */
+  const reaches = (g: Pen, { leans, hand }: Good) => {
+    const shoulder: Place = [-13 + leans, -27];
+    const bends = elbow(shoulder, hand, ARM, [0.1, 1]);
+    const wrist = mix(bends, hand, 0.62);
+    line(g, glove, 5, `M${bends}L${hand}`);
+    line(g, sleeveDark, 10, `M${shoulder}L${bends}L${wrist}`);
+    line(g, sleeve, 8.4, `M${shoulder}L${bends}L${wrist}`);
+    oval(g, violet, ...wrist, 4.6);
+    oval(g, glove, ...hand, 4.6);
+    line(g, gloveDark, 0.8, [-2, 0.6, 3.2].map((x) => `M${hand[0] + x - 1} ${hand[1] - 3.8}q1.2 3.4 0 7`).join(""));
   };
 
   const window = (g: Pen) => {
@@ -121,27 +155,46 @@ export const sweetsInARow: MakeOwnPage = (look) => {
     if (burns) oval(g, `rgba(255,236,180,${0.4 + 0.2 * flickers})`, 3.4, -5, 1.4);
   };
 
+  /** The table, and what stands on it. */
+  const board = (g: Pen) => {
+    fill(g, wood, `M${TABLE[0]} ${TOP}H${TABLE[1]}V${TOP + 5}H${TABLE[0]}Z`);
+    line(g, woodDark, 4, `M${TABLE[0] + 14} ${TOP + 5}V1`);
+    for (const [x, draw] of sweets) at(g, x, TOP, 0, 1, () => draw(g));
+  };
+
   return {
     isInside: true,
     beside: {
       view: (g) => {
         behind(g, () => window(g));
         floor(g, [-300, 230], light ? [206, 192, 200] : [50, 44, 56]);
-        fill(g, wood, `M${TABLE[0]} ${TOP}H${TABLE[1]}V${TOP + 5}H${TABLE[0]}Z`);
-        line(g, woodDark, 4, `M${TABLE[0] + 14} ${TOP + 5}V1`);
-        for (const [x, draw] of sweets) at(g, x, TOP, 0, 1, () => draw(g));
       },
       moves: (g, seconds) => {
         const often = (times: number, late = 0) => Math.sin((seconds / 60) * TAU * times + late);
         behind(g, () => lamps(g, seconds));
         const flickers = 0.6 * often(37) + 0.4 * often(83, 1);
         shine(g, LAMP, TOP - 12, 56, 1 + 0.07 * flickers);
-        at(g, LAMP, TOP, 0, 1, () => turnip(g, flickers));
         const t = (seconds + FROM) % 20;
         const [x] = APPLE_AT(t);
         const [endX, endY] = CROOK_AT(t);
+        /** While it pushes she would rather not look; then it gets longer and longer, and there it is again. */
+        const tries = momentOf(t, [0.7, 3.2], 1, 0.3);
+        const longs = momentOf(t, [5], 6, 0.6);
+        const glad = momentOf(t, [12.8], 4, 0.4);
+        const atUs = momentOf(t, [7.2, 15.6], 1.5, 0.35);
+        // What is far away she leans over for, and to get over the top she lifts that end of the stick only.
+        const slopes = 0.21 - 0.0104 * (endY + 74) + 0.01 * often(13);
+        const [handX, handY] = [endX + HOLDS * Math.cos(slopes) - WITCH, endY + HOLDS * Math.sin(slopes)];
+        const good: Good = {
+          leans: Math.max(-13, Math.min(0, 0.76 * (handX + 25))), hand: [handX, handY],
+          gaze: [-0.95 + 0.9 * atUs, -0.25 * (1 - atUs) + 0.1], open: blinks(t, 7.6) * (1 - 0.9 * tries), laughs: 0.6 * glad, brows: 1.4 * longs - 0.8 * tries, longs,
+        };
+        at(g, WITCH, 0, 0, 1, () => witch(g, good));
+        board(g);
+        at(g, LAMP, TOP, 0, 1, () => turnip(g, flickers));
         at(g, x, TOP, 0, 1, () => apple(g));
-        at(g, endX, endY + 0.6 * often(40), 0.02 * often(13), 1, () => crook(g));
+        at(g, endX, endY, slopes, 1, () => crook(g));
+        at(g, WITCH, 0, 0, 1, () => reaches(g, good));
       },
     },
   };

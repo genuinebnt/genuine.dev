@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -12,9 +13,11 @@ import { mossGarden } from "./mossGarden";
 const [POLE, HOUSE] = [24, 14];
 const [RIDGE, RIDGE_FROM, RIDGE_TO] = [-41, 48, 118];
 /** The three on the pole: how high each hangs, how long and how thick it is, and how much it swims up and down. The smallest one hangs alone, as high as the cat sits. */
-const CARP = [[-84, 56, 15, 2.2], [-66, 37, 11, 1.8], [-47.4, 30, 8.6, 2]] as const;
+const CARP = [[-84, 56, 15, 2.2], [-66, 34, 11, 1.8], [-47.4, 30.6, 8.6, 2]] as const;
 /** Where the cat sits, at the end of the ridge, and one round of what it tries. */
 const [CAT, ROUND] = [HOUSE + RIDGE_FROM + 21, 20];
+/** How long each half of its foreleg is, and how far it creeps forward for more than that. */
+const [LEG, CREEPS] = [7.6, 9.8] as const;
 const between = (s: number, from: number, to: number, slow = 0.4) => smooth((s - from) / slow) * (1 - smooth((s - to) / slow));
 
 /** Series: a large carp, a middle one and a small one swim in the wind over the house, one for each who lives in it. The cat has counted too, and begins with the smallest. */
@@ -95,7 +98,8 @@ export const threeCarp: MakeOwnPage = (look) => {
   const cat = (g: Pen, reaches: number, slips: number, licks: number, gaze: Place, open: number, tail: number, paw: Place) => {
     const [fur, furDark, white] = [pick("#e79a4c", "#c9884b"), pick("#c97a30", "#a96c38"), pick("#fdf6ea", "#dcd2c4")];
     line(g, fur, 3.4, `M8 -1.6 C15 0 19 5 ${17 + tail} 11`);
-    at(g, 6, 0, -0.26 * reaches + 0.3 * slips, 1, () => {
+    const leans = -0.26 * reaches + 0.3 * slips;
+    at(g, 6, 0, leans, 1, () => {
       fill(g, fur, `M3 0 C5.6 -7 0 -14 -6 -15 L-12 -13 C-14 -8 -13.4 -3 -12 0 Z`);
       fill(g, white, "M-12 0 C-13.6 -4 -14 -9 -11.6 -13 C-8.6 -10 -8.4 -4 -9 0 Z");
       line(g, furDark, 1.2, "M-1.4 -11 q-1.6 1.6 -1.4 4 M1.6 -7.6 q-1.6 1.2 -1.6 3.4");
@@ -114,9 +118,13 @@ export const threeCarp: MakeOwnPage = (look) => {
       });
     });
     // The leg is the colour of the cat, and only its paw is white.
-    const from: Place = [-4 - 3 * reaches, -8];
-    line(g, fur, 3, `M${from.join(" ")} L${paw.join(" ")}`);
-    line(g, white, 3, `M${mix(from, paw, 0.8).join(" ")} L${paw.join(" ")}`);
+    // It begins at the shoulder, behind the white of the chest, and the shoulder goes with the body when that leans over.
+    const [sx, sy] = [-8.2, -9.4];
+    const from: Place = [6 + sx * Math.cos(leans) - sy * Math.sin(leans), sx * Math.sin(leans) + sy * Math.cos(leans)];
+    // When the cat licks its paw, the elbow is below, or the leg would cover its face.
+    const bends = elbow(from, paw, LEG, mix([1, 0.4], [-0.6, 1], licks));
+    line(g, fur, 3, `M${from}L${bends}L${paw}`);
+    line(g, white, 3, `M${mix(bends, paw, 0.6)}L${paw}`);
   };
 
   return {
@@ -149,10 +157,10 @@ export const threeCarp: MakeOwnPage = (look) => {
         const licks = between(s, 14, 17.4, 0.5);
         const rest: Place = [-4.6, -1.2];
         // The paw goes to where its tail has just been, and a little further.
-        const tail: Place = [POLE + 4 + long * (1 - 0.1 * gust) - CAT + 1.6 * Math.sin(s * 11), y - RIDGE + 1.4 + (1 + 2 * gust) * Math.sin(s * 11)];
+        const tail: Place = [POLE + 4 + long * (1 - 0.1 * gust) - CAT + CREEPS + 1.6 * Math.sin(s * 11), y - RIDGE + 1.4 + (1 + 2 * gust) * Math.sin(s * 11)];
         const paw = mix(mix(rest, tail, Math.min(1, reaches)), [-8, -13 + Math.sin(s * 7)], licks);
         const wiggles = Math.sin(s * 16) * between(s, 0.2, 1.5, 0.3) + Math.sin(s * 16) * between(s, 7.6, 9.2, 0.4);
-        at(g, CAT + 0.5 * wiggles, RIDGE - 1.4, 0, 1, () => cat(g, Math.min(1, reaches), slips, licks, [-(1 - licks), 0.3 * (1 - licks)], blinks(t, 6.6), 3 * Math.sin(beat * 17), paw));
+        at(g, CAT + 0.5 * wiggles - CREEPS * Math.min(1, reaches), RIDGE - 1.4, 0, 1, () => cat(g, Math.min(1, reaches), slips, licks, [-(1 - licks), 0.3 * (1 - licks)], blinks(t, 6.6), 3 * Math.sin(beat * 17), paw));
       },
     },
   };

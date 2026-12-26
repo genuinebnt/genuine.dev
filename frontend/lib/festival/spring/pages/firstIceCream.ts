@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -16,6 +17,8 @@ const TUBS = [37, 50, 63] as const;
 /** How high the child lifts its hand for the ice, seen from its feet, so that nobody has to reach down for it. */
 const LIFTED: Place = [16, -34];
 const BANNER = 116;
+/** How long each half of their arms is. */
+const ARMS = { seller: 9.4, child: 8.2 };
 /** One ice in twenty seconds. It is handed over just before a page opens: `EATS` is when each scoop has gone, and then the cone; `ASKS` is when the next three are chosen. */
 const [ROUND, EATS, CONE_EATEN, ASKS, HANDED] = [20, [3, 5.4, 7.8], 9.6, [11.6, 13.2, 14.8], 17.2] as const;
 /** The cherry trees on the other bank, and the bridge that goes over to them: its middle, half its length, and how high it swings up. */
@@ -35,6 +38,7 @@ export const firstIceCream: MakeOwnPage = (look) => {
   const mitten = { ...skins.warm, skin: pick("#4b9aa0", "#4a868c") };
   const kinds = [pick("#f29bb0", "#dd8ca2"), pick("#f6d579", "#e2c26c"), pick("#a9cf8c", "#94ba7c")] as const;
   const [cream, mint, mintDark] = [pick("#fff3dc", "#cfc4b2"), pick("#8ecbbd", "#578b83"), pick("#6fb3a5", "#47756f")];
+  const [blouse, blouseDark] = [pick("#92bddb", "#7fa5bf"), pick("#5f8fb3", "#54789a")];
   const [waffle, waffleDark] = [pick("#dba262", "#c08e59"), pick("#bb8145", "#9d7145")];
 
   /** The river, the row of cherry trees on its other bank, and the red bridge. */
@@ -131,19 +135,30 @@ export const firstIceCream: MakeOwnPage = (look) => {
     });
   };
   const seller = (g: Pen, reach: Place, gaze: Place, laughs: number, breath: number) => {
-    fill(g, pick("#ffffff", "#e9e4dc"), `M-10 10.4 C${-11 - breath * 0.4} 3 -9 -1.4 -4 -2.6 H4 C9 -1.4 ${11 + breath * 0.4} 3 10 10.4 Z`);
-    line(g, pick("#ec8a9c", "#c87886"), 2.2, "M-3 -1.6 L0 1 L3 -1.6");
+    // A blouse of blue, and white only the apron before it, or nobody would see where the arms are.
+    fill(g, blouse, `M-10 10.4 C${-11 - breath * 0.4} 3 -9 -1.4 -4 -2.6 H4 C9 -1.4 ${11 + breath * 0.4} 3 10 10.4 Z`);
+    fill(g, pick("#ffffff", "#e9e4dc"), "M-4.4 10.4 V3 H5.4 V10.4 Z");
+    line(g, pick("#ffffff", "#e9e4dc"), 1.4, "M-3.8 3.4 L-3.4 -2.4 M4.8 3.4 L3.8 -2.4");
     head(g, { skin: skins.fair, hair: "bun", ink: pick("#3a3038", "#4a4250"), glasses: pick("#7a4a44", "#6d4a48") }, { gaze, laughs });
     // A paper cap.
     fill(g, pick("#ffffff", "#efe9df"), `M${-7.6 + gaze[0]} -15 L${-6 + gaze[0]} -21 H${6 + gaze[0]} L${7.6 + gaze[0]} -15 Q${gaze[0]} -17.6 ${-7.6 + gaze[0]} -15 Z`);
-    arm(g, pick("#f3efe8", "#d9d3ca"), 5.4, skins.fair, [-6, 1], [-13, 6], reach);
+    const shoulder: Place = [-6.8, 3.6];
+    const bends = elbow(shoulder, reach, ARMS.seller, [-0.3, 1]);
+    arm(g, blouseDark, 6.6, skins.fair, shoulder, bends, reach);
+    arm(g, blouse, 5.4, skins.fair, shoulder, bends, reach);
   };
   /** The child, 48 high with its hat, and dressed for the winter that was. */
   const child = (g: Pen, hands: readonly [Place, Place], gaze: Place, mood: { laughs?: number; isMerry?: boolean; open?: number }, tongue: number, breath: number) => {
-    const [coat, coatDark] = [pick("#d8604c", "#bd5647"), pick("#b84a3a", "#9c473b")];
+    const [coat, coatDark, coatEdge] = [pick("#d8604c", "#bd5647"), pick("#b84a3a", "#9c473b"), pick("#96382b", "#79352b")];
     fill(g, pick("#4b5f92", "#566798"), "M-6 -12 H6 V-2 H.8 L0 -7 L-.8 -2 H-6 Z");
     fill(g, dark, "M-7 1 v-1.6 q.4 -2.6 3.4 -2.6 q2.8 0 3 2.6 v1.6 Z M.6 1 v-1.6 q.4 -2.6 3 -2.6 q3.6 0 4 2.6 v1.6 Z");
-    arm(g, coatDark, 6.4, mitten, [6, -22], [12, -18], hands[1]);
+    /** A sleeve with an edge all round, so that one sees it on the coat. */
+    const sleeved = (ink: string, shoulder: Place, hand: Place, bends: Place) => {
+      const bent = elbow(shoulder, hand, ARMS.child, bends);
+      arm(g, coatEdge, 7.4, mitten, shoulder, bent, hand);
+      arm(g, ink, 6, mitten, shoulder, bent, hand);
+    };
+    sleeved(coatDark, [6, -22], hands[1], [0.5, 1]);
     fill(g, coat, `M-10.6 -8.6 C${-12.8 - breath * 0.4} -16 -10 -25 -3.4 -26.4 H3.4 C10 -25 ${12.8 + breath * 0.4} -16 10.6 -8.6 Q0 -5.6 -10.6 -8.6 Z`);
     line(g, coatDark, 1, "M-11.4 -14.4 Q0 -11.6 11.4 -14.4 M-10.6 -20.4 Q0 -17.6 10.6 -20.4");
     at(g, 0, -26.6, 0.05 * gaze[0], 1.04, () => {
@@ -151,8 +166,7 @@ export const firstIceCream: MakeOwnPage = (look) => {
       if (tongue > 0.1) oval(g, pick("#e2737a", "#cc6a72"), 3 * gaze[0] + 2.4, -2.2 + 1.7 * gaze[1], 1.6, 1.8 * tongue);
     });
     line(g, pick("#fbeed8", "#d9cbb6"), 5, "M-5.8 -25 Q0 -21.8 6 -25");
-    line(g, pick("#fbeed8", "#d9cbb6"), 4.4, "M-4 -22.6 Q-6 -17 -5 -12");
-    arm(g, pick("#e2705a", "#c96452"), 6.6, mitten, [-6, -21.6], [-2, -14.6], hands[0]);
+    sleeved(pick("#ea8069", "#cf6c59"), [-6.4, -21], hands[0], [-0.6, 1]);
   };
 
   return {
@@ -185,30 +199,36 @@ export const firstIceCream: MakeOwnPage = (look) => {
         const lowers = s < 12 ? 1 : smooth((s - HANDED - 0.2) / 0.9);
         const own = mix(LIFTED, [17 - 3.4 * licks - 4 * eaten, -16.6 - 2.4 * licks - 3 * eaten], lowers);
         const over: Place = [CHILD + LIFTED[0] + 1, LIFTED[1] - 2];
-        const inside: Place = [SELLER - 14 + 4 * asks, COUNTER - 3];
+        const inside: Place = [SELLER - 16 + 0.6 * asks, COUNTER - 3 - 2.4 * asks];
         const cone: Place = [inside[0] + (over[0] - inside[0]) * gives, inside[1] + (over[1] - inside[1]) * gives - 7 * Math.sin(gives * Math.PI)];
 
         hatch(g);
         shed(g, 36, -52, 43, 0.42 + 0.02 * breath);
-        // The seller leans out with the cone, and then goes back behind the counter.
+        // The seller fills the cone at arm's length, leans out with it, and then goes back behind the counter.
         const lets = s < HANDED ? 0 : smooth((s - HANDED) / 1.2);
         const isAway = s < 10.4;
-        const stands = SELLER - (isAway ? 0 : 8 * gives * (1 - lets));
+        const stands = SELLER + 5 * asks - (isAway ? 0 : 8 * gives * (1 - lets));
         const hand: Place = isAway ? [-15, 8.6] : mix([cone[0] - stands + 1.6, cone[1] - COUNTER + 10.4], [-15, 8.6], lets);
+        g.save();
+        // What is below the counter is inside the van, the elbow too, until it comes out over the end of the counter.
+        g.clip(new Path2D(`M-60 -110H100V${COUNTER + 1}H-6V0H-60Z`));
         at(g, stands, COUNTER - 9.6, 0.02 * breath, 1, () => seller(g, hand, mix([-0.8, 0.5], [0.2 + 0.3 * which, 0.5], asks), 0.5 * between(s, 16, 23, 0.6) + 0.5 * (1 - smooth((s - 4) / 1)), breath));
+        g.restore();
         counter(g);
 
         const points: Place = [16, -27 - 1.4 * which + 0.8 * Math.sin(s * 6) * asks];
         const rest: Place = [11, -13];
         const right = mix(mix(rest, points, asks), own, Math.min(1, holds));
-        const left = mix([-9.6, -11], mix([-14, -31], [own[0] - 1.4, own[1] + 1], lowers), Math.min(1, holds));
+        // The other hand comes down beside the face and not across it.
+        const joins = mix([-14, -31], [Math.min(own[0] - 1.4, 8.6), own[1] + 1.4], lowers);
+        const left = mix([-9.6, -11], [joins[0], joins[1] + 9 * Math.sin(Math.PI * lowers)], Math.min(1, holds));
         const greets = between(s, HANDED - 0.4, 23, 0.5) + (1 - smooth((s - 1.8) / 0.5));
         const looks = mix([0.55 + 0.3 * between(s, 10, 17, 0.6), 0.4 - 0.3 * Math.min(1, greets) - 0.9 * between(s, 15.6, 16.8, 0.4)], [0.8 + 0.06 * which, -0.8], asks);
         at(g, CHILD, -0.6 * greets * Math.abs(Math.sin(beat * 60)), 0, 1, () => child(g, [left, right], looks, { laughs: Math.max(0.85 * Math.min(1, greets), 0.3 * asks), isMerry: licks > 0.6 || eaten > 0.5, open: blinks(t, 12.4) }, Math.max(licks, 0) * (0.6 + 0.4 * Math.sin(beat * 90)), breath));
         if (isHers) at(g, ...cone, 0, 1, () => ice(g, ASKS.map((when) => smooth((s - when) / 0.5)), smooth((s - 10.4) / 0.6)));
         else if (s < CONE_EATEN + 0.4 || s >= HANDED) at(g, CHILD + own[0] + 1, own[1] - 2, 0.05 * Math.sin(beat * 15), 1, () => ice(g, EATS.map((_, i) => (s >= HANDED ? 1 : 1 - smooth((s - EATS[2 - i] + 0.5) / 0.6))), s >= HANDED ? 1 : 1 - 0.96 * smooth((s - CONE_EATEN + 1.2) / 1.4)));
         // The mitten is in front of what it holds.
-        if (holds > 0.5) oval(g, mitten.skin, CHILD + own[0] + 0.4, own[1] - 1.4, 3.3, 2.9);
+        if (holds > 0.5) oval(g, mitten.skin, CHILD + right[0] + 0.4, right[1] - 1.4, 3.3, 2.9);
       },
     },
   };

@@ -1,14 +1,17 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, type Pen } from "../../look";
 import { oval } from "../../oval";
-import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import { mix, type Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietNight } from "./quietNight";
 
 /** Where she stands, where the three legs of the telescope meet, and where the child stands. */
 const [MOTHER, STAND, CHILD] = [-16, { x: 23, y: -46 }, 66];
+/** How long each half of their arms is. */
+const ARMS = { mother: 10.6, child: 6.7 };
 /** How the telescope points up, and how far its two ends are from there. */
 const [AIM, EYEPIECE, FRONT] = [-0.4, 20, 32];
 /** Where her eye belongs. */
@@ -63,8 +66,9 @@ export const capStillOn: MakeOwnPage = (look) => {
   const child = (g: Pen, says: number, hops: number, open: number) => {
     at(g, 0, -hops, 0, 1, () => {
       for (const x of [-3.4, 3.4]) { line(g, ink(0.84, 0.48, [98, 84, 128]), 4.8, `M${x} -11V-3.6`); shoes(g, x, -1, ink(0.88, 0.5, [70, 78, 112])); }
-      line(g, jacketDark, 4.8, `M6 -21Q11.4 ${-17 - 2 * says} ${9.6 + 1.6 * says} ${-11.4 - 8 * says}`);
-      oval(g, own.skin, 9.6 + 1.6 * says, -10.6 - 8 * says, 2.2);
+      const other: Place = [9.6 + 6.2 * says, -11.4 - 9 * says];
+      line(g, jacketDark, 4.8, `M6 -21L${elbow([6, -21], other, 5.6, [1, 0.3])}L${other}`);
+      oval(g, own.skin, other[0], other[1] + 0.8, 2.2);
       fill(g, jacket, "M-8 -8C-9.4 -15 -9 -21 -5 -23.6Q0 -25.4 5 -23.6C9 -21 9.4 -15 8 -8Q0 -6.4 -8 -8Z");
       line(g, jacketDark, 0.9, "M0 -24.4V-7.4");
       at(g, 0, -31.4, -0.07 * says, 0.94, () => {
@@ -97,9 +101,10 @@ export const capStillOn: MakeOwnPage = (look) => {
       warmEdge(g, -1, 10, 9.8, -1.8);
     });
     // One hand is at the small wheel, or wipes the glass.
-    const shoulder = [6 + 8 * lean * 2, -32.4 + 4 * (1 - straight)];
-    const hand = mix(mix([at0[0] + 11, at0[1] - 1], [at0[0] + 1, at0[1] - 1], wipes), [13, -20], looksUp * 0.8);
-    for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${shoulder[0] - 3} ${shoulder[1]}Q${shoulder[0] + 5} ${-21 + 2 * wipes} ${hand[0] - 1.4} ${hand[1] + 1.8 - 0.8 * wipes}`);
+    const shoulder: Place = [5.4 * Math.cos(lean) + 19.4 * Math.sin(lean), -15 + 5.4 * Math.sin(lean) - 19.4 * Math.cos(lean)];
+    const hand = mix(mix([at0[0] + 8.4, at0[1] - 1], [at0[0] + 1, at0[1] - 1], wipes), [13, -20], looksUp * 0.8);
+    const bends = elbow(shoulder, hand, ARMS.mother, [0.1, 1]);
+    for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${shoulder}L${bends}L${mix(bends, hand, 0.84)}`);
     at(g, hand[0], hand[1], twist * turns, 1, () => {
       if (wipes > 0) duster(g, wipes, twist);
       oval(g, own.skin, 0, 0, 2.9, 2.6);
@@ -142,12 +147,14 @@ export const capStillOn: MakeOwnPage = (look) => {
         const hops = 3.4 * Math.abs(often(75)) * momentOf(since, [16, 25], 2.4, 0.3);
         at(g, CHILD, 0, treads, 1, () => {
           child(g, says, hops, blinks(t, 12));
-          // Its finger is almost at the cap.
-          const tip = [STAND.x + (FRONT + 3) * Math.cos(AIM) - CHILD + 1, STAND.y - 3.4 + (FRONT + 3) * Math.sin(AIM) + 13];
-          const hand = mix([-12, -13], tip, says);
-          for (const [colour, wide] of [[jacketDark, 5.6], [jacket, 4.6]] as const) line(g, colour, wide, `M-5.4 ${-21 - hops}Q${-12 - 3 * says} ${-20 - 5 * says - hops} ${hand[0] + 0.8} ${hand[1] + 1.6 - hops}`);
-          oval(g, own.skin, hand[0], hand[1] - hops, 2.3);
-          line(g, own.skin, 1.6, `M${hand[0]} ${hand[1] - hops}l${-0.6 * says} ${-4 * says}`);
+          // It shows the cap, which it is far too small to get at; in between the arm hangs down.
+          const shoulder: Place = [-5.4, -21 - hops];
+          const [handX, handY] = mix([-10.4, -9.8], [-13.2, -31.4], says);
+          const hand: Place = [handX, handY - hops];
+          const bends = elbow(shoulder, hand, ARMS.child, [-1, 0.3]);
+          for (const [colour, wide] of [[jacketDark, 5.6], [jacket, 4.6]] as const) line(g, colour, wide, `M${shoulder}L${bends}L${mix(bends, hand, 0.8)}`);
+          oval(g, own.skin, ...hand, 2.3);
+          for (const x of [-1.2, 0, 1.2]) line(g, own.skin, 1.5, `M${hand}l${x * says} ${-3.8 * says}`);
         });
       },
     },

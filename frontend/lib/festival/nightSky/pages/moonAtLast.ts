@@ -23,6 +23,7 @@ export const moonAtLast: MakeOwnPage = (look) => {
   const [own, asleep] = [skinOf("dark"), skinOf("fair")];
   const [black, ginger] = [hairOf([52, 44, 50]), hairOf([204, 116, 62])];
   const bagOf = (colour: Rgb) => ({ bag: ink(0.92, 0.7, colour), deep: ink(0.94, 0.54, colour.map((v) => v * 0.76)), soft: ink(0.7, 0.56, colour) });
+  const snoring = ink(0.92, 0.5, [92, 42, 50]);
   const [orange, blue] = [bagOf([238, 118, 52]), bagOf([96, 128, 172])];
 
   /** Somebody in a sleeping bag, 92 long, on the back, the head raised a little: the hood is round the face, and at the other end two toes stand up. */
@@ -118,7 +119,7 @@ export const moonAtLast: MakeOwnPage = (look) => {
           oval(g, ginger, 0, -3, 10.6, 9.8);
           const { x, mouth } = face(g, asleep, ginger, { turn: 0.25, open: 0, down: 0.3, lift: 0.3 + 0.6 * breath(0), smile: 0 });
           fill(g, ginger, "M-9 -.6C-10 -10 10 -10 9 -.6Q6 -5.6 1 -5Q-4 -4.4 -5 -5.6Q-8 -4 -9 -.6Z");
-          oval(g, ink(0.9, 0.6, [150, 62, 66]), x, mouth + 0.8, 1.9 + 0.9 * breath(0), 1.2 + 1.7 * breath(0));
+          oval(g, snoring, x, mouth + 1.2, 1.5 + 0.6 * breath(0), 0.8 + 1.4 * breath(0));
         })));
         snores(SNORES, 0, 1);
         // The other one lifts its head and looks over there. Nothing yet.
@@ -128,7 +129,7 @@ export const moonAtLast: MakeOwnPage = (look) => {
         at(g, WAKES.x, WAKES.y, 0, 1, () => bag(g, orange, 1.4 * breath(1.7) * (1 - awake) + 1.6 * sighs, 0, () => at(g, -1.4, -2.2 * awake, -0.2 - 0.12 * looks, 1, () => {
           oval(g, black, 0, -3, 10.8, 9.8);
           const { x, mouth } = face(g, own, black, { turn: 0.3 - 1.2 * looks, down: 0.3 - 1.3 * looks, open: smooth((awake - 0.3) / 0.3) * (0.7 + 0.3 * looks), lift: 0.2 + 1.2 * looks, smile: 0.4 - 1.2 * looks, r: 1.6 });
-          if (awake < 0.9) oval(g, ink(0.9, 0.6, [150, 62, 66]), x, mouth + 0.4, (1.4 + 0.5 * breath(1.7)) * (1 - awake), (0.9 + 1.2 * breath(1.7)) * (1 - awake));
+          if (awake < 0.9) oval(g, snoring, x, mouth + 0.8, (1.4 + 0.5 * breath(1.7)) * (1 - awake), (0.9 + 1.2 * breath(1.7)) * (1 - awake));
           fill(g, black, "M-9.4 -1C-10.4 -10.6 10.4 -10.6 9.4 -1Q7 -6.4 0 -6.8Q-7 -6.4 -9.4 -1Z");
         })));
         snores(lies, 0.5, 1 - awake);

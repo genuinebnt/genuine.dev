@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -10,13 +11,17 @@ import { inJapan, type FarTree } from "./japan";
 import { mossGarden } from "./mossGarden";
 
 /** Where the two stand, the one behind the hedge and the one before it; how high the hedge is; and the box for what has been given. */
-const [BEHIND, BEFORE, HEDGE, BOX] = [66, 10, -47, -36];
+const [BEHIND, BEFORE, HEDGE, BOX] = [66, 18.6, -47, -30];
+/** How long each half of their arms is. What is further away than both halves, one has to go to. */
+const ARM = 12.2;
 /** From the lantern at its right to where it bends down at the left. */
 const [HEDGE_FROM, HEDGE_TO, LANTERN] = [-22, 98, 109];
 /** One pot in twenty seconds: when it is taken, when it stands in the box, and when the next one comes up. */
 const [ROUND, TAKEN, DOWN, NEXT] = [20, 4.4, 9.4, 15.4];
 /** One cherry tree looks over the neighbours' roofs. */
 const TREES: readonly FarTree[] = [[-262, 1.08]];
+/** How far the one before it has to go to the box. */
+const STEPS = 18.6;
 const between = (s: number, from: number, to: number, slow = 0.5) => smooth((s - from) / slow) * (1 - smooth((s - to) / slow));
 
 /** Guestbook: the first word over the hedge after the winter. One sees no more than a hat and two eyes, and a pot with something green in it comes across. */
@@ -102,19 +107,23 @@ export const overTheHedge: MakeOwnPage = (look) => {
     line(g, pick("#c3594c", "#a64f45"), 2.4, `M${x - 8.6} ${y - 2.4} Q${x} ${y - 0.6} ${x + 8.6} ${y - 2.4}`);
   };
   /** The one with the beard, 64 high, in the old jacket for the garden, a towel round the neck. */
-  const old = (g: Pen, hands: readonly [Place, Place], gaze: Place, laughs: number, isMerry: boolean, bends: number, breath: number) => {
+  const old = (g: Pen, hands: readonly [Place, Place], gaze: Place, laughs: number, isMerry: boolean, bends: number, breath: number, walks: number) => {
+    const reach = (g: Pen, ink: string, wide: number, shoulder: Place, hand: Place, side: Place) => arm(g, ink, wide, skins.fair, shoulder, elbow(shoulder, hand, ARM, side), hand);
     const [cotton, cottonDark] = [pick("#4f6b9c", "#56709b"), pick("#3f5783", "#465d85")];
-    fill(g, pick("#8a7a66", "#75695c"), "M-7 -20 H7 L6.4 -2 H1 L0 -12 L-1.2 -2 H-6.6 Z");
-    fill(g, pick("#5f8a5b", "#527452"), "M-8.6 1 V-9 H-1 V1 Z M.8 1 V-9 H8.4 V1 Z M-9.6 1 q0 -3 3 -3.4 l5 0 V1 Z M8.4 1 h2.4 q0 -3 -3 -3.4 Z");
+    // `walks` goes round once with every two steps.
+    for (const side of [-1, 1]) at(g, 2.6 * Math.sin(walks) * side, Math.min(0, 2.4 * Math.cos(walks) * side) * Math.abs(Math.sin(walks / 2 + 0.001)), 0, 1, () => {
+      fill(g, pick("#8a7a66", "#75695c"), side < 0 ? "M-7 -20 H1 L0 -12 L-1.2 -2 H-6.6 Z" : "M-1 -20 H7 L6.4 -2 H1 L0 -12 Z");
+      fill(g, pick("#5f8a5b", "#527452"), side < 0 ? "M-8.6 1 V-9 H-1 V1 Z M-9.6 1 q0 -3 3 -3.4 l5 0 V1 Z" : "M.8 1 V-9 H8.4 V1 Z M8.4 1 h2.4 q0 -3 -3 -3.4 Z");
+    });
     at(g, 0, -20, bends, 1, () => at(g, 0, 20, 0, 1, () => {
       const turned = ([x, y]: Place): Place => [x * Math.cos(bends) + (y + 20) * Math.sin(bends), -20 - x * Math.sin(bends) + (y + 20) * Math.cos(bends)];
-      arm(g, cottonDark, 6.4, skins.fair, [5, -41], [12, -34], turned(hands[1]));
+      reach(g, cottonDark, 6.4, [5, -41], turned(hands[1]), [0.6, 1]);
       fill(g, cotton, `M-10.4 -15 C${-11.8 - breath * 0.4} -28 -10.4 -42 -4 -45.8 H4 C10.4 -42 ${11.8 + breath * 0.4} -28 10.4 -15 Q0 -12.4 -10.4 -15 Z`);
       line(g, cottonDark, 1.2, "M-3 -46 L2.4 -31 V-14 M6 -44 L-2 -28 M2.4 -24 l5 2.6 M2.4 -24 l4 -2");
       at(g, 0, -47.4, 0.05 * gaze[0], 1, () => head(g, { skin: skins.fair, hair: "short", ink: pick("#d9d6d2", "#b9b6b6"), beard: pick("#efece7", "#cfccca") }, { gaze, laughs, isMerry }));
       line(g, pick("#fffdf8", "#dcd6cc"), 4, "M-6 -45.6 Q0 -41.6 6.4 -45.6 M5 -44 L6.6 -34");
       line(g, pick("#7fa6cc", "#6d8fb0"), 1.2, "M4.7 -36.4 l3.7 -.4");
-      arm(g, pick("#6480b2", "#637ea9"), 6.6, skins.fair, [-6, -40.4], [-1, -31], turned(hands[0]));
+      reach(g, pick("#6480b2", "#637ea9"), 6.6, [-6, -40.4], turned(hands[0]), [-0.3, 1]);
     }));
   };
 
@@ -139,10 +148,13 @@ export const overTheHedge: MakeOwnPage = (look) => {
         const thanks = between(s, DOWN + 1.6, NEXT - 0.4, 0.7);
 
         // Over the hedge, to him; a good look at it; and then into the box with it.
-        const offered: Place = [BEHIND - 30 - 5 * between(s, 1, NEXT - 2, 1.6), HEDGE - 13 + 34 * (1 - Math.min(1, s < TAKEN + 1 ? 1 : smooth((s - NEXT) / 1.8))) + 0.6 * breath];
-        const held: Place = [BEFORE + 13, -36];
-        const boxed: Place = [BOX + 5, -1];
-        const overBox: Place = [BOX + 7, -34];
+        const offered: Place = [BEHIND - 26 - 2.2 * between(s, 1, NEXT - 2, 1.6), HEDGE - 13 + 34 * (1 - Math.min(1, s < TAKEN + 1 ? 1 : smooth((s - NEXT) / 1.8))) + 0.6 * breath];
+        // He goes over to the box with it, for nobody has arms as long as that.
+        const over = between(s, TAKEN + 1.8, DOWN + 0.8, 1.6);
+        const stands = BEFORE - STEPS * over;
+        const held: Place = [stands + 13, -36];
+        const boxed: Place = [BOX + 11, -1];
+        const overBox: Place = [BOX + 12, -34];
         const where = s >= NEXT ? offered : mix(mix(mix(offered, held, has), overBox, smooth((s - DOWN + 2.6) / 1.4)), boxed, smooth((s - DOWN + 1.2) / 1.1));
         const isOver = s < TAKEN || s >= NEXT;
         const isInBox = s > DOWN - 1.2 && s < NEXT;
@@ -155,7 +167,11 @@ export const overTheHedge: MakeOwnPage = (look) => {
         const bobs = 0.8 * breath + 2.2 * thanks * Math.abs(Math.sin((s - DOWN) * 2.6)) - 26 * between(s, NEXT - 2.4, NEXT - 1.2, 0.8);
         at(g, BEHIND, HEDGE + 1.6 - bobs, 0, 1, () => neighbour(g, [-0.9, 0.3 - 0.5 * thanks], blinks(t, 6.4), thanks > 0.5 || (s > 2 && s < TAKEN), 3 * thanks));
         const palm = mix([BEHIND - 18, HEDGE + 16], [offered[0], offered[1] + 6], gives);
-        for (const dx of [5, -1]) line(g, dx > 0 ? pick("#4a7f9c", "#4a7189") : pick("#5b93b0", "#58829a"), 5.8, `M${BEHIND - 12 + dx} ${HEDGE + 8} Q${BEHIND - 20 + dx} ${HEDGE - 1} ${palm[0] + dx + 6} ${palm[1] + 1}`);
+        for (const [from, to, ink] of [[-8, 5, pick("#4a7f9c", "#4a7189")], [-14, -5, pick("#5b93b0", "#58829a")]] as const) {
+          const [shoulder, hand]: readonly Place[] = [[BEHIND + from, HEDGE + 8], [palm[0] + to, palm[1]]];
+          const bends = elbow(shoulder, hand, ARM, [-0.4, 1]);
+          line(g, ink, 5.8, `M${shoulder}L${bends}L${mix(bends, hand, 0.8)}`);
+        }
         if (isOver) drawPot();
         for (const dx of [5, -5]) oval(g, skins.tan.skin, palm[0] + dx, palm[1], 2.8, 2.6);
         hedge(g);
@@ -163,13 +179,13 @@ export const overTheHedge: MakeOwnPage = (look) => {
         box(g, false);
         for (const [x, lean] of [[-12, -0.6], [-2, 0.7]] as const) at(g, BOX + x, -17, 0, 0.94, () => pot(g, lean + 0.5 * Math.sin(beat * 12 + x)));
 
-        const reach: readonly [Place, Place] = [[where[0] - BEFORE - 6, Math.min(-16, where[1] + 6)], [where[0] - BEFORE + 5, Math.min(-16, where[1] + 7)]];
+        const reach: readonly [Place, Place] = [[where[0] - stands - 6, Math.min(-19.6, where[1] + 6)], [where[0] - stands + 5, Math.min(-19.6, where[1] + 7)]];
         const down: readonly [Place, Place] = [[-9, -21], [11, -21]];
         const waving: Place = [17, -52 + 2 * Math.sin(s * 9)];
         const busy = Math.min(1, takes);
         const gaze: Place = [0.9 - 1.7 * puts - 0.2 * has * (1 - puts) * (1 - thanks) * (s < NEXT ? 1 : 0), -0.3 + 0.9 * has * (s < NEXT ? 1 : 0) * (1 - thanks) * (1 - smooth((s - DOWN - 0.6) / 0.6))];
         if (isInBox) drawPot();
-        at(g, BEFORE, 0, 0, 1, () => old(g, [mix(down[0], reach[0], busy), mix(mix(down[1], reach[1], busy), waving, thanks)], gaze, 0.7 * Math.max(between(s, -1, 2, 0.6), smooth((s - 18) / 1.4), thanks), s > TAKEN + 0.6 && s < DOWN - 2, -0.3 * puts, breath));
+        at(g, stands, 0, 0, 1, () => old(g, [mix(down[0], reach[0], busy), mix(mix(down[1], reach[1], busy), waving, thanks)], gaze, 0.7 * Math.max(between(s, -1, 2, 0.6), smooth((s - 18) / 1.4), thanks), s > TAKEN + 0.6 && s < DOWN - 2, -0.4 * puts, breath, over * TAU * 1.5));
         if (!isInBox && !isOver) drawPot();
         box(g, true);
       },

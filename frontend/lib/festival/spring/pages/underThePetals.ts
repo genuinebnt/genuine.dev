@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -10,15 +11,18 @@ import { mossGarden } from "./mossGarden";
 
 /** The one tree, and where its paper lantern hangs. */
 const [TREE, LANTERN] = [142, 50];
-/** The head of the sleeper on its pillow, the middle of the belly, and the foot with the hole in its sock. */
-const [HEAD, BELLY, FOOT] = [74, 30, -44];
+/** The sleeper: the chin and how far the head lies back, the middle of the belly, and where the two feet are, one on the ground and one over the knee. */
+const [CHIN, BACK, BELLY] = [{ x: 65, y: -23 }, 0.92, 35];
+const [LOW, HIGH] = [{ knee: [-7, -28], foot: [-19, -4] }, { knee: [3, -36.4], foot: [-26, -29.4] }] as const;
+/** How long each half of the arm is. */
+const ARM = 13;
 /** One breath takes this long. In the minute there is one that is deeper than all the others: when it is drawn, and when it comes out again. */
 const [BREATH, DRAWN, BLOWN] = [5, 51.6, 54.6];
 /** The page opens when there is a good deal on top already. */
 const OPENS = 34;
-const PETALS = 30;
-/** Only three of them come down on the hat, each to a place of its own, or they would look like eyes: on its crown, at the back of its brim, and half over the edge. How they lie is said by x, y and a turn. */
-const ON_HAT = [[70, -31.4, -0.2], [86, -19.8, 0.24], [59.4, -16.6, 1.1]] as const;
+const PETALS = 14;
+/** Two of them come down on the hat, one on its crown and one on its brim. How they lie is said by x, y and a turn, counted from the chin. */
+const ON_HAT = [[4, -20.4, 0.5], [12, -8.4, 0.9]] as const;
 /** Far away the railway: how high it runs, and where the tunnel begins. */
 const [RAILS, TUNNEL] = [-13, -92];
 
@@ -27,14 +31,14 @@ export const underThePetals: MakeOwnPage = (look) => {
   const { light } = look;
   const { garden, pick, warm, petal, blossom, lamp, pinks } = mossGarden(look);
   const { burns } = lamplight(look, warm);
-  const { skins, dark, mouthInk } = people(pick);
+  const { skins, head } = people(pick);
   const far = farAway(look, { day: [98, 120, 134], night: [150, 172, 196] });
   const { pale, near, hint, window, behind } = far;
   const { woodDark } = inJapan(look, far);
-  const { skin, shade, blush } = skins.warm;
-  const [shirt, shirtDark] = [pick("#8fb4d0", "#6f93ae"), pick("#6f98b8", "#587a94")];
-  const [wool, woolDark] = [pick("#e0b566", "#b8965c"), pick("#c49747", "#9b7d4a")];
-  const [trousers, trousersDark] = [pick("#5b6274", "#5a6278"), pick("#4a5062", "#4a5166")];
+  const { skin, shade } = skins.warm;
+  const [shirt, shirtDark, shirtEdge] = [pick("#9cc0da", "#7599b4"), pick("#7ba4c4", "#5f829c"), pick("#5a83a4", "#46647c")];
+  const [straw, bag, bagDark] = [pick("#c49747", "#9b7d4a"), pick("#c08a62", "#94704f"), pick("#98684a", "#74543f")];
+  const [trousers, trousersDark, trousersEdge] = [pick("#646c82", "#5f6880"), pick("#4f566a", "#4c546a"), pick("#3d4356", "#363d50")];
   const [felt, feltDark] = [pick("#6f8a5c", "#617a54"), pick("#4f6a42", "#48603f")];
   const [sock, bark] = [pick("#f3efe6", "#d2ccc1"), pick("#8a6456", "#6f5650")];
 
@@ -88,60 +92,65 @@ export const underThePetals: MakeOwnPage = (look) => {
   /** Straw sandals, side by side, as they stand before a door. */
   const sandals = (g: Pen) => {
     for (const x of [-78, -66]) {
-      fill(g, woolDark, `M${x - 5.4} 1 V-1.6 H${x + 5.4} V1 Z`);
+      fill(g, straw, `M${x - 5.4} 1 V-1.6 H${x + 5.4} V1 Z`);
       line(g, pick("#c3594c", "#a64f45"), 1.5, `M${x - 3} -1.6 Q${x} -6 ${x + 3} -1.6`);
     }
   };
 
   /** How high the sleeper is at x while breathing in, `full` from 0 to 1: that is where the petals lie. */
   const over = (x: number, full: number) => {
-    if (x > 4) return -14 - (10 + 5 * full) * Math.sin((Math.PI * (x - 2)) / 58) ** 0.8;
-    if (x > -20) return -28 + Math.abs(x + 8) * 0.9;
-    return -8;
+    if (x < 10) return HIGH.foot[1] - 5 + ((x - HIGH.foot[0]) / (HIGH.knee[0] - HIGH.foot[0])) * (HIGH.knee[1] - HIGH.foot[1]);
+    const u = (x - 18) / 38;
+    return -17 * (1 - u) ** 3 - 3 * (22 + 4 * full) * (1 - u) ** 2 * u - 3 * (28 + 4 * full) * (1 - u) * u ** 2 - 27 * u ** 3;
   };
-  /** Large, on the back, one knee up, a woollen band round the belly to keep it warm, and the hat on the face. */
+  /** Where a point of the head is, that is counted from its chin. */
+  const onHead = (x: number, y: number): Place => [CHIN.x + x * Math.cos(BACK) - y * Math.sin(BACK), CHIN.y + x * Math.sin(BACK) + y * Math.cos(BACK)];
+  const sleeve = (g: Pen, colour: string, edge: string, wide: number, path: string) => {
+    line(g, edge, wide + 1.2, path);
+    line(g, colour, wide, path);
+  };
+  /** Comfortably on the back, the head on the bag: one knee is up and the other leg lies over it, the hands are folded on the belly, and the hat is over the eyes. */
   const sleeper = (g: Pen, full: number, hat: number, tips: number, toe: number, blows: number) => {
-    // What was a jacket is a pillow.
-    fill(g, trousersDark, `M${HEAD - 12} 1 C${HEAD - 16} -5 ${HEAD - 8} -8 ${HEAD} -7 C${HEAD + 12} -9 ${HEAD + 22} -5 ${HEAD + 17} 1 Z`);
-    line(g, trousers, 1.2, `M${HEAD - 8} -3 Q${HEAD + 4} -6 ${HEAD + 14} -2.4`);
-    line(g, trousersDark, 9, "M10 -7 L-8 -23 L-18 -5");
-    fill(g, sock, "M-22 1 V-6 h8 l1 2.6 q0 4 -3 4.4 Z");
-    line(g, trousers, 10, `M12 -6 L${FOOT + 12} -5`);
-    // Out of the sock looks a toe.
-    fill(g, sock, `M${FOOT + 8} -10 V.6 H${FOOT + 1} C${FOOT - 4} .6 ${FOOT - 4} -14 ${FOOT} -16 C${FOOT + 4} -17 ${FOOT + 5} -12 ${FOOT + 8} -10 Z`);
-    at(g, FOOT + 0.4, -13.4, toe, 1, () => oval(g, skin, 0, -2.4, 2.2, 3));
-    // Of the face one sees no more than the ear, but for the one moment when the hat is in the air.
-    fill(g, shade, `M${HEAD - 16} -4 h10 v-9 h-10 Z`);
-    oval(g, skin, HEAD, -13, 11, 9.6);
-    oval(g, skin, HEAD - 3.4, -22.6, 1.8, 2.2);
-    oval(g, blush, HEAD - 3, -16, 2, 1.5);
-    line(g, dark, 1.1, `M${HEAD - 0.6} -19.6 q1.6 1.4 3 .2`);
-    oval(g, mouthInk, HEAD - 8.6, -18.4, 1.2 + 0.4 * blows, 1 + 0.9 * blows, -0.7);
-    fill(g, pick("#6d6266", "#6b6167"), `M${HEAD + 2} -22.4 C${HEAD + 12} -23 ${HEAD + 14} -8 ${HEAD + 6} -4 C${HEAD + 2} -4 ${HEAD + 4} -10 ${HEAD + 1} -14 Z`);
-    oval(g, skin, HEAD + 1.4, -10.6, 2.2, 3);
-    line(g, shade, 0.8, `M${HEAD + 1} -12 q1.6 1 .4 3`);
-    const top = -24 - 5 * full;
-    const body = `M4 1 C0 -6 2 -13 9 -16 C16 ${top - 1} 24 ${top - 1.4} 32 ${top - 0.6} C44 ${top + 1} 52 -17 61 -14 C66 -10 66 -2 63 1 Z`;
+    fill(g, bagDark, "M66 1 C62 -8 64 -22 72 -24 H92 C100 -22 101 -8 98 1 Z");
+    fill(g, bag, "M68 1 C65 -8 67 -20 74 -22 H90 C95 -20 96 -8 94 1 Z");
+    line(g, bagDark, 1.4, "M74 -9 H92 M78 -9 V-4 H88 V-9");
+    sleeve(g, trousersDark, trousersEdge, 8.6, `M20 -8 L${LOW.knee} L${LOW.foot[0] + 1.6} ${LOW.foot[1] - 3}`);
+    fill(g, sock, "M-15 1 Q-12.4 0 -12.8 -4 L-13.4 -7.6 L-20.8 -8.6 Q-22 -4 -29 -3.2 Q-32 -1.6 -30 1 Z");
+    sleeve(g, trousers, trousersEdge, 9.4, `M20 -9 L${HIGH.knee} L${HIGH.foot[0] + 3} ${HIGH.foot[1] - 0.8}`);
+    // Out of the sock that is in the air looks a toe.
+    at(g, ...HIGH.foot, -0.2 + toe, 1, () => {
+      fill(g, sock, "M4 -5.6 V4.6 H-3 C-8 4.6 -8.6 -8 -5.4 -13 C-2.6 -15.4 0 -12.4 -1 -6 Z");
+      oval(g, skin, -4.4, -13.4, 2.1, 2.9);
+    });
+    const top = over(BELLY, full);
+    // The sleeve on the far side comes over the chest.
+    const hands: Place = [BELLY, top - 0.6];
+    sleeve(g, shirtDark, shirtEdge, 5.6, `M57 -23.6 L48 ${-27 - 2 * full} L${hands[0] + 3} ${hands[1] - 0.8}`);
+    const body = `M14 1 C9 -4 11 -14 18 -17 C${18 + 38 / 3} ${-22 - 4 * full} ${18 + 76 / 3} ${-28 - 4 * full} 56 -27 C66 -27 71 -20 70 -12 L68 1 Z`;
     fill(g, shirt, body);
-    g.save();
-    g.clip(new Path2D(body));
-    fill(g, wool, `M11 4 C6 -10 8 -30 14 -34 H46 C42 -24 42 -8 47 4 Z`);
-    line(g, woolDark, 1, `M17 -34 Q11 -14 15 4 M23 -34 Q18 -14 21 4 M29 -34 Q25 -14 28 4 M35 -34 Q32 -14 35 4 M41 -34 Q38 -14 41 4`);
-    g.restore();
-    // One hand on the belly goes up and down with it.
-    line(g, shirtDark, 7, `M58 -10 L47 -5 L${BELLY + 9} ${top + 7}`);
-    oval(g, skin, BELLY + 5, top + 4, 3.6, 3);
-    at(g, HEAD + 10, -17 - hat, 0.05 + tips, 1, () => {
-      fill(g, felt, "M-23 -1.6 C-24 -14 -18 -14 -12 -12 C-6 -14.6 2 -13 1 -1.6 Z");
-      fill(g, feltDark, "M-23.4 -5 H1.2 V-1 H-23.4 Z M-30 -.6 Q-11 -4 9 -.6 Q-11 2.6 -30 -.6 Z");
+    // The belt, and the buttons down the middle.
+    line(g, trousersEdge, 2.4, "M18.4 -15.6 Q14.6 -8 17 0");
+    line(g, shirtEdge, 0.9, `M63 -24 Q58 -23 56 -26`);
+    oval(g, skin, hands[0] + 2.4, hands[1] - 0.4, 3.4, 2.7, -0.2);
+    const near: Place = [59, -16.4];
+    sleeve(g, shirtDark, shirtEdge, 6.6, `M${near} L${elbow(near, [hands[0] + 2, hands[1] + 3.4], ARM, [0, 1])} L${hands[0] + 2} ${hands[1] + 3.4}`);
+    oval(g, skin, hands[0] - 0.6, hands[1] + 1.6, 3.6, 3, -0.5);
+    line(g, shade, 0.7, `M${hands[0] - 3.6} ${hands[1] + 0.4} q1.4 .2 2.2 1.4 M${hands[0] - 2.2} ${hands[1] - 1.2} q1.4 .4 2 1.6`);
+    at(g, CHIN.x, CHIN.y, BACK, 1.06, () => {
+      head(g, { skin: skins.warm, hair: "short", ink: pick("#6d6266", "#6b6167") }, { isMerry: true, laughs: 0.1 + 0.3 * tips, says: blows });
+      at(g, 0, -7.4 - hat, 0.12 * tips, 1, () => {
+        fill(g, felt, "M-10.4 0 C-11.6 -13 -7 -17 -3 -14.6 Q0 -13 3 -14.6 C7 -17 11.6 -13 10.4 0 Z");
+        line(g, feltDark, 2.2, "M-10 -4.4 Q0 -2.6 10 -4.4");
+        fill(g, feltDark, "M-15.2 -2 C-14 -4 14 -4 15.2 -2 C15.6 .6 8 1.7 0 1.7 C-8 1.7 -15.6 .6 -15.2 -2 Z");
+      });
     });
   };
 
   const places = Array.from({ length: PETALS }, (_, i) => {
-    const onHat = i % 10 === 5 ? ON_HAT[(i - 5) / 10] : undefined;
-    // Most of the others where there is most of the sleeper.
-    const [x, high] = [onHat ? onHat[0] : i % 6 === 2 ? -36 + q() * 30 : 8 + q() * 46, onHat?.[1]];
-    return { x, high, lands: 1.4 + (i / PETALS) * (DRAWN - 4) + q() * 0.8, from: x + 16 + q() * 26, turn: onHat ? onHat[2] : (q() - 0.5) * 1.4, long: 4.6 + q() * 1.6, deep: q() * 4 };
+    const onHat = i % 7 === 3 ? ON_HAT[(i - 3) / 7] : undefined;
+    // The others lie on the chest, in the lap and on the leg that is over the knee, and none on the hands.
+    const x = onHat ? onHead(onHat[0], onHat[1])[0] : i % 4 === 2 ? -20 + q() * 20 : i % 2 ? 21 + q() * 7 : 44 + q() * 11;
+    return { x, onHat, lands: 1.4 + (i / PETALS) * (DRAWN - 4) + q() * 0.8, from: x + 16 + q() * 26, turn: onHat ? onHat[2] : (q() - 0.5) * 1.4, long: 4.6 + q() * 1.6, deep: q() * 4 };
   });
 
   return {
@@ -169,12 +178,12 @@ export const underThePetals: MakeOwnPage = (look) => {
         const hat = 1.4 * calm * smooth((p - 0.46) / 0.2) * (1 - smooth((p - 0.8) / 0.2)) + 17 * blows - 0.8 * deep;
         sleeper(g, full, hat, 0.12 * hat * 0.2 + 0.5 * blows, 0.24 * Math.sin(s * 5) * smooth((s % 20) - 6) * (1 - smooth((s % 20) - 9)), blows);
 
-        for (const { x, high, lands, from, turn, long, deep: lies } of places) {
+        for (const { x, onHat, lands, from, turn, long, deep: lies } of places) {
           // It comes down out of the tree, lies there, and is blown away with all the others.
           const falls = Math.min(1, Math.max(0, (s - lands + 2.6) / 2.6));
           const gone = Math.max(0, s - BLOWN - 0.1 - lies * 0.04);
           if (falls <= 0 || gone > 2.6) continue;
-          const y = high === undefined ? over(x, full) + lies * (x < -18 ? 0.3 : 0.9) : high - hat;
+          const y = onHat ? onHead(onHat[0], onHat[1] - hat)[1] : over(x, full) + 0.3 * lies;
           const up = 1 - Math.exp(-gone * 2);
           const place: Place = [from + (x - from) * falls + 7 * Math.sin(falls * 9 + lies) * (1 - falls) + (x - BELLY - 20) * 0.5 * up - 12 * gone, -60 + (y + 60) * falls - (24 + 7 * lies) * up + 5 * gone * gone];
           g.globalAlpha = smooth(falls * 6) * (1 - smooth((gone - 1.4) / 1.2));

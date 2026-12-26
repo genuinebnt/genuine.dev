@@ -1,4 +1,5 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, smooth } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
@@ -14,6 +15,8 @@ const LETTERS = [[-13, "A"], [-1, "B"], [47, "Y"], [59, "Z"]] as const;
 /** Seconds of every twenty at which she jumps up and comes down again, as heavy as she can. */
 const JUMPS = [2.6, 4.2, 5.8];
 const LONG = 0.7;
+/** How long each half of her arms is. */
+const ARM = 10.4;
 
 /** Glossary: the thickest dictionary in the house. One can look up words in it, and one can press leaves in it, if somebody sits on it who is heavy enough. */
 export const pressedFlat: MakeOwnPage = (look) => {
@@ -102,7 +105,8 @@ export const pressedFlat: MakeOwnPage = (look) => {
           line(g, dressDark, 0.9, "M-5 -3Q-4.4 -8 -3 -11M5 -3Q4.4 -8 3 -11");
           // She holds on to the edge, or throws both arms up.
           for (const side of [-1, 1]) {
-            const [ex, ey, hx, hy] = mix([side * 14.6, -10, side * 13.4, 0.4], [side * 15, -21, side * 19.4, -29], throws);
+            const [hx, hy] = mix([side * 13.4, 0.4], [side * 18.4, -32.4], throws);
+            const [ex, ey] = elbow([side * 6, -18.4], [hx, hy], ARM, [side, 0.4]);
             const [wx, wy] = [hx + (ex - hx) * 0.2, hy + (ey - hy) * 0.2];
             line(g, dressDark, 5.4, `M${side * 6} -18.4L${ex} ${ey}L${wx} ${wy}`);
             line(g, dress, 4.4, `M${side * 6} -18.4L${ex} ${ey}L${wx} ${wy}`);

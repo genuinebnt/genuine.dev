@@ -54,8 +54,12 @@ export const foilLetters: MakeOwnPage = (look) => {
     const r = 3.4 + 2.6 * puffs;
     fill(g, pick("#e6a48c", "#c98a76"), `M${9 - r} -33.6 a${r} ${r * 0.9} 0 1 0 ${r * 2} 0 a${r} ${r * 0.9} 0 1 0 ${-r * 2} 0`);
     eyes(g, [[8.4, -42.6]], 1.6, open * (1 - puffs * 0.9), dark);
-    line(g, under, 6.4, "M-1 -23 Q7 -19 17 -28");
-    line(g, fur, 5, "M-1 -23 Q7 -19 17 -28");
+    // Its paw is round the valve.
+    line(g, under, 7.4, "M3 -24.6 L15 -23 L21.8 -30.8");
+    line(g, fur, 6, "M3 -24.6 L15 -23 L21.8 -30.8");
+    fill(g, under, "M18.6 -33.2 a4.4 4.2 0 1 0 8.8 0 a4.4 4.2 0 1 0 -8.8 0");
+    fill(g, fur, "M19.3 -33.2 a3.7 3.5 0 1 0 7.4 0 a3.7 3.5 0 1 0 -7.4 0");
+    line(g, under, 0.8, "M23.6 -35.6 q1.4 -.4 2.4 .4 M23.8 -33.4 q1.6 -.4 2.8 .2 M23.6 -31.2 q1.4 0 2.4 .4");
   };
 
   return {

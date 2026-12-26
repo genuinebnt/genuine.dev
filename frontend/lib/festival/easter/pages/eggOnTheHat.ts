@@ -1,8 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow, jointOf } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { eggs } from "../eggs";
 import { quietMeadow } from "./quietMeadow";
@@ -17,7 +19,11 @@ const TUFT = 70;
 /** Seconds of every twenty at which the child looks to the left and at which it bends down to the tuft. Else it looks to the right. */
 const [LEFT, BENDS] = [[11.4], [4.6]] as const;
 /** Once a minute it puts the basket down, pushes the hat back and thinks. */
-const THINKS = 11.8;
+const THINKS = 12.6;
+/** Either half of an arm of the child, which is 59 high without its hat. */
+const HALF_ARM = 10.8;
+/** How high its hips are, either half of a leg down to the boot, and where the basket stands beside it and is held. */
+const [HIPS, HALF_LEG, BASKET] = [-22, 7.5, [-17.2, -20.9]] as const;
 
 /** Discover: it has looked everywhere. Behind the trees, under the ladder, in the grass. Not on its own hat. */
 export const eggOnTheHat: MakeOwnPage = (look) => {
@@ -51,7 +57,7 @@ export const eggOnTheHat: MakeOwnPage = (look) => {
   const swing = (g: Pen, t: number) => at(g, BOUGH.x, BOUGH.y, 0.2 * Math.sin((t / 60) * TAU * 17), 1, () => line(g, near, 1.1, `M-4 0V${ROPES}M4 0V${ROPES}M-6 ${ROPES}H6`));
 
   const basket = (g: Pen) => {
-    line(g, woodDark, 1.2, "M-9 -9C-8 -21 8 -21 9 -9");
+    line(g, woodDark, 1.2, "M-9 -9C-8 -24.6 8 -24.6 9 -9");
     at(g, -6, -5, -0.3, 0.86, () => cane(g, 15, paints.p));
     at(g, 6.4, -5, 0.26, 0.86, () => cane(g, 13, paints.b));
     egg(g, -3.4, -4, 11, -0.2, 3);
@@ -59,16 +65,21 @@ export const eggOnTheHat: MakeOwnPage = (look) => {
     fill(g, wood, "M-10.4 -9H10.4L8 1H-8Z");
     line(g, woodDark, 0.9, "M-9.6 -5.6H9.6M-8.8 -2.2H8.8M-5 -9L-4 1M0 -9V1M5 -9L4 1");
   };
-  const legs = (g: Pen) => {
-    line(g, ink(0.74, 0.5, [120, 118, 140]), 5, "M-4.4 -16V-6M4.4 -16V-6");
-    for (const x of [-4.4, 4.4]) fill(g, boots, `M${x - 3.4} -8H${x + 3.4}V-3.4Q${x + 6} -2.6 ${x + 5.6} 1H${x - 3.4}Z`);
+  /** From the hips to the boots, which stay where they are when the knees bend. */
+  const legs = (g: Pen, [hipX, hipY]: Place) => {
+    for (const x of [-4.4, 4.4]) {
+      const [hip, ankle]: readonly [Place, Place] = [[hipX + x * 0.9, hipY + 1], [x, -6]];
+      line(g, ink(0.74, 0.5, [120, 118, 140]), 5, `M${hip.join(" ")}L${jointOf(hip, ankle, HALF_LEG, HALF_LEG, -1).join(" ")}L${ankle.join(" ")}`);
+      fill(g, boots, `M${x - 3.4} -8H${x + 3.4}V-3.4Q${x + 6} -2.6 ${x + 5.6} 1H${x - 3.4}Z`);
+    }
   };
-  /** From the hips up, seen from 0, -16. `right` is where it looks, from -1 to 1. */
-  const child = (g: Pen, right: number, down: number, open: number) => {
+  /** From the hips up, which are at 0, 0. `right` is where it looks, from -1 to 1, and `nods` how far its head is turned against the back. */
+  const child = (g: Pen, right: number, down: number, open: number, nods: number, wears: () => void) => {
     fill(g, coat, "M-10.6 1.6C-11.4 -8 -9.6 -17 -5 -19Q0 -20.6 5 -19C9.6 -17 11.4 -8 10.6 1.6Q0 4 -10.6 1.6Z");
     line(g, coatDark, 0.8, "M0 -19V2.6");
     for (const y of [-13, -7, -1]) oval(g, buttons, 2.4, y, 1.1);
-    at(g, 0, -27, 0, 1, () => {
+    at(g, 0, -18, nods, 1, () => {
+      g.translate(0, -9);
       // Two plaits, and the round face that they frame.
       for (const side of [-1, 1]) {
         for (const [x, y, r] of [[9.4, 4, 3.4], [10.6, 8.6, 3], [11, 12.8, 2.5]] as const) oval(g, hair, side * x - right * 1.4, y, r);
@@ -90,6 +101,8 @@ export const eggOnTheHat: MakeOwnPage = (look) => {
         line(g, dark, 0.8, "M-2 6Q0 7.2 2.2 5.8");
       });
       g.restore();
+      g.translate(0, 27);
+      wears();
     });
   };
   /** The hat, its brim at 0, and what lies in the dent on top of it. */
@@ -116,30 +129,37 @@ export const eggOnTheHat: MakeOwnPage = (look) => {
         const bends = momentOf(since, BENDS, 4, 1.3);
         const thinks = momentOf(t, [THINKS], 5.4, 0.9);
         const right = (1 - 2 * momentOf(since, LEFT, 4.6, 0.8)) * (1 - 0.7 * thinks);
-        const leans = 0.5 * bends + 0.02 * often(14);
+        const leans = 0.62 * bends + 0.02 * often(14);
+        /** When it bends down, its knees bend too and its hips go back, and its head stays up to see something. */
+        const hips: Place = [-4.4 * bends, HIPS + 4.6 * bends];
+        const [cos, sin] = [Math.cos(leans), Math.sin(leans)];
         // The jar hangs from a hand that goes round the hip with the rest of the child.
-        const [handX, handY] = [20.4 + 5 * bends, -12.4 - 7.4 * bends];
-        shine(g, CHILD + handX * Math.cos(leans) - handY * Math.sin(leans), handX * Math.sin(leans) + handY * Math.cos(leans) - 3.4, 54);
+        const [handX, handY] = [20.4 + 3 * bends, -12.4 - 7.4 * bends];
+        shine(g, CHILD + hips[0] + handX * cos - handY * sin, hips[1] + handX * sin + handY * cos + 12.6, 54);
         blades(g, TUFT, 1, 26, 15, seeded(9), 1, 0.12 * often(9) + 0.5 * bends * often(31));
         at(g, CHILD, 0, 0, 1, () => {
-          legs(g);
-          at(g, 0, -16, leans, 1, () => {
-            /** Up to the brim, a push, and then the fingers go on along the crown and stop a hair from the egg. */
+          legs(g, hips);
+          at(g, ...hips, leans, 1, () => {
+            /** Up to the brim, a push, and then the fingers go on along the crown as far as the arm goes. That is not far enough. */
             const [upTo, along] = [smooth((t - THINKS) / 0.9) * (1 - smooth((t - THINKS - 5.4) / 0.9)), momentOf(t, [THINKS + 1.7], 2.9, 0.5)];
             const taps = along * Math.max(0, often(110));
-            const [palmX, palmY] = [-13.4 - 2.4 * upTo - 1 * Math.sin(upTo * Math.PI) + 2 * along, -2 - 34 * upTo - 11.4 * along - 1.4 * taps];
+            // Down there it lies on the handle of the basket, which stands on the ground. Between the two it goes out to the side, with its arm nearly stretched.
+            const [offX, offY] = [BASKET[0] - hips[0], BASKET[1] - hips[1]];
+            const handle: Place = [offX * cos + offY * sin, offY * cos - offX * sin];
+            const [palmX, palmY] = [handle[0] + (-15 - handle[0]) * upTo - 12 * Math.sin(upTo * Math.PI) + 3 * along, handle[1] + (-33 - handle[1]) * upTo - 2.6 * along - 1.2 * taps];
             const pushed = momentOf(t, [THINKS + 1], 4.6, 0.4);
-            line(g, coatDark, 5, `M-7 -16Q${-13 - 9 * upTo} ${-10 - 9 * upTo} ${palmX} ${palmY + (upTo > 0.5 ? 2 : -1)}`);
-            child(g, right * (1 - 0.2 * bends), bends - 1.1 * thinks, blinks(t, 17.4));
-            at(g, right * 0.6 - 0.6 * pushed, -33.4 - 1 * pushed, -0.04 * right - 0.1 * pushed, 1, () => hat(g, 0.5 * often(26) + 1.5 * bends * often(44) - 1.6 * bends + 0.6 * pushed));
-            // The arm with the light goes ahead.
-            line(g, coat, 5, `M7 -16Q${14 + 2 * bends} ${-11 - 3 * bends} ${19 + 5 * bends} ${-13 - 7.4 * bends}`);
-            oval(g, skin, 19.6 + 5 * bends, -13.4 - 7.4 * bends, 2.6);
-            at(g, handX, handY, -leans + 0.06 * often(19), 0.9, () => jar(g, often(23)));
-            at(g, -13.6, -2.6, -leans + 0.03 * often(17), 1, () => {
-              g.translate(0, 18);
-              basket(g);
+            const sleeve = (side: -1 | 1, hand: readonly [number, number], to: readonly [number, number]) => `M${side * 7} -16L${elbow([side * 7, -16], hand, HALF_ARM, to).join(" ")}L${hand.join(" ")}`;
+            line(g, coatDark, 5, sleeve(-1, [palmX, palmY], [-1, 0.3]));
+            child(g, right * (1 - 0.2 * bends), bends - 1.1 * thinks, blinks(t, 17.4), -0.36 * bends, () => {
+              at(g, right * 0.6 - 0.6 * pushed, -33.4 - 1 * pushed, -0.04 * right - 0.1 * pushed, 1, () => hat(g, 0.5 * often(26) + 1.5 * bends * often(44) - 1.6 * bends + 0.6 * pushed));
             });
+            // The arm with the light goes ahead.
+            const light = [19.6 + 3 * bends, -13.4 - 7.4 * bends] as const;
+            line(g, coat, 5, sleeve(1, light, [0.2, 1]));
+            oval(g, skin, ...light, 2.6);
+
+            at(g, handX, handY, -leans + 0.06 * often(19), 0.9, () => jar(g, often(23)));
+            at(g, ...handle, -leans, 1, () => at(g, 0, -BASKET[1], 0, 1, () => basket(g)));
             oval(g, skin, palmX, palmY, 2.6);
             if (along > 0.02) line(g, skin, 1.3, `M${palmX} ${palmY - 1}L${palmX + 0.8} ${palmY - 1.6 - 2.4 * along}M${palmX + 1.2} ${palmY - 0.6}L${palmX + 2.6} ${palmY - 1 - 2.2 * along}M${palmX - 1.2} ${palmY - 0.8}L${palmX - 1.4} ${palmY - 1.6 - 2 * along}`);
           });

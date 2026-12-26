@@ -1,7 +1,9 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, haze, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import { mix, type Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietWood } from "./quietWood";
 
@@ -9,8 +11,13 @@ import { quietWood } from "./quietWood";
 const [BUYER, STOVE] = [2, 70];
 /** One throw from hand to hand, in seconds, and how long of every twenty the hands are on their way like that. */
 const THROW = 0.5;
-/** The middle between the two hands. */
-const HANDS = 15;
+/** Where the buyer's two arms begin, and where their hands throw and catch: both stretched out to the right, the far one above the near one, so that one sees either of them all along. */
+const NEAR: { shoulder: Place; hand: Place } = { shoulder: [-6.4, -40.4], hand: [10.6, -28.6] };
+const FAR: { shoulder: Place; hand: Place } = { shoulder: [8, -42], hand: [28, -37] };
+/** Where both hands come together before the mouth. */
+const MOUTH = { x: 15.6, y: -51.4 };
+/** How long each half of their arms is. */
+const ARMS = { buyer: 11.2, seller: 9.4 };
 const [COOL, AGAIN] = [12, 16];
 
 /** Guestbook: roast chestnuts from the stove in the street. The first one is always eaten too soon, so it goes from hand to hand. */
@@ -20,7 +27,9 @@ export const tooHot: MakeOwnPage = (look) => {
   const [own, seller] = [skinOf("fair"), skinOf("dark")];
   const [ginger, black] = [ink(0.9, 0.7, [186, 94, 48]), hairOf([44, 36, 42])];
   const [embers, flame] = [light ? "#ec7e3a" : "#d9803c", light ? "#ffd27a" : "#fff0c8"];
-  const [coat, coatDark, scarf, scarfDark] = [ink(0.94, 0.68, [62, 112, 118]), ink(0.94, 0.54, [40, 82, 90]), ink(0.96, 0.8, [234, 168, 62]), ink(0.96, 0.66, [196, 128, 44])];
+  // Both arms are in front of the coat, and one often in front of the other: the near sleeve is the lightest, the coat the darkest.
+  const [nearSleeve, farSleeve, coat] = [ink(0.94, 0.72, [84, 142, 146]), ink(0.94, 0.62, [66, 118, 124]), ink(0.94, 0.56, [50, 94, 101])];
+  const [coatDark, scarf, scarfDark] = [ink(0.94, 0.42, [32, 68, 76]), ink(0.96, 0.8, [234, 168, 62]), ink(0.96, 0.66, [196, 128, 44])];
   const [dress, dressDark, apron, wrap, wrapDark] = [ink(0.92, 0.62, [146, 74, 84]), ink(0.92, 0.5, [112, 52, 64]), pick("#f0e4cc", "#b3a893"), ink(0.94, 0.72, [206, 80, 62]), ink(0.94, 0.58, [160, 54, 46])];
   const [iron, ironLight, ironDark] = [pick("#565260", "#4a4656"), pick("#767282", "#625e70"), pick("#3c3944", "#322f3c")];
   const [nut, nutLight, split, paper, paperDark] = [ink(0.98, 0.84, [132, 70, 44]), ink(0.98, 0.84, [188, 122, 82]), ink(0.98, 0.94, [246, 214, 142]), pick("#ead8b4", "#b5a486"), pick("#c9b189", "#8f7f64")];
@@ -76,6 +85,8 @@ export const tooHot: MakeOwnPage = (look) => {
           fill(g, wrap, "M-8.8 -3.2C-9.6 -9 -5.4 -11.8 .6 -11.8C7.6 -11.8 11.4 -7.4 10.6 -1C10.2 2.6 9 4.6 7.4 5.6Q7.6 0 5 -3.2Q-1 -6.6 -8.8 -3.2Z");
           warmEdge(g, -1, 9.4, 9.2, -1.4);
         });
+        // Her elbow is behind the stove, as all of her is.
+        sleeve(g, dress, dressDark, 5.6, `M${STOVE + 13} -43.6L${elbow([STOVE + 13, -43.6], [hx, hy], ARMS.seller, [0.2, 1])}L${hx + 0.6} ${hy - 0.6}`);
         // The stove: a drum on three legs, with a fire in it and a pan on it.
         line(g, ironDark, 3, `M${STOVE - 11} -10L${STOVE - 14} 0M${STOVE + 11} -10L${STOVE + 14} 0M${STOVE} -8V0`);
         line(g, ironDark, 4.4, `M${STOVE + 22} -22V-60`);
@@ -95,9 +106,8 @@ export const tooHot: MakeOwnPage = (look) => {
           chestnut(g, STOVE + x, -33.4 - 1.8 * pushed, turn + 0.5 * pushed * (i % 2 ? 1 : -1));
         });
         fill(g, ironDark, `M${STOVE - 18} -33.6H${STOVE + 18}L${STOVE + 15.6} -28.6H${STOVE - 15.6}Z`);
-        // Her arm goes over the pan with the slice.
+        // Her hand goes over the pan with the slice.
         line(g, ironLight, 1.6, `M${hx} ${hy}L${hx - 6} -33.6`);
-        sleeve(g, dress, dressDark, 5.6, `M${STOVE + 13} -43.6Q${STOVE + 15} -37 ${hx + 1.4} ${hy - 0.6}`);
         oval(g, seller.skin, hx, hy, 2.9);
 
         // Whoever has bought: it is far too hot, it goes from hand to hand, one blows, one tries again.
@@ -126,7 +136,6 @@ export const tooHot: MakeOwnPage = (look) => {
             fill(g, paper, "M-16.6 -36L-10.4 -35L-11.4 -22Z");
             chestnut(g, -14.4, -37, 0.4, 0.8);
             chestnut(g, -11, -36.4, -0.5, 0.8);
-            const mouthY = -51.4;
             at(g, 1, -54.6 + 0.4 * bobs, 0.05 * steps * (1 - cool), 1, () => {
               const turn = 0.55;
               oval(g, ginger, -1.8, -1.2, 10, 9.8);
@@ -144,15 +153,16 @@ export const tooHot: MakeOwnPage = (look) => {
             line(g, scarfDark, 6.4, "M-6 -44Q0 -41.4 6.4 -44");
             line(g, scarf, 5, "M-6 -44.6Q0 -42 6.4 -44.6");
             line(g, scarf, 5, `M-6 -43Q-9 -36 ${-8 + 1.4 * often(20)} -29`);
-            // The arms: the lower one catches.
-            const nutAt = [HANDS + 6.4 * side * (1 - cool), -36 - 12 * high + (mouthY + 37.4) * cool * (0.62 + 0.38 * nibbles)] as const;
-            for (const s of [1, -1] as const) {
-              const has = Math.max(0, 1 - Math.abs(side - s) * 1.4) * (1 - cool);
-              const [x, y] = [HANDS + 6.4 * s * (1 - 0.72 * cool), -33 + 2.2 * has - 2.4 * (1 - cool) * (1 - has) + (mouthY + 37.4) * cool * (0.62 + 0.38 * nibbles) * (s > 0 ? 1 : 0.9)];
-              const elbow = s > 0 ? [17, -30 - 6 * cool] : [2, -28 - 4 * cool];
-              sleeve(g, coat, coatDark, 5.6, `M${s > 0 ? 8.6 : -6.4} -41L${elbow[0]} ${elbow[1]}L${x} ${y + 0.6}`);
+            // The arms: the one that catches gives way a little.
+            const lifted = MOUTH.y + 9.6 - 5.4 * nibbles;
+            for (const [s, { shoulder, hand }] of [[1, FAR], [-1, NEAR]] as const) {
+              const has = Math.max(0, 1 - Math.abs(side - s) * 1.4);
+              const [x, y] = mix([hand[0], hand[1] + 2.2 * has - 2.4 * (1 - has)], [MOUTH.x + 1.8 * s, lifted + (s > 0 ? 0 : 1)], cool);
+              sleeve(g, s > 0 ? farSleeve : nearSleeve, coatDark, 5.6, `M${shoulder}L${elbow(shoulder, [x, y + 0.6], ARMS.buyer, [0.2, 1])}L${x} ${y + 0.6}`);
               oval(g, own.skin, x, y, 2.9);
             }
+            const thrown = mix(NEAR.hand, FAR.hand, (side + 1) / 2);
+            const nutAt = mix([thrown[0], thrown[1] - 3 - 11 * high], [MOUTH.x, lifted - 3.4], cool);
             chestnut(g, nutAt[0], nutAt[1] + 0.6, (t / THROW) * Math.PI * (1 - cool), 1.28);
           });
         });

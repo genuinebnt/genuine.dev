@@ -3,13 +3,16 @@ import { farAway } from "../../far";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
-import { people, type Place } from "../../people";
+import { elbow } from "../../joints";
+import { mix, people, type Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { envelopes } from "./envelopes";
 import { quietCourt } from "./quietCourt";
 
 /** Where the two women stand, the child between them, and how far to each side of it the envelope gets. */
-const [GIVES, CHILD, REFUSES, ASIDE] = [1, 39, 77, 19];
+const [GIVES, CHILD, REFUSES, ASIDE] = [9, 39, 69, 14.5];
+/** Half an arm of the two, who are 64 high. */
+const HALF_ARM = 14.2;
 /** Seconds of one round of to and fro, and where in it the page opens: on the way to the right. */
 const [ROUND, OPENS] = [10, 1.9];
 type Woman = { coat: string; coatDark: string; sleeve: string; sleeveDark: string; shirt: string; legs: string; hair: string; isQuilted?: boolean; hasBun?: boolean };
@@ -27,14 +30,22 @@ export const noNoReally: MakeOwnPage = (look) => {
   const { pale, near, hint, window, behind } = farAway(look, { day: [112, 118, 128], night: [168, 174, 194] });
   const envelope = envelopes(kit);
   const [skin, neck, mouthInk, cheek] = [pick("#ecc09f", "#d9ad8f"), pick("#d9a583", "#b98f76"), pick("#b2544a", "#93453f"), pick("rgba(226,104,90,.36)", "rgba(214,96,86,.34)")];
-  const left: Woman = { coat: pick("#3f8f8c", "#40807f"), coatDark: pick("#2f7371", "#336968"), sleeve: pick("#3f8f8c", "#40807f"), sleeveDark: pick("#2f7371", "#336968"), shirt: pick("#fbeed8", "#d9cbb6"), legs: pick("#4a4656", "#4c4a60"), hair: pick("#2f2a34", "#463f4e") };
+  const left: Woman = { coat: pick("#3f8f8c", "#40807f"), coatDark: pick("#2f7371", "#336968"), sleeve: pick("#54a19d", "#4f9290"), sleeveDark: pick("#2f7371", "#336968"), shirt: pick("#fbeed8", "#d9cbb6"), legs: pick("#4a4656", "#4c4a60"), hair: pick("#2f2a34", "#463f4e") };
   const right: Woman = { coat: pick("#d39a3e", "#bd8c45"), coatDark: pick("#b17c2c", "#997038"), sleeve: pick("#55618c", "#5a668f"), sleeveDark: pick("#434d72", "#495475"), shirt: pick("#55618c", "#5a668f"), legs: pick("#5b6f96", "#576788"), hair: pick("#4a3630", "#5a4742"), isQuilted: true, hasBun: true };
 
-  const mixed = (a: number, b: number, k: number) => a + (b - a) * k;
-  /** A sleeve hangs in a bow as long as the hand is near, and is straight when it reaches out. */
-  const sleeve = (g: Pen, ink: string, [sx, sy]: Place, [hx, hy]: Place, low: number) => line(g, ink, 6, `M${sx} ${sy} Q${(sx + hx) / 2 - 1} ${mixed(Math.max(sy, hy) + low, (sy + hy) / 2 + 1, smooth((hx - sx - 12) / 12))} ${hx - 3} ${hy + 1}`);
-  /** A hand held up, its palm to the front: no, no. */
-  const palm = (g: Pen, [x, y]: Place, turn: number) => at(g, x, y, turn, 1, () => fill(g, skin, "M-2.5 3 C-3.2 -1 -2.7 -5 0 -5.2 C2.7 -5 3.2 -1 2.5 3 Q0 4 -2.5 3 Z M-2 1.6 C-4.6 .6 -5.2 -1.4 -4.2 -2.4 C-3 -2.6 -2.4 -1.4 -1.4 -.6 Z"));
+  /** A sleeve from her shoulder to the wrist, its elbow down. */
+  const sleeve = (g: Pen, ink: string, from: Place, hand: Place, wide = 6) => {
+    const bend = elbow(from, hand, HALF_ARM, [-0.3, 1]);
+    line(g, ink, wide, `M${from.join(" ")} L${bend.join(" ")} L${mix(hand, bend, 0.22).join(" ")}`);
+  };
+  /** A hand that `opens` from 0 to 1 and then is up, its palm to the front: no, no. Its thumb is on that `side`. */
+  const palm = (g: Pen, [x, y]: Place, turn: number, opens: number, side: 1 | -1) => at(g, x, y, turn, 1, () => {
+    const fingers = [[-1.9, 3.4], [-0.64, 4.4], [0.64, 4.2], [1.9, 3.2]].map(([aside, long]) => `M${aside} 0 V${-1 - long * opens}`).join(" ");
+    for (const [ink, edge] of [[neck, 1.1 * opens], [skin, 0]] as const) {
+      oval(g, ink, 0, 0, 2.8 + edge / 2);
+      line(g, ink, 1.5 + edge, `${fingers} M${side} .8 L${side * (1.4 + 2.8 * opens)} ${0.4 - 1.8 * opens}`);
+    }
+  });
 
   /** A woman of about forty who looks to the right, 64 high. Her hands are on the envelope at `held`, or up before her when she `declines`, from 0 to 1. */
   const woman = (g: Pen, { coat, coatDark, sleeve: arm, sleeveDark, shirt, legs, hair, isQuilted, hasBun }: Woman, { held, declines, waves, lean, breath, open }: { held: Place; declines: number; waves: number; lean: number; breath: number; open: number }) => {
@@ -44,10 +55,12 @@ export const noNoReally: MakeOwnPage = (look) => {
     const turned = ([x, y]: Place, back = 1): Place => [x * Math.cos(lean) - back * (y + 20) * Math.sin(lean), -20 + back * x * Math.sin(lean) + (y + 20) * Math.cos(lean)];
     const on = turned(held, -1);
     const at2 = (up: Place, dx: number, dy: number): Place => [on[0] + dx + (up[0] - on[0] - dx) * declines, on[1] + dy + (up[1] - on[1] - dy) * declines];
-    const [far, near] = [at2([15 + waves, -45], 0, -4.4), at2([12 - waves, -40], 0.6, 4.6)];
+    // Side by side, and the thumbs are towards each other.
+    const [far, near] = [at2([19.4 + waves, -43.4], 0, -4.4), at2([8.6 - waves, -38], 0.6, 4.6)];
+    const opens = smooth((declines - 0.3) / 0.5);
     at(g, 0, -20, lean, 1, () => at(g, 0, 20, 0, 1, () => {
-      sleeve(g, sleeveDark, [4, -41], far, 5);
-      if (declines > 0.5) palm(g, far, 0.12 * waves); else oval(g, skin, ...far, 2.7);
+      sleeve(g, sleeveDark, [4, -41], far);
+      palm(g, far, 0.16 + 0.12 * waves, opens, -1);
       const torso = `M-9.6 -18 C${-11 - breath * 0.4} -29 -10.4 -42 -4 -45.6 Q0 -47.2 4 -45.6 C9.6 -42 ${11.4 + breath * 0.4} -29 10.2 -18 Q0 -15.4 -9.6 -18 Z`;
       fill(g, coat, torso);
       if (isQuilted) {
@@ -76,8 +89,10 @@ export const noNoReally: MakeOwnPage = (look) => {
         if (declines > 0.5) fill(g, mouthInk, "M1 -4.8 Q3.4 -4.4 5.6 -5 Q5.2 -2.2 3.2 -2.2 Q1.4 -2.4 1 -4.8 Z");
         else line(g, mouthInk, 1, "M.8 -4.6 q2.4 2 4.8 -.3");
       });
-      sleeve(g, arm, [-3, -40.4], near, 6);
-      if (declines > 0.5) palm(g, near, -0.12 * waves); else oval(g, skin, ...near, 2.8);
+      // Its edge is darker, so that one can follow it over her coat.
+      sleeve(g, sleeveDark, [-1, -40.4], near, 7.4);
+      sleeve(g, arm, [-1, -40.4], near);
+      palm(g, near, 0.04 - 0.12 * waves, opens, 1);
     }));
   };
   /** The child from the front, 40 high, with its hands together. It `looks` after the envelope with its whole head, from -1 to 1, or at `us`. */
@@ -159,11 +174,11 @@ export const noNoReally: MakeOwnPage = (look) => {
         const half = ROUND / 2;
         // Each of them pushes it over with both hands, high over the child, and the other one has it before she knows.
         const over = second < half ? smooth((second - 0.7) / (half - 2)) : 1 - smooth((second - half - 0.7) / (half - 2));
-        const [x, y] = [CHILD + (over * 2 - 1) * ASIDE, -46 - 11 * Math.sin(over * Math.PI)];
+        const [x, y] = [CHILD + (over * 2 - 1) * ASIDE, -45 - 8.6 * Math.sin(over * Math.PI)];
         const lets = (share: number) => smooth((share - 0.58) / 0.3);
         const waves = 1.3 * Math.sin(beat * 66);
         const breath = Math.sin(beat * 15);
-        const lean = 0.05 + 0.15 * (over * 2 - 1);
+        const lean = 0.06 + 0.12 * (over * 2 - 1);
         const us = momentOf(t % 20, [12.5], 2, 0.4);
         const hers = { breath, open: blinks(t, 6) };
         shed(g, DOOR + 2, TALL * 0.55, 44, 0.5);
@@ -171,7 +186,7 @@ export const noNoReally: MakeOwnPage = (look) => {
         at(g, GIVES, 0, 0, 1, () => woman(g, left, { ...hers, held: [x - 6 - GIVES, y], declines: lets(over), waves, lean }));
         at(g, REFUSES, 0, 0, 1, () => {
           g.scale(-1, 1);
-          woman(g, right, { breath: -breath, open: blinks(t, 16), held: [REFUSES - x - 6, y], declines: lets(1 - over), waves, lean: 0.1 - lean });
+          woman(g, right, { breath: -breath, open: blinks(t, 16), held: [REFUSES - x - 6, y], declines: lets(1 - over), waves, lean: 0.12 - lean });
         });
         at(g, x, y - 8.6, 0.2 * (over * 2 - 1), 1, () => envelope(g, 12, "peony"));
         at(g, CHILD, 0, 0, 1, () => child(g, over * 2 - 1, us, breath, blinks(t, 3.5)));

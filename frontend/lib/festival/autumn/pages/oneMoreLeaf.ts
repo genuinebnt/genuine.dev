@@ -1,5 +1,6 @@
 import { branches, type Pt } from "../../branches";
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -20,6 +21,8 @@ const BOUGHS: readonly (readonly [way: readonly Pt[], foot: number, end: number]
 const [LETS_GO, DOWN, SEES, LIFTS, HANGS, PEEPS] = [0.4, 6.8, 8.2, 13.6, 18.2, 18.5];
 /** The lit window of his hut. */
 const WINDOW = { x: -6, y: -32 };
+/** How long each half of an arm is. */
+const ARM = 13.4;
 /** At the beginning it is halfway down. */
 const BEGINS = 3.6;
 /** The twigs from which they come. The rest of them stay. */
@@ -33,7 +36,7 @@ export const oneMoreLeaf: MakeOwnPage = (look) => {
   const own = skinOf("brown");
   const hair = hairOf([92, 82, 88]);
   const bark = tone(light ? 0.62 : 0.56, light ? [120, 96, 84] : [150, 126, 112]);
-  const [shirt, shirtDark, trousers, boots] = [ink(0.92, 0.68, [208, 112, 62]), ink(0.92, 0.54, [160, 76, 42]), ink(0.84, 0.54, [92, 102, 134]), ink(0.86, 0.5, [96, 74, 66])];
+  const [shirt, shirtNear, shirtFar, shirtDark, trousers, boots] = [ink(0.92, 0.66, [204, 108, 60]), ink(0.94, 0.74, [226, 136, 80]), ink(0.92, 0.58, [178, 88, 50]), ink(0.92, 0.46, [130, 58, 34]), ink(0.84, 0.54, [92, 102, 134]), ink(0.86, 0.5, [96, 74, 66])];
   const [tub, tubDark] = [ink(0.84, 0.6, [96, 136, 104]), ink(0.86, 0.48, [66, 100, 78])];
   const inks = [ink(0.94, 0.78, [206, 74, 48]), ink(0.94, 0.8, [232, 160, 58]), ink(0.9, 0.72, [186, 118, 62])];
 
@@ -131,11 +134,10 @@ export const oneMoreLeaf: MakeOwnPage = (look) => {
         at(g, RAKE, 1, -0.05, 1, () => rake(g));
         at(g, HE, 0, 0, 1, () => {
           // Both hands on the end of the rake, and the chin on both hands.
-          sleeve(g, shirt, shirtDark, 6, "M-8.6 -41Q-2 -31 14 -43");
-          sleeve(g, shirt, shirtDark, 6, "M9 -42Q20 -33 21 -43");
-          oval(g, own.skin, 17.4, -45.4, 3.4, 2.7);
-          oval(g, own.shade, 20.6, -46.6, 3.4, 2.7);
-          oval(g, own.skin, 20.4, -47.2, 3.3, 2.5);
+          for (const [shoulder, hand, colour, edge] of [[[9, -41], [21.4, -44.4], shirtFar, shirtDark], [[-9, -40.4], [15.6, -43.6], shirtNear, shirtDark]] as const) sleeve(g, colour, edge, 6, `M${shoulder}L${elbow(shoulder, hand, ARM, [0.1, 1])}L${hand}`);
+          oval(g, own.shade, 21.4, -46.4, 3.4, 2.8);
+          oval(g, own.skin, 18, -46.2, 3.8, 2.9);
+          line(g, own.shade, 0.7, "M18.6 -47.8q1.6 .4 2.4 1.6M17.4 -45.6q1.8 .2 3 1");
           at(g, 11.4, -55.4 - 0.4 * breath, 0.14 - 0.1 * sees, 1, () => {
             const turn = 0.45 + 0.5 * sees - 0.35 * notAtAll + 0.4 * peeps;
             const { x: mx, wide, mouth } = face(g, own, hair, { turn, down: 0.6 * sees, open: Math.max(sees, notAtAll, peeps) * blinks(t, 3), lift: 0.3 + 1.2 * sees + 0.7 * peeps, smile: 1.5 - 2 * sees - 0.9 * notAtAll, r: 1.6 });

@@ -1,8 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, haze, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown } from "./smallTown";
@@ -12,6 +14,8 @@ const [HE, SHE, LAMP] = [4, 35, -46];
 const [HAND, LEANS, HALF] = [{ x: 17.4, y: -30 }, 0.36, 37];
 /** Seconds of every twenty: she sees his shoulder, looks at him, and pulls. When she looks along the street, it leans over again. */
 const [SEES, LOOKS, PULLS, ALONG, BACK] = [4.6, 6.2, 7.6, 12.4, 6];
+/** How long each half of her arm is. */
+const ARM = 6.4;
 /** The fine rain: from where to where, and how far to the side it goes for each step down. */
 const [RAIN, SLANT] = [{ from: -104, to: 146, top: -98 }, -0.12];
 const DROPS = (() => {
@@ -39,6 +43,8 @@ export const oneUmbrella: MakeOwnPage = (look) => {
   const [his, hers] = [skinOf("brown"), skinOf("light")];
   const [coat, wet] = [ink(0.84, 0.62, [118, 156, 132]), ink(0.92, 0.5, [44, 78, 84])];
   const [blue, scarf] = [ink(0.88, 0.64, [80, 122, 184]), ink(0.9, 0.74, [238, 190, 104])];
+  // The edge of a sleeve, where it lies on a coat of the same cloth.
+  const [coatDark, blueDark] = [ink(0.86, 0.54, [84, 118, 98]), ink(0.9, 0.52, [52, 86, 142])];
   const [white, grey] = [pick("#dcdce5", "#d8d4d8"), ink(0.7, 0.66, light ? [150, 146, 158] : [190, 186, 200])];
   const [trousers, shoe] = [ink(0.74, 0.46, [92, 92, 108]), ink(0.86, 0.4, [70, 62, 70])];
   const water = light ? "104,142,184" : "168,196,232";
@@ -61,7 +67,7 @@ export const oneUmbrella: MakeOwnPage = (look) => {
     g.clip(new Path2D(shape));
     fill(g, wet, "M-14 -44H-1.6L-2.4 -33L-3.4 -28.4L-4.2 -34L-5.2 -33L-6 -22L-7 -30L-8 -30V-12H-14Z");
     g.restore();
-    line(g, ink(0.86, 0.54, [84, 118, 98]), 0.8, "M2 -38V-14");
+    line(g, coatDark, 0.8, "M2 -38V-14");
     line(g, wet, 5.8, "M-8.6 -34Q-12.8 -26 -9.8 -19");
     oval(g, his.skin, -9.4, -17, 2.5, 2.7);
     at(g, 0.6, -48, 0.04 * turn, 1, () => {
@@ -87,7 +93,8 @@ export const oneUmbrella: MakeOwnPage = (look) => {
     line(g, ink(0.7, 0.5, [150, 120, 112]), 3.4, "M-4 -12V-2M4 -12V-2");
     for (const x of [-4.6, 4]) oval(g, shoe, x, -0.6, 4, 2);
     fill(g, blue, "M-10 -10C-12.6 -22 -11.4 -31.6 -6.6 -34.4Q0 -37 6.6 -34.4C11.8 -31.6 13 -22 11 -10Q0 -7.6 -10 -10Z");
-    line(g, blue, 5.2, "M8.6 -29Q13.4 -21 6 -17.6");
+    line(g, blueDark, 6.4, "M8.8 -29.4Q14 -21 6.6 -17.6");
+    line(g, blue, 5, "M8.8 -29.4Q14 -21 6.6 -17.6");
     oval(g, hers.skin, 5, -17.4, 2.4, 2.3);
     at(g, 0.8, -42.4, 0.1 * up * -turn, 1, () => {
       oval(g, grey, -turn * 7.4, -7.4, 4.6, 4.4);
@@ -161,13 +168,15 @@ export const oneUmbrella: MakeOwnPage = (look) => {
         const runs = ((t / 60) * 21) % 1;
         oval(g, `rgba(${water},${0.95 * smooth(runs / 0.2) * (1 - smooth((runs - 0.86) / 0.14))})`, HE - 13 + 1.4 * runs, -25 + 24 * runs ** 2, 1.1, 1.6);
         at(g, HAND.x, HAND.y, leans, 1, () => umbrella(g));
-        line(g, coat, 5.4, `M${HE + 8} -35Q${HE + 13} -24 ${HAND.x - 1} ${HAND.y + 1.6}`);
+        for (const [cloth, wide] of [[coatDark, 6.8], [coat, 5.4]] as const) line(g, cloth, wide, `M${HE + 7.4} -35Q${HE + 13} -24 ${HAND.x - 1} ${HAND.y + 1.6}`);
         oval(g, his.skin, HAND.x, HAND.y, 3, 2.7);
         // Her arm lies in his, until her hand is needed at the umbrella.
         const pulls = momentOf(since, [PULLS - 0.5], 3, 0.6);
         const [px, py] = under([0, -9]);
         const [hx, hy] = [HE + 12 + (px - HE - 12) * pulls, -25.6 + (py + 25.6) * pulls];
-        line(g, blue, 5, `M${SHE - 7.6} -30.4Q${SHE - 10} -22 ${hx + 2} ${hy + 0.8}`);
+        const [shoulder, wrist]: Place[] = [[SHE - 7.6, -30.4], [hx + 2, hy + 0.8]];
+        const hersIn = `M${shoulder}L${elbow(shoulder, wrist, ARM, [0, 1])}L${wrist}`;
+        for (const [cloth, wide] of [[blueDark, 6.4], [blue, 5]] as const) line(g, cloth, wide, hersIn);
         oval(g, hers.skin, hx, hy, 2.5, 2.4);
         // And two ends from which it drips.
         for (const [i, [x, y]] of [first, last].entries()) {

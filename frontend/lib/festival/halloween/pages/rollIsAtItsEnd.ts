@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -8,7 +9,9 @@ import { blinks, momentOf } from "../../small";
 import { RIGHT } from "../../vista";
 import { quietEve } from "./quietEve";
 
-const [MUMMY, WRAPPER, BASKET, TABLE] = [66, 112, 139, 171];
+const [MUMMY, WRAPPER, BASKET, TABLE] = [66, 112, 131, 171];
+/** How long each half of an arm is. */
+const ARM = 9.6;
 /** How high the paper comes when the roll is at its end: up to the nose. */
 const NOSE = 36;
 /** Seconds of the minute: it looks through the empty tube, somebody has to sneeze, and it takes a new roll out of the basket. */
@@ -155,9 +158,9 @@ export const rollIsAtItsEnd: MakeOwnPage = (look) => {
         head(g, { skin: skins.fair, hair: "fringe", ink: ginger }, mood);
       });
     });
-    const [sx, sy] = [-4 + 8 * leans, -26 + 2 * leans];
+    const [shoulder, hand]: readonly Place[] = [[-4 + 9 * leans, -26 + 3 * leans], [x + 2.4, y + 2.4 - 2 * spies]];
     draw();
-    arm(g, capeDark, 5, skins.fair, [sx, sy], [sx - 5 + 6 * leans, sy + 9 - 13 * spies], [x + 2.4, y + 2.4 - 2 * spies]);
+    arm(g, capeDark, 5, skins.fair, shoulder, elbow(shoulder, hand, ARM, [-0.4, 1]), hand);
   };
 
   return {
@@ -188,7 +191,7 @@ export const rollIsAtItsEnd: MakeOwnPage = (look) => {
         heap(g, smooth((t - SNEEZES - 0.9) / 0.5) * (1 - smooth((t - 16) / 24)));
         basket(g, false);
         const thick = isEmpty ? 0 : 6.8 - 4.2 * wound;
-        const [hold, spy, inside]: Place[] = [[-19, -24 - 5 * wound * (1 - smooth((t - 56.4) / 1.4)) + 0.6 * (winds ? often(ALL * 4) : 0)], [-12.4, -38.4], [24, -10]];
+        const [hold, spy, inside]: Place[] = [[-19, -24 - 5 * wound * (1 - smooth((t - 56.4) / 1.4)) + 0.6 * (winds ? often(ALL * 4) : 0)], [-12.4, -38.4], [15, -11.4]];
         const place = mix(mix(hold, spy, spies), inside, fetches);
         // The strip goes from the back of the one to the roll of the other.
         const strip = smooth((t - WINDS[0][0] + 0.8) / 0.8) * (1 - smooth((t - 55.8) / 0.4));

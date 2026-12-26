@@ -3,30 +3,31 @@ import { farAway } from "../../far";
 import { TAU, seeded, smooth, type Pen, type Rgb } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import { elbow } from "../../joints";
 import { mix, people, type Place } from "../../people";
 import { quietCourt } from "./quietCourt";
 
 /** The middle of the box, how large it is, and how flat it looks from where one stands. */
-const [BOX, HIGH, WIDE, FLAT] = [44, -39, 40, 0.46];
+const [BOX, HIGH, WIDE, FLAT] = [19, -39, 40, 0.46];
 /** The front edge of the low table, and where the candle stands on it. */
-const [TABLE, CANDLE, FOOT] = [-13, 98, -27];
-/** One look after another round the box, from the one in front; the empty one is at the right, where the arm comes over the edge. */
+const [TABLE, CANDLE, FOOT] = [-13, 140, -27];
+/** One look after another round the box, from the one in front; the empty one is at the right, where the child sits. */
 const SWEETS = ["coin", "seed", "none", "peanut", "melon", "kumquat", "coconut", "lotus"] as const;
 type Sweet = Exclude<(typeof SWEETS)[number], "none">;
 const ROUND = 20;
 /** A place in the box, `turn` eighths round from the front and `far` from the middle. */
 const inBox = (turn: number, far: number): Place => [BOX + Math.sin((turn / 8) * TAU) * far, HIGH + Math.cos((turn / 8) * TAU) * far * FLAT];
 
-/** Where the child's chin lies on the edge of the box, and how far its head has gone over to the side. */
-const [CHIN, LIES]: [Place, number] = [[43, -63], -1.12];
+/** The child sits behind the table, beside the box: its two shoulders, where its chin is, and how far its head has gone over to the side. */
+const [LEFT, RIGHT, CHIN, LIES]: [Place, Place, Place, number] = [[75, -46], [113, -46], [100.4, -45.4], -1.62];
 /** The middle of the television behind, and the colours that one number of the gala after another throws on it. */
 const TV = -112;
 const NUMBERS: readonly Rgb[] = [[236, 192, 116], [232, 128, 116], [126, 170, 214], [214, 138, 182]];
 
-/** Topics: the box of sweets with its eight kinds, for a sweet year. Seven are still full. The good ones are gone, and whoever wanted to stay up until midnight lies there with a sticky mouth, one hand where they were. */
+/** Topics: the box of sweets with its eight kinds, for a sweet year. Seven are still full. The good ones are gone, and whoever wanted to stay up until midnight sits beside it, the head on the folded arms, and sleeps. */
 export const theGoodOnes: MakeOwnPage = (look) => {
   const { court, pick, dye, red, gold, burns, shed } = quietCourt(look);
-  const { skins, head, arm } = people(pick);
+  const { skins, head } = people(pick);
   const { pale, near, hint, behind } = farAway(look, { day: [134, 110, 90], night: [190, 170, 156] });
   const [floor, side] = [pick("#8f322f", "#6e2a2a"), pick("#b03b36", "#96342f")];
   const [wood, woodDark] = [pick("#a9744a", "#7d5a49"), pick("#875836", "#644739")];
@@ -63,16 +64,17 @@ export const theGoodOnes: MakeOwnPage = (look) => {
     line(g, dye(gold), 0.9, `M${BOX - WIDE + 0.5} ${HIGH} A${WIDE} ${WIDE * FLAT} 0 0 0 ${BOX + WIDE - 0.5} ${HIGH}`);
   };
   const table = (g: Pen) => {
-    line(g, woodDark, 4.4, `M-6 ${TABLE} V-1 M110 ${TABLE} V-1`);
-    fill(g, woodDark, `M-14 ${TABLE} H118 V${TABLE + 4.6} H-14 Z`);
-    fill(g, wood, `M0 ${TABLE - 25} H104 L118 ${TABLE} H-14 Z`);
+    line(g, woodDark, 4.4, `M-34 ${TABLE} V-1 M150 ${TABLE} V-1`);
+    fill(g, woodDark, `M-42 ${TABLE} H158 V${TABLE + 4.6} H-42 Z`);
+    fill(g, wood, `M-28 ${TABLE - 25} H144 L158 ${TABLE} H-42 Z`);
   };
   /** What lies about here says who it was. */
   const wrappers = (g: Pen) => {
-    for (const [x, y, turn] of [[-5, -4.4, 0.2], [4, -9.4, -0.5], [13, -4, 0.9], [89, -5, 0.4], [79, -4, -0.7]] as const) at(g, x, TABLE + y, turn, 1, () => {
-      fill(g, pick("#fffdf8", "#e8e2d8"), "M-2.6 -1.6 H2.6 V1.6 H-2.6 Z M-2.4 0 L-5.4 -2 V2 Z M2.4 0 L5.4 -2 V2 Z");
-      line(g, pick("#4a78a8", "#5d86ad"), 0.8, "M-1.4 -1.2 V1.2 M1.4 -1.2 V1.2");
-      line(g, dye(red), 1, "M0 -.5 v1");
+    for (const [x, y, turn] of [[-29, -5, 0.2], [58, -5, -0.6], [70, -9, 0.3], [80, -4, 0.9], [106, -6, -0.3], [118, -10.4, 0.5]] as const) at(g, x, TABLE + y, turn, 1, () => {
+      // Smoothed out and empty.
+      fill(g, pick("#fffdf8", "#e8e2d8"), "M-5.6 -1.4 L-2.6 -.9 L-1.6 -2.5 L1.8 -1.9 L2.8 -1 L5.8 -2 L5.2 1.6 L2.6 1 L1.4 2.3 L-1.8 1.9 L-2.8 1.1 L-5.2 2 Z");
+      line(g, pick("#4a78a8", "#5d86ad"), 0.8, "M-2.2 -1 L-2.4 1 M2.2 -1 L2 1.2");
+      line(g, pick("#cfc7ba", "#a9a196"), 0.5, "M-1 -1.4 L.6 .2 L-.4 1.4 M-4.8 -.4 l1.4 .6 M3.4 .2 l1.4 -.8");
     });
   };
 
@@ -90,6 +92,7 @@ export const theGoodOnes: MakeOwnPage = (look) => {
       for (const [x, y] of [[-183, -66], [-187, -75], [-192, -82], [-180.4, -71], [-177, -79], [-178, -87], [-174, -66], [-168.6, -71], [-164, -78]] as const) oval(g, near, x, y, 1.7, 2.6, 0.2);
     });
     fill(g, near, `M${TV - 34} -35 V-74 H${TV + 34} V-35 Z M${TV - 16} -29 l3 -6 h26 l3 6 Z`);
+    g.translate(16, 0);
     fill(g, near, "M174 0 L171 -15 H199 L196 0 Z M169 -15 h32 v-3.4 h-32 Z M183.6 -18 h2.8 v-12 h-2.8 Z");
     for (const [ox, oy, r] of [[185, -36, 12], [176, -31, 8], [194, -31, 8], [185, -49, 8]] as const) oval(g, pale, ox, oy, r);
     for (const [ox, oy] of [[178, -38], [187, -33], [192, -41], [184, -45], [174, -30], [196, -30], [188, -52]] as const) oval(g, hint(gold, 0.42), ox, oy, 2);
@@ -101,16 +104,27 @@ export const theGoodOnes: MakeOwnPage = (look) => {
     fill(g, hint(shown, 0.4), `M${TV - 31.6} -37.4 V-71.6 H${TV + 31.6} V-37.4 Z`);
   };
 
-  /** Asleep over it. The back goes up and down behind the box, one arm hangs over the edge and the other lies in it, its hand at `hand`. */
-  const sleeper = (g: Pen, breath: number, smiles: number) => {
-    const back = 1.5 * breath;
-    fill(g, pick("#4b5f92", "#566798"), `M34 -36 C36 -58 44 ${-74 - back} 62 ${-77 - back} C80 ${-79 - back} 95 ${-66 - back * 0.6} 98 -36 Z`);
-    line(g, pick("#38497a", "#42527e"), 1, `M88 ${-62 - back * 0.5} Q91 -52 90 -42`);
-    fill(g, pick("#fbeed8", "#d9cbb6"), `M45 ${-65 - back * 0.4} Q47 ${-74 - back} 56 ${-76.6 - back} L59 ${-72 - back} Q52 -70 51 -61 Z`);
-    at(g, CHIN[0], CHIN[1] - back * 0.5, LIES + 0.02 * breath, 1.3, () => {
-      head(g, { skin: skins.fair, hair: "short", ink: pick("#5a4034", "#68493d") }, { open: 0, gaze: [-0.35, 0.3], laughs: 0, says: 0.42 * (1 - smiles) * (0.7 + 0.3 * breath) });
-      for (const [x, y] of [[-4.6, -1.6], [-3.4, -4.4], [1.6, -1.6], [2.4, -4]] as const) oval(g, pick("#c98f2c", "#b58239"), x, y, 0.75, 0.6);
-    });
+  /** Half an arm of a child that would stand 72 high. */
+  const HALF_ARM = 16;
+  const [cloth, sleeveInk, seam] = [pick("#4b5f92", "#566798"), pick("#6f86bd", "#7689bb"), pick("#38497a", "#42527e")];
+  /** Its back, bent forward behind the table: it goes up and down with every `breath`. */
+  const back = (g: Pen, breath: number) => {
+    const up = 1.3 * breath;
+    fill(g, cloth, `M68 -36 C67 ${-50 - up} 78 ${-58 - up} 95 ${-59 - up} C111 ${-59.6 - up} 121 ${-51 - up} 121 -36 Z`);
+  };
+  /** An arm that lies on the table, with a darker edge so that it does not run into the other one. */
+  const lies = (g: Pen, shoulder: Place, joint: Place, hand: Place) => {
+    const cuff = mix(hand, joint, 0.26);
+    line(g, seam, 8.4, `M${shoulder.join(" ")} L${joint.join(" ")} L${cuff.join(" ")}`);
+    line(g, sleeveInk, 6.8, `M${shoulder.join(" ")} L${joint.join(" ")} L${cuff.join(" ")}`);
+    oval(g, skins.fair.skin, hand[0], hand[1], 3.6, 3);
+  };
+  /** Its neck goes back into the collar, at the shoulders. */
+  const face = (g: Pen, breath: number, smiles: number) => {
+    line(g, skins.fair.shade, 9, `M${CHIN[0] - 3} ${CHIN[1] - 1} L106 -47.6`);
+    fill(g, cloth, "M103 -55 C107 -52.4 108 -47 106.4 -41 L114 -40 L113 -51 Z");
+    line(g, seam, 1.8, "M103 -55 C107 -52.4 108 -47 106.4 -42");
+    at(g, CHIN[0], CHIN[1] - 0.6 * breath, LIES + 0.02 * breath, 1.25, () => head(g, { skin: skins.fair, hair: "fringe", ink: pick("#3a3038", "#4a4250") }, { open: 0, gaze: [-0.2, 0.2], says: 0.3 * (1 - smiles) * (0.6 + 0.4 * breath) }));
   };
 
   return {
@@ -128,16 +142,21 @@ export const theGoodOnes: MakeOwnPage = (look) => {
         const feels = smooth((s - 7) / 1.2) * (1 - smooth((s - 12.4) / 1.4));
         const smiles = smooth((s - 1) / 0.6) * (1 - smooth((s - 4) / 0.8)) + smooth((s - 13.6) / 0.6) * (1 - smooth((s - 16.6) / 0.8));
         const breath = Math.sin(beat * 13);
-        const hand = mix([64, HIGH - 5.4 + 0.3 * breath], [71 + 6.5 * Math.sin(beat * 31), HIGH + 1 + 4.6 * Math.cos(beat * 31)], feels);
+        // For that the elbow moves a little, and the hand goes round it over the table, towards us and into the box.
+        const upper = 1.62 + (0.74 + 0.13 * Math.sin(beat * 31)) * feels;
+        const lower = -0.03 + (3.4 + 0.2 * Math.cos(beat * 31)) * feels;
+        const joint: Place = [LEFT[0] + HALF_ARM * Math.cos(upper), LEFT[1] + HALF_ARM * Math.sin(upper)];
+        const hand: Place = [joint[0] + HALF_ARM * Math.cos(lower), joint[1] + HALF_ARM * Math.sin(lower) * (lower < Math.PI ? 0.75 : 1)];
         const flicker = Math.sin(beat * 37) * Math.sin(beat * 13);
         shed(g, CANDLE, FOOT - 20, 48, 0.56 + 0.03 * flicker);
+        back(g, breath);
         table(g);
-        sleeper(g, breath, smiles);
         box(g);
         wrappers(g);
-        // One arm under the head, over the edge; and the other, with the hand where the coins were.
-        arm(g, pick("#38497a", "#42527e"), 6.4, skins.fair, [40, -59], [28, -57], [9, HIGH - 5]);
-        arm(g, pick("#5a70a6", "#6476aa"), 7, skins.fair, [70, -69 - breath], [77, -58 + 2 * feels], hand);
+        // The head lies on both arms, its cheek in the sleeve, and the arm next to the box goes out from under it.
+        lies(g, LEFT, joint, hand);
+        face(g, breath, smiles);
+        lies(g, RIGHT, elbow(RIGHT, [86, -30], HALF_ARM, [1, 1]), [86, -30]);
 
         // On the last evening one stays up as long as the candle does.
         fill(g, dye(gold), `M${CANDLE - 6} ${FOOT - 2} h12 l-1.6 -2.6 h-8.8 Z`);

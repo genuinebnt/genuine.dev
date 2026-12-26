@@ -3,32 +3,40 @@ import { farAway } from "../../far";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
-import { people, type Place } from "../../people";
+import { elbow } from "../../joints";
+import { mix, people, type Mood, type Place } from "../../people";
+import { blinks, momentOf } from "../../small";
 import { quietCourt } from "./quietCourt";
 
-/** The middle of the plate, and the table it stands on. */
-const [FISH, PLATE, TABLE] = [44, -46, -27];
-/** Where the points of the small pair are, second for second: twice in a round they come near, each time from another side, and twice there is a tap. */
-const CREEPS = [[0, 65, -64], [2.4, 57, -61], [2.7, 61, -56], [3.6, 101, -76], [6, 101, -74], [8, 96, -55], [12.4, 79, -55.5], [12.7, 82, -50.6], [13.6, 104, -72], [15, 103, -75], [20, 65, -64]] as const;
-/** And those of the big pair, which seem to be thinking of something else. */
-const WATCHES = [[0, 32, -78], [2.05, 33, -81], [2.5, 70, -66], [2.8, 67, -70], [4.4, 29, -78], [7, 27, -76], [11.4, 36, -78], [12, 38, -81], [12.5, 90, -59.6], [12.8, 87, -64], [15, 30, -78], [20, 32, -78]] as const;
+/** The middle of the plate, and the table it stands on. What is drawn for a large table is `DISH` as large here, so that two can sit at it. */
+const [FISH, PLATE, TABLE, DISH] = [74, -46, -27, 0.6];
+/** The seats of the two, the hip each of them leans from, and how long half an arm of theirs is. The uncle would stand 81 high, the girl 61. */
+const GIRL = { x: 25, hip: -26, shoulder: [3, -17], half: 13.6 } as const;
+const UNCLE = { x: 125, hip: -20, shoulder: [-8, -25], half: 17.4 } as const;
+/** From the tips of a pair of chopsticks to the hand. */
+const HOLDS = 21;
+/** Where the tips of his chopsticks are, second for second, and how steeply he holds them: twice in a round they come near the fish, and twice there is a tap. The hand is always lower than the tips, so that nothing points at his face. */
+const CREEPS = [[0, 80, -60.4, -0.5], [2.4, 75, -56.4, -0.42], [2.75, 77.4, -53.4, -0.5], [3.7, 87, -66, -0.9], [7.6, 87, -65, -0.9], [8.8, 83, -62, -0.64], [12.4, 76, -56.6, -0.44], [12.75, 78, -53.4, -0.52], [13.8, 87, -66, -0.9], [16.4, 87, -65, -0.9], [20, 80, -60.4, -0.5]] as const;
+/** And those of her pair: they wait in the air, and come down on his. */
+const GUARDS = [[0, 60, -64, -0.8], [2, 61, -68, -0.7], [2.5, 80, -56.8, -0.32], [2.8, 78.6, -61, -0.4], [4.4, 58, -62.6, -0.9], [11.5, 59, -63, -0.9], [12, 61, -68, -0.7], [12.5, 80.6, -56.8, -0.32], [12.8, 78.6, -61, -0.4], [14.6, 58, -62.6, -0.9], [20, 60, -64, -0.8]] as const;
+type Way = readonly (readonly [when: number, x: number, y: number, slope: number])[];
 const ROUND = 20;
-const placeOf = (way: readonly (readonly [number, number, number])[], s: number): Place => {
+const wayOf = (way: Way, s: number): readonly [tip: Place, slope: number] => {
   const next = way.findIndex(([when]) => when > s);
-  const [[from, x, y], [to, u, v]] = [way[next - 1], way[next]];
+  const [[from, x, y, slope], [to, u, v, turn]] = [way[next - 1], way[next]];
   const k = smooth((s - from) / (to - from));
-  return [x + (u - x) * k, y + (v - y) * k];
+  return [mix([x, y], [u, v], k), slope + (turn - slope) * k];
 };
 
 /** The middle of the round window, and the bamboo in it: where, how far it leans, how thick. */
 const MOON = [-122, -50] as const;
 const STEMS = [[-146, -0.06, 3], [-131, 0.05, 3.8], [-101, 0.09, 3.2]] as const;
 
-/** One topic: the fish of the last evening is not eaten up, so that something is left over every year. A pair of chopsticks comes too near to it and gets a tap. */
+/** One topic: the fish of the last evening is not eaten up, so that something is left over every year. Uncle knows that. His chopsticks come too near to it all the same, and get a tap: his niece need not even look. */
 export const notTheLastBite: MakeOwnPage = (look) => {
   const { light } = look;
-  const { court, pick, dye, red, gold, burns, shed } = quietCourt(look);
-  const { skins } = people(pick);
+  const { court, pick, dye, red, deep, gold, burns, shed } = quietCourt(look);
+  const { skins, head } = people(pick);
   const { pale, near, hint, dusk, behind } = farAway(look, { day: [98, 126, 106], night: [156, 186, 166] });
   const [china, rim] = [pick("#fffdf8", "#e8e2d8"), pick("#4a78a8", "#5d86ad")];
   const [table, tableDark] = [pick("#8a4a3a", "#6e443c"), pick("#6f382c", "#57352f")];
@@ -58,28 +66,75 @@ export const notTheLastBite: MakeOwnPage = (look) => {
     }
   };
   const stand = (g: Pen) => {
-    for (const side of [-1, 1]) line(g, tableDark, 5, `M${FISH + side * 49} ${TABLE + 6} C${FISH + side * 55} ${TABLE + 12} ${FISH + side * 46} -8 ${FISH + side * 52} -1.6`);
-    fill(g, tableDark, `M${FISH - 54} ${TABLE + 3} h108 v5 C${FISH + 40} ${TABLE + 8} ${FISH + 42} ${TABLE + 14} ${FISH + 30} ${TABLE + 13} Q${FISH} ${TABLE + 7} ${FISH - 30} ${TABLE + 13} C${FISH - 42} ${TABLE + 14} ${FISH - 40} ${TABLE + 8} ${FISH - 54} ${TABLE + 8} Z`);
-    fill(g, table, `M${FISH - 60} ${TABLE} h120 v3.6 h-120 Z`);
+    for (const side of [-1, 1]) line(g, tableDark, 3.8, `M${FISH + side * 31} ${TABLE + 5} C${FISH + side * 35} ${TABLE + 11} ${FISH + side * 29} -8 ${FISH + side * 33} -1.4`);
+    fill(g, tableDark, `M${FISH - 34} ${TABLE + 3} h68 v4 C${FISH + 25} ${TABLE + 7} ${FISH + 26} ${TABLE + 11} ${FISH + 18} ${TABLE + 10} Q${FISH} ${TABLE + 6} ${FISH - 18} ${TABLE + 10} C${FISH - 26} ${TABLE + 11} ${FISH - 25} ${TABLE + 7} ${FISH - 34} ${TABLE + 7} Z`);
+    fill(g, table, `M${FISH - 38} ${TABLE} h76 v3.4 h-76 Z`);
   };
-  /** A hand with its chopsticks. Its sleeve comes from the side, and begins out of nothing there, as the ground does. */
-  const eater = (g: Pen, [tx, ty]: Place, side: 1 | -1, slope: number, { ink, cuff, skin, sticks, end }: { ink: string; cuff: string; skin: string; sticks: string; end: string }, size: number) => {
+  const stool = (g: Pen, x: number, seat: number) => {
+    line(g, tableDark, 2.4, `M${x - 7} ${seat + 2} L${x - 9} 0 M${x + 7} ${seat + 2} L${x + 9} 0`);
+    line(g, tableDark, 1.4, `M${x - 8} -6 H${x + 8}`);
+    fill(g, table, `M${x - 11} ${seat} h22 q1.4 0 1.4 1.5 q0 1.5 -1.4 1.5 h-22 q-1.4 0 -1.4 -1.5 q0 -1.5 1.4 -1.5 Z`);
+  };
+  const [plum, plumDark] = [pick("#8d4766", "#8a4a68"), pick("#74384f", "#6d3a52")];
+  const [wool, woolDark] = [pick("#ecb24a", "#d9a551"), pick("#d1962f", "#bd8a40")];
+  const [cloth, clothDark] = [pick("#5a6280", "#5b6484"), pick("#474e69", "#4a5270")];
+  /** What of them stays where it is: hers is the high stool, to be tall enough, and he has his feet on the ground. */
+  const seats = (g: Pen) => {
+    stool(g, GIRL.x - 3, -21);
+    stool(g, UNCLE.x + 2, -16);
+    line(g, clothDark, 7.4, `M${UNCLE.x} -19 L${UNCLE.x - 13} -18 L${UNCLE.x - 11} -4`);
+    line(g, cloth, 7.8, `M${UNCLE.x + 3} -19.4 L${UNCLE.x - 9} -18.6 L${UNCLE.x - 5} -4`);
+    for (const x of [-16, -10]) fill(g, pick("#3f3a46", "#38343f"), `M${UNCLE.x + x + 8} 0 v-4.6 h-7 q-5.4 .6 -5.8 4.6 Z`);
+  };
+  /** A shoulder of somebody who leans over the table by `lean`. */
+  const shoulderOf = ({ x, hip, shoulder: [dx, dy] }: typeof GIRL | typeof UNCLE, lean: number, aside = 0): Place => [x + (dx + aside) * Math.cos(lean) - dy * Math.sin(lean), hip + (dx + aside) * Math.sin(lean) + dy * Math.cos(lean)];
+  /** A sleeve from a shoulder to a hand, over an elbow. */
+  const sleeve = (g: Pen, ink: string, wide: number, from: Place, hand: Place, half: number, to: Place) => {
+    const [ex, ey] = elbow(from, hand, half, to);
+    const [hx, hy] = mix(hand, [ex, ey], 3.4 / half);
+    line(g, ink, wide, `M${from.join(" ")} L${ex} ${ey} L${hx} ${hy}`);
+  };
+  /** Chopsticks, and the hand that has them. `side` is where the hand is, seen from their tips. */
+  const pair = (g: Pen, [tx, ty]: Place, side: 1 | -1, slope: number, { skin, sticks, end }: { skin: string; sticks: string; end: string }, size: number) => {
     const [ux, uy] = [side * Math.cos(slope), -Math.sin(slope)];
-    const far = (d: number, off = 0): Place => [tx + ux * d - uy * off, ty + uy * d + ux * off];
-    line(g, sticks, 1.5, `M${far(1).join(" ")} L${far(33, 1.4).join(" ")} M${far(0, side * 1.8).join(" ")} L${far(33, side * 4.6).join(" ")}`);
-    line(g, end, 1.5, `M${far(1).join(" ")} L${far(8, 0.4).join(" ")} M${far(0, side * 1.8).join(" ")} L${far(8, side * 2.5).join(" ")}`);
-    const hand = far(27, side * 2);
-    const [fromX, fromY] = side > 0 ? [154, -58] : [-44, -88];
-    const long = Math.hypot(fromX - hand[0], fromY - hand[1]);
-    const [sx, sy] = [(fromX - hand[0]) / long, (fromY - hand[1]) / long];
-    const from = (d: number, off: number) => `${hand[0] + sx * d - sy * off} ${hand[1] + sy * d + sx * off}`;
-    const cloth = g.createLinearGradient(hand[0], hand[1], fromX, fromY);
-    for (const [share, rest] of [[0, "ff"], [1 - 30 / long, "ff"], [1, "00"]] as const) cloth.addColorStop(share, ink + rest);
-    fill(g, cloth, `M${from(4 * size, -3.6 * size)} L${from(long, -6.4 * size)} L${from(long, 6.4 * size)} L${from(4 * size, 3.6 * size)} Z`);
-    line(g, cuff, 2.2 * size, `M${from(4.4 * size, -3.4 * size)} L${from(4.4 * size, 3.4 * size)}`);
-    oval(g, skin, hand[0], hand[1], 4.3 * size, 3.7 * size, side * 0.2);
-    line(g, skin, 2.3 * size, `M${hand[0] - side * 1.4 * size} ${hand[1] - 1.8 * size} L${far(20 + 3 * (1 - size), side * 1.2).join(" ")} M${hand[0] - side * size} ${hand[1] + 1.8 * size} L${far(21 + 3 * (1 - size), side * 3.4).join(" ")}`);
+    const far = (d: number, off = 0) => `${tx + ux * d - uy * off} ${ty + uy * d + ux * off}`;
+    line(g, sticks, 1.4, `M${far(1)} L${far(HOLDS + 6, 1.2)} M${far(0, side * 1.6)} L${far(HOLDS + 6, side * 4)}`);
+    line(g, end, 1.4, `M${far(1)} L${far(6.4, 0.3)} M${far(0, side * 1.6)} L${far(6.4, side * 2.2)}`);
+    const [hx, hy] = handOf([tx, ty], side, slope);
+    oval(g, skin, hx, hy, 3.9 * size, 3.4 * size, side * 0.2);
+    line(g, skin, 2.1 * size, `M${hx - side * 1.2} ${hy - 1.6} L${far(HOLDS - 5.4 * size, side * 1)} M${hx - side} ${hy + 1.6} L${far(HOLDS - 4.8 * size, side * 3)}`);
   };
+  const handOf = ([tx, ty]: Place, side: 1 | -1, slope: number): Place => [tx + side * HOLDS * Math.cos(slope) + 1.6 * Math.sin(slope), ty - HOLDS * Math.sin(slope) + 1.6 * Math.cos(slope)];
+
+  /** One of her legs, which does not reach the ground: from the hip over the knee, and from there it hangs and swings. */
+  const leg = (g: Pen, ink: string, shoe: string, hip: Place, knee: Place, swings: number) => {
+    line(g, ink, 6, `M${hip.join(" ")} L${knee.join(" ")}`);
+    at(g, knee[0], knee[1], swings, 1, () => {
+      line(g, ink, 5.4, "M0 0 V9.4");
+      fill(g, pick("#f2efe6", "#dcd8ce"), "M-2.4 10.6 h4.8 v3.4 h-4.8 Z");
+      fill(g, shoe, "M-3 13 h5.4 q4.8 .6 5 4 h-10.4 Z");
+      line(g, pick("#f2efe6", "#dcd8ce"), 1, "M-2.8 17.2 H7.2");
+    });
+  };
+  /** The niece in her quilted waistcoat, from her hip up. */
+  const girl = (g: Pen, lean: number, breath: number, mood: Mood) => at(g, GIRL.x, GIRL.hip, lean, 1, () => {
+    fill(g, pick("#fbeed8", "#d9cbb6"), "M-4 -18 h8 v-4 h-8 Z");
+    fill(g, plum, `M-9.6 2 C${-11 - breath * 0.4} -8 -9.4 -16.6 -4 -18.6 Q0 -19.8 4 -18.6 C9 -16.6 ${10.6 + breath * 0.4} -8 9.4 2 Q0 4.4 -9.6 2 Z`);
+    line(g, plumDark, 0.8, "M-9.8 -9.6 Q0 -7.4 9.6 -9.6 M-10 -3.6 Q0 -1.4 9.8 -3.6");
+    line(g, dye(gold), 1.6, "M5 -14 h.1 M5.6 -8 h.1 M5.6 -2.4 h.1");
+    at(g, 1, -19.4, -lean * 0.7, 1.1, () => {
+      head(g, { skin: skins.fair, hair: "bob", ink: pick("#3a3038", "#4a4250") }, mood);
+      line(g, dye(red), 2.2, "M5.6 -16.4 l2.6 2.6");
+    });
+  });
+  /** The uncle in his cardigan. */
+  const uncle = (g: Pen, lean: number, breath: number, mood: Mood) => at(g, UNCLE.x, UNCLE.hip, lean, 1, () => {
+    fill(g, wool, `M-13.6 3 C${-16.4 - breath * 0.5} -9 -13.6 -23 -6 -26.4 Q0 -28 6 -26.4 C13 -23 ${15.4 + breath * 0.5} -9 13.4 3 Z`);
+    fill(g, pick("#fbf3e4", "#d6cbbb"), `M-9.4 -25 L-1.4 -27 L-7 -12 Q-11 -6 -9.4 3 H-13.6 C${-16.4 - breath * 0.5} -9 -13.6 -20 -9.4 -25 Z`);
+    line(g, woolDark, 1.1, "M-1.4 -27 L-7 -12 Q-11 -6 -9.4 3");
+    line(g, woolDark, 1.7, "M-5.4 -9 h.1 M-7 -2.6 h.1");
+    at(g, -3, -27.4, -lean * 0.7, 1.24, () => head(g, { skin: skins.tan, hair: "crop", ink: pick("#77727c", "#8b8590"), whiskers: pick("#6b6670", "#827c88") }, mood));
+  });
 
   /** There is a round window towards the garden. */
   const windows = (g: Pen) => {
@@ -111,6 +166,7 @@ export const notTheLastBite: MakeOwnPage = (look) => {
       view: (g) => {
         behind(g, () => windows(g));
         court(g, { end: "open" });
+        seats(g);
         stand(g);
       },
       moves: (g, t) => {
@@ -118,25 +174,74 @@ export const notTheLastBite: MakeOwnPage = (look) => {
         behind(g, () => bamboo(g, beat));
         const s = t % ROUND;
         const flicker = Math.sin(beat * 31) * Math.sin(beat * 11);
-        if (light) shed(g, FISH, PLATE + 10, 17, 0.9);
-        else shed(g, FISH, PLATE - 2, 48, 0.56 + 0.03 * flicker);
-        warmer(g, flicker);
-        oval(g, rim, FISH, PLATE + 1.4, 51, 8.6);
-        oval(g, china, FISH, PLATE, 51, 8.4);
-        oval(g, pick("#a4532a", "#8f4f32"), FISH + 1, PLATE + 0.6, 40, 5.4);
-        fish(g);
-        for (const [i, x] of [-26, 28].entries()) {
-          const rises = (t * 0.2 + i * 0.5) % 1;
-          line(g, `rgba(${light ? "150,140,150" : "255,240,220"},${0.34 * Math.sin(rises * Math.PI)})`, 1.5, `M${FISH + x} ${PLATE - 23 - rises * 10} q${2.4 + i} -3 0 -6 q-2.4 -3 0 -5.6`);
-        }
-        const shiver = 0.5 * Math.sin(beat * 70) * (smooth((s - 7.6) / 0.6) * (1 - smooth((s - 12) / 0.4)) + smooth((s - 15.4) / 1) + (s < 2.4 ? 1 : 0));
-        const small = placeOf(CREEPS, s);
-        const big = placeOf(WATCHES, s);
-        eater(g, [small[0] + shiver * 0.6, small[1] + shiver], 1, 0.46, { ink: pick("#ecb24a", "#d9a551"), cuff: pick("#d1962f", "#bd8a40"), skin: skins.fair.skin, sticks: pick("#4a8fb0", "#5590ad"), end: pick("#f2efe6", "#dcd8ce") }, 0.86);
-        // It comes from above, so that the sleeve stays off the fish.
-        eater(g, [big[0], big[1] + 0.6 * Math.sin(beat * 14)], -1, 0.2 + 0.56 * smooth((big[0] - 38) / 34), { ink: pick("#8d4766", "#8a4a68"), cuff: dye(gold), skin: skins.warm.skin, sticks: pick("#7a4a35", "#7d5545"), end: pick("#c9ccd4", "#b4b8c4") }, 1);
+        const breath = Math.sin(beat * 15);
+        /** On the smaller table all that was drawn for the large one is smaller too, and stands on the same boards. */
+        const dish = (draw: () => void) => at(g, FISH * (1 - DISH), TABLE * (1 - DISH), 0, DISH, draw);
+        dish(() => {
+          if (light) shed(g, FISH, PLATE + 10, 17, 0.9);
+          else shed(g, FISH, PLATE - 2, 62, 0.56 + 0.03 * flicker);
+          warmer(g, flicker);
+          oval(g, rim, FISH, PLATE + 1.4, 51, 8.6);
+          oval(g, china, FISH, PLATE, 51, 8.4);
+          oval(g, pick("#a4532a", "#8f4f32"), FISH + 1, PLATE + 0.6, 40, 5.4);
+          fish(g);
+          for (const [i, x] of [-26, 28].entries()) {
+            const rises = (t * 0.2 + i * 0.5) % 1;
+            line(g, `rgba(${light ? "150,140,150" : "255,240,220"},${0.34 * Math.sin(rises * Math.PI)})`, 1.5, `M${FISH + x} ${PLATE - 23 - rises * 10} q${2.4 + i} -3 0 -6 q-2.4 -3 0 -5.6`);
+          }
+        });
+
+        /** How far each is over the table, from 0 to 1. */
+        const creeps = s < 7 ? 1 - smooth((s - 2.5) / 1.6) : momentOf(s, [8.8], 3.6, 1.8) + smooth((s - 16.4) / 3.6);
+        const taps = momentOf(s, [2, 12], 1, 0.5);
+        const caught = momentOf(s, [2.55, 12.55], 1, 0.16);
+        /** He laughs because he has been seen, the second time he cannot believe it. She laughs after that. */
+        const [heLaughs, hers] = [momentOf(s, [3.7], 3, 0.5), momentOf(s, [3.8, 13.6], 2.6, 0.5)];
+        /** Is that somebody at the window? He says so, and she really looks there, and goes on looking there while she taps. */
+        const [says, looksAway] = [momentOf(s, [7.8], 1.5, 0.4), momentOf(s, [8.6], 4.4, 0.6)];
+        const whistles = Math.max(momentOf(s, [16.6], 3.4, 0.5), s < 3 ? 1 - smooth((s - 2.3) / 0.2) : 0);
+        const shakes = 0.7 * Math.abs(Math.sin(beat * 50)) * Math.max(heLaughs, hers * 0.7);
+
+        const [hisTip, hisSlope] = wayOf(CREEPS, s);
+        const [herTip, herSlope] = wayOf(GUARDS, s);
+        const shiver = 0.4 * Math.sin(beat * 70) * creeps;
+        const tip: Place = [hisTip[0] + shiver * 0.5, hisTip[1] + shiver];
+        const [hisLean, herLean] = [-0.05 - 0.16 * creeps, 0.1 + 0.52 * taps];
+        const [his, herHand] = [handOf(tip, 1, hisSlope), handOf(herTip, -1, herSlope)];
+
+        sleeve(g, plumDark, 5.6, shoulderOf(GIRL, herLean, 3), [FISH - 33, TABLE - 1], GIRL.half, [-0.6, 0.8]);
+        oval(g, skins.fair.skin, FISH - 32.4, TABLE - 1.4, 3, 2);
+        leg(g, clothDark, dye(deep), [GIRL.x + 2, -24], [GIRL.x + 14.6, -23.4], -0.2 + 0.13 * Math.sin(beat * 24 + 1.4));
+        fill(g, cloth, `M${GIRL.x - 9} -27 h16 v6 h-14 q-3 -1 -2 -6 Z`);
+        girl(g, herLean, breath, {
+          gaze: mix([0.9 - 1.9 * looksAway, 0.35 - 0.5 * looksAway], [0.1, 0], hers),
+          open: Math.min(blinks(t, 7), 1 - 0.36 * creeps * (1 - looksAway)),
+          laughs: 0.8 * hers,
+          brows: 0.6 * looksAway - 1.4 * creeps * (1 - looksAway) * (1 - hers),
+        });
+        leg(g, cloth, dye(red), [GIRL.x - 3, -23.8], [GIRL.x + 7.4, -23], 0.04 + 0.14 * Math.sin(beat * 24));
+        // His right arm is the far one: it comes out from behind him, over the table.
+        sleeve(g, woolDark, 7.4, shoulderOf(UNCLE, hisLean), his, UNCLE.half, [0.2, 1]);
+        pair(g, tip, 1, hisSlope, { skin: skins.tan.skin, sticks: pick("#4a8fb0", "#5590ad"), end: pick("#d9dde4", "#b4b8c4") }, 1.1);
+        at(g, 0, -shakes, 0, 1, () => {
+          uncle(g, hisLean, -breath, {
+            gaze: mix(mix(mix([-0.8, 0.7], [0.5, -1], whistles), [-1, -0.5], says), [-0.5, 0.2], Math.max(caught, heLaughs)),
+            says: Math.max(0.35 * whistles * (1 - caught), 0.9 * says, 0.8 * caught),
+            laughs: 0.9 * heLaughs,
+            isMerry: heLaughs > 0.5,
+            open: blinks(t, 17.4),
+            brows: Math.max(1.4 * caught, says, 0.8 * whistles),
+          });
+        });
+        // The near one lies on his knee and has nothing to do with it. Its edge is darker, so that one sees whose hand that is.
+        sleeve(g, woolDark, 9.4, shoulderOf(UNCLE, hisLean, 13), [UNCLE.x - 5, -23.4], UNCLE.half, [1, 0.3]);
+        sleeve(g, wool, 7.8, shoulderOf(UNCLE, hisLean, 13), [UNCLE.x - 5, -23.4], UNCLE.half, [1, 0.3]);
+        oval(g, skins.tan.skin, UNCLE.x - 6, -23, 3.8, 3.2, 0.2);
+        sleeve(g, plumDark, 7.4, shoulderOf(GIRL, herLean, -4), herHand, GIRL.half, [-0.3, 1]);
+        sleeve(g, plum, 6, shoulderOf(GIRL, herLean, -4), herHand, GIRL.half, [-0.3, 1]);
+        pair(g, herTip, -1, herSlope, { skin: skins.fair.skin, sticks: pick("#7a4a35", "#7d5545"), end: pick("#c9ccd4", "#b4b8c4") }, 0.92);
         // Tap!
-        for (const [when, x, y] of [[2.5, 74, -73], [12.5, 94, -66]] as const) {
+        for (const [when, x, y] of [[2.5, 81, -58.8], [12.5, 82, -58.8]] as const) {
           const rings = (s - when) / 0.7;
           if (rings > 0 && rings < 1) line(g, pick("#c8963c", "#ffd894"), 1.3 * (1 - rings) + 0.3, [-0.9, 0, 0.9].map((a) => `M${x + Math.sin(a) * (3 + 3 * rings)} ${y - Math.cos(a) * (3 + 3 * rings)} L${x + Math.sin(a) * (6 + 5 * rings)} ${y - Math.cos(a) * (6 + 5 * rings)}`).join(" "));
         }

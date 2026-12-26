@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -185,8 +186,9 @@ export const thatIsHim: MakeOwnPage = (look) => {
           frog(g, gaze, blinks(t, 12.6), startled, glad);
           line(g, skin, 2.8, "M10 -14Q14 -9 10.4 -4");
           // One arm reads along with its finger, turns the page, or holds on to the table.
-          const [x, y] = [-10 - 9 * points - 11 * reaches, -4 - (9 + 3 * often(20)) * points - 16 * reaches];
-          line(g, skin, 2.8, `M-9.6 -14Q${-15 - 3 * points} ${-10 + 0.3 * (y + 4)} ${x} ${y}`);
+          const reads = points * (1 - reaches);
+          const [x, y] = [-10 - 9 * reads - 11.4 * reaches, -4 - (9 + 3 * often(20)) * reads - 16 * reaches];
+          line(g, skin, 2.8, `M-9.6 -14L${elbow([-9.6, -14], [x, y], 7, [-1, 0.6])}L${x} ${y}`);
           line(g, skin, 1.2, `M${x} ${y}l-3 -1.4M${x} ${y}l-3.2 .4M${x} ${y}l-2.4 2`);
         });
         g.restore();

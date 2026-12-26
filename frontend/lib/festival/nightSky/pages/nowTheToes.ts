@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
@@ -21,11 +22,13 @@ const [OFF, AGAIN] = [28, 29];
 const COUNTED = FIRST + 3 * EVERY + 1.05;
 /** The toes of a foot from the large one outwards: where each begins, how thick it is, and which way it goes. All five are there all the time, side by side. */
 const TOES = [[-2.7, -16.4, 6, -0.06], [1.5, -17.2, 3.7, 0.08], [4.2, -16.2, 3.4, 0.2], [6.5, -14.6, 3.1, 0.34], [8.3, -12.4, 2.8, 0.52]] as const;
-/** The two feet, seen from the child: where each is, which side its large toe is on, how it leans, and where its knee is. */
-const FEET = [{ x: 38, side: -1, lean: 0.06, knee: [17, -14.6] }, { x: 59, side: 1, lean: 0.2, knee: [28, -9] }] as const;
-const FOOT = 1.12;
+/** The two feet, seen from the child: where each is, which side its large toe is on, and how it leans. The leg of the first one is bent and in front, the other one lies stretched out behind it; both are as long. */
+const FEET = [{ x: 38.4, side: -1, lean: 0.06, hip: [3, -6], knee: [19.6, -19.4] }, { x: 57.6, side: 1, lean: 0.2, hip: [5, -5.4], knee: [30, -8.4] }] as const;
+const FOOT = 0.9;
+/** How long each half of an arm is, and where the shoulder and the hand are on either side. */
+const [ARM, SHOULDER, PALM] = [10.4, [7.4, -29.2], [24, -40.6]] as const;
 /** The fingers of a hand, the thumb first: where each begins, how long it is, and which way it goes. They are spread, so that there is room for a star on each. */
-const HAND = [[-1.7, -2.6, 5.4, -1.12], [-2, -4.6, 6.8, -0.42], [-0.5, -5, 7.6, -0.08], [1.2, -4.7, 7, 0.26], [2.6, -3.7, 5.8, 0.64]] as const;
+const HAND = [[-1.7, -2.6, 5, -1.2], [-2.1, -4.6, 6, -0.5], [-0.6, -5, 6.8, -0.1], [1.2, -4.7, 6.2, 0.3], [2.5, -3.6, 5.2, 0.74]] as const;
 /** Where the tip of the toe `nth` of a foot is in the picture. */
 const toeTip = (foot: number, nth: number) => {
   const [{ x, side, lean }, [tx, ty, wide, turn]] = [FEET[foot], TOES[nth]];
@@ -33,7 +36,7 @@ const toeTip = (foot: number, nth: number) => {
   return [CHILD + SIZE * (x + FOOT * (px * Math.cos(lean) - py * Math.sin(lean))), SIZE * (-0.4 + FOOT * (px * Math.sin(lean) + py * Math.cos(lean)))];
 };
 /** Where the star `nth` comes to rest: on the little finger that was left, or on a toe. */
-const restOf = (nth: number) => (nth ? toeTip(nth > TOES.length ? 1 : 0, (nth - 1) % TOES.length) : [CHILD + SIZE * 32.4, SIZE * -48.4]);
+const restOf = (nth: number) => (nth ? toeTip(nth > TOES.length ? 1 : 0, (nth - 1) % TOES.length) : [CHILD + SIZE * 31.6, SIZE * -48]);
 
 /** Series: each star that falls comes to rest on a finger. The fingers are used up, and now it is the toes' turn. */
 export const nowTheToes: MakeOwnPage = (look) => {
@@ -43,7 +46,7 @@ export const nowTheToes: MakeOwnPage = (look) => {
   const sole = skinOf([206, 150, 124]);
   const hair = hairOf([52, 44, 50]);
   const [jumper, stripe, jumperDark] = [ink(0.96, 0.76, [250, 196, 62]), ink(0.96, 0.62, light ? [255, 250, 238] : [220, 208, 184]), ink(0.96, 0.62, [214, 146, 30])];
-  const [jeans, hem] = [ink(0.84, 0.52, [82, 104, 152]), ink(0.6, 0.6, [150, 172, 210])];
+  const [jeans, jeansFar, jeansDark, hem] = [ink(0.9, 0.56, [92, 116, 166]), ink(0.9, 0.46, [74, 94, 140]), ink(0.9, 0.38, [60, 78, 120]), ink(0.9, 0.62, [160, 180, 214])];
   const [bucket, bucketDark] = [ink(0.9, 0.62, [214, 92, 80]), ink(0.92, 0.5, [170, 62, 58])];
 
   /** A bare foot that stands on its heel, 21 high, seen a little from the side: its narrow heel, its arch, and five short round toes in a row, the large one on the one `side`. */
@@ -63,12 +66,24 @@ export const nowTheToes: MakeOwnPage = (look) => {
     // The hollow of the arch is on the side of the large toe.
     line(g, sole.shade, 0.9, "M-3.2 -11.6Q-1.2 -8 -2 -4.4");
   };
+  /** One leg from its hip over its knee to its foot. */
+  const leg = (g: Pen, nth: number, colour: string) => {
+    const { x, hip, knee } = FEET[nth];
+    const ankle = [x - 1.4, -4.4];
+    const [ends, hems] = [0.66, 0.68].map((k) => mix(knee, ankle, k));
+    const far = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
+    const [across, along] = [(knee[0] - ankle[0]) / far, (ankle[1] - knee[1]) / far];
+    line(g, own.skin, 6.4, `M${ends}L${ankle}`);
+    for (const [ink, wide] of [[jeansDark, 9.8], [colour, 8.8]] as const) line(g, ink, wide, `M${hip}L${knee}L${ends}`);
+    // Rolled up a little.
+    line(g, hem, 2.8, `M${hems[0] - 4.6 * along} ${hems[1] - 4.6 * across}L${hems[0] + 4.6 * along} ${hems[1] + 4.6 * across}`);
+  };
   /** An open hand, its wrist at 0, 0, with a star on each finger as far as it is there, from 0 to 1. */
   const hand = (g: Pen, side: number, star: (nth: number) => number, flies: number) => {
     g.scale(side, 1);
     oval(g, own.skin, 0, -3, 3.6, 3.8);
     const tips = HAND.map(([x, y, long, lean]) => [x + long * Math.sin(lean), y - long * Math.cos(lean), lean]);
-    HAND.forEach(([x, y], i) => line(g, own.skin, i ? 1.9 : 2.2, `M${x} ${y}L${tips[i][0]} ${tips[i][1]}`));
+    HAND.forEach(([x, y], i) => line(g, own.skin, i ? 2.5 : 2.8, `M${x} ${y}L${tips[i][0]} ${tips[i][1]}`));
     tips.forEach(([x, y, lean], i) => {
       const out = 1.2 + 26 * flies * (0.5 + flies);
       glint(g, x + out * Math.sin(lean), y - out * Math.cos(lean), 2.6, star(i) * (1 - flies));
@@ -122,23 +137,16 @@ export const nowTheToes: MakeOwnPage = (look) => {
         const atToes = Math.max(...SINGLE.slice(1).map(({ when }) => smooth((now - when - 1.2) / 0.4) * (1 - smooth((now - when - FALLS - 1) / 0.3))));
         const breath = 0.4 * often(15);
         at(g, CHILD, 0, 0, SIZE, () => {
-          for (const { x, knee: [kx, ky] } of [...FEET].reverse()) {
-            const ankle = [x - 2, -4.4];
-            const [ends, hems] = [0.44, 0.5].map((k) => mix([kx, ky], ankle, k));
-            const far = Math.hypot(ankle[0] - kx, ankle[1] - ky);
-            const [across, along] = [(kx - ankle[0]) / far, (ankle[1] - ky) / far];
-            line(g, own.skin, 5, `M${kx} ${ky}L${ankle}`);
-            line(g, jeans, 8.4, `M2 -5.4Q${kx - 7} ${ky - 1} ${kx} ${ky}L${ends}`);
-            // Rolled up as far as it goes.
-            line(g, hem, 3, `M${hems[0] - 4.4 * along} ${hems[1] - 4.4 * across}L${hems[0] + 4.4 * along} ${hems[1] + 4.4 * across}`);
-          }
+          leg(g, 1, jeansFar);
           for (const side of [-1, 1]) {
-            const [hx, hy] = [side * 24.6, -40 + breath * side];
+            const [shoulder, [hx, hy]] = [[side * SHOULDER[0], SHOULDER[1]], [side * PALM[0], PALM[1] + breath * side]] as const;
             // They begin behind the shoulders.
-            for (const [colour, wide] of [[jumperDark, 6], [jumper, 5]] as const) line(g, colour, wide, `M${side * 6.6} -29.4Q${side * 19} -25 ${hx - side * 0.4} ${hy + 1.4}`);
+            const path = `M${shoulder}L${elbow(shoulder, [hx, hy], ARM, [side * 0.3, 1])}L${hx} ${hy + 0.6}`;
+            for (const [colour, wide] of [[jumperDark, 7], [jumper, 6]] as const) line(g, colour, wide, path);
             at(g, hx, hy, side * 0.16 + 0.03 * often(17, side) + 0.08 * amazed * often(150), 1, () => hand(g, side, (nth) => (side > 0 && nth === 4 ? landed(0) : isBack(side > 0 ? 5 + nth : nth)) * (0.86 + 0.14 * often(40, nth * 2 + side)), flies));
           }
           fill(g, jeans, "M-9.6 -9H9.6V-3Q9 .4 5 .4H-6Q-10.4 .4 -10.2 -4Z");
+          leg(g, 0, jeans);
           const body = "M-10.4 -6C-11.4 -18 -11 -29 -6.4 -33.4Q0 -35.8 6.4 -33.4C11 -29 11.4 -18 10.4 -6Q0 -3.4 -10.4 -6Z";
           fill(g, jumper, body);
           g.save();
@@ -162,7 +170,7 @@ export const nowTheToes: MakeOwnPage = (look) => {
         for (let nth = 1; nth <= 2 * TOES.length; nth++) {
           const [x, y] = restOf(nth);
           const out = 34 * flies * (0.5 + flies);
-          glint(g, x + out * Math.sin((x - 118) / 16), y - out, 3.5, landed(nth) * (1 - flies) * (0.86 + 0.14 * often(40, nth * 2)));
+          glint(g, x + out * Math.sin((x - 118) / 16), y - out, 3.1, landed(nth) * (1 - flies) * (0.86 + 0.14 * often(40, nth * 2)));
         }
         STARS.forEach(({ x, y }, i) => {
           // The last ones find no toe any more, and fall past.

@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, haze, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix as blend } from "../../paint";
@@ -10,6 +11,8 @@ import { streetLamp } from "../../streetLamp";
 import { quietEve } from "./quietEve";
 
 const [DRAGON, WALL, LAMP, SIZE] = [24, -19, 102, 1.24] as const;
+/** How long each half of an arm is. */
+const ARM = 9.4;
 /** Seconds of every twenty: hops for joy until the lamp fails, sits down again, sighs; then the lamp tries once, and goes on. */
 const [FAILS, SITS, SIGHS, TRIES, NOW] = [6.4, 7.8, 11.4, 17.8, 19.3] as const;
 /** It leaves the wall a little after the light has come, and at 0 it is as high as it gets. */
@@ -99,7 +102,7 @@ export const nowAtLast: MakeOwnPage = (look) => {
       fill(g, red, `M0 -21.4C-14.6 -21.4 -14 1.6 -6 2.4H6C14 1.6 14.6 -21.4 0 -21.4ZM${x} -16.4C${9.6 + x * 0.7} -16.4 ${8.6 + x * 0.7} 0 ${x * 0.6} 0S${-9.6 + x * 0.7} -16.4 ${x} -16.4Z`);
       line(g, redLight, 1, `M${-7 + x * 0.6} -13.6Q${-4 + x * 0.8} -16.6 ${x} -16.6T${7 + x * 0.6} -13.6`);
     });
-    const [left, right]: readonly Place[] = [mix([-6.4, hip - 5], [-18, top - 17], cheers), mix(mix([6.4, hip - 5], [8.4, top - 3.4], props), [19, top - 19], cheers)];
+    const [left, right]: readonly Place[] = [mix([-6.4, hip - 5], [-15, top - 15], cheers), mix(mix([6.4, hip - 5], [8.4, top - 3.4], props), [15.6, top - 15], cheers)];
     const rim = mix([0, hip - 7.6], [right[0], right[1] + 8.4], cheers);
     at(g, ...rim, 0.16 * cheers * swishes, 1, () => {
       line(g, pailDark, 1, "M-6 0C-6 -10.6 6 -10.6 6 0");
@@ -107,8 +110,11 @@ export const nowAtLast: MakeOwnPage = (look) => {
       fill(g, pail, "M-6.6 0Q0 3 6.6 0L5.2 9.4Q0 11 -5.2 9.4Z");
       line(g, pick("#a9c6da", "#88a6bc"), 0.8, "M-6.6 0Q0 3 6.6 0");
     });
-    arm(g, red, 5.6, skins.brown, [-7.6, top + 2], mix([-12.4, hip - 8], [-15, top - 5], cheers), left);
-    arm(g, redDark, 5.6, skins.brown, [7.6, top + 2], mix(mix([12.4, hip - 8], [11.6, hip - 6.6], props), [15, top - 6], cheers), right);
+    // The near arm lies in front of a costume of its own colour, so it has an edge.
+    const nearElbow = elbow([-7.6, top + 2], left, ARM, [-1, 0.5]);
+    arm(g, redDark, 6.8, skins.brown, [-7.6, top + 2], nearElbow, left);
+    arm(g, red, 5.6, skins.brown, [-7.6, top + 2], nearElbow, left);
+    arm(g, redDark, 5.6, skins.brown, [7.6, top + 2], elbow([7.6, top + 2], right, ARM, [1, 0.5]), right);
   };
 
   return {

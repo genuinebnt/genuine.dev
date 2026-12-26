@@ -1,14 +1,17 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
-import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import { mix, type Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { quietNight } from "./quietNight";
 import type { Point } from "./starFigures";
 
 const [SOMEBODY, DOG] = [-10, 36];
+/** How long each half of an arm is. */
+const ARM = 9.4;
 /** The dog up there sits as the one down here does, and looks the same way: from its nose over its one ear and down its back, up its tail and back again, along its paws, and up its chest to its nose. 0 is a corner without a star. */
 const UP_THERE: readonly Point[] = (
   [
@@ -32,7 +35,7 @@ export const dogOfStars: MakeOwnPage = (look) => {
   const drawLine = joined(UP_THERE);
 
   /** Somebody sits on a low wall on the roof, 50 high, and points up there. */
-  const somebody = (g: Pen, hand: readonly number[], turn: number, open: number, glad: number, swings: number) => {
+  const somebody = (g: Pen, hand: Place, turn: number, open: number, glad: number, swings: number) => {
     fill(g, brick, "M-13 0V-10H8V0Z");
     fill(g, brickDark, "M-15 -12.6H9V-9.6H-15Z");
     for (const [x, late] of [[2, 1], [6, 0]] as const) {
@@ -49,8 +52,8 @@ export const dogOfStars: MakeOwnPage = (look) => {
       at(g, -turn * 1.7, 0, 0, 1, () => fill(g, hair, "M-9.2 1.4C-10.8 -8 -6 -11.6 0 -11.4C6.6 -11.4 10.6 -7.6 9.4 -2.4Q4.4 -4 1.6 -7.4Q-2 -3.4 -7.4 -3.4Z"));
       warmEdge(g, -1, 10, 9.8, -1.8);
     });
-    const [ex, ey] = mix([14, -26], hand, 0.32);
-    for (const [colour, wide] of [[jumperDark, 6], [jumper, 5]] as const) line(g, colour, wide, `M3.4 -26.6Q${ex} ${ey + 2} ${hand[0] - 1.6} ${hand[1] + 1.4}`);
+    const bends = elbow([3.4, -26.6], hand, ARM, [0.1, 1]);
+    for (const [colour, wide] of [[jumperDark, 6], [jumper, 5]] as const) line(g, colour, wide, `M3.4 -26.6L${bends}L${mix(bends, hand, 0.84)}`);
     oval(g, own.skin, hand[0], hand[1], 2.8, 2.6);
     line(g, own.skin, 1.9, `M${hand[0]} ${hand[1]}l4.8 -4`);
   };
@@ -119,7 +122,7 @@ export const dogOfStars: MakeOwnPage = (look) => {
         const [lx, ly] = t < STARTS || to >= 1 ? [points[0][0], points[0][1]] : mix([a[0], a[1]], [b[0], b[1]], step % 1);
         const angle = Math.atan2(ly + 26, lx - SOMEBODY);
         const tired = momentOf(t, [GONE], STARTS - GONE - 2, 1);
-        const hand = mix([4 + 21 * Math.cos(angle), -28 + 21 * Math.sin(angle)], [17, -17], tired);
+        const hand = mix([3.4 + 18.4 * Math.cos(angle), -26.6 + 18.4 * Math.sin(angle)], [16, -16], tired);
         const glad = momentOf(t, [IS_DOG], 4, 0.4);
         // The dog has seen it too.
         const sees = Math.max(momentOf(t, [IS_DOG + 0.6], 8, 0.5), momentOf((t + 2) % 60, [0.6], 4.4, 0.6), momentOf(t, [12], 8, 0.5));

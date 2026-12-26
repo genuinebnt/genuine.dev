@@ -1,9 +1,11 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, haze, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
-import { skins } from "../../skins";
+import { people, type Place } from "../../people";
+import { skins as skinsOf } from "../../skins";
 import { blinks, eyes, momentOf } from "../../small";
 import { PICTURE_LOOP } from "../../stage";
 import { quietEve } from "./quietEve";
@@ -19,14 +21,16 @@ const REACHES = [-330, 290] as const;
 /** Seconds of the minute at which the bowl comes out of the door, and for how long. Each time another child gets something. */
 const [COMES, LONG] = [[2, 22, 42], 8] as const;
 const THROWS = 3;
-/** Where the three stand, and where the opening of each bag is, seen from there. */
+/** Where the three stand, where the opening of each bag is, seen from there, and how high a sweet flies to it: over whoever stands before. */
 const [GHOST, WITCH, SMALLEST] = [
-  { x: 10, bag: [-20, -27] },
-  { x: 52, bag: [-18, -24] },
-  { x: 94, bag: [-17, -18] },
+  { x: 21, bag: [-20, -27], high: 26 },
+  { x: 60, bag: [-18, -24], high: 42 },
+  { x: 98, bag: [-17, -18], high: 60 },
 ] as const;
 const CHILDREN = [GHOST, WITCH, SMALLEST];
-const FROM = COMES[0] + THROWS + 0.62;
+/** How long each half of an arm is of whoever opens. */
+const ARM = 12.6;
+const FROM = COMES[0] + THROWS + 0.86;
 
 /** Guestbook: a ghost, a witch and a very small pumpkin have rung the bell. */
 export const trickOrTreat: MakeOwnPage = (look) => {
@@ -34,8 +38,11 @@ export const trickOrTreat: MakeOwnPage = (look) => {
   const { eve, crooked, pick, ink, lamp, burns, glass, shine } = quietEve(look);
   const { pale, near, hint, window, behind } = farAway(look, { day: [96, 84, 124], night: [150, 144, 196] });
   const lit = burns ? window([255, 190, 96], 0.46) : near;
-  const { tan, dark, fair, eye } = skins(look);
+  const { tan, dark, eye } = skinsOf(look);
+  const { skins, head, arm } = people(pick);
+  const greenDark = ink(0.9, 0.62, [84, 112, 62]);
   const [wall, wallDark, roof, roofDark] = [pick("#a7a2b4", "#454259"), pick("#8d889c", "#353348"), pick("#6b6479", "#2a283a"), pick("#575066", "#1f1e2d")];
+  const violetDark = ink(0.88, 0.62, [98, 70, 132]);
   const [orange, orangeDark, green, violet] = [ink(0.92, 0.84, [232, 140, 66]), ink(0.92, 0.72, [206, 108, 48]), ink(0.84, 0.72, [112, 140, 84]), ink(0.84, 0.72, [122, 92, 158])];
   const [felt, feltDark] = [pick("#574d6e", "#4d4568"), pick("#443b58", "#3a3450")];
   const paper = pick("#e9d3ae", "#cdb189");
@@ -66,23 +73,30 @@ export const trickOrTreat: MakeOwnPage = (look) => {
     for (const [dx, dy, rx, ry] of [[0, 0, 34, 2.1], [9, -5, 20, 1.6], [-13, 4.6, 17, 1.5]]) oval(g, pick("#e6e4ee", "#24242f"), x + dx, MOON_Y + 6 + dy, rx, ry);
     g.globalAlpha = 1;
   };
-  /** A cardigan, a slipper and a hand: more of whoever opened does not look round the door. `reaches` is how far the bowl is held out; at 0 it is before the stomach. */
+  /** Whoever opened: with grey hair, glasses and a waistcoat over a violet blouse, before the light of the hall. 0, 0 is on the sill, under the middle of the opening. */
+  const opener = (g: Pen, reaches: number, open: number, gaze: Place) => {
+    fill(g, ink(0.84, 0.62, [92, 84, 116]), "M-8 -24H8L9.6 -5H-9.6Z");
+    fill(g, pick("#d4626a", "#b8545c"), "M-8.6 -2.4Q-8.4 -6 -4.4 -6H-.6V-2.4ZM.6 -2.4Q.8 -6 4.8 -6Q8.4 -6 8.6 -2.4Z");
+    fill(g, green, "M-6.4 -41Q0 -43.6 6.4 -41C10.4 -36 10.4 -28 9.4 -19.6Q0 -17.4 -9.4 -19.6C-10.4 -28 -10.4 -36 -6.4 -41Z");
+    line(g, greenDark, 0.7, "M0 -41.6V-18.4");
+    at(g, 0.4 * reaches, -42, 0.08 * reaches, 1, () => head(g, { skin: skins.fair, hair: "bun", ink: pick("#c9c4cf", "#aba6b6"), glasses: pick("#5c5560", "#4a4550") }, { gaze, open, laughs: 0.6 * reaches, brows: 0.8 * reaches }));
+  };
+  /** Its arms, and the bowl in both hands; `reaches` is how far that is held out: at 0 it is carried low, before the knees. */
   const bowl = (g: Pen, reaches: number) => {
-    const back = 34 * (1 - reaches);
-    fill(g, ink(0.84, 0.62, [92, 84, 116]), "M-40 -24H-19.6L-20.6 -2.6H-40Z");
-    fill(g, pick("#d4626a", "#b8545c"), "M-34 -.6V-5.4H-20Q-12.6 -4.6 -12.4 -.6Z");
-    fill(g, green, "M-40 -52Q-26 -53 -21 -46L-18.6 -20H-40Z");
-    line(g, ink(0.9, 0.62, [84, 112, 62]), 0.7, "M-24.6 -47L-22.6 -21");
-    line(g, green, 7.6, `M-23 -43L${-14.6 - 0.5 * back} ${-33.6 + 0.16 * back}L${-9.4 - back} -34`);
-    g.translate(-back, 0);
-    line(g, ink(0.9, 0.62, [84, 112, 62]), 7.6, "M-8.8 -34H-8.4");
-    for (const [i, x] of [-1, 3, 7, 11].entries()) oval(g, [orange, violet, green, pick("#e5626a", "#d6606a")][i], x, -39 - (i % 2) * 0.8, 2.5, 2.2);
-    fill(g, pick("#f8f2ea", "#ded5cc"), "M-5 -39H15Q14 -29.6 5 -29.6Q-4 -29.6 -5 -39Z");
-    line(g, pick("#c9bcae", "#a99c90"), 0.6, "M-5 -39H15Q14 -29.6 5 -29.6Q-4 -29.6 -5 -39Z");
-    // The thumb is over the rim, the fingers are round the bowl.
-    oval(g, fair.skin, -4.4, -34.4, 3.2, 3.4);
-    line(g, fair.skin, 2.3, "M-4 -36L-1.8 -40M-3 -33L4 -34.4M-3 -31.4L4.4 -31.8M-2.4 -30L3 -29.6");
-    line(g, fair.blush, 0.4, "M-.6 -32.4L4 -33.2M-.6 -30.6L4 -30.8");
+    const [middle, high] = [2 + 22 * reaches, -13.2 - 17.8 * reaches];
+    for (const [x, colour, to] of [[7, violetDark, 7.4], [-6.4, violet, -8.6]] as const) {
+      const hand: Place = [middle + to, high];
+      const shoulder: Place = [x + 2.4 * reaches, -37.6];
+      if (to < 0) at(g, middle, high - 2, 0, 1, () => {
+        for (const [i, along] of [-6, -2, 2, 6].entries()) oval(g, [orange, violet, green, pick("#e5626a", "#d6606a")][i], along, -1 - (i % 2) * 0.8, 2.5, 2.2);
+        fill(g, pick("#f8f2ea", "#ded5cc"), "M-10 0H10Q9 8.4 0 8.4T-10 0Z");
+        line(g, pick("#c9bcae", "#a99c90"), 0.6, "M-10 0H10Q9 8.4 0 8.4T-10 0Z");
+      });
+      const bends = elbow(shoulder, hand, ARM, [0, 1]);
+      line(g, violetDark, 6.4, `M${shoulder}L${bends}`);
+      arm(g, colour, 5.2, skins.fair, shoulder, bends, hand);
+      line(g, skins.fair.skin, 1.7, `M${hand[0]} ${hand[1] - 1.4}l${to < 0 ? 3.4 : -3.4} -.4M${hand[0]} ${hand[1] + 0.4}l${to < 0 ? 3.8 : -3.8} .2`);
+    }
   };
   /** Its opening is at 0, 0, and it is `long` from there to its foot. */
   const bag = (g: Pen, long: number, half: number, colour: string) => {
@@ -117,7 +131,9 @@ export const trickOrTreat: MakeOwnPage = (look) => {
     }
     fill(g, violet, "M-12 -9.6Q-7 -20 -6 -28H6.4Q8 -20 13 -9.6Q0 -6.6 -12 -9.6Z");
     line(g, violet, 5, "M-3.6 -25Q-9 -21.6 -14 -23");
-    oval(g, tan.skin, -15.4, -23.4, 2.4);
+    // The other arm hangs down at her side.
+    line(g, violetDark, 5, "M5.6 -25Q11.4 -20.6 12.4 -15.4");
+    oval(g, tan.skin, 12.8, -13.4, 2.4);
     oval(g, tan.skin, 0, -36, 9.8, 9.6);
     oval(g, tan.blush, -6, -32.4, 2.2, 1.6);
     oval(g, tan.blush, 4.6, -32.4, 2.2, 1.6);
@@ -132,9 +148,11 @@ export const trickOrTreat: MakeOwnPage = (look) => {
   };
   const smallest = (g: Pen, open: number) => {
     shoes(g, green, green);
-    line(g, green, 4.4, "M-9 -23Q-12 -20 -14 -18.6");
-    oval(g, dark.skin, -15.4, -18.4, 2.2);
     for (const [x, rx, ry, colour] of [[-10.6, 6.4, 10, orangeDark], [10.6, 6.4, 10, orangeDark], [-5.6, 6.6, 11.4, orange], [5.6, 6.6, 11.4, orange], [0, 5.6, 12, ink(0.94, 0.9, [242, 160, 88])]] as const) oval(g, colour, x, -17, rx, ry);
+    // The arms come out of the pumpkin at its sides: one to the bag, the other just hangs.
+    line(g, greenDark, 4.4, "M10.4 -24Q16.4 -22 17.4 -16.6");
+    oval(g, dark.skin, 17.8, -14.6, 2.3);
+    line(g, green, 4.4, "M-8.6 -24.4Q-11.4 -22 -11.4 -18.6");
     oval(g, dark.skin, 0, -35.6, 9.4, 9);
     oval(g, dark.blush, -6, -32.6, 2.2, 1.5);
     oval(g, dark.blush, 4.8, -32.6, 2.2, 1.5);
@@ -176,17 +194,19 @@ export const trickOrTreat: MakeOwnPage = (look) => {
         const reaches = momentOf(t, COMES.map((when) => when + 0.7), LONG - 1.1, 0.4);
         const turn = Math.floor(((t - COMES[0] + PICTURE_LOOP) % PICTURE_LOOP) / 20);
         const flight = (t - COMES[turn] - THROWS) / 1.2;
-        const [fromX, fromY] = [DOOR + 29, -39];
+        const [fromX, fromY] = [DOOR + 30, -39];
         at(g, DOOR, 0, 0, 1, () => {
+          const stands = 5.6 - 27 * (1 - out);
+          g.save();
+          // Behind the door on this side, and in the opening on that.
+          g.clip(new Path2D("M-1.8 -2V-63Q15.7 -62 15.7 -50V-2Z"));
+          at(g, stands, 0, 0, 1, () => opener(g, reaches, blinks(t, 8.4), [0.9, 0.3 + 0.3 * reaches]));
+          g.restore();
+          // The bowl comes out over the sill.
           g.beginPath();
           g.rect(-1.8, -64, 60, 64);
           g.clip();
-          at(g, 24 - 44 * (1 - out), 0, 0, 1, () => bowl(g, reaches));
-        });
-        const gets = CHILDREN[turn];
-        if (flight > 0 && flight < 1) at(g, fromX + (gets.x + gets.bag[0] - fromX) * flight, fromY + (gets.bag[1] + 3 - fromY) * flight - 26 * 4 * flight * (1 - flight), flight * 9, 1, () => {
-          fill(g, pick("#e5626a", "#ea6e74"), "M-5 -2L-1.8 0L-5 2ZM5 -2L1.8 0L5 2Z");
-          oval(g, pick("#e5626a", "#ea6e74"), 0, 0, 2.5, 2.1);
+          at(g, stands, 0, 0, 1, () => bowl(g, reaches));
         });
         CHILDREN.forEach((child, i) => {
           // From one foot to the other: nobody can stand still before a door like that.
@@ -200,11 +220,17 @@ export const trickOrTreat: MakeOwnPage = (look) => {
             else if (child === WITCH) witch(g, momentOf(t, [15, 35, 55], 1.8, 0.4), open);
             else smallest(g, open);
             at(g, child.bag[0], child.bag[1] - 2.4 * out, -0.1 * out, 1, () => {
+              // Two of them hold it by the rim, with their fingers outside; the ghost has its hands under the sheet.
               if (child === GHOST) bag(g, 15, 5.6, orange);
-              else if (child === WITCH) bag(g, 14, 5.4, paper);
-              else bag(g, 18, 8, violet);
+              else if (child === WITCH) { bag(g, 14, 5.4, paper); oval(g, tan.skin, 5, 2.4, 2.5, 2.3); }
+              else { bag(g, 18, 8, violet); oval(g, dark.skin, 6.8, 2.6, 2.6, 2.4); }
             });
           });
+        });
+        const gets = CHILDREN[turn];
+        if (flight > 0 && flight < 1) at(g, fromX + (gets.x + gets.bag[0] - fromX) * flight, fromY + (gets.bag[1] + 3 - fromY) * flight - gets.high * 4 * flight * (1 - flight), flight * 9, 1, () => {
+          fill(g, pick("#e5626a", "#ea6e74"), "M-5 -2L-1.8 0L-5 2ZM5 -2L1.8 0L5 2Z");
+          oval(g, pick("#e5626a", "#ea6e74"), 0, 0, 2.5, 2.1);
         });
       },
     },

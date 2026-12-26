@@ -1,9 +1,11 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen, type Rgb } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { quietMeadow } from "./quietMeadow";
 
@@ -18,16 +20,22 @@ const STRIPES = [[0.84, 2.4], [0.7, 3], [0.55, 2.2], [0.41, 3.2], [0.27, 2.4]] a
 /** Where the brush gets on the painter's face with each of them: nose, cheek, forehead, the other cheek, ear. */
 const SPOTS = [[-2.6, 5, 2.2, 1.9], [5.8, 5.6, 2.3, 1.6], [-2.4, -3, 2, 1.4], [-7.8, 6, 1.5, 1.6], [10.2, 1.8, 1.8, 2.3]] as const;
 /** The three pots of paint. */
-const POTS = [84.5, 93, 101.5];
+const POTS = [84, 91.6, 99.2];
+/** Its shoulders, seen from between its feet; the hip it bends at; and either half of an arm. */
+const [LEFT, RIGHT]: readonly [Place, Place] = [[-9.6, -31.6], [9.4, -32.8]];
+const [HIP, HALF_ARM] = [-14, 12.9];
+/** From the tip of the brush to the hand that has it. */
+const HANDLE = 12.6;
 /** Seconds from one stripe to the next, for how long it is painted, and when the brush is on the face. */
 const [EVERY, PAINTS, TOUCHES] = [9, 4.6, 5.8] as const;
-/** Second of the round at which the page opens, at which the sleeve goes over the face, and at which the egg goes into the basket under the table and a white one comes out of it. */
-const [OPENS, WIPES, CHANGES] = [29.4, 46.4, 51.6];
+/** From which side the brush comes to each spot: never over an eye. */
+const FROM_WHERE = [0.6, 0.5, -0.2, 0.85, 0.5];
+/** Second of the round at which the page opens, at which the brush stands in its pot and the hand goes over the face, and at which the egg goes into the basket under the table and a white one comes out of it. */
+const [OPENS, WIPES, WIPED, CHANGES] = [29.4, 46.4, 50.4, 51.6];
 const BASKET = 34;
 
-type Place = readonly [x: number, y: number];
-/** The tip of the brush, the way its handle points, and where the elbow is. */
-type Hand = [x: number, y: number, turn: number, elbowX: number, elbowY: number];
+/** The tip of the brush, the way its handle points, and to which side the elbow does. */
+type Hand = [x: number, y: number, turn: number, toX: number, toY: number];
 
 /** One series: an egg is painted, and with every stripe on the egg there is one more spot on the painter. */
 export const paintedEgg: MakeOwnPage = (look) => {
@@ -126,12 +134,14 @@ export const paintedEgg: MakeOwnPage = (look) => {
     line(g, woodDark, 1.6, "M-13.6 -9.6H13.6");
   });
 
-  /** It stands at the table, bent over the egg. `spotted` is how much of each spot is there. */
-  const child = (g: Pen, nods: number, open: number, glad: number, spotted: (i: number) => number) => {
+  const legs = (g: Pen) => {
     line(g, ink(0.76, 0.5, [112, 130, 160]), 6, "M-5 -14V-3M5 -14V-3");
     for (const x of [-6, 6]) oval(g, ink(0.9, 0.5, [206, 104, 84]), x, -1, 5, 2.4);
+  };
+  /** It stands at the table, bent over the egg. `spotted` is how much of each spot is there. */
+  const child = (g: Pen, nods: number, open: number, glad: number, spotted: (i: number) => number) => {
     line(g, shade, 6, "M-2 -32L-3 -40");
-    fill(g, shirt, "M-11 -10C-14 -20 -15 -33 -6 -36.4Q-1.6 -34 3 -36.4C14 -33 14 -20 12 -10Z");
+    fill(g, shirt, "M-11 -10C-13.6 -20 -14.6 -31 -11.4 -34.4Q-8 -36.4 -5 -36.8Q-1.6 -34.6 3 -36.8Q9 -36.8 11.6 -34.6C14.4 -31 13.6 -20 12 -10Z");
     at(g, -4, -47.6 + nods, -0.2 + 0.14 * glad, 1, () => {
       for (const side of [-1, 1]) {
         oval(g, hair, side * 9.4, -9, 5.6, 5.4);
@@ -157,22 +167,28 @@ export const paintedEgg: MakeOwnPage = (look) => {
   const atEgg = (i: number, round: number): Hand => {
     const [x, y] = onStripe(i, round);
     // The higher the stripe, the further down the hand hangs: it does not get before the eyes.
-    return [EGG.x + x + 0.07 * y + 0.8, EGG.y + y, 1.5 * STRIPES[i][0] - 0.5, CHILD + 15, -19];
+    return [EGG.x + x + 0.07 * y + 0.8, EGG.y + y, 1.5 * STRIPES[i][0] - 0.5, 0.7, 1];
   };
-  const atFace = (i: number): Hand => [CHILD - 3.4 + SPOTS[i][0], -47.4 + SPOTS[i][1], 0.5, CHILD + 24, -27];
-  const atPot = (i: number, deep: number): Hand => [POTS[i % 3], TABLE.y - 10 + 5.6 * deep, -1.9, CHILD + 18, -24];
-  const resting: Hand = [CHILD + 4, -25, -0.9, CHILD + 20, -16];
-  /** The elbow is up at the side, and the forearm goes over the face. */
-  const wiping = (up: number): Hand => [CHILD - 21, -49 - up, 0.3, CHILD + 17, -36 - up * 0.8];
-  /** What the hand does in the minute: a stripe, the face, the next pot, five times over; then the sleeve, and the first pot again. */
+  const atFace = (i: number): Hand => [CHILD - 3.4 + SPOTS[i][0], -47.4 + SPOTS[i][1], FROM_WHERE[i], 1, 0.3];
+  const atPot = (i: number, deep: number): Hand => [POTS[i % 3], TABLE.y - 10 + 5.6 * deep, -1.9, 0.3, 0.6];
+  const resting: Hand = [CHILD + 4, -25, -0.9, 0.7, 0.6];
+  /** The hand without its brush, whose back rubs the cheek on its own side: that way the arm crosses neither the face nor the chest. */
+  const wiping = (handX: number, handY: number): Hand => {
+    const [, , turn] = atPot(0, 1);
+    return [handX - Math.cos(turn) * HANDLE, handY - Math.sin(turn) * HANDLE, turn, 1, 0.3];
+  };
+  /** What the hand does in the minute: a stripe, the face, the next pot, five times over; then the brush stands in the first pot while the hand wipes the face. */
   const does: [second: number, Hand][] = [
     ...STRIPES.flatMap((_, i): [number, Hand][] => [
       [i * EVERY + PAINTS, atEgg(i, 1)], [i * EVERY + TOUCHES - 0.1, atFace(i)], [i * EVERY + TOUCHES + 0.5, atFace(i)],
       ...(i < 4 ? [[i * EVERY + 7.2, atPot(i + 1, 0)], [i * EVERY + 7.6, atPot(i + 1, 1)], [i * EVERY + 8, atPot(i + 1, 0)], [i * EVERY + EVERY, atEgg(i + 1, -1)]] as [number, Hand][] : []),
     ]),
-    [43.6, resting], [WIPES - 0.6, resting], [WIPES + 0.5, wiping(0)], [WIPES + 1.5, wiping(-7)], [WIPES + 2.5, wiping(1)], [WIPES + 3.4, wiping(-7)], [WIPES + 4.6, resting],
+    [43.6, resting], [WIPES - 1.4, resting], [WIPES - 0.4, atPot(0, 0)], [WIPES, atPot(0, 1)], [WIPES + 0.8, wiping(CHILD + 5, -40)], [WIPES + 1.3, wiping(CHILD + 2.6, -42)], [WIPES + 1.8, wiping(CHILD + 5.4, -39.6)],
+    [WIPES + 2.3, wiping(CHILD + 2.6, -42)], [WIPES + 2.8, wiping(CHILD + 5.4, -39.6)], [WIPES + 3.3, wiping(CHILD + 3.4, -41.6)], [WIPED, atPot(0, 1)], [WIPED + 0.4, atPot(0, 0)], [WIPED + 1.4, resting],
     [56.6, resting], [57.6, atPot(0, 0)], [58.1, atPot(0, 1)], [58.6, atPot(0, 0)], [60, atEgg(0, -1)],
   ];
+  /** Its upper half goes along when it bends down to the basket: where a place on it is then. */
+  const turned = ([x, y]: Place, bends: number): Place => [CHILD - 3 * bends + x * Math.cos(0.28 * bends) + (y - HIP) * Math.sin(0.28 * bends), HIP - x * Math.sin(0.28 * bends) + (y - HIP) * Math.cos(0.28 * bends)];
   /** The way of a sleeve: an elbow is round. */
   const sleeve = ([x, y]: Place, [ex, ey]: Place, [hx, hy]: Place) => {
     const near = (px: number, py: number) => {
@@ -206,30 +222,45 @@ export const paintedEgg: MakeOwnPage = (look) => {
         const down = momentOf(clock, [CHANGES + 0.6], 1.6, 0.9);
         const [dx, dy] = [(BASKET - EGG.x + 2) * down, -7 * lifts + 41 * down];
         const isUnder = clock > CHANGES + 0.55 && clock < CHANGES + 3.3;
-        const wiped = smooth((clock - WIPES - 0.6) / 2.6);
-        const wipes = momentOf(clock, [WIPES], 3.8, 0.5);
+        const wiped = smooth((clock - WIPES - 0.8) / 2.2);
+        const wipes = momentOf(clock, [WIPES + 0.3], 2.7, 0.5);
         const glad = Math.max(momentOf(clock, [43.4], 2.6, 0.5), momentOf(clock % EVERY, [7], 1.2, 0.4) * (clock < 36 ? 0.8 : 0));
         const far = (i: number) => smooth((clock - i * EVERY) / PAINTS);
         const spotted = (i: number) => smooth((clock - i * EVERY - TOUCHES) / 0.35) * (1 - wiped);
-        const [x, y, turn, elbowX, elbowY] = handAt(clock);
+        const [x, y, turn, ...to] = handAt(clock);
         const sway = 0.2 * often(29);
-        const [wristX, wristY] = [x + Math.cos(turn) * 10.5, y + Math.sin(turn) * 10.5 + sway];
-        /** What the sleeve has taken off the face stays on it, and is dry and gone long after. */
+        const [wristX, wristY] = [x + Math.cos(turn) * HANDLE, y + Math.sin(turn) * HANDLE + sway];
+        // For the far edge of a stripe it bends over the table a little.
+        const bends = Math.max(down, 0.36 * smooth((CHILD - 5 - wristX) / 10) * (1 - wipes));
+        const shoulder = turned(RIGHT, bends);
+        const [elbowX, elbowY] = elbow(shoulder, [wristX, wristY], HALF_ARM, to);
+        /** What has come off the face is on the sleeve now, and is dry and gone long after. */
         const smeared = clock > WIPES ? wiped : 1 - smooth((clock - 2) / 34);
         const holding = () => {
-          const [handX, handY] = [EGG.x - 3 + dx, TABLE.y - 2.6 + dy];
+          // Down there it has the egg by its upper end.
+          const [handX, handY] = [EGG.x - 3 + dx + 3 * down, TABLE.y - 2.6 + dy - 14 * down];
+          const from = turned(LEFT, bends);
+          const bend = elbow(from, [handX + 2, handY - 2 * down], HALF_ARM, [-0.1, 0.35 * (1 - down)]);
           g.save();
           g.beginPath();
           g.rect(-60, -99, 200, 100);
           g.clip();
           painted(g, clock > CHANGES + 2 ? () => 0 : far, dx, dy);
-          for (const [colour, wide] of [[shirtDark, 6.4], [shirt, 5.2]] as const) line(g, colour, wide, `M${CHILD - 11} -27Q${CHILD - 18 + dx * 0.4} ${TABLE.y + 1 + dy * 0.3} ${handX + 5} ${handY + 0.8 - 5 * down}`);
+          // It stands behind the table: of an elbow that hangs lower than the edge one sees only what is over it.
+          g.save();
+          g.beginPath();
+          g.rect(-60, -99, 200, 100);
+          if (!isUnder) g.rect(TABLE.from, TABLE.y - 0.6, TABLE.to - TABLE.from, 9);
+          g.clip("evenodd");
+          for (const [colour, wide] of [[shirtDark, 6.4], [shirt, 5.2]] as const) line(g, colour, wide, `M${from.join(" ")}Q${bend.join(" ")} ${handX + 4 - 2 * down} ${handY + 0.6 - 4 * down}`);
+          g.restore();
           oval(g, skin, handX, handY, 3.4, 2.4, 0.2);
           for (const d of [-1.6, 0.6]) line(g, shade, 0.5, `M${handX - 1 + d} ${handY - 1.2}l-1.4 1.2`);
           g.restore();
         };
         at(g, HERE, 0, 0, 1, () => {
-          at(g, CHILD - 3 * down, 0, -0.05 * down, 1, () => child(g, 0.5 * often(12) + 1.4 * down, blinks(t, 9) * (1 - wipes), glad, spotted));
+          at(g, CHILD - 3 * bends, 0, 0, 1, () => legs(g));
+          at(g, CHILD - 3 * bends, HIP, -0.28 * bends, 1, () => at(g, 0, -HIP, 0, 1, () => child(g, 0.5 * often(12) + 1.4 * down, blinks(t, 9) * (1 - wipes), glad, spotted)));
           basket(g, false);
           if (isUnder) holding();
           basket(g, true);
@@ -237,14 +268,15 @@ export const paintedEgg: MakeOwnPage = (look) => {
           pots(g);
           at(g, LIGHT, TABLE.y - 0.6, 0, 1, () => oilLamp(g, often(23)));
           if (!isUnder) holding();
-          at(g, x, y + sway, turn, 1, () => {
-            line(g, pick("#b98a5c", "#9a7a58"), 1.3, "M1.6 0H15");
-            line(g, colours[(clock > 57.8 ? 0 : Math.floor((clock + EVERY - 7.4) / EVERY)) % 3], 2, "M0 0H2");
+          const [tipX, tipY, points] = clock > WIPES && clock < WIPED ? atPot(0, 1) : [x, y + sway, turn];
+          at(g, tipX, tipY, points, 1, () => {
+            line(g, pick("#b98a5c", "#9a7a58"), 1.3, "M1.6 0H17");
+            line(g, colours[clock > WIPES ? 0 : Math.min(4, Math.floor((clock + EVERY - 7.4) / EVERY)) % 3], 2, "M0 0H2");
           });
-          for (const [colour, wide] of [[shirtDark, 6.4], [shirt, 5.2]] as const) line(g, colour, wide, sleeve([CHILD + 8, -31], [elbowX, elbowY], [wristX + 2, wristY + 1.6]));
+          for (const [colour, wide] of [[shirtDark, 6.4], [shirt, 5.2]] as const) line(g, colour, wide, sleeve(shoulder, [elbowX, elbowY], [wristX, wristY]));
           if (smeared > 0.01) {
             g.globalAlpha = smeared;
-            const [alongX, alongY] = [wristX + 2 - elbowX, wristY + 1.6 - elbowY];
+            const [alongX, alongY] = [wristX - elbowX, wristY - elbowY];
             const long = Math.hypot(alongX, alongY);
             for (const [i, share] of [0.42, 0.58, 0.74].entries()) {
               const [mx, my] = [elbowX + alongX * share, elbowY + alongY * share];
@@ -254,6 +286,13 @@ export const paintedEgg: MakeOwnPage = (look) => {
             g.globalAlpha = 1;
           }
           oval(g, skin, wristX, wristY, 3, 2.6);
+          // Without the brush one sees the back of the hand, with its fingers bent.
+          if (wipes > 0.02) at(g, wristX, wristY, Math.atan2(wristY - elbowY, wristX - elbowX), 1, () => {
+            oval(g, skin, 1.4, 0, 3.1, 2.9);
+            g.globalAlpha = wipes;
+            line(g, shade, 0.5, "M1.6 -1.4H4M1.8 .1H4.4M1.6 1.6H4");
+            g.globalAlpha = 1;
+          });
         });
       },
     },

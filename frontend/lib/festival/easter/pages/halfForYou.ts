@@ -1,8 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { skins } from "../../skins";
 import { blinks, momentOf } from "../../small";
 import { RIGHT } from "../../vista";
@@ -10,20 +12,25 @@ import { waypoints } from "../../waypoints";
 import { faces } from "./faces";
 import { quietMeadow } from "./quietMeadow";
 
-const [YOUNG, OLD, BUN, LAMP] = [-3, 101, 47, 156];
+const [YOUNG, OLD, BUN, LAMP] = [12, 86, 47, 142];
 /** Seconds of every twenty: the bun is in two, each looks at the other's half, they swap and eat, and with empty hands they take the next one out of the bag. */
 const [SWAP, EAT, NEXT] = [4.6, 7.4, 15] as const;
-const HIGH = -47;
-/** How large the bun is, and how far to the left of its middle it breaks. The cross is just there. */
-const [ROUND, TEAR] = [16, 4.5];
-/** The seconds at which each half is bitten, and where: how far from the torn edge, how far up. */
-const BITES = [[8.2, 1, -7], [9.2, 2, 6], [10.1, 7, -2], [11, 12, -9], [11.8, 12, 7], [12.6, 19, 0]] as const;
+const HIGH = -40;
+/** How large the bun is as it is drawn, and how far to the left of its middle it breaks. The cross is just there. In their hands it is smaller by `SMALL`. */
+const [ROUND, TEAR, SMALL] = [16, 4.5, 0.74];
+/** The shoulder on the side of the other one, and how long either half of that arm is. */
+const [YOUNG_ARM, OLD_ARM] = [{ from: [YOUNG + 8, -28.6], half: 14, side: 0.6 }, { from: [OLD - 10, -35.4], half: 16, side: -0.6 }] as const;
+/** The seconds at which each half is bitten, and where: how far from the torn edge, how far down. What is left at last is what the hand has hold of. */
+const BITES = [[8.2, 1, -7], [9.2, 2, 7], [10.1, 7, -2], [11, 12, -9], [11.8, 14, -2], [12.6, 16, 9]] as const;
 /**
  * The way of the small half from the left hand to the right one, by its share of the swap: how far from the middle, and how flat it lies. The large one goes the
  * other way. First both turn on their backs, then they stop one over the other, where the hands take hold anew, and then they go apart.
  */
-const PASSES = waypoints([[0, -11, 0], [0.24, -17, 1], [0.42, 0, 1], [0.6, 0, 1], [0.78, 17, 1], [1, 11, 0]]);
+const PASSES = waypoints([[0, -8, 0], [0.24, -12, 1], [0.42, 0, 1], [0.6, 0, 1], [0.78, 12, 1], [1, 8, 0]]);
 const SWAPS = 2.4;
+
+/** How far each leans over to reach into the bag. */
+const LEANS = [0.06, -0.1] as const;
 
 /** Guestbook: half for you and half for me. The halves of a hot cross bun are never quite the same, and one of the two has seen it. */
 export const halfForYou: MakeOwnPage = (look) => {
@@ -71,18 +78,20 @@ export const halfForYou: MakeOwnPage = (look) => {
   });
 
   const bench = (g: Pen) => {
-    line(g, woodDark, 3, "M-20 1V-27M118 1V-27M50 1V-27");
-    for (const y of [-26, -18, -10]) fill(g, wood, `M-28 ${y - 2.6}H126V${y + 2.6}H-28Z`);
-    line(g, woodDark, 0.7, "M-28 -23.4H126M-28 -15.4H126M-28 -7.4H126");
+    line(g, woodDark, 3, "M-8 1V-21M106 1V-21M49 1V-21");
+    for (const y of [-20, -13, -6]) {
+      fill(g, wood, `M-15 ${y - 2.4}H113V${y + 2.4}H-15Z`);
+      line(g, woodDark, 0.7, `M-15 ${y + 2.4}H113`);
+    }
   };
-  const bag = (g: Pen, rustles: number) => at(g, BUN, -9, 0.05 * rustles, 1, () => {
+  const bag = (g: Pen, rustles: number) => at(g, BUN, -7, 0.05 * rustles, 0.86, () => {
     fill(g, paper, "M-11 0L-12 -23L-8 -21L-4 -24L0 -21.4L5 -24L8 -21.4L12 -23L11 0Z");
     fill(g, paperDark, "M4 0L5 -24L8 -21.4L12 -23L11 0Z");
   });
   /** Seen from behind: a back above the bench. */
   const back = (g: Pen, wide: number, high: number, own: string, seam: string) => {
-    fill(g, own, `M${-wide} -8C${-wide - 1} ${high * 0.7} ${-wide * 0.8} ${high + 3} ${-wide * 0.3} ${high}H${wide * 0.3}C${wide * 0.8} ${high + 3} ${wide + 1} ${high * 0.7} ${wide} -8Z`);
-    line(g, seam, 1, `M0 ${high + 4}V-10`);
+    fill(g, own, `M${-wide} -6C${-wide - 1} ${high * 0.7} ${-wide * 0.8} ${high + 3} ${-wide * 0.3} ${high}H${wide * 0.3}C${wide * 0.8} ${high + 3} ${wide + 1} ${high * 0.7} ${wide} -6Z`);
+    line(g, seam, 1, `M0 ${high + 4}V-7`);
   };
 
   /** All that is left of a half after so many `bites`, as the way round them. */
@@ -156,7 +165,7 @@ export const halfForYou: MakeOwnPage = (look) => {
         const chews = eats * often(150);
         const places = ([-1, 1] as const).map((side) => {
           const mouth = side < 0 ? [YOUNG + 11, -36] : [OLD - 12, -45];
-          const [x, y] = [BUN + side * (2 + 9 * apart), HIGH + 28 * down + 0.5 * often(19, side) * Math.min(1, apart * 2)];
+          const [x, y] = [BUN + side * (1.4 + 6.6 * apart), HIGH + 19 * down + 0.5 * often(19, side) * Math.min(1, apart * 2)];
           return [x + (mouth[0] - x) * eats, y + (mouth[1] - y) * eats] as const;
         });
         // First the young one has the small half. That does not last long.
@@ -165,42 +174,53 @@ export const halfForYou: MakeOwnPage = (look) => {
         const upright = (Math.PI / 4) * (1 - Math.min(1, apart * 2));
         const isSwapping = swaps > 0 && swaps < 1;
         const between = (a: readonly [number, number], b: readonly [number, number], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] as const;
-        const passing = (i: 0 | 1) => [BUN + (i ? -aside : aside), between(places[i], places[1 - i], swaps)[1] + (i ? -13 : 3.4) * flat] as const;
+        const passing = (i: 0 | 1) => [BUN + (i ? -aside : aside), between(places[i], places[1 - i], swaps)[1] + (i ? -8 : 4) * flat] as const;
         const [small, large] = isSwapping ? [passing(0), passing(1)] : swaps ? [places[1], places[0]] : places;
         /** Where the left hand and the right hand hold a half: by its crust, and from below when it lies on its back. */
-        const holds = (side: -1 | 1, [x, y]: readonly [number, number]) => [x + side * (8 + 5 * flat), y + 2 - 6 * flat] as const;
+        const holds = (side: -1 | 1, [x, y]: readonly [number, number]) => [x + side * (6 + 4 * flat), y + 4 - 5 * flat] as const;
         const grips = [between(holds(-1, small), holds(-1, large), changed), between(holds(1, large), holds(1, small), changed)] as const;
         const looks = momentOf(t, [2.4, 6], 1.5, 0.3);
         const breath = 0.4 * often(17);
-        /** A hand holds from below; into the bag it goes from above, over the rim. */
-        const arm = (from: readonly [number, number], to: readonly [number, number], own: string, skin: string) => {
-          line(g, own, 6.6, `M${from[0]} ${from[1]}Q${(from[0] + to[0]) / 2} ${(Math.max(from[1], to[1]) + 9) * (1 - down) - 50 * down} ${to[0]} ${to[1] + 7 - 9 * down}`);
-          oval(g, skin, to[0], to[1] + 3.4, 3.4, 3.6);
+        /** A hand holds from below, and the elbow hangs down behind the bench, also while one eats; into the bag the arm goes from above, over the rim. */
+        const arm = (g: Pen, { from: [fromX, fromY], half, side }: typeof YOUNG_ARM | typeof OLD_ARM, sits: number, lean: number, to: Place, own: string, body: string, skin: string) => {
+          const from: Place = [sits + (fromX - sits) * Math.cos(lean) - (fromY + 8) * Math.sin(lean), -8 + (fromX - sits) * Math.sin(lean) + (fromY + 8) * Math.cos(lean)];
+          const [x, y] = elbow(from, to, half, [side * (1 - down), 1 - 1.7 * down]);
+          const forearm = `M${x} ${y}L${x + (to[0] - x) * 0.84} ${y + (to[1] - y) * 0.84}`;
+          line(g, own, 6.4, `M${from.join(" ")}L${x} ${y}`);
+          // Close to the mouth both halves lie next to each other, and one has to see which is which.
+          line(g, body, 7.4, forearm);
+          line(g, own, 6.4, forearm);
+          oval(g, skin, ...to, 3.2, 3.4);
         };
         const halves = () => {
           if (bites >= BITES.length && !isNew) return;
           const left = isNew ? 0 : bites;
           const whole = isNew ? 1 - apart * 2 : 0;
           // Out of the bag it comes as wide as the bag is, and it has its full size when it is over the rim.
-          const size = isNew ? 1 - 0.38 * smooth(down * 1.7) : 1;
-          for (const [side, [x, y]] of [[-1, small], [1, large]] as const) at(g, x - whole * side * 2 + side * 2.2 * left, y, 0, size, () => {
+          const size = SMALL * (isNew ? 1 - 0.3 * smooth(down * 1.7) : 1);
+          for (const [side, [x, y]] of [[-1, small], [1, large]] as const) at(g, x - whole * side * 1.4 - side * 1.4 * left * eats, y, 0, size, () => {
             g.rotate(turnsRound * (side < 0 ? 1 : -1) + upright + (side * 0.1 * apart + 0.04 * often(13, side)) * (1 - eats) * (1 - whole) * (1 - flat));
-            half(g, side, left, whole < 0.9);
+            // The small one is gone sooner.
+            half(g, side, side < 0 ? Math.min(BITES.length, left * 1.3) : left, whole < 0.9);
           });
-          for (const [x, y] of [small, large]) at(g, x, y - 6, 0, 1, () => steam(g, (1 - eats) * (1 - whole) * (1 - down) * (1 - flat) * (bites ? 0 : 1), seconds));
+          for (const [x, y] of [small, large]) at(g, x, y - 4, 0, 1, () => steam(g, (1 - eats) * (1 - whole) * (1 - down) * (1 - flat) * (bites ? 0 : 1), seconds));
         };
         const hands = () => {
-          arm([YOUNG + 9, -28], [grips[0][0] + 17 * eats + (BUN - 4 - grips[0][0]) * down, grips[0][1]], coatDark, dark.skin);
-          arm([OLD - 10, -33], [grips[1][0] - 17 * eats + (BUN + 4 - grips[1][0]) * down, grips[1][1]], jacketDark, fair.skin);
+          // What is left of a half goes nearer to the mouth with every bite, and the hand with it.
+          const holding = eats * (14 - 1.1 * bites);
+          arm(g, YOUNG_ARM, YOUNG, LEANS[0] * down, [grips[0][0] + holding + (BUN - 5 - grips[0][0]) * down, grips[0][1] + eats], coatDark, coat, dark.skin);
+          arm(g, OLD_ARM, OLD, LEANS[1] * down, [grips[1][0] - holding + (BUN + 5 - grips[1][0]) * down, grips[1][1] + 2.4 * eats], jacketDark, jacket, fair.skin);
         };
-        at(g, YOUNG, 0, 0, 1, () => {
+        at(g, YOUNG, -8, LEANS[0] * down, 1, () => {
+          g.translate(0, 8);
           back(g, 14, -31, coat, coatDark);
           at(g, 0, -42 + breath + 0.5 * chews, 0.06 - 0.12 * looks, 1, () => {
             face(g, { ...dark, hair: curls }, 10.4, 0.92, { open: Math.min(blinks(t, 9.6), 1 - 0.9 * momentOf(t, [EAT + 1.4], 3.6, 0.3)), smile: 1, says: 0.8 * eats * (0.5 + 0.5 * often(150)) });
             for (const [x, y] of [[-10, -4], [-9, -9.4], [-4, -12.4], [2, -12.4], [6.4, -9.6], [-10.6, 1.6], [-8.4, 6]]) oval(g, curls, x, y, 4);
           });
         });
-        at(g, OLD, 0, 0, 1, () => {
+        at(g, OLD, -8, LEANS[1] * down, 1, () => {
+          g.translate(0, 8);
           back(g, 17, -38, jacket, jacketDark);
           at(g, 0, -51 + breath, -0.04 + 0.1 * looks, 1, () => {
             face(g, { ...fair, hair: white }, 11.4, -0.92, { open: Math.min(blinks(t, 12.6), 1 - 0.9 * momentOf(t, [EAT + 1.8], 3.4, 0.3)), smile: 1, brows: 1, says: 0.8 * eats * (0.5 + 0.5 * often(150)) });

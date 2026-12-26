@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -15,6 +16,8 @@ const CHILD = 66;
 const [GLOBE_X, GLOBE_Y] = [36, -39];
 /** One breath takes this long: in, out, a look at the side that is bare now, and then the next clock is taken from the grass. */
 const BREATH = 10;
+/** How long each half of its arm is: for a new one it has to bend down. */
+const ARM = 10.6;
 /** Seconds of a breath at which the hand goes down with the old one, when that lies in the grass and the hand has a new one, and when it comes up again. */
 const [DOWN, CHANGES, UP] = [5.4, 6.6, 6.9];
 /** The side of the clock that is blown bare, as an angle from one end to the other. */
@@ -90,7 +93,7 @@ export const oneBreath: MakeOwnPage = (look) => {
     for (let i = 0; i < 9; i++) oval(g, i % 2 ? yellow : pick("#f7d873", "#e6c264"), x + 1 + Math.cos((i / 9) * TAU) * 2.4, -h + Math.sin((i / 9) * TAU) * 1.5, 2, 1.2, (i / 9) * TAU);
   };
   /** `takes` is how far its hand has gone down to the grass. */
-  const handAt = (takes: number) => [-15 - 3 * takes, -21.6 + 17 * takes] as const;
+  const handAt = (takes: number) => [-15 + 6 * takes, -21.6 + 15 * takes] as const;
   /** From the side, in its yellow cap and with a satchel as large as its back. `full` is how much air it has, `blows` how hard it blows, both from 0 to 1. */
   const child = (g: Pen, full: number, blows: number, takes: number, open: number) => {
     line(g, pick("#7c7f95", "#696c84"), 5, "M-4.4 -12V-4M5 -12V-4");
@@ -115,7 +118,7 @@ export const oneBreath: MakeOwnPage = (look) => {
     });
     fill(g, collar, "M-6 -29.4Q0 -26.6 6 -29.4L4.6 -26Q-1 -24 -5.4 -26Z");
     const [x, y] = handAt(takes);
-    line(g, coatDark, 5, `M2.4 -24.6Q${-3 - 6 * takes} ${-17.6 + 1.6 * takes} ${x + 2} ${y + 0.6 - 1.6 * takes}`);
+    line(g, coatDark, 5, `M2.4 -24.6L${elbow([2.4, -24.6], [x, y], ARM, [0.2, 1])}L${x + 1.6 * (1 - takes)} ${y - 1.6 * takes}`);
     oval(g, fair.skin, x, y, 2.5, 2.3);
   };
 
@@ -162,7 +165,7 @@ export const oneBreath: MakeOwnPage = (look) => {
             g.globalAlpha = 1;
           }
         });
-        const lean = 0.03 * full - 0.05 * blows - 0.1 * takes;
+        const lean = 0.03 * full - 0.05 * blows - 0.3 * takes;
         // The old one goes down into the grass, and a new one comes up from there.
         g.save();
         g.beginPath();

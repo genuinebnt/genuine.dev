@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -15,6 +16,8 @@ const [READER, BOOT, SHAFT] = [58, 20, -17];
 const [ROUND, FEELS] = [20, 12.6];
 /** So many seeds are on their way down, and so long one takes. */
 const [SEEDS, FALLS] = [9, 0.72];
+/** How long each half of the two arms is: the one is held out as far as it goes, the other one is bent and seen from the front. */
+const ARMS = { far: 15.6, near: 11 };
 /** The cherry tree beside the farm. */
 const TREES: readonly FarTree[] = [[-172, 0.86]];
 const between = (s: number, from: number, to: number, slow = 0.5) => smooth((s - from) / slow) * (1 - smooth((s - to) / slow));
@@ -102,9 +105,9 @@ export const smallPrint: MakeOwnPage = (look) => {
         const feels = between(s, FEELS, 17, 0.5);
         const shakes = between(s, FEELS + 1.2, FEELS + 3, 0.3);
         const lifts = 4 * shakes + 1.4 * shakes * Math.sin(s * 22);
-        const lean = 0.05 + 0.1 * far + 0.012 * breath;
+        const lean = 0.05 + 0.03 * far + 0.012 * breath;
 
-        const corner: Place = [BOOT + 1 - 3 * far + 0.5 * breath, -43 - 2 * far];
+        const corner: Place = [BOOT + 3 - 2.6 * far + 0.5 * breath, -43 - 2 * far];
         // The seeds do not stop, whatever happens up there.
         const isRunning = 1 - shakes;
         strays.forEach(([aside, size], i) => {
@@ -128,8 +131,8 @@ export const smallPrint: MakeOwnPage = (look) => {
 
         at(g, READER, -20, lean, 1, () => at(g, 0, 20, 0, 1, () => {
           const turned = ([x, y]: Place): Place => [(x - READER) * Math.cos(lean) + (y + 20) * Math.sin(lean), -20 - (x - READER) * Math.sin(lean) + (y + 20) * Math.cos(lean)];
-          const [left, right] = [turned([corner[0] + 5, corner[1] - 4]), turned([corner[0] + 25, corner[1] - 5])];
-          arm(g, pick("#5a8f8a", "#4f7e7a"), 5.8, skins.tan, [-3, -43], [-17, -40 - 2 * far], left);
+          const [left, right] = [turned([corner[0] + 7, corner[1] - 4]), turned([corner[0] + 25, corner[1] - 5])];
+          arm(g, pick("#5a8f8a", "#4f7e7a"), 5.8, skins.tan, [-3, -43], elbow([-3, -43], left, ARMS.far, [0, 1]), left);
           const [shirt, shirtDark] = [pick("#74aca6", "#62938e"), pick("#5a8f8a", "#4f7e7a")];
           fill(g, shirt, `M-10.4 -18 C${-11.6 - breath * 0.4} -29 -10 -42 -4 -45.6 H4 C10 -42 ${11.6 + breath * 0.4} -29 10.4 -18 Q0 -15.4 -10.4 -18 Z`);
           fill(g, pick("#f0e2cc", "#c3b7a5"), "M-9.8 -17 C-10.6 -26 -9 -34 -6.6 -38 H4 C6 -34 7 -26 6.6 -17 Q-1 -14 -9.8 -17 Z");
@@ -145,7 +148,7 @@ export const smallPrint: MakeOwnPage = (look) => {
             fill(g, pick("#5f5560", "#6b616c"), "M-11 -18 h3.6 v4.6 h-3.6 Z");
             fill(g, lamp.burns ? pick("#ffcf74", "#fff0c8") : "#f4ecdd", "M-12.4 -18.4 h1.8 v5.4 h-1.8 Z");
           });
-          arm(g, shirt, 6.2, skins.tan, [-5, -41], [-13, -34 - 2 * far], right);
+          arm(g, shirt, 6.2, skins.tan, [-5, -41], elbow([-5, -41], right, ARMS.near, [-0.2, 1]), right);
         }));
         at(g, corner[0], corner[1], 0.06 * Math.sin(beat * 15) * 0.4 - 0.05, 1, () => packet(g));
         for (const [x, y] of [[4, -4], [24.6, -7]] as const) oval(g, skins.tan.skin, corner[0] + x, corner[1] + y, 2.4, 2.9);

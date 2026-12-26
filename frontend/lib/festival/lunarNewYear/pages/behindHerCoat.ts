@@ -3,6 +3,7 @@ import { farAway } from "../../far";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import { elbow } from "../../joints";
 import { people, type Place } from "../../people";
 import { quietCourt } from "./quietCourt";
 
@@ -21,6 +22,9 @@ const HOUSES = [[-296, 56, 23], [-230, 72, 33], [-84, 58, 26], [158, 66, 31]] as
 /** Farther down the street hangs another string, from a pole out of a window under the high gable. */
 const OTHER: Place = [-93, -62];
 const between = (t: number, from: number, to: number, slow = 0.5) => smooth((t - from) / slow) * (1 - smooth((t - to) / slow));
+
+/** Half an arm of the mother, who is 67 high, and of the child, who is 47 without the pompon. */
+const HALF = { mother: 13.6, child: 10.4 } as const;
 
 /** Series: a string of firecrackers bursts from the bottom up, one pair after the other. Somebody would rather be behind the coat, but does not want to miss any of it. */
 export const behindHerCoat: MakeOwnPage = (look) => {
@@ -94,31 +98,41 @@ export const behindHerCoat: MakeOwnPage = (look) => {
   const mother = (g: Pen, hands: readonly [Place, Place], gaze: Place, isMerry: boolean, laughs: number, breath: number) => {
     fill(g, pick("#4a4656", "#5a5870"), "M-6 -18 H6 L5.6 -2 H.8 L0 -12 L-.8 -2 H-5.6 Z");
     fill(g, dark, "M-7 1 v-1.6 q.4 -2.6 3.4 -2.6 h1.4 q2 .2 2.2 4.2 Z M.4 1 v-1.6 q.4 -2.6 3 -2.6 h1.6 q3 .2 3.4 4.2 Z");
-    arm(g, coatDark, 6.4, skins.warm, [6, -43], [12, -37], hands[1]);
+    arm(g, coatDark, 6.4, skins.warm, [6, -43], elbow([6, -43], hands[1], HALF.mother, [0.4, 1]), hands[1]);
     fill(g, coat, `M-10.4 -14 C${-11.4 - breath * 0.4} -28 -10.6 -42 -4 -45.8 Q0 -47.4 4 -45.8 C10.6 -42 ${11.4 + breath * 0.4} -28 10.4 -14 Q0 -11.6 -10.4 -14 Z`);
     line(g, coatDark, 1, "M.6 -44 V-13");
     at(g, 0, -47.4, 0.03, 1, () => head(g, { skin: skins.fair, hair: "bob", ink: pick("#4a3630", "#5a4742") }, { gaze, laughs, isMerry }));
     line(g, dye(red), 4.6, "M-5.6 -46 Q0 -42.8 5.8 -46");
     line(g, dye(deep), 4.2, "M-3 -43.4 Q-4.6 -38 -3.6 -32.6");
-    arm(g, pick("#d6a970", "#b98f62"), 6.6, skins.fair, [-5, -41], [-1, -32], hands[0]);
+    arm(g, pick("#d6a970", "#b98f62"), 6.6, skins.fair, [-5, -41], elbow([-5, -41], hands[0], HALF.mother, [-0.4, 1]), hands[0]);
   };
   const [coat, coatDark] = [pick("#c89a63", "#ad8658"), pick("#a87d49", "#8f6d48")];
   /** The wide coat of the mother, which one can draw round oneself, seen from her middle: `much` of it is pulled out. */
   const wing = (g: Pen, much: number) => {
     const out = (x: number) => -8 + (x + 8) * much;
-    fill(g, coat, `M-4 -45 C${out(-9)} -42 ${out(-9)} -31 ${out(-14)} -28.8 Q${out(-23)} -26.4 ${out(-32)} -30 L${out(-35)} -5.4 Q${out(-22)} -1.4 0 -10 Z`);
-    line(g, coatDark, 1.2, `M${out(-9.4)} -34 Q${out(-10.6)} -30 ${out(-14)} -28.8 Q${out(-23)} -26.4 ${out(-32)} -30 M${out(-24)} -23 Q${out(-26)} -13 ${out(-25)} -5 M${out(-13)} -24 Q${out(-13.4)} -15 ${out(-12)} -7`);
+    // While it hangs down at her side, it is no longer than the rest of her coat.
+    const low = (y: number) => -14 + (y + 14) * much;
+    // It sags between the two hands that hold it, falls softly from the outer one, and its hem goes in waves.
+    const edge = `${out(-14)} -29.4 Q${out(-20)} -25 ${out(-26.4)} -29.6 C${out(-31.6)} -28.6 ${out(-28)} ${low(-17)} ${out(-34)} ${low(-7.6)}`;
+    fill(g, coat, `M-4 -45 C${out(-9)} -42 ${out(-9)} -31 ${edge} C${out(-32)} ${low(-2.4)} ${out(-26.6)} ${low(-2.6)} ${out(-23.6)} ${low(-6.4)} C${out(-21)} ${low(-2)} ${out(-15)} ${low(-2.2)} ${out(-12)} ${low(-7)} C${out(-9.6)} ${low(-4.6)} ${out(-4)} ${low(-6)} 0 ${low(-10)} Z`);
+    fill(g, coatDark, `M${out(-26.2)} -26.4 C${out(-26.4)} -18 ${out(-27.6)} ${low(-11)} ${out(-23.6)} ${low(-6.4)} C${out(-23.4)} ${low(-13)} ${out(-24.6)} -20 ${out(-26.2)} -26.4 Z M${out(-14)} -26.4 C${out(-15)} -18 ${out(-15.6)} ${low(-12)} ${out(-12)} ${low(-7)} C${out(-11.4)} ${low(-14)} ${out(-12.4)} -21 ${out(-14)} -26.4 Z`);
+    line(g, coatDark, 1.1, `M${out(-9.4)} -34 Q${out(-10.6)} -30.6 ${edge}`);
   };
-  /** The child, 50 high with its hat. `hides` is how close it holds its arms, `up` how high they are. */
-  const child = (g: Pen, hides: number, up: number, squeeze: boolean, gaze: Place, laughs: number, hop: number, breath: number) => {
+  /** The child, 50 high with its hat. `hides` is how close it holds its arms, `up` how high they are, and `ducks` how far it goes down with all that is above its feet. */
+  const child = (g: Pen, hides: number, up: number, squeeze: boolean, gaze: Place, laughs: number, hop: number, breath: number, ducks: number) => {
     const [down, downDark] = [pick("#3f8f8c", "#40807f"), pick("#2f7371", "#336968")];
     at(g, 0, -hop, 0, 1, () => {
-      fill(g, pick("#46598a", "#566798"), "M-6 -13 H6 V-2 H.8 L0 -8 L-.8 -2 H-6 Z");
+      fill(g, pick("#46598a", "#566798"), `M-6 ${-13 + ducks} H6 V-2 H.8 L0 ${Math.min(-2.6, -8 + ducks)} L-.8 -2 H-6 Z`);
       fill(g, dark, "M-7.4 1 v-1.6 q.4 -2.6 3.4 -2.6 q3 0 3.4 2.6 v1.6 Z M.6 1 v-1.6 q.4 -2.6 3.4 -2.6 q3 0 3.4 2.6 v1.6 Z");
+      g.translate(0, ducks);
       fill(g, down, `M-9.6 -9 C${-11.6 - breath * 0.4} -17 -9 -26 -3 -27.4 H3 C9 -26 ${11.6 + breath * 0.4} -17 9.6 -9 Q0 -6.2 -9.6 -9 Z`);
       line(g, downDark, 0.9, "M-10.2 -20.4 Q0 -17.8 10.2 -20.4 M-10.6 -14.4 Q0 -11.8 10.6 -14.4");
       at(g, 0, -27.6, 0, 1.04, () => head(g, { skin: skins.tan, hair: "hat", ink: pick("#ecb24a", "#d9a551") }, { gaze, laughs, isMerry: squeeze }));
-      for (const side of [-1, 1]) arm(g, pick("#54a19d", "#4f9290"), 5.8, skins.tan, [side * 6.6, -24], [side * (12 + 2 * up - 5 * hides), -19 - 4 * up], [side * (12 + 4 * up - 6 * hides), -13 - 26 * up]);
+      for (const side of [-1, 1]) {
+        const [shoulder, hand] = [[side * 6.6, -24], [side * (12 + 4 * up - 6 * hides), -13 - 26 * up - 7 * hides]] as const;
+        // Its elbows point to the front, more than to the side.
+        arm(g, pick("#54a19d", "#4f9290"), 5.8, skins.tan, shoulder, elbow(shoulder, hand, HALF.child, [side * (0.16 - 0.1 * hides), 0.05 * up]), hand);
+      }
     });
   };
 
@@ -155,7 +169,7 @@ export const behindHerCoat: MakeOwnPage = (look) => {
         const bang = burning * Math.exp(-(((now - BEGINS) % EACH) / EACH) * 5);
         const [childAt, ducks] = [CHILD + (MOTHER + HIDDEN - CHILD) * hides, hides * (DUCKED + 2.6 * bang + 0.6 * Math.sin(beat * 11))];
         const hop = 2.6 * cheers * Math.abs(Math.sin((now - ENDS) * 4.4)) + 1.4 * Math.abs(Math.sin(hides * Math.PI * 3));
-        at(g, childAt, ducks, 0, 1, () => child(g, hides, cheers, bang > 0.45, [0.8, -0.5 + 0.9 * low], 0.75 * cheers, hop, breath));
+        at(g, childAt, 0, 0, 1, () => child(g, hides, cheers, bang > 0.45, [0.8, -0.5 + 0.9 * low], 0.75 * cheers, hop, breath, ducks));
         at(g, MOTHER, 0, 0, 1, () => {
           wing(g, hides);
           // Its fingers over the edge.

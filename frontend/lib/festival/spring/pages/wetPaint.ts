@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -24,6 +25,8 @@ const PRINTS = [[-42, -2.4], [-34.6, 3.6], [-27.2, -4]].map(([y, fold], n) =>
 /** The cherry trees round the pond. */
 const TREES: readonly FarTree[] = [[-214, 0.8], [-276, 0.94], [212, 0.8]];
 const ROUND = 20;
+/** How long each half of an arm is. */
+const ARM = 11.2;
 const between = (s: number, from: number, to: number, slow = 0.5) => smooth((s - from) / slow) * (1 - smooth((s - to) / slow));
 
 /** Glossary: what the sign meant that lies in the grass. The bench is green, and now so is something else. */
@@ -152,8 +155,8 @@ export const wetPaint: MakeOwnPage = (look) => {
       else line(g, mouthInk, 1, "M5.8 -2.4 q1.8 .8 3 -.4");
     });
   };
-  /** From behind, 66 high, and with the pattern of the bench on the back. `hand` is the one that has been there, `finds` how green it is; `sighs` lets the shoulders down. */
-  const sitter = (g: Pen, { hand, elbow, isGreen, looks, down, turn, sighs, says, brows, open, breath }: { hand: Place; elbow: Place; isGreen: boolean; looks: number; down: number; turn: number; sighs: number; says: number; brows: number; open: number; breath: number }) => {
+  /** From behind, 66 high, and with the pattern of the bench on the back. `hand` is the one that has been there, `green` how much of the paint on it one sees; `sighs` lets the shoulders down. */
+  const sitter = (g: Pen, { hand, green, looks, down, turn, sighs, says, brows, open, breath }: { hand: Place; green: number; looks: number; down: number; turn: number; sighs: number; says: number; brows: number; open: number; breath: number }) => {
     fill(g, suitDark, "M-7.6 -24 H7.6 L7 -2 H1.2 L0 -15 L-1.2 -2 H-7 Z");
     // The seat of the trousers has been there as well.
     fill(g, paint, "M-6.2 -15.4 L-1.6 -15.2 L-2.2 -13.6 L-1.4 -12.2 L-3.4 -11.6 L-3 -10.4 L-6 -10.8 L-5.4 -12.6 L-6.4 -13.8 Z M1.4 -15.2 L6.2 -15.8 L5.6 -14 L6.4 -12.6 L4.6 -11.8 L5 -10.2 L2 -10.6 L2.6 -12.4 L1.6 -13.4 Z");
@@ -173,11 +176,13 @@ export const wetPaint: MakeOwnPage = (look) => {
         line(g, pick("#ffffff", "#e3e0da"), 1.6, "M-4.6 -47.4 Q0 -45.6 4.6 -47.4");
         at(g, 0, -47.6, 0, 1, () => fromBehind(g, looks, down, { open, says, brows }));
       });
-      arm(g, suitLight, 6.2, skins.warm, [-8.6, -41.6 + low], elbow, hand);
-      if (isGreen) {
-        oval(g, paint, hand[0], hand[1], 2.5);
-        line(g, skins.warm.skin, 1.2, `M${hand[0] - 1.6} ${hand[1] - 2.6} v-1.6 M${hand[0]} ${hand[1] - 3} v-1.8 M${hand[0] + 1.6} ${hand[1] - 2.6} v-1.6`);
-      }
+      const bends = elbow([-8.6, -41.6 + low], hand, ARM, [-1, 0.5]);
+      arm(g, suitLight, 6.2, skins.warm, [-8.6, -41.6 + low], bends, hand);
+      // The fingers go on where the lower arm ends: up when the hand is up, and down when it hangs.
+      at(g, ...hand, Math.atan2(hand[0] - bends[0], bends[1] - hand[1]), 1, () => {
+        oval(g, paint, 0, 0, 2.5 * green);
+        line(g, skins.warm.skin, 1.2, "M-1.6 -2.6 v-1.6 M0 -3 v-1.8 M1.6 -2.6 v-1.6");
+      });
     }));
   };
   const briefcase = (g: Pen) => at(g, SITTER + 21, 0, 0, 1, () => {
@@ -219,11 +224,10 @@ export const wetPaint: MakeOwnPage = (look) => {
         const shown: Place = [-18.6, -50 + 0.8 * breath];
         const felt: Place = [-1 + 2.4 * Math.sin(s * 5), -31 + 1.6 * Math.cos(s * 5)];
         const hand = mix(mix(rests, shown, shows), felt, feels);
-        const elbow = mix(mix([-14.4, -32], [-18, -36], shows), [-16.6, -33], feels);
         const looks = -1 + 2 * other;
         const down = 1.4 * Math.max(reads, sighs, other, feels);
         at(g, SITTER, 0, 0, 1, () => sitter(g, {
-          hand, elbow, isGreen: s < 13.4 || s > 14.6, looks, down,
+          hand, green: 1 - between(s, 13.2, 14.5, 0.3), looks, down,
           turn: other - 0.8 * feels + 0.5 * other * Math.sin(s * 4), sighs,
           says: 0.9 * Math.max(1 - smooth((s - 2.6) / 0.5), smooth((s - 16.8) / 0.4)) + 0.3 * sighs, brows: 1.2 * Math.max(1 - smooth((s - 5) / 0.6), smooth((s - 16.4) / 0.4)),
           open: blinks(t, 7.8) * (1 - 0.7 * between(s, 7.2, 8.6, 0.3)), breath,

@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -14,6 +15,8 @@ const [CHILD, LAMP] = [34, 136];
 const [HIDES, SHOWS, OFFERS, BITES] = [1.7, 8.2, 9.8, 16.6] as const;
 /** Where a hand lies that has nothing to do. */
 const KNEE = [19.6, -9.6] as const;
+/** Either half of an arm. */
+const HALF_ARM = 14;
 
 /** One topic: the chocolate rabbit has lost its ears. Nobody knows anything about it. */
 export const earsGone: MakeOwnPage = (look) => {
@@ -71,21 +74,22 @@ export const earsGone: MakeOwnPage = (look) => {
 
   /** A hare of chocolate as they stand in the shop, sitting and seen from the side, 0, 0 its middle. Nothing is wrong with it but the ears. */
   const rabbit = (g: Pen, whole: number) => {
-    // Of the one ear there is a stump, of the other a half, or a little more: where somebody has bitten it is lighter, and one sees that it is hollow.
+    // Of the one ear there is a stump, of the other two thirds at least, with a bite out of its tip: there it is lighter, and one sees that it is hollow.
     at(g, -4, -17.4, -0.16, 1, () => {
       fill(g, chocolate, "M-3 3L-3.6 -1.6H3.4L3.2 3Z");
       oval(g, bitten, 0, -1.8, 3.6, 1.7, 0.08);
       oval(g, chocolateDark, 0.1, -1.7, 1.9, 0.8, 0.08);
     });
     at(g, 2, -16.6, 0.42, 1, () => {
-      const top = -6 - 5.4 * whole;
-      fill(g, chocolate, `M-2.6 3C-4.4 -1 ${-4.9 - 0.4 * whole} ${top * 0.6} ${-4.4 - 0.2 * whole} ${top}H${4.4 + 0.2 * whole}C${5 + 0.4 * whole} ${top * 0.6} 4.4 -1 3 3Z`);
-      fill(g, chocolateLight, `M-1 .6C-2.4 -2 -2.6 ${top * 0.6} -2.4 ${top + 1.6}H2.4C2.8 ${top * 0.6} 2.4 -2 1.2 .6Z`);
+      const top = -12.4 - 3 * whole;
       // Two teeth, side by side.
-      fill(g, bitten, `M-4.6 ${top - 1.8}Q-3.4 ${top + 1.8} -.2 ${top - 0.6}Q2 ${top + 2.6} 4.7 ${top - 2.2}L4.6 ${top + 1}Q2 ${top + 4.2} -.2 ${top + 1.4}Q-2.8 ${top + 3.4} -4.6 ${top + 0.6}Z`);
-      line(g, chocolateDark, 0.7, `M-3.2 ${top + 1}Q-2 ${top + 1.8} -.2 ${top + 0.5}Q1.8 ${top + 2.8} 3.6 ${top + 0.6}`);
+      const bite = `Q-1.2 ${top + 2.2} 1 ${top + 1.6}Q1.4 ${top + 5} 4.7 ${top + 4.6}`;
+      fill(g, chocolate, `M-2.6 3C-4.4 -1 -5.6 ${top * 0.6} -4.4 ${top + 1}Q-3.6 ${top - 1.4} -1.7 ${top - 1.6}${bite}C5.4 ${top * 0.5} 4.4 -1 3 3Z`);
+      fill(g, chocolateLight, `M-1 .6C-2.4 -2 -3.2 ${top * 0.6} -2.6 ${top + 3.6}Q-1.4 ${top + 5} .2 ${top + 4.8}Q1 ${top + 7} 2.7 ${top + 7}C3 ${top * 0.4} 2.4 -2 1.2 .6Z`);
+      line(g, bitten, 1.5, `M-1.7 ${top - 1.2}${bite}`);
     });
-    oval(g, chocolateLight, 12.4, 9.6, 3.4, 3.2);
+    oval(g, chocolate, 14, 9.6, 4.6, 4.4);
+    oval(g, chocolateLight, 14.6, 9, 3.3, 3.1);
     fill(g, chocolate, "M-7 15C-10 7 -10.6 -3 -5 -7C1 -11 11 -5 12.4 5C13.2 11 12 15 8 15Z");
     line(g, chocolate, 4.2, "M-6.6 -1Q-9 6 -8 13.4");
     line(g, chocolateDark, 0.9, "M-5.4 13Q-5.6 7 -4 3.4M9.4 13.4C12 6 4 1 -.6 6.4C-2.4 9 -1.6 12 0 13.4");
@@ -93,10 +97,12 @@ export const earsGone: MakeOwnPage = (look) => {
     line(g, chocolateLight, 1.5, "M4 -4.6Q8.8 -2 9.8 3");
     // Head, muzzle and cheek.
     oval(g, chocolate, -5.4, -12, 7.8, 6.7, 0.12);
-    oval(g, chocolate, -11.4, -9.8, 4, 3.5);
+    oval(g, chocolate, -10.6, -9.6, 3.8, 3.5);
     oval(g, chocolateLight, -7, -8.8, 3, 2.3);
-    oval(g, chocolateDark, -15, -11, 1.3, 1);
-    line(g, chocolateDark, 0.8, "M-14.4 -9.6Q-13 -7.8 -10.8 -8.6");
+    fill(g, bitten, "M-12.8 -7.4H-10.2L-10.5 -4.8H-12.5Z");
+    line(g, chocolateDark, 0.5, "M-11.5 -7.4V-4.9");
+    oval(g, chocolateDark, -14, -10.8, 1.2, 0.9);
+    line(g, chocolateDark, 0.8, "M-13.6 -9.6Q-12.6 -7.2 -10 -8");
     oval(g, "#f8eee2", -8.4, -13.6, 1.9, 2.1);
     oval(g, dark, -8.8, -13.5, 1.1, 1.4);
     line(g, ribbon, 2.6, "M-8.6 -4.2Q-3 -2.4 1.6 -6.8");
@@ -126,13 +132,15 @@ export const earsGone: MakeOwnPage = (look) => {
         const bites = momentOf(t, [BITES], 1.3, 0.6);
         const isBehind = hidden > 0.5;
         const between = (from: number, to: number, share: number) => from + (to - from) * share;
-        // At its side, where it goes from the front to the back, it is held up, clear of the knee.
+        // At its side, where it goes from the front to the back, it is held up, clear of the knee, as far out as the arm goes.
         const side = isBehind ? 2 - 2 * hidden : 2 * hidden;
+        // On its way across her front it leans over, so that its ear stays under her chin.
+        const passes = 4 * offered * (1 - offered);
         const [hx, hy, big, lies] = [
-          between(isBehind ? -2 : 0, 41, side) - 31 * offered - 11 * bites,
-          between(-12.6, -29, side) - 4 * offered - 3.6 * bites,
-          0.94 + 0.2 * offered - (isBehind ? 0.13 * (1 - side) : 0),
-          between(isBehind ? 0.1 : 0.62, 0.1, side) - 0.62 * offered - 0.5 * bites + 0.04 * often(9),
+          between(isBehind ? 0.6 : -2, 33, side) - 31 * offered - 6.4 * bites,
+          between(isBehind ? -11.6 : -18.5, -29, side) + 2.5 * offered - 3 * passes + 2 * bites,
+          1 - (isBehind ? 0.34 * (1 - side) : 0),
+          between(isBehind ? 0.16 : 0.5, 0.1, side) - 0.5 * offered + 0.4 * passes - 0.36 * bites + 0.04 * often(9),
         ];
         // Who, me? Up there is a very interesting lamp.
         const innocent = momentOf(t, [HIDES + 1.3], 4.2, 0.5);
@@ -144,13 +152,21 @@ export const earsGone: MakeOwnPage = (look) => {
         at(g, CHILD, 0, 0, 1.24, () => {
           const [free, busy] = [Math.min(1, 1.6 * side + (isBehind ? 1 : 0)), 1 - offered];
           const left = [between(between(hx - 7.4 * big, hx + 3, offered), -KNEE[0], free), between(hy + 7 * big, KNEE[1], free)] as const;
-          const right = [between(KNEE[0], hx + 9 * big, busy), between(KNEE[1], hy + 5 * big, busy)] as const;
-          const sleeve = (from: number, [x, y]: readonly [number, number]) => line(g, jumperDark, 6.4, `M${from} -28Q${from * 1.9 + x * 0.1} ${-17 + (y + 10) * 0.3} ${x} ${y}`);
+          const right = [between(KNEE[0], hx + (9 - 4.4 * side) * big + 3 * bites, busy), between(KNEE[1], hy + 5 * big, busy)] as const;
+          const joint = (from: number, hand: readonly [number, number]) => elbow([from, -28], hand, HALF_ARM, [from / 12, 0.5]);
+          const sleeve = (from: number, hand: readonly [number, number]) => line(g, jumperDark, 6.4, `M${from} -28L${joint(from, hand).join(" ")}L${hand.join(" ")}`);
+          /** Whoever holds something has the forearm and the hand on this side of it, and `more` of the upper arm. */
+          const holds = (from: number, hand: readonly [number, number], more = 0) => {
+            const [x, y] = joint(from, hand);
+            line(g, jumperDark, 6.4, `M${x + (from - x) * more} ${y + (-28 - y) * more}L${x} ${y}L${hand.join(" ")}`);
+            oval(g, fair.skin, ...hand, 3.6, 3.9);
+          };
+
           /** The arm on this side takes the hare along, also behind the back. */
           const held = () => {
             sleeve(12, right);
             at(g, hx, hy, lies, big, () => rabbit(g, whole));
-            oval(g, fair.skin, ...right, 3.6, 3.9);
+            holds(12, right, 0.8 * side ** 6);
           };
           const breath = 0.4 * often(17);
           if (isBehind) held();
@@ -161,7 +177,9 @@ export const earsGone: MakeOwnPage = (look) => {
           oval(g, ink(0.9, 0.8, paints.y), -5, -3.6, 5.6, 3.8, 0.1);
           oval(g, ink(0.9, 0.8, paints.y), 6, -3, 5.6, 3.8, -0.1);
           oval(g, fair.skin, -9.4, -4.2, 1.5);
-          at(g, 0, -49 + breath + 2 * bites, 0.07 * innocent - 0.05 * bites + 0.03 * often(14), 1, () => {
+          line(g, fair.shade, 8, "M0 -33V-40");
+          line(g, jumperDark, 2, "M-6.4 -33.4Q0 -31 6.4 -33.4");
+          at(g, 0, -51.4 + breath - bites, 0.07 * innocent - 0.05 * bites + 0.03 * often(14), 1, () => {
             for (const side of [-1, 1]) {
               oval(g, hair, side * 17 - 3 * turn, -4, 5.6, 7, side * -0.3);
               oval(g, red, side * 13.6 - 3 * turn, -6.6, 2, 2.6);
@@ -175,7 +193,7 @@ export const earsGone: MakeOwnPage = (look) => {
           });
           sleeve(-12, left);
           if (!isBehind) held();
-          oval(g, fair.skin, ...left, 3.6, 3.9);
+          holds(-12, left);
         });
       },
     },

@@ -1,9 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
-import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown } from "./smallTown";
@@ -15,6 +16,14 @@ const LAMP = { x: 24, y: -17.6 };
 const [FINDS, LEFT, RIGHT, YOU, AWAY] = [1.4, 5, 7, 9, 15];
 /** The swan far away: how far it comes in a minute, there and back. */
 const SWIMS = 16;
+/** How long each half of an arm is. */
+const ARM = 9.8;
+/** The shoulder of the arm that has the card; which way its lower half points at the pocket, when he reads, and on his knee; and where the other hand is. */
+const SHOULDER: Place = [6.4, -35];
+const [IN_POCKET, READING, ON_KNEE] = [-2.55, -0.58, 0.2];
+const ON_WHEEL: Place = [-14.2, -20];
+/** Where half an arm ends that begins there and points that way. */
+const turnedFrom = ([x, y]: Place, way: number): Place => [x + ARM * Math.cos(way), y + ARM * Math.sin(way)];
 
 /** Discover: a card in the coat pocket that was not there this morning. There is no name on it. */
 export const cardInThePocket: MakeOwnPage = (look) => {
@@ -52,6 +61,10 @@ export const cardInThePocket: MakeOwnPage = (look) => {
     line(g, trousers, 6.4, "M-2 -20L15 -19.4L20.6 -7");
     for (const x of [24.8, 22]) fill(g, ink(0.88, 0.46, [112, 78, 66]), `M${x - 3.6} -3V-7Q${x - 1} -8.4 ${x + 1} -6.8Q${x + 5} -6.4 ${x + 5} -3Z`);
     fill(g, coat, `M-10 -17C${-11.6 - up} -26 -11 -36 -6 -39.4Q0 -41.4 5.4 -39.4C${10.4 + up} -35 9.6 -27 10 -23L9 -16.4Q0 -14 -10 -17Z`);
+  };
+  const sleeve = (g: Pen, shoulder: Place, bends: Place, hand: Place) => {
+    for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M${shoulder}L${bends}L${bends[0] + 0.8 * (hand[0] - bends[0])} ${bends[1] + 0.8 * (hand[1] - bends[1])}`);
+    oval(g, his.skin, ...hand, 2.7, 2.5);
   };
   /** A lamp such as a bicycle has, on a bent stalk. It shines up at whatever he reads: the one light. */
   const chairLamp = (g: Pen) => {
@@ -117,34 +130,32 @@ export const cardInThePocket: MakeOwnPage = (look) => {
         const rests = 1 - out;
         const breathes = 0.5 + 0.5 * often(15);
         const reads = Math.max(0, out - left - right - you);
-        // His hand rests on the wheel for a while, and then finds the pocket again.
-        const searches = Math.max(1 - smooth((since - FINDS) / 0.6), smooth((since - 18.6) / 0.8));
+        // When the card is back, his hand lies on his knee for a while, and then finds the pocket again.
+        const there = 1 - smooth((since - AWAY - 1.3) / 0.9) * (1 - smooth((since - 18.3) / 0.9));
         // He is drawn from the other side: his face, his card and his lamp look to the left.
         at(g, SOMEBODY, 0, 0, 1, () => {
           g.scale(-1, 1);
           farWheel(g);
           body(g, 0.6 * breathes);
-          line(g, coatDark, 5.2, "M6 -35.4Q13.6 -31 15.4 -25.6");
-          oval(g, his.skin, 16.4, -23.6, 2.7, 2.2);
-          at(g, 0.4, -48.6 - 0.5 * breathes, 0.05 * (right - left) + 0.06 * you, 1, () => head(g, 0.45 * rests + 0.75 * reads + 0.9 * right - 0.9 * left + 0.06 * you, 2 * rests * searches + 1 * reads - 0.2 * you, blush, blinks(t, 12.4), 0.7 + 0.6 * you + 0.3 * rests * (1 - searches) - 0.5 * reads, 0.4 + 1.2 * Math.max(reads, you)));
+          at(g, 0.4, -48.6 - 0.5 * breathes, 0.05 * (right - left) + 0.06 * you, 1, () => head(g, 0.45 * rests + 0.75 * reads + 0.9 * right - 0.9 * left + 0.06 * you, 2 * rests * there + 1 * reads - 0.2 * you, blush, blinks(t, 12.4), 0.7 + 0.6 * you + 0.3 * rests * (1 - there) - 0.5 * reads, 0.4 + 1.2 * Math.max(reads, you)));
           fill(g, scarf, "M-7.4 -40.6Q0 -36.4 7.4 -40.8Q9 -37.6 7 -35.6Q0 -32.4 -7 -35.4Q-9 -38 -7.4 -40.6Z");
           // The pocket on his chest: the card stands in it behind its edge.
-          const lifts = 5 * Math.sin(Math.PI * out);
-          const [x, y] = mix([3.6, -31.4], [20, -38 + 0.4 * often(14)], out);
-          const showCard = () => at(g, x, y - lifts, 0.08 + 0.06 * out, 1, () => card(g));
+          // His elbow stays at his side, and hardly more than the lower half of the arm goes from the pocket to where he reads; on the way it is a little out, so that the card does not pass before his face.
+          const bent = turnedFrom(SHOULDER, Math.PI / 2 - 0.3 * out - 0.45 * Math.sin(Math.PI * out));
+          const carries = IN_POCKET + (READING - IN_POCKET + 0.03 * often(14)) * out;
+          const [x, y] = turnedFrom(bent, carries);
+          const showCard = () => at(g, x + 0.7 + 2.1 * out ** 2, y - 0.7 - 6.1 * out ** 2, 0.08 + 0.06 * out, 1, () => card(g));
           if (out < 0.45) showCard();
-          const pocket = "M-1.8 -31.6L8.8 -30.8L8.4 -24.4Q3.4 -21.6 -1.6 -24.6Z";
+          const pocket = "M-6.6 -31.6L4 -30.8L3.6 -24.4Q-1.4 -21.6 -6.4 -24.6Z";
           if (out < 0.45) fill(g, coat, pocket);
           line(g, coatDark, 0.9, pocket);
+          if (out >= 0.45) showCard();
+          const hand = turnedFrom(bent, ON_KNEE + (carries - ON_KNEE) * there);
+          sleeve(g, SHOULDER, bent, hand);
           wheels(g, 0.05 * often(9));
           chairLamp(g);
-          if (out >= 0.45) showCard();
-          const held = [x - 1.4 - 2.8 * out, y - lifts + 6.4 * out - 3.4 * (1 - out)];
-          const there = Math.max(out, searches);
-          const [hx, hy] = mix([-9.4, -25.6], held, there);
-          const [ex, ey] = mix([-15.4, -30], [-10, -21], there);
-          for (const [colour, wide] of [[coatDark, 6], [coat, 5]] as const) line(g, colour, wide, `M-7.4 -34.6Q${ex} ${ey} ${hx - 1.6} ${hy + 0.6}`);
-          oval(g, his.skin, hx, hy, 2.6, 2.4);
+          // The other hand lies on the wheel all the time.
+          sleeve(g, [-7.4, -34.6], elbow([-7.4, -34.6], ON_WHEEL, ARM, [-1, 0.2]), ON_WHEEL);
         });
       },
     },

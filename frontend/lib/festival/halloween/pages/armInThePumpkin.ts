@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
@@ -7,11 +8,15 @@ import { mix, people, type Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietEve } from "./quietEve";
 
-/** The child, the pumpkin, and the crate with the light. */
-const [CHILD, PUMPKIN, CRATE] = [2, 47, 100] as const;
+/** The child, the box it stands on and how high that is, the pumpkin, and the crate with the light. */
+const [CHILD, BOX, PUMPKIN, CRATE] = [12, 11, 47, 100] as const;
+/** How high the hips are over the feet: there it bends over. */
+const HIP = 14;
+/** How long each half of the arm is. */
+const HALF = 9.8;
 /** Where the pumpkin has been cut open: how high, and how wide. */
 const [RIM, WIDE] = [-32.4, 17] as const;
-const [INSIDE, SHOWN, BOWL, OVER]: readonly Place[] = [[49, -24], [31, -49], [5.6, -21.6], [44, -45]];
+const [INSIDE, SHOWN, BOWL, OVER]: readonly Place[] = [[41.6, -27], [35.6, -50], [15.4, -32.6], [41, -41.6]];
 /** Seconds of every twenty: out it comes, into the bowl with it, once more over the hole, and in again. */
 const [PULLS, DROPS, AGAIN, DIVES] = [4.4, 9, 11.4, 14.2] as const;
 /** Only when all of it is in the bowl does the child laugh: with an open mouth over a full hand it would look as if it ate it. */
@@ -87,12 +92,17 @@ export const armInThePumpkin: MakeOwnPage = (look) => {
     });
   };
 
-  /** Legs, dungarees and a jumper; `leans` is how far it bends away from what it does. */
-  const child = (g: Pen, shrugs: number) => {
+  /** Two legs on a box, for the pumpkin is as high as the child. */
+  const legs = (g: Pen, leans: number) => {
+    fill(g, wood, `M-13 1V${-BOX}H14V1Z`);
+    line(g, woodDark, 0.9, `M-13 ${-BOX}H14V1M-13 ${-BOX}V1M-13 ${-BOX / 2}H14M-9.6 ${-BOX}V1M10.6 ${-BOX}V1`);
     for (const x of [-4, 5]) {
-      line(g, denimDark, 6, `M${x} -14V-5`);
-      fill(g, ink(0.92, 0.76, [206, 96, 62]), `M${x - 3.4} -5.6H${x + 3.4}V-3Q${x + 6} -2.6 ${x + 6} 1H${x - 3.6}Z`);
+      line(g, denimDark, 6, `M${x + 6 * leans} ${-BOX - HIP}L${x} ${-BOX - 5}`);
+      fill(g, ink(0.92, 0.76, [206, 96, 62]), `M${x - 3.4} ${-BOX - 5.6}H${x + 3.4}V${-BOX - 3}Q${x + 6} ${-BOX - 2.6} ${x + 6} ${-BOX}H${x - 3.6}Z`);
     }
+  };
+  /** Dungarees and a jumper. */
+  const child = (g: Pen, shrugs: number) => {
     fill(g, wool, `M-8 ${-30 - shrugs}Q0 -34 8.6 ${-30 - shrugs}L9.6 -14H-9Z`);
     fill(g, denim, "M-9.4 -17.6L-6 -18L-5.6 -26H6L6.4 -18L9.8 -17.6L10 -10Q.4 -7.4 -9.6 -10Z");
     line(g, denim, 2, "M-5 -25L-5.6 -31.6M5.4 -25L6 -31.6");
@@ -100,7 +110,7 @@ export const armInThePumpkin: MakeOwnPage = (look) => {
     line(g, denimLight, 0.6, "M-3 -22.4H3.4V-17.6Q0 -16.4 -3 -17.6Z");
   };
   /** The bowl, held in the other arm against the stomach. */
-  const bowl = (g: Pen, isFront: boolean) => at(g, 2, -18.6, 0, 1, () => {
+  const bowl = (g: Pen, isFront: boolean, leans: number) => at(g, 2, -18.6, -leans, 1, () => {
     if (!isFront) {
       oval(g, chinaDark, 0, 0, 9, 2);
       for (const [x, y] of [[-5, 0], [-2, -0.8], [1.6, -1], [4.8, 0], [-0.4, 0.4]] as const) oval(g, seed, x, y, 2, 1.2, x * 0.2);
@@ -145,7 +155,6 @@ export const armInThePumpkin: MakeOwnPage = (look) => {
         // In the hole it feels its way round; outside it goes from one place to the next.
         const feels: Place = [INSIDE[0] + 3 * often(31), INSIDE[1] + 1.6 * often(47)];
         const shows = mix(mix(SHOWN, BOWL, toBowl), OVER, back);
-        const hand: Place = isOut < 0.5 ? mix(feels, OVER, isOut * 2) : mix(OVER, t > DROPS ? shows : SHOWN, isOut * 2 - 1);
         const ugh = Math.max(momentOf(t, [-9, 15], 13, 0.4) * (1 - smooth((t - PULLS - 0.5) / 0.5)), momentOf(t, [DIVES + 0.1], 6, 0.2), momentOf(t, [PULLS + 2.1], DROPS - PULLS - 1.9, 0.3), 0.7 * momentOf(t, [AGAIN + 0.8], 2, 0.4));
         const worst = Math.max(momentOf(t, [1.4, DIVES + 0.2], 1.7, 0.2), 0.8 * momentOf(t, [PULLS + 2.1], DROPS - PULLS - 2.2, 0.2));
         const joy = Math.max(momentOf(t, [PULLS + 0.9], 1, 0.3), momentOf(t, [LANDS], 1.7, 0.4));
@@ -154,18 +163,26 @@ export const armInThePumpkin: MakeOwnPage = (look) => {
         const shudders = worst * Math.sin(t * 40) * 0.5;
         const falls = t - DROPS - 1.1;
         const deep = 1 - isOut;
-        const leans = -0.05 * ugh + 0.03 * joy;
-        const shoulder: Place = [CHILD + 8.6 + 2 * deep, -28.4 - 2.4 * ugh];
-        const elbow: Place = mix(mix([CHILD + 23, -31], [CHILD + 17, -22], toBowl * (1 - back) * isOut), [PUMPKIN - 11.6, -38.6 + 1.2 * often(31, 1)], Math.max(deep, back * 0.6));
+        // An arm is only as long as an arm: whoever wants to get to the bottom has to go in up to the shoulder.
+        const leans = 0.36 * deep + 0.2 * back * (1 - deep) - 0.05 * ugh + 0.03 * joy;
+        const [sin, cos] = [Math.sin(leans), Math.cos(leans)];
+        const [aside, over] = [8.6, HIP - 28.4 - 2.4 * ugh];
+        const shoulder: Place = [CHILD + aside * cos - over * sin, -BOX - HIP + aside * sin + over * cos];
+        const wants: Place = isOut < 0.5 ? mix(feels, OVER, isOut * 2) : mix(OVER, t > DROPS ? shows : SHOWN, isOut * 2 - 1);
+        const hand = mix(shoulder, wants, Math.min(1, (2 * HALF - 0.2) / Math.hypot(wants[0] - shoulder[0], wants[1] - shoulder[1])));
+        // From the bowl to the hole the elbow goes over the top, and the hand hangs down from it.
+        const bends = elbow(shoulder, hand, HALF, mix(mix([1, 0.5], [0.5, -1], toBowl), [0, -1], deep));
 
-        at(g, CHILD, 0, 0, 1, () => {
+        at(g, CHILD, 0, 0, 1, () => legs(g, leans));
+        at(g, CHILD, -BOX - HIP, leans, 1, () => {
+          g.translate(0, HIP);
           child(g, 2 * ugh);
-          bowl(g, false);
+          bowl(g, false, leans);
           // The arm that holds the bowl.
           line(g, woolDark, 5.6, "M-7.6 -27.6L-12.4 -18.4L-7.6 -13.4");
-          bowl(g, true);
-          line(g, skin, 3.6, "M-7.6 -13.2L-1 -12.4");
-          at(g, shudders, -32.4 - 0.6 * ugh, leans - 0.12 * ugh, 1, () => {
+          bowl(g, true, leans);
+          line(g, skin, 3.6, "M-7.6 -13.2L-2.8 -12.6");
+          at(g, shudders, -32.4 - 0.6 * ugh, -0.6 * leans - 0.17 * ugh, 1, () => {
             const open = blinks(t, 7.4) * (1 - (up ? 0.5 : 0.94) * worst) * (1 - 0.35 * ugh);
             const gaze: Place = [0.95 * joy * (1 - 0.5 * toBowl) - (up ? -0.9 : 0.8) * ugh + 0.5 * (1 - joy - ugh), -0.35 * joy - (up ? 0.3 * ugh : 0) + 1.1 * momentOf(t, [DROPS + 0.4], 1.4, 0.4) - 0.3 * ugh];
             head(g, { skin: skins.tan, hair: "bunches", ink: pick("#3b2b2c", "#4a3b40") }, { gaze, open, laughs: Math.max(0.75 * joy, 0.62 * ugh), brows: 1.6 * joy - 1.3 * ugh });
@@ -176,15 +193,17 @@ export const armInThePumpkin: MakeOwnPage = (look) => {
 
         g.save();
         // What is in the pumpkin is behind its front.
-        g.clip(new Path2D(`M-60 4V-120H150V${RIM}H${PUMPKIN + WIDE - 2.4}C${PUMPKIN + WIDE - 4} ${RIM + 5} ${PUMPKIN - WIDE + 4} ${RIM + 5} ${PUMPKIN - WIDE + 2.4} ${RIM}L${PUMPKIN - WIDE - 8} ${RIM + 8}V4Z`));
+        if (isOut < 0.5) g.clip(new Path2D(`M-60 4V-120H150V${RIM}H${PUMPKIN + WIDE - 2.4}C${PUMPKIN + WIDE - 4} ${RIM + 5} ${PUMPKIN - WIDE + 4} ${RIM + 5} ${PUMPKIN - WIDE + 2.4} ${RIM}L${PUMPKIN - WIDE - 8} ${RIM + 8}V4Z`));
         const pulls = t > PULLS && t < 9 ? (t - PULLS - 0.4) / 1.5 : 0;
         if (t > PULLS && t < DROPS + 1.4) threads(g, hand, pulls, 0.8 * often(37), toBowl);
-        const half = mix(shoulder, elbow, 0.62);
-        line(g, shade, 5, `M${half} L${elbow}`);
-        line(g, skin, 4.4, `M${half} L${elbow} L${hand}`);
-        line(g, wool, 6.4, `M${shoulder} L${half}`);
-        line(g, woolDark, 1.4, `M${half[0] - 1.6} ${half[1] - 3}L${half[0] + 1.8} ${half[1] + 2.8}`);
+        // The sleeve is pushed up to the elbow.
+        const cuff = mix(shoulder, bends, 0.84);
+        line(g, shade, 5, `M${cuff} L${bends}`);
+        line(g, skin, 4.4, `M${cuff} L${bends} L${hand}`);
+        line(g, wool, 6.4, `M${shoulder} L${cuff}`);
         oval(g, skin, ...hand, 3);
+        // Before it goes in again the fingers have to get ready for it.
+        if (back > 0.5 && isOut > 0.5) line(g, skin, 1.5, [-1, 0, 1].map((i) => `M${hand[0] + 1 + 1.4 * i} ${hand[1] + 1}l${1.4 * i + 0.8} ${3 + 0.7 * Math.sin(t * 9 + i * 2)}`).join(""));
         const holds = t > PULLS && falls < 0;
         if (holds) {
           for (const [x, y, r] of [[-2.6, -2.4, 2.8], [1.4, -3.4, 3], [3.8, -1, 2.4], [0, 1, 2.8]] as const) oval(g, pulp, hand[0] + x, hand[1] + y, r, r * 0.86);

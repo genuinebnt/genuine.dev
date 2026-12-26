@@ -27,6 +27,8 @@ export const noseForSausage: MakeOwnPage = (look) => {
   const [butter, butterDark] = [pick("#fbe08a", "#ecd07c"), pick("#e5bf5a", "#c9a650")];
   const red = ink(0.92, 0.8, [204, 62, 62]);
   const straw = ink(0.86, 0.7, [214, 168, 104]);
+  // By night it has to be seen before the sky.
+  const nose = pick(dark, "#6a5254");
   const { skins, head: headOf, arm } = people(pick);
   const [dress, dressDark, apron] = [ink(0.86, 0.72, [86, 128, 140]), ink(0.88, 0.64, [64, 98, 112]), pick("#f4eee4", "#d9cdbc")];
 
@@ -88,8 +90,11 @@ export const noseForSausage: MakeOwnPage = (look) => {
     g.clip();
     at(g, DOOR + 1 + 25 * (1 - there), -3, 0.03 * Math.sin(there * 9), 0.68, () => {
       fill(g, skins.warm.shade, "M-3 -56H3V-46H-3Z");
-      fill(g, dress, "M-9 -47Q0 -52 9 -47C11 -40 8.6 -34 9 -30C13 -20 14 -8 14 1H-14C-14 -8 -13 -20 -9 -30C-8.6 -34 -11 -40 -9 -47Z");
-      fill(g, apron, "M-5 -44H5L6 -30Q10 -18 9.6 -4H-9.6Q-10 -18 -6 -30Z");
+      // Her feet stand on the threshold.
+      line(g, skins.warm.shade, 3.4, "M-4 -9V-3M4 -9V-3");
+      for (const x of [-5, 4]) fill(g, dressDark, `M${x - 2.6} -4.4H${x + 3}Q${x + 3.8} 0 ${x + 2.8} .2H${x - 4.4}Q${x - 5} -2.4 ${x - 2.6} -4.4Z`);
+      fill(g, dress, "M-9 -47Q0 -52 9 -47C11 -40 8.6 -34 9 -30C12 -22 12.6 -14 12.6 -7H-12.6C-12.6 -14 -12 -22 -9 -30C-8.6 -34 -11 -40 -9 -47Z");
+      fill(g, apron, "M-5 -44H5L6 -30Q9.4 -20 9 -10.6H-9Q-9.4 -20 -6 -30Z");
       line(g, dressDark, 1, "M-8.4 -30.6Q0 -28.6 8.4 -30.6");
       // One hand on the hip. The other one has nothing to say to this.
       arm(g, dressDark, 5, skins.warm, [-8, -45], [-15.6, -36], [-7.6, -28.6]);
@@ -170,8 +175,7 @@ export const noseForSausage: MakeOwnPage = (look) => {
     fill(g, white, "M4 -3C8 -8 14 -6 20 -5.6C25 -5 25 3 20 4.6C14 7.4 6 9 3 6C0 3 1 0 4 -3Z");
     if (licks > 0.03) fill(g, ink(0.94, 0.84, [232, 122, 122]), `M13 4.6C13 ${5 + 5 * licks} 18 ${6 + 5 * licks} 19 ${3.6 - 6 * licks}L17.6 3Z`);
     line(g, dark, 0.9, "M20.6 2.4Q15 6 9.4 3.6");
-    if (!light) oval(g, "#b98d62", 22.3, -4.9 - sniffs, 3.9, 3.2, 0.1);
-    oval(g, dark, 22, -4.6 - sniffs, 3.4, 2.7, 0.1);
+    oval(g, nose, 22, -4.6 - sniffs, 3.4, 2.7, 0.1);
     oval(g, "#ffffff", 21.2, -5.8 - sniffs, 0.8, 0.6);
     for (const [x, r] of [[1.6, 3], [8.8, 2.6]] as const) {
       oval(g, "#ffffff", x, -6.4, r, Math.max(0.2, r * 1.1 * open));
@@ -200,7 +204,7 @@ export const noseForSausage: MakeOwnPage = (look) => {
         const t = (seconds + 1) % 20;
         // Nearer and nearer, then suddenly somewhere else, and nearer again.
         const caught = momentOf(t, [8.6], 4.4, 0.4);
-        somebody(g, smooth((t - 7.3) / 1) * (1 - smooth((t - 12.6) / 1.4)));
+        somebody(g, smooth((t - 7.3) / 0.9) * (1 - smooth((t - 13.5) / 0.9)));
         const near = (1 - caught) * (0.55 + 0.45 * momentOf(t, [3.4], 5, 1.2) + 0.45 * momentOf(t, [-1, 19], 2, 0.8));
         const sniffs = (1 - caught) * Math.max(0, often(150)) * momentOf(t, [0, 4.2, 15.6], 2.4, 0.3);
         const wants = momentOf(t, [2.8, 6.4, 16.4], 1, 0.12);

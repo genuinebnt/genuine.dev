@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { farAway } from "../../far";
+import { elbow } from "../../joints";
 import { TAU, haze, seeded, smooth, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { oval } from "../../oval";
@@ -11,6 +12,8 @@ import { mossGarden } from "./mossGarden";
 
 /** The house from side to side, its windows with their sills, and where the cat sits. */
 const [LEFT, SIDE, CAT] = [-4, 106, -36];
+/** How long each half of the arm is. */
+const ARM = 9.2;
 const UPPER = { y: -45, high: 26, at: [16, 51] } as const;
 const LOWER = { y: -10, high: 22, at: [86] } as const;
 /** Where the dust goes: as far as the nose of the cat. */
@@ -86,10 +89,8 @@ export const allWindowsOpen: MakeOwnPage = (look) => {
     line(g, pick("#efc987", "#c3a06c"), 1.5, `M-7 1 C${-7 + bend * 0.4} 8 ${-7 - bend * 0.4} 16 -7 22.4 H7 C${7 - bend * 0.4} 16 ${7 + bend * 0.4} 8 7 1`);
     line(g, pick("#efc987", "#c3a06c"), 1.1, "M-8.4 25 v2.6 M-5 25 v2.6 M-1.7 25 v2.6 M1.7 25 v2.6 M5 25 v2.6 M8.4 25 v2.6");
   });
-  /** Whoever is at it: a cloth round the hair, sleeves rolled up. `up` is how far the beater is lifted. */
-  const cleaner = (g: Pen, up: number, gaze: Place, says: number, laughs: number, open: number) => at(g, RUG, UPPER.y, 0, 1, () => {
-    const hand: Place = [-13 - 3 * up, -9 - 9 * up];
-    const tip: Place = [-12 - 9 * up, 9 - 34 * up];
+  /** Whoever is at it: a cloth round the hair, sleeves rolled up. */
+  const cleaner = (g: Pen, gaze: Place, says: number, laughs: number, open: number) => at(g, RUG, UPPER.y, 0, 1, () => {
     g.save();
     g.beginPath();
     g.rect(-60, -UPPER.high + 1, 70.4, UPPER.high - 1);
@@ -97,12 +98,17 @@ export const allWindowsOpen: MakeOwnPage = (look) => {
     fill(g, pick("#6f8fc0", "#6680aa"), "M-9.4 1 C-10 -4 -7 -7 -3.4 -7.4 H3.4 C7 -7 10 -4 9.4 1 Z");
     at(g, 1, -6.4, 0.04 * gaze[0], 0.94, () => head(g, { skin: skins.tan, hair: "kerchief", ink: pick("#fbf4e4", "#d8d0c2") }, { gaze, says, laughs, open, brows: says }));
     g.restore();
-    const cane = pick("#c98f4e", "#a97b4a");
-    const [dx, dy] = [tip[0] - hand[0], tip[1] - hand[1]];
-    const long = Math.hypot(dx, dy);
-    line(g, cane, 1.6, `M${hand.join(" ")} L${hand[0] + (dx / long) * 12} ${hand[1] + (dy / long) * 12}`);
-    at(g, hand[0] + (dx / long) * 15, hand[1] + (dy / long) * 15, Math.atan2(dy, dx) + Math.PI / 2, 1, () => line(g, cane, 1.4, "M0 5 C-7 2 -6 -7 0 -3 C6 -7 7 2 0 5 M0 -3 C-3.4 -8 3.4 -8 0 -3"));
-    arm(g, pick("#5b7bac", "#587198"), 5, skins.tan, [-6, -4], [-10 - 1.4 * up, -4 - 3 * up], hand);
+  });
+  /** The arm that beats, over the rail and past the rug, with the beater in its fist. `up` is how far it is lifted: it swings round the shoulder, and the beater goes further than the arm. */
+  const beater = (g: Pen, up: number) => at(g, RUG, UPPER.y, 0, 1, () => {
+    const [shoulder, swings, long]: [Place, number, number] = [[-6.4, -4], 2.24 + 1.84 * up, 15.4 + 1.8 * up];
+    const hand: Place = [shoulder[0] + long * Math.cos(swings), shoulder[1] + long * Math.sin(swings)];
+    at(g, hand[0], hand[1], 1.36 + 2.74 * up, 1, () => {
+      const cane = pick("#c98f4e", "#a97b4a");
+      line(g, cane, 1.6, "M-3.4 0 H12");
+      line(g, cane, 1.4, "M10 0 C13 -7 22 -6 18 0 C22 6 13 7 10 0 M18 0 C23 -3.4 23 3.4 18 0");
+    });
+    arm(g, pick("#5b7bac", "#587198"), 5, skins.tan, shoulder, elbow(shoulder, hand, ARM, [-1, 0]), hand);
   });
   /** The cat, 33 high, that sits there because it has always sat there. `winds` is how far its head goes back before a sneeze, `bursts` the sneeze itself. */
   const cat = (g: Pen, winds: number, bursts: number, gaze: Place, open: number, cross: number, tail: number, breath: number) => {
@@ -174,8 +180,9 @@ export const allWindowsOpen: MakeOwnPage = (look) => {
         for (const [i, x] of LOWER.at.entries()) curtain(g, x, LOWER, 3 + 2.6 * Math.sin(beat * 11 - i - 1.5));
         shed(g, RUG, UPPER.y - 12, 36, 0.5);
         bedding(g, 1.2 * wind);
-        cleaner(g, up, mix([-0.5, 0.6 - 0.5 * hit], [-0.9, 0.9], sorry), between(s, SNEEZES + 0.3, 9.4, 0.3), 0.5 * between(s, 9.8, 12.6, 0.5), blinks(t, 15.6));
+        cleaner(g, mix([-0.5, 0.6 - 0.5 * hit], [-0.9, 0.9], sorry), between(s, SNEEZES + 0.3, 9.4, 0.3), 0.5 * between(s, 9.8, 12.6, 0.5), blinks(t, 15.6));
         rug(g, hit);
+        beater(g, up);
         const itches = 0.4 * Math.sin(beat * 180) * between(s, 3.6, 6, 0.8);
         at(g, CAT + itches * 0.6, 0, 0, 1, () => cat(g, winds, bursts, mix([0.8, -0.6], [0.7, -0.9], cross), blinks(t, 4), cross, 2 * Math.sin(beat * 13) + 3 * bursts, breath));
         dust(g, s);
