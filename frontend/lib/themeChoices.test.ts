@@ -9,8 +9,8 @@ describe("the switches of a theme's parts", () => {
 
   it("have none for other pages where a theme has one scene, and the page keeps no room for more", () => {
     expect(placesOf("megacity")).toContain("places");
-    expect(placesOf("autumn")).not.toContain("places");
-    expect([...placesOff({}, "autumn")]).toEqual(["calm", "places", "beside"]);
+    expect(placesOf("quest")).not.toContain("places");
+    expect([...placesOff({}, "quest")]).toEqual(["calm", "places", "beside"]);
   });
 
   it("have none for being calmer where that looks the same: there every card is dressed", () => {
@@ -30,7 +30,7 @@ describe("the switches of a theme's parts", () => {
     const withoutHome = switchPart({}, "winter", "home", false);
     expect([isIdle({}, "winter", "dusk"), isIdle(withoutHome, "winter", "hidden"), isIdle(withoutHome, "winter", "dusk")]).toEqual([false, true, false]);
     expect(isIdle(switchPart(withoutHome, "winter", "places", false), "winter", "dusk")).toBe(true);
-    expect(isIdle(switchPart({}, "autumn", "home", false), "autumn", "dusk")).toBe(true);
+    expect(isIdle(switchPart({}, "quest", "home", false), "quest", "dusk")).toBe(true);
   });
 
   it("name to the stylesheet only what the page itself makes ready for", () => {

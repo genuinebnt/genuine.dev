@@ -28,7 +28,7 @@ const FRONTEND = path.resolve(__dirname, "../..");
 /** Under the ground and behind the screens there is no sky. */
 const WITHOUT_A_SKY: Partial<Record<Outfit, SitePage[]>> = { megacity: ["graph", "til"] };
 /** Rooms without a window: at dusk they are darker and their lamps burn, but dawn is no different. */
-const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"] };
+const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"], easter: ["wiki"], halloween: ["serie", "wiki"] };
 /** The room beside a title on a wide page. */
 const BESIDE_TITLE = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
 /** What a phone shows of the scene's sheet begins here. */

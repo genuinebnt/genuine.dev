@@ -1,8 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, seeded, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { waypoints } from "../../waypoints";
 import { quietPark } from "./quietPark";
@@ -24,11 +26,15 @@ const MOUTH = { x: 36.6, y: -26.6 };
  * She takes the purse and gives it the rose, looks after it, and puts another last one into the glass.
  */
 const [FALLS, ASKS, OVER_IT] = [4, 8, 9.6];
-const [ASKS_AGAIN, SEES, PURSE, PAID, TAKES, GIVES, LEAVES, GONE, STOOPS, NEW, BACK, COMES, HERE] = [21, 24.4, 27, 28.4, 29.4, 31, 32.8, 42.6, 44, 48.2, 49.6, 50.6, 59.4];
-/** Where her hand is when nobody sees it, and above what height it is over the counter and no more behind it. */
-const [AT_REST, OVER_IT_ALL] = [[14, -20.6], -28.4] as const;
+const [ASKS_AGAIN, SEES, PURSE, PAID, TAKES, GIVES, LEAVES, GONE, STOOPS, NEW, BACK, COMES, HERE] = [21, 24.4, 27, 28.4, 29.7, 31, 32.8, 42.6, 44, 48.2, 49.6, 50.6, 59.4];
+/** Where her hand is when nobody sees it. */
+const AT_REST = [12, -12] as const;
+/** How long each half of an arm is, and how far she steps along the counter so that it is long enough for the dog. */
+const [ARM, STEPS] = [10.6, 5.8];
+/** What one sees of an arm that is over the counter: nothing below its edge. */
+const OVER_THE_COUNTER = "M-90 -120H200V10H34V-25.4H-90Z";
 /** Her hand: to the dog, to the counter, to the glass, to the dog. And later up from under the counter, with the new one. */
-const handAt = waypoints([[SEES + 1.2, ...AT_REST], [PURSE - 0.2, MOUTH.x + 1, MOUTH.y - 3], [PURSE + 0.2, MOUTH.x + 1, MOUTH.y - 3], [PAID, 17, -37], [PAID + 0.3, 17, -37], [TAKES, GLASS.x, -33], [TAKES + 0.6, GLASS.x, -40], [GIVES, MOUTH.x + 4, MOUTH.y - 1], [GIVES + 0.4, MOUTH.x + 4, MOUTH.y - 1], [GIVES + 1.6, ...AT_REST], [STOOPS, ...AT_REST], [STOOPS + 2, 15, -8], [NEW - 0.7, GLASS.x, -39], [NEW, GLASS.x, -33], [NEW + 0.3, GLASS.x, -33], [BACK, ...AT_REST]]);
+const handAt = waypoints([[SEES + 1.2, ...AT_REST], [SEES + 1.8, 19, -32], [PURSE - 0.2, MOUTH.x + 1, MOUTH.y - 3], [PURSE + 0.2, MOUTH.x + 1, MOUTH.y - 3], [PAID, 23, -28], [PAID + 0.6, 19, -21], [TAKES, GLASS.x, -33], [TAKES + 0.5, GLASS.x, -40], [GIVES, MOUTH.x + 4, MOUTH.y - 1], [GIVES + 0.4, MOUTH.x + 4, MOUTH.y - 1], [GIVES + 0.9, 27, -31], [GIVES + 1.6, ...AT_REST], [STOOPS, ...AT_REST], [STOOPS + 2, 15, -8], [NEW - 0.7, GLASS.x, -39], [NEW, GLASS.x, -33], [NEW + 0.3, GLASS.x, -33], [BACK, ...AT_REST]]);
 /** It trots off to the left, past the stall, and comes along again from the right: the next one, please. */
 const dogAt = (t: number) => {
   if (t < COMES) return DOG - 390 * Math.max(0, (t - LEAVES) / (GONE - LEAVES)) ** 1.25;
@@ -47,6 +53,7 @@ export const lastRose: MakeOwnPage = (look) => {
   const hers = skinOf("tan");
   const [awning, awningDark] = [ink(0.94, 0.68, [28, 132, 88]), ink(0.94, 0.56, [16, 98, 64])];
   const [boards, boardsDark] = [ink(0.7, 0.54, [160, 172, 160]), ink(0.76, 0.46, [120, 136, 124])];
+  const blouseDark = ink(0.9, 0.54, [136, 118, 164]);
   const [white, blouse] = [pick("#fffaf2", "#d8cdc6"), ink(0.86, 0.66, [172, 154, 196])];
   const [zinc, zincDark] = [ink(0.6, 0.56, [150, 162, 178]), ink(0.7, 0.46, [120, 132, 150])];
   const [stem, petal] = [ink(0.9, 0.7, [62, 130, 76]), ink(0.96, 0.8, [214, 36, 60])];
@@ -199,24 +206,25 @@ export const lastRose: MakeOwnPage = (look) => {
         const happy = momentOf(t, [GIVES - 0.2], COMES - GIVES, 0.4);
         const hand = handAt(t);
         const isReaching = (t > SEES + 1.2 && t < GIVES + 1.6) || (t > STOOPS && t < BACK);
-        at(g, FLORIST, 4.4 + 13 * stoops, 0, 1, () => florist(g, { ties: (0.5 + 0.5 * often(24)) * (1 - Math.max(over, round)), reveals: Math.max(0.9 * over, round), side, round, down: round * (1 - 0.6 * after), smile: 0.9 + 0.7 * round, lift: 0.8 * over + 1.2 * momentOf(t, [SEES + 0.5], 1.6, 0.3), open: blinks(t, 17), isReaching }));
+        const steps = STEPS * smooth((t - SEES - 1.2) / 1.1) * (1 - smooth((t - GIVES - 0.4) / 1.2));
+        at(g, FLORIST + steps, 4.4 + 13 * stoops, 0, 1, () => florist(g, { ties: (0.5 + 0.5 * often(24)) * (1 - Math.max(over, round)), reveals: Math.max(0.9 * over, round), side, round, down: round * (1 - 0.6 * after), smile: 0.9 + 0.7 * round, lift: 0.8 * over + 1.2 * momentOf(t, [SEES + 0.5], 1.6, 0.3), open: blinks(t, 17), isReaching }));
         /** The arm that is doing something. It comes up from behind the counter and goes down there again. */
         const reaches = () => {
-          line(g, blouse, 5, `M${FLORIST + 7} ${-31.6 + 13 * stoops}Q${Math.max(FLORIST + 14, (FLORIST + 7 + hand[0]) / 2 + 2)} ${Math.min(-26.6, hand[1] + 9)} ${hand[0] - 1.6 * smooth((AT_REST[1] - hand[1]) / 4)} ${hand[1] + 1.4 * smooth((AT_REST[1] - hand[1]) / 4)}`);
+          const shoulder: Place = [FLORIST + steps + 7, -31.6 + 13 * stoops];
+          const wrist: Place = [hand[0] - 1.6 * smooth((AT_REST[1] - hand[1]) / 4), hand[1] + 1.4 * smooth((AT_REST[1] - hand[1]) / 4)];
+          const sleeve = `M${shoulder}L${elbow(shoulder, wrist, ARM, [0, 1])}L${wrist}`;
+          // The elbow stays low, behind the counter, and the sleeve has an edge, for it lies on a blouse of its own colour.
+          line(g, blouseDark, 6.2, sleeve);
+          line(g, blouse, 5, sleeve);
           oval(g, hers.skin, hand[0], hand[1], 2.6);
         };
-        const isOver = hand[1] < OVER_IT_ALL;
-        // The purse stands on the counter, and goes under it when she fetches the new rose there.
-        const [isPaid, isPutAway] = [t > PAID && t < STOOPS, t >= STOOPS && t < STOOPS + 1.6];
         if (t > STOOPS + 1 && t < NEW) at(g, hand[0], hand[1] + 7.4, 0, 1, () => last(g));
-        if (isReaching && !isOver) reaches();
-        if (isPutAway) at(g, 17, -36 + 14 * smooth((t - STOOPS - 0.4) / 1.1), 0, 1, () => purse(g));
+        if (isReaching) reaches();
         at(g, STALL, 0, 0, 1, () => {
           front(g);
           bucket(g, -21, () => mimosa(g));
           bucket(g, -6);
         });
-        if (isPaid) at(g, 17, -36, 0, 1, () => purse(g));
         if (t < TAKES || t >= NEW) at(g, GLASS.x, GLASS.y, 0.02 * often(8), 1, () => last(g));
         fill(g, pick("rgba(150,186,210,.5)", "rgba(190,196,206,.3)"), `M${GLASS.x - 3.2} -34H${GLASS.x + 3.2}L${GLASS.x + 2.6} -25.6H${GLASS.x - 2.6}Z`);
         line(g, edge, 0.4, `M${GLASS.x - 3.2} -34L${GLASS.x - 2.6} -25.6H${GLASS.x + 2.6}L${GLASS.x + 3.2} -34`);
@@ -236,14 +244,18 @@ export const lastRose: MakeOwnPage = (look) => {
           worry: Math.max(watches, 0.6 * asked) * (1 - happy),
         };
         if (x < 250) at(g, x, 0, 0, 1, () => dachshund(g, dog));
-        if (isReaching && isOver) {
-          if (t > PURSE && t <= PAID) at(g, hand[0], hand[1] + 1, 0, 1, () => purse(g));
+        if (isReaching) {
+          g.save();
+          g.clip(new Path2D(OVER_THE_COUNTER));
+          // The purse she puts away under the counter.
+          if (t > PURSE && t < PAID + 0.6) at(g, hand[0], hand[1] + 1, 0, 1, () => purse(g));
           // On its way the rose lies down, so that it fits between the teeth.
           if (t >= TAKES && t < GIVES) {
             const lies = smooth((t - TAKES - 0.6) / (GIVES - TAKES - 0.6));
             at(g, hand[0] + 5 * lies, hand[1] + 7.4 - 6 * lies, -1.1 * lies, 1, () => last(g));
           }
           reaches();
+          g.restore();
         }
       },
     },

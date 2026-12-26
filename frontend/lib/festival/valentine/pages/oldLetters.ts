@@ -1,9 +1,11 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown } from "./smallTown";
@@ -16,6 +18,8 @@ const PANE = { x: 96, y: -82, wide: 54, high: 52 };
 const NEST = { x: PANE.x + 19, y: PANE.y + 21 };
 /** Two birds have found it and each other. One waits on the roof; the other one flies off, and comes back with a straw. */
 const FLIES = { off: 16, back: 33, takes: 2.6 };
+/** How long each half of an arm is. */
+const ARM = 10.3;
 
 /** Wiki: what one looks up. A shoe box with a ribbon, and one of the old letters is read again. It is still a good one. */
 export const oldLetters: MakeOwnPage = (look) => {
@@ -157,20 +161,23 @@ export const oldLetters: MakeOwnPage = (look) => {
           line(g, her.shade, 5, "M1 -38V-42");
           lap(g, 0.8 + 0.8 * often(18) * (0.4 + 0.6 * reads));
           armRest(g);
-          const [x, y] = mix([3.4, -32.4 - 0.5 * breathes], [19, -35.4 + 0.4 * often(15) - 0.6 * laughs], reads);
+          const [x, y] = mix([-0.4, -27.2 - 0.5 * breathes], [19, -35.4 + 0.4 * often(15) - 0.6 * laughs], reads);
           const lean = -0.1 + 0.42 * reads;
-          const arms = ([ex, ey]: readonly number[], [sx, sy]: readonly [number, number], hx: number, hy: number) => {
-            for (const [colour, wide] of [[dressDark, 5.6], [dress, 4.7]] as const) line(g, colour, wide, `M${sx} ${sy}Q${ex} ${ey} ${hx} ${hy}`);
+          const arm = (shoulder: Place, bends: Place, wrist: Place) => {
+            for (const [colour, wide] of [[dressDark, 5.6], [dress, 4.7]] as const) line(g, colour, wide, `M${shoulder}L${elbow(shoulder, wrist, ARM, bends)}L${wrist}`);
           };
           at(g, 1.6 + 0.8 * reads, -49.4 - 0.4 * breathes + 0.8 * laughs, 0.17 * keeps + 0.05 * reads + 0.03 * often(3) * keeps, 1, () => head(g, 0.3 + 0.5 * reads, 0.9 * keeps + 2 * reads, reads > 0.4 ? blinks(t, 10) : 0, laughs, keeps));
-          // The far hand holds the far edge; on her heart both lie flat.
-          const [fx, fy] = mix([x + 3.4, y - 3], [x + 6.4, y + 3.4], reads);
-          const [nx, ny] = mix([x - 1.6, y + 3], [x - 5.6, y + 5.6], reads);
-          if (reads > 0.5) arms(mix([13.4, -29], [16, -27], reads), [6.4, -36], fx, fy);
+          // The far hand holds the far edge, and has it before the letter is away from her; on her heart both lie flat, one over the other.
+          const holds = smooth(reads / 0.35);
+          const [fx, fy] = mix([x + 0.6, y - 1.4], [x + 6.4, y + 3.4], holds);
+          const [nx, ny] = mix([x + 0.2, y + 2.8], [x - 5.6, y + 5.6], reads);
+          // Its elbow is at her side while the letter is on her heart, and hangs down while she reads; it never comes up to her face.
+          const far = () => arm([6.9, -36.2], [0.3 + 0.7 * keeps, 1 - 0.4 * keeps], [fx + 2.6 * (1 - holds), fy + 0.6 * (1 - holds)]);
+          if (reads > 0.35) far();
           at(g, x, y, lean, 1, () => letter(g));
-          if (reads <= 0.5) arms(mix([14.4, -28], [16, -27], reads), [6.6, -36], fx + 2.6, fy + 0.6);
+          if (reads <= 0.35) far();
           hand(g, fx, fy, Math.PI + 0.34 * keeps - 0.4 * reads, keeps);
-          arms(mix([-9.6, -23], [-1, -22], reads), [-6, -35.6], nx - 2.6 * keeps, ny + 0.6);
+          arm([-7 + reads, -35.8], [-0.6, 1], [nx - 2.6 * keeps, ny + 0.6]);
           hand(g, nx, ny, -0.22 * keeps - 0.4 * reads, keeps);
         });
       },

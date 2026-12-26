@@ -5,6 +5,7 @@ import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
 import { blinks } from "../../small";
 import { RIGHT } from "../../vista";
+import { elbow } from "../../joints";
 import { mix, people, type Place } from "../../people";
 import { quietCourt } from "./quietCourt";
 import { shapesOf } from "./signs";
@@ -120,6 +121,8 @@ export const theTrainHome: MakeOwnPage = (look) => {
       line(g, dye(gold), 2, "M0 -.6 v-1.2");
     });
   };
+  /** Half an arm of the child, which would stand 52 high. */
+  const HALF_ARM = 10;
   /** The child with its nose on the glass. Beside its face there is what it has breathed there, `mist` of it, and in that a finger draws `drawn` of a face that laughs. */
   const noseOnGlass = (g: Pen, gaze: Place, glad: number, open: number, mist: number, drawn: number) => {
     at(g, -5, 0, 0, 1, () => {
@@ -142,6 +145,11 @@ export const theTrainHome: MakeOwnPage = (look) => {
     }
     const draws = smooth(drawn * 8) * (1 - smooth((drawn - 0.94) / 0.06));
     const palm = mix([8.4, -36.4 - 3 * glad], [tip[0] + 1.6, tip[1] + 6.4], draws);
+    for (const [[x, y], side] of [[[-18.4, -37 - 3 * glad], -1], [palm, 1]] as const) {
+      // Its sleeves come up from behind the lower edge of the window.
+      const [shoulder, wrist]: readonly [Place, Place] = [[-5 + side * 8.6, -29.6], [x - side * 0.3, y + 3]];
+      line(g, pick("#d1962f", "#bd8a40"), 5, `M${shoulder.join(" ")} L${elbow(shoulder, wrist, HALF_ARM, [side * 0.4, 1]).join(" ")} L${wrist.join(" ")}`);
+    }
     for (const [[x, y], side] of [[[-18.4, -37 - 3 * glad], -1], [palm, 1]] as const) at(g, x, y, side * 0.1 - 0.3 * draws * side, 1, () => {
       if (side > 0 && draws > 0.5) line(g, skins.fair.skin, 1.8, "M0 0 V-5.8");
       else line(g, skins.fair.skin, 1.7, "M-1.9 0 L-2.5 -4 M0 0 V-4.8 M1.9 0 L2.5 -4");

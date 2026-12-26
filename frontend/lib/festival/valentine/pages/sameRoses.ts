@@ -1,8 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown, type House } from "./smallTown";
@@ -15,6 +17,8 @@ const [CACTUS, ASHAMED, CAUGHT] = [3, 8.4, 11.8];
 /** Shops and houses, and between two of them another street. Behind those who wait there is nothing. */
 const HOUSES: readonly House[] = [[-262, 36, 54, 0, 2], [-178, 42, 46, 16, 2], [-96, 48, 62, 20, 0], [-46, 44, 35, 0, 0], [164, 40, 38, 15, 2]];
 const AT_HOME = [[0], [0, 3], [], [], [1]];
+/** How long each half of an arm is: his, hers, and that of the boy. */
+const ARMS = [9.8, 8, 11.6] as const;
 /** The bus is seen in the other street for a while. It goes past there, and it does not come here. */
 const BUS = { from: -134, to: -96, comes: 24, goes: 40 };
 
@@ -50,7 +54,7 @@ export const sameRoses: MakeOwnPage = (look) => {
   };
   /** From the shoulder over the elbow to the hand. */
   const arm = (g: Pen, { coat, coatDark }: Clothes, skin: string, [sx, sy]: readonly [number, number], [ex, ey]: readonly [number, number], [hx, hy]: readonly [number, number]) => {
-    for (const [colour, wide] of [[coatDark, 5.4], [coat, 4.5]] as const) line(g, colour, wide, `M${sx} ${sy}Q${ex} ${ey} ${hx} ${hy}`);
+    for (const [colour, wide] of [[coatDark, 5.4], [coat, 4.5]] as const) line(g, colour, wide, `M${sx} ${sy}L${ex} ${ey}L${hx} ${hy}`);
     oval(g, skin, hx + (hx - ex) * 0.12, hy + (hy - ey) * 0.12, 2.3, 2.3);
   };
   /** Three roses in white paper, as they are sold at the station. */
@@ -137,7 +141,8 @@ export const sameRoses: MakeOwnPage = (look) => {
           // His own he would rather not have with him just now.
           const [hx, hy] = [BOUQUETS[0] - MAN - 2 * ashamed, -19 + 5 * ashamed];
           at(g, hx, hy, 0.03 * often(9) - 0.3 * ashamed, 1, () => { g.translate(0, -5); roses(g); });
-          arm(g, suit, his.skin, [6.4, -32], [9, -20], [hx - 1.4, hy + 0.4]);
+          const holds: Place = [hx - 1.4, hy + 0.4];
+          arm(g, suit, his.skin, [6.4, -32], elbow([6.4, -32], holds, ARMS[0], [-0.2, 1]), holds);
         });
         at(g, WOMAN, 0, 0, 1, () => {
           const turn = -0.9 * each + 0.95 * (cactusSeen + ashamed) - 0.85 * caught;
@@ -156,7 +161,7 @@ export const sameRoses: MakeOwnPage = (look) => {
           });
           const hx = BOUQUETS[1] - WOMAN;
           at(g, hx, -19 + 0.3 * often(13), 0.03 * often(9, 1), 1, () => { g.translate(0, -5); roses(g); });
-          arm(g, windbreaker, hers.skin, [-6.4, -28], [-9.4, -17], [hx + 1.4, -18.6]);
+          arm(g, windbreaker, hers.skin, [-6.4, -28], elbow([-6.4, -28], [hx + 1.4, -18.6], ARMS[1], [0, 1]), [hx + 1.4, -18.6]);
         });
         at(g, BOY, 0, 0, 1, () => {
           body(g, hoodie);
@@ -177,8 +182,8 @@ export const sameRoses: MakeOwnPage = (look) => {
             oval(g, music, side * back, 1.2, 2.7, 3.5);
           });
           // And on the other one stands what he brings.
-          const [hx, hy] = [-14, -15 - 1.6 * caught + 0.3 * often(15)];
-          arm(g, hoodie, theirs.skin, [-6.6, -36.6], [-10, -18], [hx + 1, hy]);
+          const [hx, hy] = [-16.4, -21.4 - 1.6 * caught + 0.3 * often(15)];
+          arm(g, hoodie, theirs.skin, [-6.6, -36.6], elbow([-6.6, -36.6], [hx + 1, hy], ARMS[2], [0.6, 1]), [hx + 1, hy]);
           oval(g, theirs.skin, hx - 1, hy - 0.4, 4.2, 1.6);
           at(g, hx - 1, hy - 1.4, 0.03 * often(11) - 0.05 * caught, 1, () => cactus(g));
         });

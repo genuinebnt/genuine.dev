@@ -1,4 +1,5 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, type Pen } from "../../look";
 import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
@@ -11,6 +12,8 @@ const PAINTED = -32;
 /** Strokes of the brush in a minute, and when it stops and has a look. */
 const STROKES = 15;
 const LOOKS = [12, 32, 52] as const;
+/** How long each half of its foreleg is. */
+const ARM = 7.7;
 
 /** Changelog: the street clock gets a new coat for the new year. The upper half is done. */
 export const greenClock: MakeOwnPage = (look) => {
@@ -68,7 +71,8 @@ export const greenClock: MakeOwnPage = (look) => {
     fill(g, pick("#fffdf6", "#d6cfc0"), folded);
     line(g, pick("rgba(84,98,130,.6)", "rgba(40,44,60,.4)"), 0.5, `${folded} M-8.4 -40.8 Q1 -44 10.4 -41`);
     const [hx, hy] = [16 - rests * 3, -13 - up * 9 + rests * 2];
-    line(g, pick("#7f543c", "#664636"), 4.8, `M2 -16 Q8 -11 ${hx} ${hy}`);
+    const bends = elbow([2, -16], [hx, hy], ARM, [0, 1]);
+    line(g, pick("#7f543c", "#664636"), 4.8, `M2 -16L${bends}L${hx} ${hy}`);
     at(g, hx, hy, 0.2 - up * 0.3 - rests * 0.7, 1, () => {
       line(g, pick("#c8a06c", "#a08360"), 1.9, "M-3 0 H7");
       fill(g, pick("#8a93a6", "#8f98ac"), "M6.4 -3 H9.4 V3 H6.4 Z");

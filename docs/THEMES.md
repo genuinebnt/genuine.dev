@@ -193,11 +193,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A gate in the water; the cherry flowers as you read
 - **Over the days:** Two birds nest on the bough: eggs, then chicks, then young birds
 - **Hidden on Home:** A lotus that is still closed
-- **Dawn and dusk:** The lanterns on the bough come on, and the pagoda lights up floor by floor
+- **Dawn and dusk:** The lanterns on the bough come on, and the pagoda lights up floor by floor. On other pages the sky and the lamps change too
 - **Cards and buttons:** Petals that lift when you point, and tea, a lantern or a paper crane on top
 - **Blocks in articles:** Petals, with a bonsai, a paper crane or a teapot
 - **Progress ring:** A branch bent round, partly in flower
 - **Articles:** A garden with a tea bench beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and cherry petals in the air: three paper carp in the wind, a seedling with its shell for a hat, seeds and the small print, a bee with full trousers, four beaks in a watering can, the first ice cream, a petal in the tea, one breath and a dandelion, wet paint, a pot over the hedge, a house with all its windows open, a blue cloth kept for ten, somebody asleep under the petals
 - **Progress line:** A cherry branch that opens its flowers
 - **Search:** Tea under a parasol, a brook in the cards
 - **Section lines:** A stream with a paper boat
@@ -217,11 +218,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A rabbit and candy canes; eggs are painted as you read
 - **Over the days:** One plain egg in the grass, and a chick that comes out of it
 - **Hidden on Home:** A carrot waiting for somebody
-- **Dawn and dusk:** The windmill lights up, and fireflies take over from the butterflies
+- **Dawn and dusk:** The windmill lights up, and fireflies take over from the butterflies. On other pages the sky and the lamps change too
 - **Cards and buttons:** Grass with a basket, a lamb or a bird box in it; a chick looks over the edge
 - **Blocks in articles:** Grass along the corner, with a bird house, a chick or a watering can
 - **Progress ring:** A nest with eggs
 - **Articles:** An egg hunt beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it: a woolly hat that walks, an egg that is painted and so is the painter, a lamb cake that lost its head, two eggs knocked together, an egg on a hat, a basket and a nose, a chocolate rabbit without its ears, a chick with a shell for a hat, an egg with three signs, half a bun each, a fountain with a crown of eggs, the bells on their way home, a light carried home
 - **Progress line:** An egg that is painted as it rolls
 - **Search:** A rabbit by a full basket, a meadow in the cards
 - **Section lines:** A strip of grass with eggs in it
@@ -241,11 +243,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** The Milky Way; a star shines for each post read
 - **Over the days:** The one at the telescope gets company: a tent, a friend, tea
 - **Hidden on Home:** One star that waits for a wish
-- **Dawn and dusk:** The dome lights up first, then its windows and the tent
+- **Dawn and dusk:** The dome lights up first, then its windows and the tent. On other pages the sky and the lamps change too
 - **Cards and buttons:** Stars that join up when you point, and a telescope, a fox or a tent on top
 - **Blocks in articles:** A little grass, with a tent, a campfire or a star chart
 - **Progress ring:** An orbit with planets
 - **Articles:** A stargazers’ camp beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it: a falling star for every finger and every toe, a village that goes to bed, somebody who turns round with the star chart, a dog made of stars, a telescope with its cap on, stars over the bed, the moon between two fingers, a star that only one of two saw, seven stars and a soup ladle, a firefly and a lamp, the moon of tonight, the moon that two waited for, a sheep that is a cloud
 - **Progress line:** A figure of stars, joined one by one
 - **Search:** An observatory, a ridge under the stars in the cards
 - **Section lines:** The phases of the moon
@@ -265,11 +268,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A stone bridge; the maples turn red as you read
 - **Over the days:** A heap of leaves that grows, until a hedgehog sleeps in it
 - **Hidden on Home:** One acorn on the bank
-- **Dawn and dusk:** The two lamps on the bridge come on, and the stream turns pink
+- **Dawn and dusk:** The two lamps on the bridge come on, and the stream turns pink. On other pages the sky and the lamps change too
 - **Cards and buttons:** Leaves a gust takes when you point, and a squirrel, boots or a mug on top
 - **Blocks in articles:** Leaves, with boots, a lantern or a hedgehog
 - **Progress ring:** A wreath of leaves
 - **Articles:** An orchard at harvest beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and leaves in the air: summer in four jars, a horse made of chestnuts, a mushroom that is on both pages, a kite in a tree, a jump into the leaves, a hat on the weathercock, a boot that stays in the mud, a stag in the mist, leaves pressed flat, chestnuts that are too hot, one more leaf, the second sock, a cat on the radiator
 - **Progress line:** A maple leaf that turns from green to red
 - **Search:** A squirrel on a wall, the orchard in the cards
 - **Section lines:** An orchard fence
@@ -289,11 +293,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A great moon and bats, a pumpkin for each post read
 - **Over the days:** One more small ghost on the washing line every evening; on the 31st they wake up
 - **Hidden on Home:** Something on the cottage’s roof that watches
-- **Dawn and dusk:** The big pumpkin, the cottage and the small pumpkins light up one by one
+- **Dawn and dusk:** The big pumpkin, the cottage and the small pumpkins light up one by one. On other pages the sky and the lamps change too
 - **Cards and buttons:** Webs, leaves, and a pumpkin, candles or a hat on top; point at the hat
 - **Blocks in articles:** Webs and leaves, with a hat, a cauldron or bottles of potion
 - **Progress ring:** The moon, which fills as you read
 - **Articles:** A pumpkin patch with an owl beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and leaves in the air: a row of sweets and one hand too many, a mummy and an empty roll, a frog in the cookery book, a skeleton one arm short, two in one coat, a bat in the shop window, a dog as a bee, an arm in a pumpkin, a small ghost on the stairs, trick or treat, a house that makes a face, a dragon that cannot wait, a pumpkin with a smile
 - **Progress line:** A bat over a vine of small pumpkins
 - **Search:** An owl on the fence, the patch in the cards
 - **Section lines:** Iron railings
@@ -629,9 +634,9 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
-- `place`: It has one scene for a title, beside that of Articles. (Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `falls`: Nothing comes down in all of its places. Where something does, it belongs to that one picture. (Easter, Night sky, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `date`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
+- `place`: It has one scene for a title, beside that of Articles. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)

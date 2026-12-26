@@ -1,14 +1,16 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
 import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { mix } from "../../paint";
+import type { Place } from "../../people";
 import { blinks, eyes } from "../../small";
 import { PICTURE_LOOP } from "../../stage";
 import { RED, trims } from "../trims";
 import { FEW, quietSnow, type Fir } from "./quietSnow";
 
-const [TREE, LADDER] = [12, 40];
+const [TREE, LADDER] = [12, 36];
 const WOOD: readonly Fir[] = [[TREE, 68, 1.3]];
 /** The balls on the tree, from the first that shines to the last. */
 const BALLS = [[-9, -10], [10, -14], [-1, -23], [-7, -34], [5, -41]] as const;
@@ -16,7 +18,9 @@ const COLOURS: readonly Rgb[] = [RED, [226, 178, 84], [92, 140, 200]];
 /** Seconds from one to the next, from when on they all go out again, and how far on all this is at second 0 of a page: three shine already. */
 const [EVERY, OUT, BEGINS] = [10, 55, 27];
 /** Where the ladder ends, and where the star is held: just over the tip, which it touches when it sinks. */
-const [STEP, STAR] = [-32, [TREE + 0.4, -73.4]] as const;
+const [STEP, STAR] = [-38, [TREE + 0.4, -73.4]] as const;
+/** How long each half of an arm is. */
+const ARM = 9.3;
 
 /** Changelog: a small fir on which one more thing shines every little while, and a gnome with the star that is still missing. */
 export const lastStar: MakeOwnPage = (look) => {
@@ -31,7 +35,7 @@ export const lastStar: MakeOwnPage = (look) => {
 
   const ladder = (g: Pen) => {
     line(g, ink(0.5, 0.36, [118, 84, 58]), 2, `M4 ${STEP}L15 .6`);
-    line(g, ink(0.8, 0.62, [158, 112, 74]), 1.7, "M-13.4 -7H-1.4M-11 -15H1M-8.6 -23H3.4");
+    line(g, ink(0.8, 0.62, [158, 112, 74]), 1.7, "M-13.5 -7H-1.5M-11.5 -15H.5M-9.5 -23H2.5M-7.8 -30.4H4.2");
     line(g, ink(0.86, 0.68, [142, 98, 66]), 2.2, `M-15.4 .6L-5.8 ${STEP}M-3.4 .6L6.2 ${STEP}`);
     line(g, ink(0.9, 0.72, [142, 98, 66]), 2.8, `M-9 ${STEP}H9`);
   };
@@ -79,11 +83,12 @@ export const lastStar: MakeOwnPage = (look) => {
         });
         const [sx, sy] = STAR;
         // It holds the star a little higher, a little lower: is it straight?
-        const lifts = 2 * Math.sin((t / 60) * TAU * 6);
+        const lifts = 1.4 * Math.sin((t / 60) * TAU * 6);
         shed(g, sx, sy - lifts, 18, 0.4);
         at(g, sx, sy - lifts, 0.06 * lifts, 1, () => starOn(g, 0, 0, 7));
-        line(g, ink(0.9, 0.56, [70, 112, 156]), 5, `M${LADDER - 8.6} ${STEP - 14}Q${LADDER - 16} ${STEP - 20} ${sx + 9} ${sy + 4 - lifts}`);
-        fill(g, skin, `M${sx + 4.4} ${sy + 2.6 - lifts}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0`);
+        const [shoulder, hand]: Place[] = [[LADDER - 7.6, STEP - 18], [sx + 7, sy + 2.6 - lifts]];
+        line(g, ink(0.9, 0.56, [70, 112, 156]), 5, `M${shoulder}L${elbow(shoulder, hand, ARM, [-1, 0.6])}L${hand}`);
+        fill(g, skin, `M${hand[0] - 2.6} ${hand[1]}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0`);
         at(g, LADDER, STEP - 1, 0, 1, () => eyes(g, [[-6.3, -28.7], [0.7, -28.9]], 1.35, blinks(t), dark));
       },
     },

@@ -1,16 +1,20 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, eyes, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown, type House } from "./smallTown";
 
-const [SOMEBODY, DOOR] = [8, 60];
+const [SOMEBODY, DOOR] = [11.6, 60];
 /** Where the hand goes: down at the side, to the bell, and to the strand of hair at the temple. */
-const [SIDE, BELL, HAIR] = [[12, -17], [27.6, -32], [12.6, -39.4]] as const;
+const [SIDE, BELL, HAIR] = [[12, -17], [25.2, -32], [12.6, -39.4]] as const;
+/** How long each half of an arm is. */
+const ARM = 9.7;
 /**
  * Seconds of every twenty: somebody comes near behind the curtain, the hand flies back, and a strand of hair comes loose. Then
  * both tidy their hair at the same moment, on either side of the door; the hand is at the bell nearly, and at last quite.
@@ -158,9 +162,9 @@ export const atTheDoor: MakeOwnPage = (look) => {
           const near = [BELL[0] + 0.5 * often(150) * atBell, BELL[1]];
           const tidying = [HAIR[0] - 0.8 * along, HAIR[1] - 2.8 * along];
           const [x, y] = mix(mix(SIDE, near, atBell), tidying, atHair);
-          const elbow = mix(mix([14, -25], [17, -25], atBell), [17.6, -23.6], atHair);
-          const [wx, wy] = [x - 1.4 + 2 * atHair, y + 3.4 * atHair];
-          for (const [colour, wide] of [[coatDark, 5.8], [coat, 4.6]] as const) line(g, colour, wide, `M5.6 -32.6Q${elbow[0]} ${elbow[1]} ${wx} ${wy}`);
+          const wrist: Place = [x - 1.4 + 2 * atHair, y + 3.4 * atHair];
+          const bends = elbow([5.6, -32.6], wrist, ARM, [-0.5, 1]);
+          for (const [colour, wide] of [[coatDark, 5.8], [coat, 4.6]] as const) line(g, colour, wide, `M5.6 -32.6L${bends}L${wrist}`);
           oval(g, skin, x, y, 2.6);
           line(g, skin, 1.6, `M${x} ${y - 0.8}l${2.8 * atBell} -.4`);
           if (atHair > 0.4) line(g, skin, 1.5, `M${x + 1} ${y - 1.4}q.4 -3 -2.4 -3.4M${x - 0.6} ${y - 1.4}q-.2 -1.8 -2.4 -1.6`);

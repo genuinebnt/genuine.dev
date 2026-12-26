@@ -1,4 +1,5 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes, momentOf } from "../../small";
@@ -15,6 +16,8 @@ const CAT = 113;
 /** The seconds of a minute at which the cat taps, and how long the swing needs to the other lamp. */
 const TAPS = [6, 26, 46];
 const RUNS = 9;
+/** How long each half of its foreleg is. */
+const ARM = 7.7;
 
 /** Graph: rings of paper, each joined to the next. The cat taps the last one, and the first one hears of it. */
 export const paperChain: MakeOwnPage = (look) => {
@@ -94,7 +97,7 @@ export const paperChain: MakeOwnPage = (look) => {
         at(g, CAT, 0, 0, 1, () => {
           tail(g, t);
           const [x, y] = [-16 - 6 * taps, -16.6 - 5.4 * taps];
-          line(g, ginger, 5, `M-7 -19 Q${x + 6} ${y + 5} ${x} ${y}`);
+          line(g, ginger, 5, `M-7 -19L${elbow([-7, -19], [x, y], ARM, [0, 1])}L${x} ${y}`);
           line(g, white, 5.2, `M${x - 0.6} ${y - 0.3} l-1 -.8`);
           face(g, blinks(t, 15));
         });

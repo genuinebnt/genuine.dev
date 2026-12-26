@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -15,6 +15,7 @@ import { autumnInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { litter } from "./litter";
 import { orchard } from "./orchard";
+import { autumnPages } from "./pages";
 import { autumnStrip } from "./strip";
 import { tools } from "./tools";
 import { leafyTwig } from "./twig";
@@ -329,4 +330,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px 0 8px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
-export const autumn: Theme = { make, pages: ONE_SCENE };
+export const autumn: Theme = { make, pages: autumnPages };

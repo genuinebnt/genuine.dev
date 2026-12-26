@@ -5,10 +5,11 @@ import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes } from "../../small";
 import { RIGHT } from "../../vista";
+import { elbow } from "../../joints";
 import { quietCourt } from "./quietCourt";
 
-/** Who is where on the raft, the lamp at its bow, and how high its deck lies over the water. */
-const [LAMP, ROOSTER, MONKEY, GOAT, DECK] = [-37, -11, 41, 101, -14];
+/** Who is where on the raft, the lamp at its bow, where it ends, and how high its deck lies over the water. */
+const [LAMP, ROOSTER, MONKEY, GOAT, STERN, DECK] = [-37, -11, 41, 100, 144, -14];
 /** So far to the left the water goes, and so high it stands behind the raft and before it. */
 const [SHORE, BEHIND, BEFORE] = [-484, -10.5, -6.4];
 /** The near bank comes round again after so much of it, once in a minute. */
@@ -55,10 +56,10 @@ export const threeOnARaft: MakeOwnPage = (look) => {
     g.fill();
   };
   const raft = (g: Pen) => {
-    line(g, pick("#8f7038", "#77633f"), 5, `M-40 ${DECK + 5.4} H122`);
-    line(g, cane, 4.6, `M-43 ${DECK + 2.4} H125`);
-    line(g, pick("#e3c37c", "#c0a46c"), 1, `M-42 ${DECK + 1} H124`);
-    for (const x of [-32, 4, 44, 82, 114]) line(g, pick("#7a4f35", "#694a3c"), 2.2, `M${x} ${DECK + 0.4} v7`);
+    line(g, pick("#8f7038", "#77633f"), 5, `M-40 ${DECK + 5.4} H${STERN - 3}`);
+    line(g, cane, 4.6, `M-43 ${DECK + 2.4} H${STERN}`);
+    line(g, pick("#e3c37c", "#c0a46c"), 1, `M-42 ${DECK + 1} H${STERN - 1}`);
+    for (const x of [-32, 6, 48, 90, 130]) line(g, pick("#7a4f35", "#694a3c"), 2.2, `M${x} ${DECK + 0.4} v7`);
   };
   /** It is the first evening of the year: a red lantern hangs at the bow. */
   const lantern = (g: Pen, swings: number) => {
@@ -95,6 +96,8 @@ export const threeOnARaft: MakeOwnPage = (look) => {
       });
     });
   };
+  /** Half an arm of the monkey, who keeps to the measure of people. */
+  const HALF_ARM = 11.6;
   /** The monkey, 52 high, both hands on the pole. The pole leans by `slant`, its `foot` stands in the water before the raft. */
   const monkey = (g: Pen, slant: number, lean: number, gaze: readonly [number, number], open: number, wide: number, foot: readonly [number, number]) => {
     const [fur, dim, skin] = [pick("#a9714a", "#97694b"), pick("#875637", "#74503d"), pick("#f5d3b0", "#dfba9a")];
@@ -122,17 +125,23 @@ export const threeOnARaft: MakeOwnPage = (look) => {
     const on = (far: number) => [foot[0] + Math.sin(slant) * far, foot[1] - Math.cos(slant) * far] as const;
     line(g, cane, 2.2, `M${on(0).join(" ")} L${on(80).join(" ")}`);
     line(g, pick("#8f7038", "#77633f"), 0.9, [16, 52, 68].map((far) => `M${on(far)[0] - 1.3} ${on(far)[1]} h2.6`).join(" "));
-    for (const [sx, sy, far] of [[5, -25, 31], [-6, -26, 43]] as const) {
-      const [hx, hy] = on(far);
-      line(g, fur, 4.4, `M${sx + lean * 14} ${sy} Q${(sx + hx) / 2} ${Math.max(sy, hy) + 4} ${hx} ${hy}`);
-      oval(g, skin, hx, hy, 3, 2.9);
+    for (const [sx, sy, far] of [[3, -25, 31], [-6, -26, 43]] as const) {
+      const [shoulder, hand] = [[sx + lean * 14, sy], on(far)] as const;
+      const arm = `M${shoulder.join(" ")} L${elbow(shoulder, hand, HALF_ARM, [0, 1]).join(" ")} L${hand.join(" ")}`;
+      line(g, dim, 5.8, arm);
+      line(g, fur, 4.4, arm);
+      oval(g, skin, ...hand, 3, 2.9);
     }
   };
-  /** The goat at the stern looks to the left as well. It has three feet on the raft, and with the fourth it `kicks` the water, from 0 to 1. */
+  /** The goat at the stern looks to the left as well. It stands with all its feet on the raft, and with one hind leg it `kicks` out behind, from 0 to 1, so that the raft gets on. */
   const goat = (g: Pen, kicks: number, nods: number, open: number, proud: number) => {
     const [fleece, shade, face, horn] = [pick("#fff8ea", "#e9e0d1"), pick("#e8dac4", "#bcb09d"), pick("#f0dcc2", "#d6c3ab"), pick("#a98a68", "#9c8264")];
     const edge = pick("rgba(130,104,86,.5)", "rgba(40,30,36,.3)");
-    line(g, shade, 4, `M18 -11 Q${25 + 4 * kicks} -8 ${24 + 11 * kicks} ${6 - 6 * kicks}`);
+    at(g, 19, -12, -1.05 * kicks, 1, () => {
+      if (light) line(g, edge, 5, "M0 2 V10.6");
+      line(g, face, 4, "M0 0 V11");
+      line(g, horn, 3, "M-1 12 h2");
+    });
     line(g, face, 4, "M-10 -10 V-1 M-4 -9 V-1 M13 -9 V-1");
     line(g, horn, 3, "M-11 0 h2 M-5 0 h2 M12 0 h2");
     const coat = "M-16 -16 C-18 -26 -9 -30 -2 -28 C2 -32 9 -32 13 -29 C20 -31 27 -25 25 -19 C28 -13 23 -7 17 -8 C12 -4.6 6 -5 3 -7 C-2 -4 -8 -5 -10 -8 C-15 -8 -18 -12 -16 -16 Z";
@@ -178,11 +187,11 @@ export const threeOnARaft: MakeOwnPage = (look) => {
         const slide = -6 * between(s, 10.6, 13, 1.2);
         const rocks = 0.012 * Math.sin(beat * 13) + 0.05 * jolts * Math.sin((s - 10.7) * 5) * Math.exp(-(s - 10.7) * 0.7);
 
-        // The pole goes in in front, is pushed along the raft, and comes out again.
+        // The pole is pushed along the raft, and on its way back to the front its end stays in the water.
         const stroke = (t / (60 / 9)) % 1;
         const pushes = stroke < 0.66 ? smooth(stroke / 0.66) : 1 - smooth((stroke - 0.66) / 0.34);
-        const slant = -0.16 - 0.36 * pushes;
-        const lifted = stroke < 0.66 ? 0 : 9 * Math.sin(((stroke - 0.66) / 0.34) * Math.PI);
+        const slant = -0.14 - 0.24 * pushes;
+        const lifted = stroke < 0.66 ? 0 : 2.4 * Math.sin(((stroke - 0.66) / 0.34) * Math.PI);
 
         const floats = 0.8 * Math.sin(beat * 11);
         shed(g, LAMP - 9 + slide, -40, 48, 0.54 + 0.03 * Math.sin(beat * 33));
@@ -193,7 +202,7 @@ export const threeOnARaft: MakeOwnPage = (look) => {
           at(g, ROOSTER, DECK - 3 * jolts * Math.abs(Math.sin(s * 7)), 0, 1, () => rooster(g, calls, jolts, s, Math.sin(beat * 14), blinks(t, 5.4)));
         }));
         // What the kick throws up behind them, and the wave that pushes them off.
-        const [tail, since] = [GOAT + 33 + slide, s - 10.7];
+        const [tail, since] = [STERN + 2 + slide, s - 10.7];
         for (let i = 0; i < 9; i++) {
           const age = (since - (i % 3) * 0.07) / (0.8 + (i % 4) * 0.12);
           if (age > 0 && age < 1) oval(g, pick("#9fc3d6", "#7fa4c2"), tail + (3 + i * 4.4) * age, -11 - (34 + ((i * 7) % 5) * 9) * age * (1 - age) * 2, (2.4 - (i % 3) * 0.4) * (1 - age * 0.6));
@@ -206,10 +215,10 @@ export const threeOnARaft: MakeOwnPage = (look) => {
           g.globalAlpha = 1;
         }
         // The pole goes in in front of the raft; where it stands, there are rings.
-        const pole = [-17 + 3 * pushes, 10.6 - lifted] as const;
-        at(g, MONKEY + slide, DECK + floats, rocks, 1, () => monkey(g, slant, -0.06 + 0.16 * pushes, [-0.8 + 1.5 * between(s, 11.6, 14.4, 0.4), 0], blinks(t, 16), jolts, pole));
-        if (stroke < 0.7) for (const late of [0, 0.35]) {
-          const k = (stroke / 0.7 + late) % 1;
+        const pole = [-14 + 3 * pushes, 10.6 - lifted] as const;
+        at(g, MONKEY + slide, DECK + floats, rocks, 1, () => monkey(g, slant, -0.06 - 0.24 * pushes, [-0.8 + 1.5 * between(s, 11.6, 14.4, 0.4), 0], blinks(t, 16), jolts, pole));
+        for (const late of [0, 0.5]) {
+          const k = (stroke + late) % 1;
           line(g, `rgba(${light ? "255,255,255" : "170,200,220"},${0.8 * Math.sin(k * Math.PI)})`, 0.8, `M${MONKEY + slide + pole[0] - 3 - 6 * k} ${DECK + 11} a${3 + 6 * k} ${0.9 + 1.1 * k} 0 1 0 ${6 + 12 * k} 0`);
         }
 

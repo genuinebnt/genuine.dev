@@ -33,9 +33,13 @@ export const threeFrames: MakeOwnPage = (look) => {
   const [teal, orange, sky] = [ink(0.96, 0.76, [0, 128, 138]), ink(0.96, 0.78, [240, 118, 44]), ink(0.92, 0.72, [112, 170, 220])];
 
   const shoulders = (g: Pen, colour: string) => fill(g, colour, "M-13 28C-14 14 -9 10.4 0 10.4C9 10.4 14 14 13 28Z");
-  /** Two fingers that somebody holds up behind a head: only their tips look out. */
-  const rabbitEars = (g: Pen, skin: string, x: number, y: number, up: number, wags: number) => {
-    if (up > 0) at(g, x, y + 7 * (1 - up), 0.1 * wags, 1, () => line(g, skin, 2.1, "M-.6 9L-2.2 0M.8 9L2.6 .4"));
+  /** A hand that somebody holds up behind a head, with two fingers for ears: the middle of the fist is at x, y when it is all the way `up`. */
+  const rabbitEars = (g: Pen, { skin, shade }: { skin: string; shade: string }, x: number, y: number, up: number, wags: number) => {
+    if (up > 0) at(g, x, y + 9 * (1 - up), 0.1 * wags, 1, () => {
+      line(g, skin, 2, "M-1 -1L-2.2 -6.4M1 -1L2.4 -6.2");
+      oval(g, skin, 0, 0, 2.9, 2.7);
+      line(g, shade, 0.6, "M-1.8 -.4Q0 .6 1.6 -.6");
+    });
   };
   /** The one with the round black hair, which gets shorter, and then grey; he has a beard from the baby on. */
   const heDark = (g: Pen, hair: Hair, mood: Mood) => {
@@ -81,7 +85,8 @@ export const threeFrames: MakeOwnPage = (look) => {
   const daughter = (g: Pen, mood: Mood) => {
     const turn = mood.turn ?? 0;
     oval(g, brown, -turn * 1.6, 1, 10.4, 11.6);
-    shoulders(g, sky);
+    // She stands behind the two, and goes on down to the lower edge.
+    fill(g, sky, "M-13 40V28C-14 14 -9 10.4 0 10.4C9 10.4 14 14 13 28V40Z");
     line(g, small.shade, 4.4, "M0 8V11");
     face(g, small, brown, mood);
     at(g, -turn * 1.7, 0, 0, 1, () => fill(g, brown, "M-9.2 2C-11 -9 -5 -12 0 -12C5 -12 11 -9 9.2 2C8.4 -3 5 -6 .6 -7.4C-2 -4.4 -7.4 -4 -9.2 2Z"));
@@ -137,7 +142,7 @@ export const threeFrames: MakeOwnPage = (look) => {
         const breath = 0.45 * often(18);
         const inside = [
           () => {
-            rabbitEars(g, other.skin, -8.6, -14.6, teases, often(100));
+            rabbitEars(g, other, -7.4, -10.4, teases, often(100));
             at(g, -7.8, 3 + breath, -0.06, 0.8, () => { shoulders(g, teal); heDark(g, "young", { turn: 0.12, smile: 1.6, lift: 0.5, open: blinks(t, 3) }); });
             at(g, 9.4, 2.6 - breath - 1.4 * teases, 0.08 + 0.04 * often(12), 0.8, () => { shoulders(g, orange); heFair(g, "young", { turn: -0.75 * teases, smile: 1.3 + 0.6 * teases, open: blinks(t, 12), lift: teases }); });
           },
@@ -148,7 +153,10 @@ export const threeFrames: MakeOwnPage = (look) => {
           },
           () => {
             at(g, 1.2, -7.4 - 0.5 * breath, -0.05 + 0.03 * often(9), 0.68, () => daughter(g, { turn: 0.5 * again, smile: 1.4 + 0.5 * again, lift: again, open: blinks(t, 9) }));
-            rabbitEars(g, small.skin, -11, -9.6, again, often(100));
+            // Her arm goes over there from her shoulder.
+            line(g, small.shade, 2.6, `M-9.6 ${1.6 - 3.4 * again}L-10.8 ${1.6 - 5.2 * again}`);
+            line(g, sky, 3.6, `M-5.6 1.6L-9.4 ${2.4 - 4 * again}`);
+            rabbitEars(g, small, -11, -4.6, again, often(100));
             at(g, -9.4, 5.6 - breath, -0.05, 0.78, () => { shoulders(g, teal); heDark(g, "grey", { turn: 0.12, open: blinks(t, 8), smile: 1.3 }); });
             at(g, 10.4, 5.4 + breath, 0.05 + 0.03 * often(12) + 0.05 * again, 0.78, () => { shoulders(g, orange); heFair(g, "grey", { turn: -0.1 - 0.65 * again, down: -0.8 * again, open: blinks(t, 15), smile: 1.2 + 0.6 * again }); });
           },

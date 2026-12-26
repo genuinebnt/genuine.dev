@@ -7,7 +7,7 @@ import { momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown } from "./smallTown";
 
-const [COUPLE, RADIO, DUCK] = [2, 46, -27];
+const [COUPLE, RADIO, DUCK] = [2, 49, -27];
 /** Seconds of every twenty at which a foot is on the duck, and until when nobody dares to move. */
 const [SQUEAKS, HOLDS] = [4, 6.8];
 /** How often they have swayed at a second of the twenty. They are in the middle of a step when it begins, and it is three times in all. */
@@ -70,7 +70,11 @@ export const tiredDance: MakeOwnPage = (look) => {
   const mother = (g: Pen, open: number, startled: number) => {
     line(g, cardiganDark, 5, "M20.6 -30Q24.6 -24 21 -17");
     fill(g, cardigan, "M7.4 -13C7 -24 5.6 -32 10 -34.4Q15 -36.6 20 -33.6C25 -30 24 -20 24.4 -13Q16 -10.6 7.4 -13Z");
-    at(g, 13.6, -41.4 - 0.5 * startled, -0.3 + 0.12 * startled, 1, () => {
+    // His arm: from his shoulder behind her head, and over her far shoulder down to where his hand lies.
+    for (const [colour, wide] of [[shirtDark, 6.4], [shirt, 5.2]] as const) line(g, colour, wide, "M7.6 -37Q17 -41.6 24.6 -36.8Q27 -34.6 25.6 -29.4");
+    oval(g, his.skin, 23.8, -26.8, 2.6, 2.4, 0.7);
+    for (const dy of [-1.5, 0, 1.5]) line(g, his.skin, 1.4, `M${23.2 + dy * 0.3} ${-26.6 + dy}l-3.2 ${1.4 + dy * 0.3}`);
+    at(g, 13, -41.4 - 0.5 * startled, -0.3 + 0.12 * startled, 1, () => {
       oval(g, herHair, 6.4, -9.6, 4.6, 4.2);
       for (const d of [-0.5, 0.2, 0.9]) line(g, herHair, 0.8, `M7 -11q${3 + d} ${-3 + d * 2} ${4 + d} ${-1.4 + d * 3}`);
       oval(g, herHair, 0.8, -1.2, 9.4, 9.2);
@@ -148,13 +152,10 @@ export const tiredDance: MakeOwnPage = (look) => {
             line(g, shirtDark, 6, "M-10.6 -33Q-19.6 -25 -8 -23.4");
             line(g, shirt, 5, "M-10.6 -33Q-19.6 -25 -8 -23.4");
             line(g, his.skin, 3.6, "M-8 -23.4H-3.4");
-            // Her hand lies on the small back, and his, round behind her, between her shoulders.
+            // Her hand lies on the small back.
             line(g, cardiganDark, 5.6, "M12 -30Q6 -25.6 -1.6 -30");
             line(g, cardigan, 4.6, "M12 -30Q6 -25.6 -1.6 -30");
             oval(g, hers.skin, -3.6, -30.6, 2.5, 2.2);
-            for (const [colour, wide] of [[shirtDark, 5.8], [shirt, 4.8]] as const) line(g, colour, wide, "M24.4 -31.6L22.4 -29.6");
-            oval(g, his.skin, 19.6, -28.4, 2.4, 2.4);
-            for (const dy of [-1.5, 0, 1.5]) line(g, his.skin, 1.4, `M19 ${-28.2 + dy}L${15.6 + Math.abs(dy) * 0.4} ${-27.4 + dy * 1.1}`);
           });
         });
       },

@@ -1,4 +1,4 @@
-import type { Pen } from "./look";
+import { smooth, type Pen } from "./look";
 import { oval } from "./oval";
 import { at, fill, line } from "./pen";
 import { eyes } from "./small";
@@ -9,7 +9,8 @@ export const mix = (a: Place, b: Place, k: number): Place => [a[0] + (b[0] - a[0
 /** Five skins, each with its shade and what is a little redder on it. */
 export type Skin = { skin: string; shade: string; blush: string };
 type Hair = "fringe" | "bunches" | "short" | "crop" | "bald" | "bob" | "bun" | "perm" | "tail" | "hat" | "kerchief";
-export type Head = { skin: Skin; hair: Hair; ink: string; glasses?: string; whiskers?: string; beard?: string };
+/** `hangs` is the shoulder over which a tail lies as long as the face is to the front: the left one in the picture, -1, unless somebody mostly looks to the left. */
+export type Head = { skin: Skin; hair: Hair; ink: string; glasses?: string; whiskers?: string; beard?: string; hangs?: 1 | -1 };
 /** `gaze` is where the face turns to, each from -1 to 1. `laughs` goes from a small smile, 0, to a mouth wide open, 1; `says` makes it round. */
 export type Mood = { gaze?: Place; open?: number; laughs?: number; says?: number; brows?: number; isMerry?: boolean; fullCheek?: number };
 
@@ -35,7 +36,7 @@ export function people(pick: (day: string, night: string) => string) {
   };
   const curls = (g: Pen, ink: string, places: readonly Place[], r: number) => places.forEach(([x, y]) => oval(g, ink, x, y, r));
   /** What of the hair is behind the head, and what lies on it. `x` is how far the face has turned. */
-  const behind: Partial<Record<Hair, (g: Pen, ink: string, x: number) => void>> = {
+  const behind: Partial<Record<Hair, (g: Pen, ink: string, x: number, hangs: 1 | -1) => void>> = {
     bunches: (g, ink, x) => {
       for (const side of [-1, 1]) {
         oval(g, ink, side * 9.6 - x * 0.5, -17.4, 3.8, 4);
@@ -45,7 +46,14 @@ export function people(pick: (day: string, night: string) => string) {
     bob: (g, ink) => fill(g, ink, "M-10.4 -9 C-12 -22.4 12 -22.4 10.4 -9 L11 -1.4 Q8 1.4 5.6 .4 L-5.6 .4 Q-8 1.4 -11 -1.4 Z"),
     bun: (g, ink, x) => oval(g, ink, -x * 2.4, -19.6 + Math.abs(x) * 0.9, 4.6, 4.3),
     perm: (g, ink) => curls(g, ink, [[-9.6, -7], [-10.8, -11.6], [-8.8, -16.4], [9.6, -7], [10.8, -11.6], [8.8, -16.4], [-4.4, -19.4], [4.4, -19.4]], 3.9),
-    tail: (g, ink, x) => fill(g, ink, `M${-x * 2} -17 C${-x * 5 - 3} -20 ${-x * 5.4} -10 ${-x * 4.6} -1 C${-x * 3.6} 1 ${-x * 2.6} -1 ${-x * 2.4} -6 Z`),
+    tail: (g, ink, x, hangs) => {
+      // Tied at the back, it sticks out behind a head that is turned; as the face comes to the front it lies down over its shoulder, and behind the neck it gets to the other side.
+      const away = -x * hangs;
+      const sticksOut = away > 0 ? smooth(away / 1.8) : smooth((-away - 0.9) / 0.9);
+      const far = Math.max(Math.abs(x), 1.8) * (x < 0 ? 1 : -1);
+      const between = (lies: Place, out: Place) => mix([hangs * lies[0], lies[1]], out, sticksOut);
+      fill(g, ink, `M${between([4, -14], [far * 2, -17])} C${between([9, -15], [far * 5 - 3, -20])} ${between([12, -6], [far * 5.4, -10])} ${between([11, 1], [far * 4.6, -1])} C${between([10, 5.4], [far * 3.6, 1])} ${between([7.4, 6.2], [far * 2.6, -1])} ${between([5, -2], [far * 2.4, -6])} Z`);
+    },
   };
   const upon: Partial<Record<Hair, (g: Pen, ink: string, x: number) => void>> = {
     fringe: (g, ink, x) => fill(g, ink, `M-9.2 -9.6 C-10.6 -21 10.6 -21 9.2 -9.6 Q8.6 -13 ${6 + x * 0.4} -13.6 Q${x * 0.5} -11.8 ${-6 + x * 0.4} -13.6 Q-8.6 -13 -9.2 -9.6 Z M-1 -17.4 Q0 -21.4 3 -21 Q1.6 -19.4 2 -17.4 Z`),
@@ -77,9 +85,9 @@ export function people(pick: (day: string, night: string) => string) {
     fill(g, ink, `M${-x * 0.5} -19 C-6 -26 -7 -20 ${-x * 0.5} -18.6 C6 -20 7 -26 ${-x * 0.5} -19 Z`);
   };
 
-  const head = (g: Pen, { skin: { skin, shade, blush }, hair, ink, glasses, whiskers, beard }: Head, { gaze = [0, 0], open = 1, laughs = 0, says = 0, brows = 0, isMerry = false, fullCheek = 0 }: Mood = {}) => {
+  const head = (g: Pen, { skin: { skin, shade, blush }, hair, ink, glasses, whiskers, beard, hangs = -1 }: Head, { gaze = [0, 0], open = 1, laughs = 0, says = 0, brows = 0, isMerry = false, fullCheek = 0 }: Mood = {}) => {
     const [x, y] = [3 * gaze[0], 1.7 * gaze[1]];
-    behind[hair]?.(g, ink, x);
+    behind[hair]?.(g, ink, x, hangs);
     fill(g, shade, "M-3 -3 h6 v5 q-3 2 -6 0 Z");
     if (crown[hair]) fill(g, ink, crown[hair]);
     for (const side of [-1, 1]) oval(g, skin, side * 8.8 - x * 0.34, -8.4 - y * 0.3, 1.8, 2.3);

@@ -3,6 +3,8 @@ import { farAway } from "../../far";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
+import { elbow } from "../../joints";
+import type { Place } from "../../people";
 import { quietCourt } from "./quietCourt";
 
 /** The booth from post to post, and the lit cloth in it. */
@@ -17,7 +19,7 @@ const between = (s: number, from: number, to: number, slow = 0.5) => smooth((s -
 /** The boughs of the old tree that somebody has tied a red ribbon to, with a wish for the year. */
 const RIBBONS = [[-186, -46, 11], [-172, -41, 15], [-159, -48, 10], [-146, -40, 13], [-118, -41, 14], [-104, -47, 10], [-91, -41, 15], [-76, -46, 11], [-64, -43, 9]] as const;
 
-/** Where the father stands with one child on his shoulder, and where the other one sits on a stool. */
+/** Where the father stands with one child on his back, and where the other one sits on a stool. */
 const [FATHER, STOOL] = [89, 42];
 
 /** TIL: the shadow theatre has come to the fair. How does the goat get over the moon? If one looks closely, one sees who helps it. */
@@ -125,40 +127,83 @@ export const overTheMoon: MakeOwnPage = (look) => {
     line(g, wood, 2.6, `M${LEFT + 11} -92.4 H${RIGHT_POST - 11}`);
   };
 
+  /** Half an arm of the child on its father's back, which would stand 42 high. */
+  const HALF_ARM = 8.8;
+  /** Something round in front of the lit cloth: the light comes round it softly from above, whose edge is `r` away from x, y. */
+  const against = (g: Pen, ink: string, body: string, [x, y, r]: readonly [number, number, number]) => {
+    fill(g, ink, body);
+    const glows = g.createRadialGradient(x, y, r * 0.5, x, y, r);
+    const light = burns ? pick("255,207,116", "246,189,114") : "190,172,184";
+    for (const [share, alpha] of [[0, 0], [0.5, 0.12], [0.8, 0.36], [1, 0.72]] as const) glows.addColorStop(share, `rgba(${light},${alpha})`);
+    fill(g, glows, body);
+  };
   /** Whoever watches stands before it from behind, dark, with the light along the edge of the hair. */
   const audience = (g: Pen, s: number, breath: number) => {
-    const [coat, coatNear, hair, edge] = [pick("#5b4a5e", "#2b2433"), pick("#6f5a6c", "#383042"), pick("#453744", "#221c29"), burns ? pick("#ffcf74", "#f0b468") : "#8f7c86"];
-    const [skin, jumper] = [pick("#d9a583", "#6f5148"), pick("#c0554a", "#6a3a42")];
+    const [coat, coatNear, hair] = [pick("#5b4a5e", "#463c54"), pick("#6f5a6c", "#574b64"), pick("#453744", "#3b3145")];
+    const [skin, jumper] = [pick("#d9a583", "#94705f"), pick("#c0554a", "#974e50")];
     const cheers = between(s, -0.6, 1.2, 0.4) + smooth((s - 19) / 0.5);
     at(g, STOOL, 0, 0, 0.72, () => {
-      line(g, pick("#7a5a48", "#4a3a3c"), 2.4, "M-7 0 L-5.6 -9 M7 0 L5.6 -9");
-      fill(g, coat, `M-10.6 -7 C${-12.4 - breath * 0.3} -17 -8 -24 0 -24.4 C8 -24 ${12.4 + breath * 0.3} -17 10.6 -7 Q0 -4.6 -10.6 -7 Z`);
-      at(g, 0, -25, 0.05 + 0.08 * Math.sin(s * 0.9), 1, () => {
+      line(g, pick("#7a5a48", "#644c48"), 2.4, "M-7 0 L-5.6 -9 M7 0 L5.6 -9");
+      fill(g, coat, `M-10 -7 C${-11.6 - breath * 0.3} -17 -8 -24 0 -24.4 C8 -24 ${11.6 + breath * 0.3} -17 10 -7 Q0 -4.6 -10 -7 Z`);
+      // Its hands are in its lap, so one sees its elbows.
+      for (const [ink, wide] of [[coat, 7], [coatNear, 5.4]] as const) line(g, ink, wide, [-1, 1].map((side) => `M${side * 7.4} -20 L${side * 13} -13 L${side * 8.6} -8`).join(" "));
+      at(g, 0, -25, 0.05 + 0.08 * Math.sin((s / ROUND) * 3 * TAU), 1, () => {
         for (const side of [-1, 1]) oval(g, skin, side * 8.4, -7, 1.8, 2.4);
-        oval(g, hair, 0, -8, 8.6, 8.8);
-        line(g, edge, 1.2, "M-2 -16.8 Q3 -17 6.2 -13.6");
+        against(g, hair, "M-8.6 -8 a8.6 8.8 0 1 0 17.2 0 a8.6 8.8 0 1 0 -17.2 0 Z", [0, -5, 12]);
       });
     });
     at(g, FATHER, 0, 0.012 * breath, 1, () => {
-      fill(g, pick("#4a3f55", "#262030"), "M-6.6 -20 H7 L6.2 1 H.8 L0 -14 L-1 1 H-6.4 Z");
-      // Higher up than anybody else, one arm round his head; and when the goat flies, the other one is in the air.
-      at(g, 11, -40 - 1.2 * cheers, 0.04 * Math.sin(s * 1.6), 1, () => {
-        line(g, jumper, 4.2, "M-4 -14 Q-10 -16 -13 -13");
-        fill(g, jumper, "M-7 2 C-8.4 -7 -6.4 -15 0 -15.6 C6.4 -15 8.4 -7 7 2 Q0 4.4 -7 2 Z");
-        line(g, jumper, 4.2, `M4.6 -12 L${8.6 + cheers} ${-7 - 10 * cheers} L${6 + 5 * cheers} ${-1 - 25 * cheers}`);
-        oval(g, skin, 6 + 5 * cheers, -2 - 26 * cheers, 2.2);
-        for (const side of [-1, 1]) oval(g, skin, side * 7.2, -21.6, 1.6, 2.2);
-        oval(g, hair, 0, -22.6, 7.4, 7.6);
-        for (const side of [-1, 1]) oval(g, hair, side * 7, -28.4, 3.1, 2.9);
-        line(g, edge, 1.1, "M-9.8 -29 a3.1 2.9 0 0 1 4 -2 M-4.4 -28.8 Q-1.4 -30.6 2 -30");
+      const [trousers, shoe, jumperDark] = [pick("#4f8098", "#46677f"), pick("#e9dfd0", "#aa9da0"), pick("#9c3f37", "#6e3b44")];
+      fill(g, pick("#4a3f55", "#3a3248"), "M-6.6 -20 H7 L6.2 -1 H.8 L0 -14 L-1 -1 H-6.4 Z");
+      fill(g, hair, "M-7.4 1 V-1.4 Q-7.2 -3.8 -3.8 -3.8 T-.4 -1.4 V1 Z M.4 1 V-1.4 Q.6 -3.8 3.8 -3.8 T7.2 -1.4 V1 Z");
+      fill(g, coatNear, "M-10 -13 C-11.8 -28 -11.4 -38.4 -5 -41.4 H4.4 C10.8 -38.4 11.8 -28 10.2 -13 Q0 -10 -10 -13 Z");
+      // The head is a little to the left, so that there is room for the other one.
+      at(g, -5.4, 0, 0, 1, () => {
+        fill(g, skin, "M-2 -40 h6 v-5 h-6 Z");
+        for (const side of [-1, 1]) oval(g, skin, side * 7.6, -48.4, 1.7, 2.3);
+        fill(g, hair, "M-7.9 -47 C-9 -59.6 9 -59.6 7.9 -47 C7.4 -43.6 4 -42.6 0 -42.6 C-4 -42.6 -7.4 -43.6 -7.9 -47 Z");
+        // A knitted hat, so that one head is told from the other.
+        against(g, pick("#7f93a8", "#5f6f8a"), "M-8.6 -49.4 C-9.6 -61.4 9.6 -61.4 8.6 -49.4 Q0 -47.4 -8.6 -49.4 Z", [0, -47.6, 11]);
+        line(g, pick("#64788d", "#4b5a74"), 2.6, "M-8 -49.8 Q0 -47.8 8 -49.8");
       });
-      fill(g, coatNear, "M-10 -16 C-11.8 -28 -10.8 -38.4 -4.4 -41.4 H4.4 C10.8 -38.4 11.8 -28 10.2 -16 Q0 -13 -10 -16 Z");
-      line(g, coatNear, 5.6, "M8 -36 L17 -32 L15 -40");
-      oval(g, skin, 14.4, -40, 2.4);
-      fill(g, skin, "M-3 -40 h6 v-5 h-6 Z");
-      for (const side of [-1, 1]) oval(g, skin, side * 7.6, -48.4, 1.7, 2.3);
-      fill(g, hair, "M-7.9 -47 C-9 -59.6 9 -59.6 7.9 -47 C7.4 -43.6 4 -42.6 0 -42.6 C-4 -42.6 -7.4 -43.6 -7.9 -47 Z");
-      line(g, edge, 1.1, "M-7 -52 C-5.6 -55 -3 -56.4 0 -56.4");
+      // His arms reach behind him, and his hands hold it under the knees.
+      const holds = ([-1, 1] as const).map((side) => {
+        const [shoulder, held]: [Place, Place] = [[side * 9, -36.4], [side * 8, -17.4]];
+        return { side, shoulder, held, joint: elbow(shoulder, held, 12.4, [side, 0]) };
+      });
+      for (const { shoulder, joint } of holds) line(g, coat, 5.6, `M${shoulder.join(" ")} L${joint.join(" ")}`);
+      // Its legs go round him on both sides, and swing when the goat flies.
+      for (const side of [-1, 1]) {
+        line(g, trousers, 5, `M${1 + side * 3} -20.6 L${side * 11.6} -21`);
+        at(g, side * 11.8, -21, -side * (0.1 + 0.3 * cheers * (0.5 + 0.5 * Math.sin((s / ROUND) * 35 * TAU + side))), 1, () => {
+          line(g, trousers, 4.4, "M0 0 V6.4");
+          fill(g, shoe, `M-2.4 8 h4.8 v3 q0 1.8 -2.4 1.8 t-2.4 -1.8 Z`);
+        });
+      }
+      // On his back, one arm round his neck and the other hand on his shoulder; when the goat flies, that one is in the air.
+      at(g, 2.4, -21 - 1.2 * cheers, 0.36 + 0.04 * Math.sin((s / ROUND) * 5 * TAU), 1, () => {
+        const [round, bent] = [[-16.4, -13.6], elbow([-4, -12.6], [-16.4, -13.6], HALF_ARM, [0, 1])] as const;
+        for (const [ink, wide] of [[jumperDark, 5.6], [jumper, 4.2]] as const) line(g, ink, wide, `M-4 -12.6 L${bent.join(" ")} L${round.join(" ")}`);
+        oval(g, skin, ...round, 2.2);
+        fill(g, jumper, "M-7.4 2 C-8.4 -7 -6.4 -15 0 -15.6 C6.4 -15 8.4 -7 7.4 2 Q0 4.8 -7.4 2 Z");
+        // That arm reaches forward, and one sees it from its end.
+        const hand = [6.6 + 5.4 * cheers, -15.4 - 12 * cheers] as const;
+        const [bendX, bendY] = elbow([5, -12], hand, HALF_ARM * (0.66 + 0.34 * cheers), [1, 0.25 * cheers]);
+        for (const [ink, wide] of [[jumperDark, 5.6], [jumper, 4.2]] as const) line(g, ink, wide, `M5 -12 L${bendX} ${bendY} L${hand.join(" ")}`);
+        oval(g, skin, ...hand, 2.3);
+        at(g, 0, -14, -0.2, 1, () => at(g, 0, 14, 0, 1, () => {
+          for (const side of [-1, 1]) oval(g, skin, side * 7.2, -21.6, 1.6, 2.2);
+          against(g, hair, "M-7.4 -22.6 a7.4 7.6 0 1 0 14.8 0 a7.4 7.6 0 1 0 -14.8 0 Z", [0, -20, 10.4]);
+          for (const side of [-1, 1]) {
+            against(g, hair, `M${side * 7 - 3.1} -28.4 a3.1 2.9 0 1 0 6.2 0 a3.1 2.9 0 1 0 -6.2 0 Z`, [side * 7, -27.4, 4]);
+            line(g, dye(red), 1.6, `M${side * 4.4 - 1} ${-27.4 - side} l2 ${side * 2}`);
+          }
+        }));
+      });
+      for (const { side, joint, held } of holds) {
+        line(g, coat, 5.6, `M${joint.join(" ")} L${held.join(" ")}`);
+        oval(g, skin, held[0] - side * 1.6, held[1], 2.6, 2.3);
+      }
     });
   };
 

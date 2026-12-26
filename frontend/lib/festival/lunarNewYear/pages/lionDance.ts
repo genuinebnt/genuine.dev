@@ -3,7 +3,8 @@ import { farAway } from "../../far";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { at, fill, line } from "../../pen";
-import { people, type Place } from "../../people";
+import { elbow } from "../../joints";
+import { mix, people, type Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietCourt } from "./quietCourt";
 
@@ -44,12 +45,12 @@ export const lionDance: MakeOwnPage = (look) => {
     fill(g, shade, "M-5 0 H5 L0 4.4 Z");
     oval(g, gilt, 0, 8.6, 2.1);
   };
-  /** The string from the tip of the pole, its end `down` under the place where the lettuce hangs, with the lettuce or, once that is gone, without. */
-  const greens = (g: Pen, down: number, swing: number, isThere: boolean) => at(g, ...TIP, swing, 1, () => {
+  /** The string from the tip of the pole, its end `down` under the place where the lettuce hangs, with the lettuce or, once that is gone, without; `size` is how far the next one has come out of the basket. */
+  const greens = (g: Pen, down: number, swing: number, size: number) => at(g, ...TIP, swing, 1, () => {
     const end = GREENS.y - TIP[1] + down;
-    line(g, dye(red), 0.9, `M0 0 V${end - (isThere ? 8 : 0)}`);
-    if (!isThere) return;
-    at(g, 0, end, 0, 1.12, () => {
+    line(g, dye(red), 0.9, `M0 0 V${end - 8 * size}`);
+    if (!size) return;
+    at(g, 0, end, 0, 1.12 * size, () => {
       fill(g, greenDark, "M-9 0 C-14 -7 -6 -11 0 -9 C6 -11 14 -7 9 0 C13 7 6 12 0 10 C-6 12 -13 7 -9 0 Z");
       fill(g, green, "M-6.4 -1 C-10 -7 -3 -9.4 0 -7 C3 -9.4 10 -7 6.4 -1 C10 5 4 9 0 7 C-4 9 -10 5 -6.4 -1 Z");
       line(g, pick("#e3f0c0", "#c0d49a"), 1, "M0 7 V-4 M0 2 L-4 -2 M0 2 L4 -2");
@@ -61,9 +62,20 @@ export const lionDance: MakeOwnPage = (look) => {
     fill(g, pick("#c9a063", "#a3835a"), "M-11 -8 H11 L8.6 1 H-8.6 Z");
     line(g, pick("#a37a42", "#82663f"), 1, "M-10.6 -7.4 H10.6 M-9.6 -3.4 H9.6");
   });
+  /** Half an arm of whoever holds the pole. */
+  const HALF_ARM = 13.4;
   /** Whoever holds the pole, 64 high, and `pulls` at the string, from 0 to 1 and back. */
   const holder = (g: Pen, pulls: number, laughs: number, looks: Place, open: number, breath: number) => {
     const along = (far: number): Place => [TIP[0] - 0.677 * far, TIP[1] + 0.736 * far];
+    at(g, HOLDER, 0, 0.03, 1, () => {
+      fill(g, pick("#4a4656", "#4c4a60"), "M-7 -22 H7 L6.4 -2 H1 L0 -14 L-1.2 -2 H-6.6 Z");
+      fill(g, dark, "M-7.4 1 v-1.4 q.4 -2.4 3 -2.4 h2 q1.8 .2 2.2 3.8 Z M.6 1 v-1.4 q.4 -2.4 3 -2.4 h2 q3.4 .4 3.8 3.8 Z");
+      fill(g, pick("#4b7f9a", "#4f7a92"), `M-10 -18 C${-11.4 - breath * 0.4} -30 -10 -42 -4 -45.4 H4 C10 -42 ${11.4 + breath * 0.4} -30 10 -18 Q0 -15.4 -10 -18 Z`);
+      line(g, pick("#396579", "#3e6276"), 1, "M0 -45 V-17");
+      at(g, 0.6, -46, 0.06, 1, () => headOf(g, { skin: skins.tan, hair: "short", ink: pick("#3a3038", "#4a4250") }, { gaze: looks, laughs, open }));
+      line(g, dye(gold), 3.4, "M-4.6 -44.6 Q0 -42 5 -44.6");
+    });
+    // The pole goes past in front of the coat, so that one sees what both hands hold.
     line(g, pick("#b99a4c", "#a48c56"), 2.4, `M${TIP.join(" ")} L${along(104).join(" ")}`);
     at(g, ...LANTERN, 0.05 * breath, 1, () => {
       line(g, wood, 0.8, "M0 5 V-4");
@@ -71,14 +83,9 @@ export const lionDance: MakeOwnPage = (look) => {
     });
     at(g, HOLDER, 0, 0.03, 1, () => {
       const on = ([x, y]: Place): Place => [x - HOLDER, y];
-      fill(g, pick("#4a4656", "#4c4a60"), "M-7 -22 H7 L6.4 -2 H1 L0 -14 L-1.2 -2 H-6.6 Z");
-      fill(g, dark, "M-7.4 1 v-1.4 q.4 -2.4 3 -2.4 h2 q1.8 .2 2.2 3.8 Z M.6 1 v-1.4 q.4 -2.4 3 -2.4 h2 q3.4 .4 3.8 3.8 Z");
-      fill(g, pick("#4b7f9a", "#4f7a92"), `M-10 -18 C${-11.4 - breath * 0.4} -30 -10 -42 -4 -45.4 H4 C10 -42 ${11.4 + breath * 0.4} -30 10 -18 Q0 -15.4 -10 -18 Z`);
-      line(g, pick("#396579", "#3e6276"), 1, "M0 -45 V-17");
-      at(g, 0.6, -46, 0.06, 1, () => headOf(g, { skin: skins.tan, hair: "short", ink: pick("#3a3038", "#4a4250") }, { gaze: looks, laughs, open }));
-      line(g, dye(gold), 3.4, "M-4.6 -44.6 Q0 -42 5 -44.6");
-      arm(g, pick("#5c92ae", "#5e8aa3"), 6, skins.tan, [6, -40], [14, -34], on(along(62 - 5 * pulls)));
-      arm(g, pick("#5c92ae", "#5e8aa3"), 6.2, skins.tan, [-6, -40], [-9, -29], on(along(84 + 4 * pulls)));
+      const [far, near] = [on(along(62 - 5 * pulls)), on(along(84 + 4 * pulls))];
+      arm(g, pick("#5c92ae", "#5e8aa3"), 6, skins.tan, [6, -40], elbow([6, -40], far, HALF_ARM, [0.4, 1]), far);
+      arm(g, pick("#5c92ae", "#5e8aa3"), 6.2, skins.tan, [-6, -40], elbow([-6, -40], near, HALF_ARM, [-0.6, 1]), near);
     });
   };
   const trainer = (g: Pen, x: number, y: number, isUndone: boolean, lace: number) => at(g, x, y, 0, 1.12, () => {
@@ -87,43 +94,78 @@ export const lionDance: MakeOwnPage = (look) => {
     line(g, pick("#ffffff", "#e3e6ee"), 0.9, "M-2.8 -3.6 l1.4 1.5 M-.8 -4.6 l1.4 1.5");
     if (isUndone) line(g, pick("#ffffff", "#e3e6ee"), 0.9, `M-3 -3.4 C-7 -5 -8 ${-2 + lace} -10.6 ${0.4 - Math.max(0, lace)} M-3 -3.4 C-5 -1.4 -7.4 -2.4 -8 .8`);
   });
-  /** A leg in fringed trousers: from the hip under the cloth to the foot at x, y. The one behind has come in ordinary trainers, and the `lace` of one is undone. */
-  const leg = (g: Pen, hip: number, x: number, y: number, shoe?: "tied" | "undone", lace = 0) => {
+  /** A leg in fringed trousers: from the hip under the cloth to the foot at x, y. The one behind has come in ordinary trainers, and the `lace` of one is undone. Who `stands` up under the cloth shows more of it: the knee is higher, and one sees the whole shin. */
+  const leg = (g: Pen, hip: number, x: number, y: number, shoe?: "tied" | "undone", lace = 0, stands = 0) => {
     const knee = (hip + x) / 2 - 3 + y * 0.3;
-    line(g, silk, 7.6, `M${hip} -20 L${knee} ${-11 + y * 0.8} L${x + 1} ${-4.6 + y}`);
+    line(g, silk, 7.6, `M${hip} ${-20 - 4 * stands} L${by(knee, (hip + x) / 2 - 4.4, stands)} ${-11 + y * 0.8 - 4.6 * stands} L${x + 1} ${-4.6 + y}`);
     fur(g, [[x - 2, -5.6 + y, 2.1], [x + 1, -5 + y, 2.1], [x + 4, -5.6 + y, 2.1]]);
     if (shoe) return trainer(g, x, y, shoe === "undone", lace);
     fill(g, dye(gold), `M${x - 7} ${y + 0.6} C${x - 7} ${y - 3.6} ${x - 2} ${y - 4} ${x - 1} ${y - 4.4} H${x + 4.4} V${y + 0.6} Z`);
     line(g, white, 1.2, `M${x - 6.6} ${y + 0.4} H${x + 4}`);
   };
-  /** Under the cloth, when it goes up behind: somebody with a very hot head. */
-  const underIt = (g: Pen, lifts: number, puffs: number) => {
-    fill(g, pick("#7c2a2c", "#5e2527"), `M58 -14 C64 ${-18 - 20 * lifts} 84 ${-20 - 20 * lifts} 102 ${-20 - 14 * lifts} L100 -14 Z`);
-    at(g, 80, -11.4, -0.16, 0.94, () => {
-      headOf(g, { skin: { ...skins.fair, skin: pick("#f0ab8f", "#dd9c84"), blush: pick("rgba(224,70,60,.6)", "rgba(210,70,60,.55)") }, hair: "crop", ink: pick("#4a3a3c", "#5a4a4e") }, { gaze: [-0.2, 0.5], open: 0.5 + 0.5 * puffs, says: 0.3 + 0.7 * puffs, brows: puffs });
-      fill(g, pick("#8fc0de", "#8fb4d0"), "M8.4 -14 q2.2 3 0 4 q-2.2 -1 0 -4 Z M-9 -17 q2 2.8 0 3.8 q-2 -1 0 -3.8 Z");
+  const by = (from: number, to: number, k: number) => from + (to - from) * k;
+  /** The edge of the cloth from the head, whose neck is at `x`, to the tail, `u` from 0 to 1. `lifts` is how far it is up over the one behind. */
+  const edgeAt = (x: number, lifts: number, u: number): Place => {
+    const [front, tail]: [Place, Place] = [[by(62, 41, lifts), by(-16, -19, lifts)], [by(101, 103, lifts), by(-17, -24, lifts)]];
+    if (u < 0.4) {
+      const k = u / 0.4;
+      return [(1 - k) ** 2 * (x + 8) + 2 * k * (1 - k) * by(40, 32, lifts) + k * k * front[0], (1 - k) ** 2 * -15 + 2 * k * (1 - k) * -20 + k * k * front[1]];
+    }
+    const k = (u - 0.4) / 0.6;
+    const on = (i: 0 | 1, c: number, d: number) => (1 - k) ** 3 * front[i] + 3 * k * (1 - k) ** 2 * c + 3 * k * k * (1 - k) * d + k ** 3 * tail[i];
+    return [on(0, by(74, 38, lifts), by(87, 102, lifts)), on(1, by(-14, -64, lifts), by(-14.3, -58, lifts))];
+  };
+  const SHARES = Array.from({ length: 41 }, (_, i) => i / 40);
+  /** The other side of the cloth, which one sees when this one is up, with its own white edge. */
+  const inside = (g: Pen, x: number, lifts: number) => {
+    const behindIt = SHARES.filter((u) => u >= 0.4).map((u) => edgeAt(x, lifts, u));
+    const [from, to] = [behindIt[0][0], behindIt[behindIt.length - 1][0]];
+    fill(g, pick("#8c3230", "#6c2c2d"), `M${behindIt.map((spot) => spot.join(" ")).join(" L")} L${to} -17 H${from} Z`);
+    fur(g, Array.from({ length: 12 }, (_, i) => [from + 2 + (i * (to - from - 4)) / 11, -17 + (i % 2) * 0.7, 2.4] as const));
+  };
+  /** Half an arm of the one behind. */
+  const HALF_SLEEVE = 10;
+  const [shirt, shirtLight, shirtDark] = [pick("#4a78a8", "#5d86ad"), pick("#6b9ac6", "#7a9fc2"), pick("#38597c", "#4a6c90")];
+  const sleeve = (g: Pen, shoulder: Place, hand: Place, to: Place) => {
+    const joint = elbow(shoulder, hand, HALF_SLEEVE, to);
+    arm(g, shirtDark, 6.4, skins.fair, shoulder, joint, hand);
+    arm(g, shirtLight, 5, skins.fair, shoulder, joint, hand);
+  };
+  /** The one behind, who holds the cloth up with one hand and has air at last: on both feet, bent forward from the hip, the other hand on the knee. */
+  const underIt = (g: Pen, hem: Place, puffs: number) => {
+    sleeve(g, [78, -35], hem, [1, 0.3]);
+    line(g, shirt, 13.6, "M84.4 -25 L76.6 -29.6");
+    line(g, skins.fair.shade, 5.4, "M73.4 -31.6 L70.4 -34");
+    at(g, 69.6, -33.4 - 0.5 * puffs, -0.06, 0.88, () => {
+      headOf(g, { skin: { ...skins.fair, blush: pick("rgba(224,70,60,.6)", "rgba(210,70,60,.55)") }, hair: "crop", ink: pick("#4a3a3c", "#5a4a4e") }, { gaze: [-0.3, 0.1], laughs: 0.6 + 0.35 * puffs, isMerry: true, brows: 0.6 });
+      fill(g, pick("#8fc0de", "#8fb4d0"), "M9.4 -15 q2.2 3 0 4 q-2.2 -1 0 -4 Z");
     });
   };
   /** The cloth over both of them, from the head to the tail. `back` is how high the one behind holds it, `lifts` how far its edge goes up there. */
   const cloth = (g: Pen, [x, y]: readonly [number, number], back: number, wag: number, lifts: number) => {
-    at(g, 104, -35 - back, wag, 1, () => {
+    at(g, 104, -35 - back - 2 * lifts, wag, 1, () => {
       line(g, silk, 5, "M-6 2 Q2 0 6 -8");
       fur(g, [[4, -8, 3], [8, -11, 3.4], [5, -14, 3.4], [9, -17, 2.8]]);
     });
-    const top = `M${x} ${y - 14} C${x + 16} ${y - 22} 44 ${-46 - back * 0.4} 60 ${-47 - back * 0.7} C78 ${-52 - back} 98 ${-50 - back} 104 ${-34 - back}`;
-    const body = `${top} L${101 + 2 * lifts} ${-17 - 13 * lifts} Q${80 + 2 * lifts} ${-13 - 27 * lifts} 62 ${-16 - 6 * lifts} Q40 -20 ${x + 8} -15 Z`;
+    const top = `M${x} ${y - 14} C${x + 16} ${y - 22} 44 ${-46 - back * 0.4 - 7 * lifts} 60 ${-47 - back * 0.7 - 9 * lifts} C78 ${-52 - back - 9 * lifts} 98 ${-50 - back - 8 * lifts} 104 ${-34 - back - 2 * lifts}`;
+    const hem = SHARES.map((u) => edgeAt(x, lifts, u)).reverse();
+    const body = `${top} L${hem.map((spot) => spot.join(" ")).join(" L")} Z`;
     fill(g, silk, body);
     g.save();
     g.clip(new Path2D(body));
     // Scales of gold thread, larger where the back is.
-    line(g, gilt, 1.1, [0, 1, 2].flatMap((row) => Array.from({ length: 9 }, (_, i) => `M${x + 12 + i * 11 + (row % 2) * 5.5} ${-42 + row * 9.4 - back * (0.5 + i * 0.05)} q5.5 8 11 0`)).join(" "));
-    fill(g, shade, `M${x + 6} -20 Q40 -25 62 ${-21 - 6 * lifts} Q80 ${-18 - 27 * lifts} 104 ${-22 - 13 * lifts} V-10 H${x} Z`);
+    line(g, gilt, 1.1, [0, 1, 2].flatMap((row) => Array.from({ length: 9 }, (_, i) => `M${x + 12 + i * 11 + (row % 2) * 5.5} ${-42 + row * 9.4 - back * (0.5 + i * 0.05) - 9 * lifts * smooth(i / 4)} q5.5 8 11 0`)).join(" "));
+    line(g, shade, 9 - 3 * lifts, `M${hem.map((spot) => spot.join(" ")).join(" L")}`);
     g.restore();
     line(g, gilt, 2.6, top);
-    fur(g, Array.from({ length: 15 }, (_, i) => {
-      const u = i / 14;
-      const at2 = x + 10 + (100 - x - 9) * u;
-      return [at2, -16.4 + Math.sin(u * Math.PI * 2) * 1.6 + (i % 2) * 0.8 - lifts * 19 * smooth((at2 - 54) / 24), 3] as const;
+    // One tuft beside the other, however long the edge is just now.
+    const until = [0];
+    for (let i = 1; i < hem.length; i++) until.push(until[i - 1] + Math.hypot(hem[i][0] - hem[i - 1][0], hem[i][1] - hem[i - 1][1]));
+    fur(g, Array.from({ length: 19 }, (_, tuft) => {
+      const goes = (until[until.length - 1] * tuft) / 18;
+      const next = Math.max(1, until.findIndex((far) => far >= goes - 0.001));
+      const [px, py] = mix(hem[next - 1], hem[next], (goes - until[next - 1]) / (until[next] - until[next - 1]));
+      return [px, py - 0.4 + (tuft % 2) * 0.8, 3 + 0.8 * lifts] as const;
     }));
   };
   /** Its head, 46 wide, that looks to the left. `mouth` is how far it is open, `lids` how far the eyes, `ears` how much they beat, `up` whether it looks up, and `holds` how far the envelope hangs out of it. */
@@ -229,19 +271,28 @@ export const lionDance: MakeOwnPage = (look) => {
         const place = [10 - 9 * near + sways * 2.4 * creeps - 30 * snap, -34 + 3 * creeps - 5 * looksUp - 13 * snap - 6 * joy - 5 * hops + shakes] as const;
         const back = 1 + sways * 1.4 * creeps + 5 * hops - 2 * snap;
         // The string goes down to the basket and comes up with the next one.
-        const isThere = c < HAS || c > NEXT;
-        const down = 44 * smooth((c - HAS - 2.6) / (NEXT - HAS - 3)) * (1 - smooth((c - NEXT) / 3));
+        const size = c < HAS ? 1 : smooth((c - NEXT + 0.5) / 0.5);
+        const down = (36 + 11 * (1 - size)) * smooth((c - HAS - 2.6) / (NEXT - HAS - 3)) * (1 - smooth((c - NEXT) / 3));
         const pulls = momentOf(c, [NEXT], 2.6, 0.5) * (0.5 + 0.5 * Math.sin(c * 5));
         shed(g, LANTERN[0], LANTERN[1] + 14, 42, 0.5);
         holder(g, pulls, Math.max(joy, snap) * 0.9, [0.9, -0.2 + 0.5 * near], blinks(t, 8.4), Math.sin(beat * 15));
-        greens(g, down, 0.03 * Math.sin(beat * 15) + 0.05 * momentOf(c, [HAS], 0.7, 0.4), isThere);
+        greens(g, down, 0.03 * Math.sin(beat * 15) + 0.05 * momentOf(c, [HAS], 0.7, 0.4), size);
         const isOnItsWay = near > 0.01 && near < 0.99;
         const step = (phase: number) => (isOnItsWay ? Math.max(0, Math.sin(beat * 48 + phase)) * creeps * Math.min(1, near * 12, (1 - near) * 12) : 0);
         const lifts = smooth((t - BREATHES) / 0.6) * (1 - smooth((t - BREATHES - LONG) / 0.5));
-        if (lifts > 0) underIt(g, lifts, 0.5 + 0.5 * Math.sin(t * 7));
-        for (const [hip, x, phase] of [[88, 91, 0], [72, 70, Math.PI]] as const) leg(g, hip, x - 4 * near, -4 * step(phase) - 4 * hops, phase ? "tied" : "undone", Math.sin(beat * 48) * step(phase) * 3);
+        /** Where the one behind holds the edge, from its own feet. */
+        const shifts = -4 * near;
+        const held = edgeAt(place[0], lifts, 0.76);
+        const hem: Place = [held[0] - shifts, held[1]];
+        if (lifts > 0) {
+          inside(g, place[0], lifts);
+          at(g, shifts, 0, 0, 1, () => underIt(g, hem, 0.5 + 0.5 * Math.sin(t * 7)));
+        }
+        for (const [hip, x, phase] of [[88, 91, 0], [72, 70, Math.PI]] as const) leg(g, by(hip, 83 + shifts, lifts), x - 4 * near, -4 * step(phase) - 4 * hops, phase ? "tied" : "undone", Math.sin(beat * 48) * step(phase) * 3, lifts);
         for (const [hip, x, phase] of [[30, 33, Math.PI], [16, 14, 0]] as const) leg(g, hip - 6 * near - 7 * snap, x - 7 * near - 11 * snap, -4 * step(phase) - 7 * hops * (phase ? 0.6 : 1));
+        if (lifts > 0) at(g, shifts, 0, 0, 1, () => sleeve(g, [81, -29.4], [73.4, by(-22, -16, smooth(lifts * 1.6))], [1, 0.2]));
         cloth(g, place, back, 0.24 * Math.sin(beat * 30) * (0.5 + 0.5 * joy) + 0.3 * shakes, lifts);
+        if (lifts > 0) oval(g, skins.fair.skin, held[0], held[1], 3 * smooth(lifts * 3), 2.8 * smooth(lifts * 3));
         const chews = smooth((c - HAS - 0.4) / 0.3) * (1 - smooth((c - SPITS + 0.2) / 0.2));
         const spits = momentOf(c, [SPITS - 0.1], 1.3, 0.3);
         at(g, ...place, 0.1 * sways * creeps + 0.24 * looksUp - 0.16 * snap + 0.13 * shakes, 1, () => head(g, {

@@ -1,16 +1,20 @@
 import type { MakeOwnPage } from "../../costume";
 import { faces } from "../../faces";
+import { elbow } from "../../joints";
 import { TAU, smooth, type Pen } from "../../look";
 import { oval } from "../../oval";
 import { mix } from "../../paint";
 import { at, fill, line } from "../../pen";
+import type { Place } from "../../people";
 import { blinks, momentOf } from "../../small";
 import { quietPark } from "./quietPark";
 import { smallTown } from "./smallTown";
 
 const [CHILD, TABLE] = [10, 60];
 /** Seconds of every twenty: until the first one it is held out, then the child lets go of it, shakes its hand twice, and holds it out again. */
-const [KEEPS, OPENS, SHAKES, AGAIN] = [4.4, 6.4, [8, 11.8], 15.4] as const;
+const [KEEPS, OPENS, SHAKES, AGAIN] = [4.4, 4.9, [8, 11.8], 15.4] as const;
+/** How long each half of an arm is. */
+const ARM = 7.7;
 /** The string on the wall with what has been painted lately: where each picture hangs, and what is on it. */
 const PICTURES = [[-132, "M-5 5V-1L0 -5L5 -1V5ZM2 -4V-6.4H4V-2Z"], [-88, "M-5 2Q0 -4 4 0L7 -3V5L4 2Q0 6 -5 2Z"], [70, "M-1 6V0H1V6ZM0 -7a4 4 0 1 0 .1 0Z"], [98, "M-6 3H6L4 6H-4ZM-.6 2V-6L5 1.4Z"], [152, "M0 6V0M0 0a2.6 2.6 0 1 1 .1 0M-1 5Q-5 4 -5 1Q-1 1 -1 5Z"]] as const;
 /** How the string hangs. */
@@ -69,7 +73,7 @@ export const paperHeart: MakeOwnPage = (look) => {
     }
     at(g, 0, -toes, 0, 1, () => {
       fill(g, jumper, "M-9.6 -14C-10.6 -22 -11 -27 -6.6 -29.6Q0 -31.6 6.6 -29.6C11 -27 10.6 -22 9.6 -14Z");
-      fill(g, overalls, "M-10 -9.6C-10.4 -16 -9.6 -20 -8.6 -22H8.6C9.6 -20 10.4 -16 10 -9.6Q0 -7.6 -10 -9.6Z");
+      fill(g, overalls, "M-10.2 -9.6C-11 -15 -11.2 -20 -10.8 -22.4H10.8C11.2 -20 11 -15 10.2 -9.6Q0 -7.6 -10.2 -9.6Z");
       line(g, overalls, 2.4, "M-6.4 -22L-5.4 -30M6.4 -22L5.4 -30");
       at(g, 0, -38.8, 0.07 * hopes, 1, () => {
         oval(g, hair, -turn * 1.6, -1.8, 10.2, 9.6);
@@ -81,8 +85,12 @@ export const paperHeart: MakeOwnPage = (look) => {
       });
     });
   };
-  const arm = (g: Pen, side: number, up: number, [ex, ey]: readonly number[], [x, y]: readonly number[]) => {
-    for (const [colour, wide] of [[jumperDark, 6], [jumper, 5]] as const) line(g, colour, wide, `M${side * 8.4} ${-26.6 - up}Q${ex} ${ey} ${x} ${y}`);
+  /** An arm, or only as much of it, from the hand on, as `seen` says from 0 to 1. */
+  const arm = (g: Pen, side: number, up: number, bends: Place, hand: Place, seen = 1) => {
+    const shoulder: Place = [side * 8.4, -26.6 - up];
+    const bent = elbow(shoulder, hand, ARM, bends);
+    const way = seen > 0.5 ? [mix(bent, shoulder, seen * 2 - 1), bent, hand] : [mix(hand, bent, seen * 2), hand];
+    for (const [colour, wide] of [[jumperDark, 6], [jumper, 5]] as const) line(g, colour, wide, `M${way.join("L")}`);
   };
   /** An open hand with its five fingers, which point up. */
   const openHand = (g: Pen, x: number, y: number, turn: number) => at(g, x, y, turn, 1, () => {
@@ -120,22 +128,23 @@ export const paperHeart: MakeOwnPage = (look) => {
           child(g, toes, -0.85 * stuck * (1 - asks), 0.7 + 0.5 * stuck * (1 - asks), blinks(t, 3), out + 0.2 * asks);
           const [x, y] = mix([0.6 + 0.4 * often(9), -17.4 - toes + 0.4 * often(15)], [-27 + 2 * flaps, -21.4 + 1.4 * Math.abs(flaps)], stuck);
           const size = 1.3 + 0.014 * often(15);
-          const left = mix([x - 11 * size, y + 4 * size], [-20 + 1.4 * flaps, -28.6], stuck);
+          const left = mix([0.6 - 13 * size, -16.6 - toes], [-20 + 1.4 * flaps, -28.6], stuck);
           const right = mix([x + 12 * size, y + 0.8], [18, -31 + 0.6 * often(13)], lets);
           const turned = 0.06 + 0.03 * often(9) + 0.5 * flaps;
-          const leftArm = () => arm(g, -1, toes, mix([-18, -22 - toes], [-12, -25], stuck), left);
-          const rightArm = () => arm(g, 1, toes, mix([18, -22 - toes], [15.6, -21], lets), right);
-          if (stuck <= 0.5) leftArm();
+          // The heart goes aside from behind the hand: at first only the hand is on this side of it, and in the end the whole arm.
+          const leftArm = (seen = 1) => arm(g, -1, toes, [stuck - 1, 1.3 * stuck - 0.3], [left[0], left[1]], seen);
+          const rightArm = () => arm(g, 1, toes, [1 - 0.7 * lets, 1.3 * lets - 0.3], [right[0], right[1]]);
+          leftArm();
           if (lets <= 0.5) rightArm();
           at(g, x, y, turned, size, () => paper(g));
           if (stuck > 0.5) {
-            leftArm();
+            leftArm(2 * stuck - 1);
             openHand(g, left[0], left[1], -0.5 + 0.3 * flaps);
           } else oval(g, small.skin, left[0], left[1], 2.9, 2.7);
           if (lets > 0.5) {
             rightArm();
             // A thread of glue hangs from it for a while, longer and longer.
-            const hangs = smooth((since - OPENS - 0.3) / 0.5) * (1 - smooth((since - OPENS - 6) / 1.4));
+            const hangs = smooth((since - OPENS - 0.3) / 0.5) * (1 - smooth((since - OPENS - 7.5) / 1.4));
             const [ends, long] = [1.4 * Math.sin(since * 4.4) * Math.exp((OPENS - since) / 1.6), hangs * (5 + 1.5 * Math.min(6, since - OPENS))];
             if (hangs > 0) {
               line(g, glueEdge, 0.7 * hangs, `M${right[0] + 3} ${right[1] - 0.4}q${ends * 0.3} ${long * 0.6} ${ends} ${long}`);

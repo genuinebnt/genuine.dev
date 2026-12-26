@@ -1,4 +1,5 @@
 import type { MakeOwnPage } from "../../costume";
+import { elbow } from "../../joints";
 import { TAU, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes, momentOf } from "../../small";
@@ -8,6 +9,8 @@ import { quietQuay } from "./quietQuay";
 const [BADGER, FREE, TABLE, GOOSE] = [-62, -21, 26, 96];
 /** Seconds at which one of the two has a sip. */
 const SIPS = { badger: [6, 34], goose: [19, 47] } as const;
+/** How long each half of a foreleg is. */
+const ARM = 7.9;
 
 /** Guestbook: a bowl of hot punch, a badger and a goose, three cups and a stool that is still free. */
 export const warmPunch: MakeOwnPage = (look) => {
@@ -44,7 +47,10 @@ export const warmPunch: MakeOwnPage = (look) => {
     line(g, solid(blue), 3.6, "M-6.6 -29.4 Q1 -25.6 9 -28.6");
     line(g, solid(blue, 0.86), 3.2, "M-5 -28.8 Q-9 -24 -7.6 -18.6");
     const [px, py] = [17 + sips * 2, -19 - sips * 11];
-    line(g, dark, 4.6, `M3 -23 Q9 ${-15 - sips * 7} ${px - 2} ${py}`);
+    // Its breast is as dark as its foreleg: a paler edge shows where the leg begins and where it goes.
+    const foreleg = `M3 -23L${elbow([3, -23], [px - 2, py], ARM, [0, 1])}L${px - 2} ${py}`;
+    line(g, coat, 6.2, foreleg);
+    line(g, dark, 4.6, foreleg);
     at(g, px + 1.6, py + 2.6, -0.5 * sips, 1, () => cup(g, 0, 0));
   };
   /** Standing and looking to the right, 57 high. `dips` is how far its beak goes down to the cup. */
@@ -53,13 +59,13 @@ export const warmPunch: MakeOwnPage = (look) => {
     const orange = pick("#e39a45", "#cf8c45");
     line(g, orange, 1.8, "M-4 -7 V-.6 M4 -7 V-.6");
     fill(g, orange, "M-5.4 .6 L-3.6 -1.6 L3 .6 Z M2.6 .6 L4.4 -1.6 L11 .6 Z");
+    // It holds its cup on the tip of the wing that is further from us, and that one comes from behind its breast.
+    at(g, 32.8, -19.6, 0, 1, () => cup(g, 0, 0));
+    outlined(g, wing, "M4 -25 C15 -26.4 27 -23 35 -19.4 C34 -17.4 31 -16.8 28 -17.2 C27 -14.8 23.6 -14.2 20.6 -15 C18 -12.6 10 -12.6 4 -16 Z");
     const body = "M-26 -21 C-20 -24 -10 -28 1 -26 C7 -25 9.6 -28 9 -34 L17.6 -34 C17 -28 21 -21 18 -14 C15 -7 6 -5 -3 -5.6 C-13 -6 -22 -12 -26 -21 Z";
     outlined(g, white, body);
     fill(g, wing, "M-23 -19.6 C-14 -25 -2 -24.4 5 -19 C6 -12.6 -2 -9.4 -9 -10.6 C-15 -12 -20 -15 -23 -19.6 Z");
     line(g, white, 1, "M-15 -14.6 C-10 -12.8 -5 -12.8 0 -14.6 M-17.4 -18 C-11 -16.4 -5 -16.4 1.6 -18.4");
-    // It holds its cup on the tip of a wing.
-    at(g, 34, -19.6, 0, 1, () => cup(g, 0, 0));
-    line(g, wing, 4.4, "M8 -19 Q20 -12.6 33 -18.4");
     at(g, 13.2, -33, dips * 0.92, 1, () => {
       const head = "M-4.2 2 C-5.6 -5 -5.4 -12 -4.4 -16 C-3 -22 3 -24.6 8 -22.6 C12.6 -20.6 13 -14.6 9.4 -11.6 C6 -9.4 4 -5 4.4 2 Z";
       fill(g, orange, "M9.8 -19 L20.6 -14.6 Q21 -12.6 18.6 -12.4 L9 -11.4 Z");
