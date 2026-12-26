@@ -1,7 +1,7 @@
 import { fitIn } from "./adrift";
 import { edge, type Air, type Area, type Drawing, type Part } from "./costume";
 import { TAU, seeded, type Box, type Pen, type Rand } from "./look";
-import { wholeStretch } from "./onTools";
+import { stretchArea, wholeStretch } from "./onTools";
 import { standAt } from "./pen";
 import { restingEnd, trifleAt, trifleOn, type Trifle } from "./standing";
 
@@ -177,6 +177,6 @@ export function withFalling<Scene extends Drawing | null>(scene: Scene, moving: 
 /** The same beside a page's title, where they fall only as high as the title's own row, or a phone's row of buttons: over that are words. */
 export const withFallingBeside = ({ room }: Part, scene: Drawing | null, moving: boolean, falling: Falling) => {
   if (!room || !scene) return scene;
-  const { x, w } = wholeStretch(room);
-  return withFalling({ ...scene, area: { ...scene.area, x: x - 10, w: w + 20 } }, moving, falling, { x, w, y: room.floor - room.tall, h: room.tall });
+  const { x, w } = stretchArea(room, room.tall);
+  return withFalling({ ...scene, area: { ...scene.area, x, w } }, moving, falling, { ...wholeStretch(room), y: room.floor - room.tall, h: room.tall });
 };

@@ -171,6 +171,8 @@ describe.each(THEMES)("the theme %s", (theme) => {
         return { period, ...drawnFor(parts.place)!({ ...partOf("place", 0), page, room })! };
       });
       expect(allDiffer(beside.map(({ still }) => notesFrom((g) => still!(g))))).toBe(true);
+      // Any wider than the screen and the page can be pushed sideways.
+      if (room === strip) for (const [i, { area }] of beside.entries()) expect([area.x >= room.x, area.x + area.w <= room.x + room.w], pages[i]).toEqual([true, true]);
       for (const [i, { move, period, loop = period }] of beside.entries()) expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * loop)))), pages[i]).toBe(true);
     }
   });

@@ -714,6 +714,10 @@ export const SCREENS = [
   ),
   // The worlds share the code and the styles of these parts (`lib/festival/worldTools.ts`), so two stand for all.
   ...[...FESTIVALS, "quest", "slice"].flatMap(dressed),
+  // A picture beside every title. All themes that have them share the room for it, so one stands for all.
+  ...["/series", "/wiki", "/graph", "/discover", "/topics", "/topics/systems", "/til", "/glossary", "/guestbook", "/changelog", "/follow", "/status"].map((path) =>
+    page(`picture${path.replaceAll("/", "-")}`, `${path}?festival=christmas`),
+  ),
   // A halfway page: the header keeps only its line on the screen, with the sleigh on it.
   page("post-reading-christmas", `${MVCC}?festival=christmas`, {
     open: async (p) => {
