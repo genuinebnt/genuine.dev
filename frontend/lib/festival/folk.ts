@@ -3,7 +3,7 @@ import { TAU, type Pen, type Rgb } from "./look";
 
 /** How somebody stands: `lean` forward in parts of a turn, the arms from hanging down (0) to straight ahead (1) and up (2), a step from 0 to 1. Whoever is `up` on a ladder or in the air has no ground under their feet. */
 export type Pose = { lean?: number; near?: number; far?: number; step?: number; sits?: boolean; up?: boolean };
-export type Hat = "cap" | "hood" | "helmet" | "straw" | "visor" | "bun" | "bobble" | "pointed" | "top" | "chef";
+export type Hat = "cap" | "hood" | "helmet" | "straw" | "visor" | "bun" | "bobble" | "pointed" | "top" | "chef" | "party";
 export type Clothes = {
   coat: Rgb;
   legs?: Rgb;
@@ -74,6 +74,11 @@ export function folk({ c, light, pens, shine }: Paints, { line, skin, glass }: {
       form(g, "M-2-17L-2.6-23L3.8-23.4L3.4-17.4Z", tone(ink), 0.45);
       draw(g, "M-4-16.8L5.6-17.4", 1, tone(ink));
     },
+    party: (g, { ink, coat }) => {
+      form(g, "M-2.6-17L-1-25.4L4-17.6Z", tone(ink), 0.45);
+      draw(g, "M-2-19.8L2.8-20.2M-1.5-22.4L1.2-22.6", 0.8, tone([250, 244, 230]));
+      disc(g, -1, -25.8, 1.2, tone(coat), 0.3);
+    },
     chef: (g) => {
       form(g, "M-2.2-17L-2.4-19.4C-5-20.4-3.6-23.6-1.2-23C0-25 3-24.6 3.4-22.8C5.6-22.4 5.4-19.8 3.6-19.4L3.6-17.2Z", tone([250, 248, 244]), 0.45);
     },
@@ -98,12 +103,13 @@ export function folk({ c, light, pens, shine }: Paints, { line, skin, glass }: {
     }
     g.translate(0, -HIPS);
     g.rotate(lean * TAU);
-    const arm = (reach: number, width: number, colour: string) => {
+    const arm = (reach: number, width: number, colour: string, isBehind = false) => {
       const { elbow, wrist, hand } = armTo(reach);
       limb(g, `M.2-9.4L${elbow}L${wrist}`, width, colour);
-      disc(g, ...hand, 1.1, tone(own), 0.3);
+      // A hand that hangs behind the coat would look out under it, between the legs.
+      if (!isBehind) disc(g, ...hand, 1.1, tone(own), 0.3);
     };
-    arm(far, 2.1, tone(coat, 0.72));
+    arm(far, 2.1, tone(coat, 0.72), Math.abs(armTo(far).hand[0]) < 3.6);
     if (skirt && !sits) form(g, "M-3.2-1L3-1L5 7.4C2 8.6-2.4 8.6-5.2 7.4Z", tone(coat), 0.55);
     form(g, "M-3.4.6C-3.8-4-3.6-9-1.8-11.4C-.6-12.2 1.4-12.2 2.4-11.2C3.6-8.6 3.6-4 3.2.6Z", tone(coat), 0.55);
     if (apron) form(g, skirt && !sits ? "M0-9L3-9L3.4 0L4.8 7C3.4 7.8 1.4 7.8.4 7.4Z" : "M.4-9L3-9L3.2.4L.2.4Z", tone(apron), 0.35);

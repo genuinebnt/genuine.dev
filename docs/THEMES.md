@@ -90,13 +90,14 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
+- **Other pages:** Each a picture that moves: a party on every balcony, sparklers lit from one another, the rocket store, streamers over a lane, a boat far out, six customs, one firework cut open, writing with light, a workshop for signs, a tree of wishes, the hands of the tower clock, the last boat, the first morning
 - **Progress line:** A sparkler burns along it, and fireworks end it
-- **Search:** Two people on a bench, the harbour in the cards
+- **Search:** Two people on a bench; in the cards the harbour, an accordion player and a gull in a paper hat
 - **Section lines:** The minutes to midnight, up to a clock
 - **Line beside a series:** A paper ribbon, with a rosette at each part read
 - **Finished post:** A paper rosette that gets its ribbons
 - **Error pages:** The quay on the morning after, and a board with bulbs round it
-- **Footer:** Lit houses, a couple on a bench, and the odd rocket
+- **Footer:** Lit houses, a telescope with a child at it, and the odd rocket
 - **In the margins:** Confetti comes down
 - **Logo and tab:** A party hat on your picture, fireworks on the tab and on the logo, which is blue, gold and rose
 - **Menu colours:** Articles in midnight blue, Series in gold, Wiki in rose, Explore in teal
@@ -616,9 +617,9 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 
 - `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
-- `place`: It has one scene for a title, beside that of Articles. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
+- `place`: It has one scene for a title, beside that of Articles. (Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
