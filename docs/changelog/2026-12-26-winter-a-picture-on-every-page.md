@@ -1,0 +1,3 @@
+## Winter: a small, simple picture on every page
+- Winter has pictures of its own beside every title: a duck and her ducklings on the ice (Series), a snowball taller than the otter that pushes it (a single series), a moose with its books in its antlers (Wiki), a spider in a frosty web (Graph), an ermine in three holes (Discover), a bird house with four doors (Topics), a blue tit at a ball of seeds (a single topic), the first snowflake a young lynx ever saw (TIL), a wolf pup whose breath is the moon (Glossary), monkeys in a hot spring (Guestbook), a scarf that never ends (Changelog), a husky with a sledge (Follow), a bear asleep in its den (Status).
+- None of these ideas stands in another theme. The frozen lake beside All articles stays as it was.

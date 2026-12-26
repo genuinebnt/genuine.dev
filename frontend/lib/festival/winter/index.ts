@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, type Area, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
@@ -20,6 +20,7 @@ import { winterInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { lake } from "./lake";
 import { lakeBeside } from "./lakeside";
+import { winterPages } from "./pages";
 import { shore } from "./shore";
 import { winterStrip } from "./strip";
 import { tools } from "./tools";
@@ -393,4 +394,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 14px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
 
-export const winter: Theme = { make, pages: ONE_SCENE };
+export const winter: Theme = { make, pages: winterPages };
