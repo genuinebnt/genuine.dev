@@ -1,29 +1,18 @@
 import { ownOf } from "../../themeOptions";
-import type { MakeCostume } from "../costume";
+import type { MakeCostume, Theme } from "../costume";
 import { strongEnds } from "../kit";
 import { SCENE } from "../backdrop";
 import { TAU, glow, seeded, smooth, type Pen } from "../look";
-import { worldCostume, type Districts } from "../world";
+import type { SitePage } from "../sitePage";
+import { worldCostume, type OnPage } from "../world";
 import { megaAlive } from "./alive";
 import { giantCat } from "./cat";
 import { megaCity } from "./city";
 import { megaCorners } from "./corners";
 import { blockDistrict } from "./districts/block";
-import { cyberspaceDistrict } from "./districts/cyberspace";
-import { glasstownDistrict } from "./districts/glasstown";
-import { harbourDistrict } from "./districts/harbour";
-import { lettersDistrict } from "./districts/letters";
-import { loopDistrict } from "./districts/loop";
-import { marketDistrict } from "./districts/market";
-import { metroDistrict } from "./districts/metro";
-import { portDistrict } from "./districts/port";
-import { postDistrict } from "./districts/post";
-import { powerDistrict } from "./districts/power";
-import { siteDistrict } from "./districts/site";
 import { megaStreets } from "./districts/streets";
-import { townsDistrict } from "./districts/towns";
-import { wallDistrict } from "./districts/wall";
 import { megaLine } from "./line";
+import { districts } from "./pages";
 import { smallCity } from "./small";
 import { megaTools } from "./tools";
 import { megaTown } from "./town";
@@ -31,8 +20,7 @@ import { megaTown } from "./town";
 const PERIOD = 60;
 const CARS = { few: 0.4, normal: 1, many: 2 } as const;
 
-/** A city without an end, on every page another part of it: the living block, the old town, the harbour, the space port in the desert, and what is behind the screens. */
-export const megacity: MakeCostume = (look) => {
+const make: MakeCostume = (look, _moving, here) => {
   const own = ownOf("megacity", look);
   const town = megaTown(look);
   const { light, ink, c, box, shine, pens, homes } = town;
@@ -42,13 +30,8 @@ export const megacity: MakeCostume = (look) => {
   const cat = giantCat(town);
   const { still, move } = megaCity(town, { hasCat: own.cat, cars: CARS[own.traffic] });
   const streets = megaStreets(town);
-  const [block, port, market, cyberspace, harbour, towns, metro, letters, wall, site, post, power, loop, glasstown] = [
-    blockDistrict, portDistrict, marketDistrict, cyberspaceDistrict, harbourDistrict, townsDistrict, metroDistrict, lettersDistrict, wallDistrict, siteDistrict, postDistrict, powerDistrict, loopDistrict, glasstownDistrict,
-  ].map((district) => district(town));
-  const onPage: Districts["onPage"] = {
-    ...streets,
-    articles: block.onPage, series: port.onPage, wiki: market.onPage, graph: cyberspace.onPage, discover: harbour.onPage, topics: towns.onPage, til: metro.onPage, glossary: letters.onPage, guestbook: wall.onPage, changelog: site.onPage, follow: post.onPage, status: power.onPage, serie: loop.onPage, topic: glasstown.onPage,
-  };
+  const block = blockDistrict(town);
+  const onPage = (page: SitePage): OnPage => here?.onPage ?? (page === "articles" ? block.onPage : page === "home" || page === "post" ? streets[page] : streets.other);
   const steel = c(ink.steel, 0.94, 0.56);
 
   /** What stands on a roof, by turns. */
@@ -71,20 +54,17 @@ export const megacity: MakeCostume = (look) => {
     period: PERIOD,
     avatarMargin: "0 7px",
     beyond: megaTools(town, small, cat, block.beside),
-    districts: {
-      beside: { series: port.beside, wiki: market.beside, graph: cyberspace.beside, discover: harbour.beside, topics: towns.beside, til: metro.beside, glossary: letters.beside, guestbook: wall.beside, changelog: site.beside, follow: post.beside, status: power.beside, serie: loop.beside, topic: glasstown.beside },
-      onPage,
-    },
+    onPage,
     scene: { still, movesIn: { x: 840, y: 0, w: 600, h: 200 }, move: (g, t) => move(g, t, PERIOD) },
     cards: { ...streets.home, half: 25, tall: 43 },
     bar: streets.home.bar,
     tile: (g, box, i, page) => {
       // At the other end of what comes round its corner is what stands on a roof, or what the page has on its bars.
       corner(g, box, i, page);
-      at(g, box.w - box.r - 13, 0.4, 1.1, () => (page === "home" ? onCards[(i / 2) % onCards.length](g) : onPage[page].bar(g, 0, false, i / 2)));
+      at(g, box.w - box.r - 13, 0.4, 1.1, () => (page === "home" ? onCards[(i / 2) % onCards.length](g) : onPage(page).bar(g, 0, false, i / 2)));
     },
     // What the page has on its bars, a little smaller.
-    button: (g, x, { page, index }) => at(g, x + 9, 0, 0.78, () => onPage[page].bar(g, 0, false, index / 2)),
+    button: (g, x, { page, index }) => at(g, x + 9, 0, 0.78, () => onPage(page).bar(g, 0, false, index / 2)),
     avatar: (g) => {
       // Headphones with ears, as half the city wears them.
       const [shell, inner] = [c(ink.line, 0.86, 0.34), light ? c(ink.cyan, 0.95) : `rgb(${ink.cyan})`];
@@ -188,3 +168,6 @@ export const megacity: MakeCostume = (look) => {
     air: { count: 12, rounds: 1, waves: 2, rises: false, one: streets.home.drifts },
   });
 };
+
+/** A city without an end, on every page another part of it: the living block, the old town, the harbour, the space port in the desert, and what is behind the screens. */
+export const megacity: Theme = { make, pages: districts };

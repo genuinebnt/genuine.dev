@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 const STOREY = 12.8;
 const BAY = 19;

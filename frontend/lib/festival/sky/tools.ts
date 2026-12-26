@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, smooth, type Look, type Pen, type Rgb } from "../look";
 import { WELCOME, assistantStar, thinningOut } from "../onTools";
 import { passed, places, traveller } from "../strip";
-import { THIN, WIDE_PLACE, gathers, isCorner, type WorldTools } from "../worldTools";
+import { WIDE_PLACE } from "../vista";
+import { THIN, gathers, isCorner, type WorldTools } from "../worldTools";
 import type { SkyThings } from "./things";
 
 /** Seconds the small taxi takes once round the assistant's star. */

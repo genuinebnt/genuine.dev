@@ -21,7 +21,7 @@ window.drawScene = async (theme) => {
   const scale = SCENE_WIDTH / SCENE.width;
   // A reader who is on the way, and a story that has been told: there is most to see then.
   const look = lookOf(ground, scale, { light: false, hour: plainHour(false), finished: 6, series: { finished: 2, posts: 5 }, own: {} });
-  const costume = (await loadCostume(theme))(look, true);
+  const costume = (await loadCostume(theme, "home"))(look, true);
   const canvas = Object.assign(document.createElement("canvas"), { width: SCENE_WIDTH, height: SCENE_HEIGHT });
   const picture = canvas.getContext("2d");
   for (const { still, move } of sceneOf(costume, look, { along: { share: 1 }, found: 0 })) {

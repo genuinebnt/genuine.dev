@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { twilight } from "../twilight";
 import { banks, fadeScene, worldCostume } from "../world";
@@ -18,7 +18,7 @@ const BAMBOO_WATCHERS = [[965, 116, -1], [1425, 146, 1]] as const;
 const HIGHER_MIST = [[960, 158, 90, 0.5], [1118, 168, 60, 0.55], [1010, 132, 70, 0.32], [1200, 152, 60, 0.3], [1392, 150, 60, 0.45], [1130, 128, 50, 0.3]] as const;
 
 /** A village high in the mist whose people are hard to spot. Each finished post lights one more lantern on the way up. */
-export const ninja: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = ninjaAlive(look);
   const { light, tone, finished, hour } = look;
   const own = ownOf("ninja", look);
@@ -426,3 +426,5 @@ export const ninja: MakeCostume = (look, moving) => {
     },
   });
 };
+
+export const ninja: Theme = { make, pages: ONE_SCENE };

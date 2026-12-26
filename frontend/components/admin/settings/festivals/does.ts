@@ -1,7 +1,7 @@
 import type { Outfit } from "../../../../lib/festivals";
 import type { Place } from "../../../../lib/themeChoices";
 
-/** What each theme does to every one of those places. None can be missing, just as none can be missing from its `Costume`; only the pages beside Articles are still new to most of them. */
+/** What each theme does to every one of those places. None can be missing, just as none can be missing from its `Costume`; only the other pages are still new to most of them. */
 const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & { places?: string }> = {
   christmas: {
     home: "Snowy village, a window lit for each post read",
@@ -12,6 +12,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Snow on code, charts and callouts, with a lantern, a small fir or a nutcracker",
     ring: "A wreath with red berries",
     articles: "A bookshop in the snow beside the title",
+    places: "Each a picture that moves: a house that is a calendar, star singers, the toy workshop, a knot of lights, under the tree, the market, a gingerbread town, a slope for beginners, a bakery of letters, the fireside, the great tree, the post at the pole, the stables",
     line: "A sleigh goes along it, past firs and houses, to a small fir",
     search: "A fox asleep on its edge, a snowy field in the cards",
     series: "A toy railway that runs beside their names",

@@ -1,7 +1,9 @@
 import type { Icon } from "./icon";
 import { seeded, type Box, type Look, type Pen } from "./look";
 import type { Sign } from "./sign";
-import type { SitePage } from "./sitePage";
+import type { SitePage, TitledPage } from "./sitePage";
+import type { Vista } from "./vista";
+import type { OnPage } from "./world";
 
 /** The parts of a page a festival rests on, stands on or redraws. */
 export type PartKind =
@@ -91,8 +93,9 @@ export type Area = { x: number; y: number; w: number; h: number };
 export type Drawing = {
   area: Area;
   still?: (g: Pen) => void;
-  /** `t` is seconds into the costume's loop. */
+  /** `t` is seconds into the costume's loop, or into a `loop` of its own. */
   move?: (g: Pen, t: number) => void;
+  loop?: number;
   /** The part of `area` that `move` stays in, where that is much less: the browser puts together every pixel of a canvas that changes. */
   movesIn?: Area;
   /** What comes once and stays, over `still`: `p` runs from 0 to 1 in `lasts` seconds where it `plays`, and is 1 from the start where not. */
@@ -160,16 +163,17 @@ export const NO_DAY = {
   moon: leftOut("Its day goes by the moon, so it is kept in the settings (`MOVING`)."),
   stars: leftOut("Meteors come on several nights of the year, and the calendar has no one day for them."),
 };
-/** Until every theme has a scene for each page, one stands beside the title of Articles. */
+/** Until every theme has a picture for each page, one stands beside the title of Articles. */
 export const ONE_SCENE = leftOut("It has one scene for a title, beside that of Articles.");
 /** Home's words begin right under its other corner. */
 export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page or spins a web there has a place over the headline.");
 export type Dress = (part: Part) => Drawing | null;
-/** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. */
-export type Parts = Record<PartKind, Dress | LeftOut>;
+/** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. The picture beside a title is not in here: each comes with its page (`Theme.pages`). */
+export type Parts = Record<Exclude<PartKind, "place">, Dress | LeftOut>;
+export type AllParts = Parts & { place: Dress | LeftOut };
 
 /** What a theme draws on a part. A card where its own things have no room wears what a bar does: all of them wear something, or a reader sees some dressed and some not. */
-export function dressed(parts: Parts, part: Part): Drawing | null {
+export function dressed(parts: AllParts, part: Part): Drawing | null {
   const drawing = drawnFor(parts[part.kind])?.(part) ?? null;
   return drawing || part.kind !== "card" ? drawing : (drawnFor(parts.bar)?.(part) ?? null);
 }
@@ -210,7 +214,7 @@ export type Costume = {
   corner: Drawing | LeftOut;
   /** The festival's own day in the admin's calendar, as the end of its date: `12-25`, or a whole one where it moves by a rule. */
   day: string | LeftOut;
-  parts: Parts;
+  parts: AllParts;
   /** What stands before the scene of an error page, with a picture of what is wrong on it. */
   sign: Sign;
   tale: Tale;
@@ -221,7 +225,14 @@ export type Costume = {
   air: (g: Pen, t: number, air: Air) => void;
 };
 
-export type MakeCostume = (look: Look, moving: boolean) => Costume;
+/** What a theme has on one page and nowhere else: the picture beside its title, and what is on its cards, on its bars and in its margins if that is not the same everywhere. */
+export type OwnPage = { beside: Vista; onPage?: OnPage };
+export type MakeOwnPage = (look: Look) => OwnPage;
+/** Each comes with its page and no other, so a theme with thirteen pictures is as quick as one with a single one. */
+export type OwnPages = Record<TitledPage, () => Promise<MakeOwnPage>>;
+/** `here` is what the theme has on the page that is showing, and nowhere else. */
+export type MakeCostume = (look: Look, moving: boolean, here: OwnPage | null) => Omit<Costume, "parts"> & { parts: Parts };
+export type Theme = { make: MakeCostume; pages: OwnPages | LeftOut };
 
 /** How much of a thing may stand before the foot of the card above it. Never where it is calm: between two blocks of an article it looks like a mistake. */
 const OVERLAP = 0.35;

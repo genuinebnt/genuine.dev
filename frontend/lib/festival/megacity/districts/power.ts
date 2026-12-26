@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { HIGH, RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The ring in which a small sun burns, and lights the city. */
 const RING = { x: 128, y: -52, r: 40 };

@@ -3,7 +3,8 @@
  * The drawings themselves are in `lib/festival/`, and a page loads one only while its festival is on.
  */
 import type { Along } from "./festival/alive";
-import type { MakeCostume } from "./festival/costume";
+import type { Theme } from "./festival/costume";
+import type { SitePage } from "./festival/sitePage";
 import { DAY_MS } from "./dates";
 import { layoutOff, type Themes } from "./themeChoices";
 import { FESTIVALS, WORLDS, type Festival, type Outfit, type World } from "./outfits";
@@ -129,7 +130,7 @@ export const SCENERY_NAME: Record<Scenery, string> = {
 };
 export const outfitName = (outfit: Outfit) => (isWorld(outfit) ? SCENERY_NAME[outfit] : FESTIVAL_NAME[outfit]);
 
-const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
+const THEMES: Record<Outfit, () => Promise<Theme>> = {
   christmas: () => import("./festival/christmas").then((m) => m.christmas),
   new_year: () => import("./festival/newYear").then((m) => m.newYear),
   winter: () => import("./festival/winter").then((m) => m.winter),
@@ -154,7 +155,11 @@ const COSTUMES: Record<Outfit, () => Promise<MakeCostume>> = {
   overgrown: () => import("./festival/overgrown").then((m) => m.overgrown),
   megacity: () => import("./festival/megacity").then((m) => m.megacity),
 };
-export const loadCostume = (outfit: Outfit) => COSTUMES[outfit]();
+/** A theme's drawings for one page: with the picture that only this page has, and without those of the others. */
+export async function loadCostume(outfit: Outfit, page: SitePage) {
+  const [theme, { forPage }] = await Promise.all([THEMES[outfit](), import("./festival/ownPage")]);
+  return forPage(theme, page);
+}
 
 /** A day as a whole number: days since 1 January 1970. */
 export type Day = number;

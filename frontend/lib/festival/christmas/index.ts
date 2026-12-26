@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_HEAVY } from "../amount";
 import { SCENE } from "../backdrop";
-import { around, edge, ONE_SCENE, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { firs } from "../firs";
 import { TAU, seeded, smooth, type Box, type Pen } from "../look";
 import { onFacts } from "../onTools";
@@ -21,6 +21,7 @@ import { garlands, lightString } from "./garland";
 import { holly } from "./holly";
 import { warmInk } from "./inks";
 import { keepsakes } from "./keepsakes";
+import { christmasPages } from "./pages";
 import { sleighRide } from "./sleigh";
 import { snowInTheAir } from "./snowfall";
 import { christmasStrip } from "./strip";
@@ -35,7 +36,7 @@ const PERIOD = 12;
 const HALF = PERIOD / 2;
 
 /** A snowed-in valley at the top of Home, and snow on everything that has an edge. */
-export const christmas: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = christmasAlive(look);
   const own = ownOf("christmas", look);
   const { light, tone } = look;
@@ -363,7 +364,6 @@ export const christmas: MakeCostume = (look, moving) => {
     tools: glassBall,
     lost: lostInTheSnow,
     empty: lostInTheSnow,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, bookshop(part), moving, lightSnow(look, 26 * HOW_HEAVY[own.snow])),
     search: snowySearch,
     lead: snowyLead,
@@ -464,3 +464,5 @@ export const christmas: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: "12-25", avatarMargin: "0 9px 0 2px", scene, corner, parts, footer, air, ...alive };
 };
+
+export const christmas: Theme = { make, pages: christmasPages };

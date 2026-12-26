@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
 import { TAU, glow, seeded, type Pen, type Rgb } from "../look";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { banks, worldCostume } from "../world";
 import { deepAlive } from "./alive";
 import { city } from "./city";
@@ -11,7 +11,7 @@ import { deepTools } from "./tools";
 const PERIOD = 60;
 
 /** A city on the sea bed. Each finished post grows one more coral on its reef. */
-export const deep: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = deepAlive(look);
   const { light, tone } = look;
   const sea = life(look);
@@ -189,3 +189,5 @@ export const deep: MakeCostume = (look, moving) => {
     air: { count: 22 * HOW_MANY[ownOf("deep", look).bubbles], rounds: 2, waves: 6, rises: true, one: (_, size) => ({ half: 4, sway: 3, draw: (g) => bubble(g, 0, 0, 1.2 + size * 2.2, 0.9) }) },
   });
 };
+
+export const deep: Theme = { make, pages: ONE_SCENE };

@@ -1,5 +1,6 @@
 import { glow, type Pen, type Rgb } from "../look";
-import { mix, type Mega } from "./inks";
+import { mix } from "../paint";
+import type { Mega } from "./inks";
 
 /** Whoever walks through cyberspace: in their chair with a line in, as the figure of light they are in there, and the blocks everything there is made of. */
 export function netrunner({ light, ink, c, box, shine, pens }: Mega) {

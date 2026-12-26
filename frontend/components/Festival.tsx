@@ -11,6 +11,7 @@ import { readSlugs } from "../lib/readHistory";
 import type { Dressing, SceneStory } from "../lib/festival/wear";
 import { foundOn, markFound } from "../lib/festival/found";
 import { keepFestivals } from "../lib/festival/kept";
+import { sitePageAt } from "../lib/festival/sitePage";
 import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { choicesOf, isOn, layoutOff, placesOff } from "../lib/themeChoices";
@@ -84,7 +85,7 @@ export default function Festival({ settings: saved }: { settings: FestivalSettin
     let gone = false;
     let isDressed = false;
     // Asked for before anything is drawn, so a slow line brings them while the page comes in.
-    const drawings = Promise.all([import("../lib/festival/wear"), loadCostume(outfit), siteKnown]).catch(() => null);
+    const drawings = Promise.all([import("../lib/festival/wear"), loadCostume(outfit, sitePageAt(path)), siteKnown]).catch(() => null);
     const dress = async () => {
       const loaded = await drawings;
       if (gone || !back.current || !front.current) return;

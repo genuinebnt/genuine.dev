@@ -25,7 +25,7 @@ async function dress(settings: FestivalSettings) {
   const outfit = previewedFestival() ?? outfitOn(settings, today(), readSceneryPick(), clockNow());
   const [back, front] = [".fest-back", ".fest-front"].map((layer) => document.querySelector<HTMLElement>(layer));
   if (!outfit || outfit === "none" || !back || !front) return;
-  const costume = await loadCostume(outfit);
+  const costume = await loadCostume(outfit, "other");
   root.dataset.festival = outfit;
   if (!settings.animation) root.dataset.festivalStill = "";
   const light = isLightTheme();

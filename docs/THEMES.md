@@ -29,11 +29,16 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    - `icon`: its own sign, for the browser's tab and the settings.
 3. Nothing of this may run all the time: the story, the hidden thing, the lamps and the sky are drawn into the layers that stand still. Beside the Articles title
    it is the other way round: what moves by its nature moves there, slowly, on a phone too.
-   A theme made of many places has another one on each page (`ONE_FOR_EVERY_PAGE` in `themeChoices.ts`; Megacity is the first): `districts` in
-   `worldCostume` has a scene for each page with a title and small things for the cards, the header and the margins of every page. A scene is a
-   `Vista` (`worldTools.ts`), one picture that runs on to the left as far as there is room: what matters is on its last 280 px, the ground is
-   at y 0 and it is 122 high. On a phone the same picture is a strip over the title, and the stylesheet keeps its room (`--fest-strip`). The
-   other themes say `ONE_SCENE` until they have theirs.
+   **Every page has a moving picture of its own beside its title.** `pages` of the theme (its `pages.ts`) names one for each page with a title,
+   and a reader loads only that of the page they are on: each is a module of its own that exports a `MakeOwnPage`. A picture is a `Vista`
+   (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
+   The large card of a series shows only the last 220 of them, and the first 50 of those are thin. A phone and a tablet show the picture as a
+   strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
+   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds. `paint.ts` has its brushes, `folk.ts` its people and where their
+   hands are (`handOf`), `props.ts` what every theme needs (cords with lamps, windows, snow, a cat asleep), and a theme its own colours and
+   small things (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
+   made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
    `node scripts/share-pictures.mjs <theme>`. Draw that one again after changing Home's scene.
 5. Look at Home as real readers have it: `node scripts/theme-states.mjs <folder> <theme>` shows it with no, some and very many posts read, at
@@ -45,7 +50,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 ## What every theme fills in
 
 - The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
-- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `place`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`.
+- The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`, `place`.
 
 ## Festivals
 
@@ -60,6 +65,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath with red berries
 - **Articles:** A bookshop in the snow beside the title
+- **Other pages:** Each a picture that moves: a house that is a calendar, star singers, the toy workshop, a knot of lights, under the tree, the market, a gingerbread town, a slope for beginners, a bakery of letters, the fireside, the great tree, the post at the pole, the stables
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
 - **Search:** A fox asleep on its edge, a snowy field in the cards
 - **Section lines:** A toy railway that runs beside their names
@@ -608,9 +614,9 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 
 ## Left out, and why
 
-- `place`: It has one scene for a title, beside that of Articles. (Christmas, New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
+- `place`: It has one scene for a title, beside that of Articles. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)

@@ -9,8 +9,8 @@ describe("the switches of a theme's parts", () => {
 
   it("have none for other pages where a theme has one scene, and the page keeps no room for more", () => {
     expect(placesOf("megacity")).toContain("places");
-    expect(placesOf("christmas")).not.toContain("places");
-    expect([...placesOff({}, "christmas")]).toEqual(["places", "beside"]);
+    expect(placesOf("autumn")).not.toContain("places");
+    expect([...placesOff({}, "autumn")]).toEqual(["calm", "places", "beside"]);
   });
 
   it("have none for being calmer where that looks the same: there every card is dressed", () => {

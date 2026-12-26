@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
@@ -17,7 +17,7 @@ export const FLOORS = 16;
 const CLOUDS = [[1120, 28, 46, 0.7], [930, 40, 60, 0.8], [1330, 84, 40, 0.8], [1036, 62, 38, 0.75], [1394, 30, 52, 0.8], [1236, 48, 34, 0.65], [968, 78, 30, 0.7], [1180, 16, 30, 0.6]] as const;
 
 /** A white city that floats over the clouds: terraces, gardens and wind. Each finished post builds one more floor of its tower. */
-export const sky: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = skyAlive(look);
   const { light, tone, finished, hour } = look;
   const own = ownOf("sky", look);
@@ -348,3 +348,5 @@ export const sky: MakeCostume = (look, moving) => {
     },
   });
 };
+
+export const sky: Theme = { make, pages: ONE_SCENE };

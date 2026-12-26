@@ -1,7 +1,7 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
-import type { MakeCostume } from "../costume";
+import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import type { Standing } from "../standing";
 import { EVENING_LAMP, twilight } from "../twilight";
@@ -17,7 +17,7 @@ const RAIL = 160;
 export const BIRDS = 16;
 
 /** An ordinary afternoon in a small town by the sea. Each finished post is one more bird on the wires. */
-export const slice: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = sliceAlive(look);
   const { light, tone, finished, hour, isLit } = look;
   const own = ownOf("slice", look);
@@ -441,3 +441,5 @@ export const slice: MakeCostume = (look, moving) => {
     },
   });
 };
+
+export const slice: Theme = { make, pages: ONE_SCENE };

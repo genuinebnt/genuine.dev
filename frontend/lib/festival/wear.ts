@@ -3,9 +3,10 @@ import type { Place } from "../themeChoices";
 import { ANSWERS, sceneOf, sparks, type Along } from "./alive";
 import { SCENE } from "./backdrop";
 import { onBoxes } from "./boxes";
-import { PRESSABLE, dressed, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type MakeCostume, type Part } from "./costume";
+import { PRESSABLE, dressed, drawnFor, fadedBelow, scaled, shared, type Area, type Found as HowFound, type Part } from "./costume";
 import type { Icon } from "./icon";
 import { lookOf, type ReaderLook } from "./look";
+import type { MakeForPage } from "./ownPage";
 import { BESIDE_TITLE, headlineEnd, layerOf, measureAir, measureFooter, partsHere, sceneStrip, showsError, type Found, type PageAir } from "./page";
 import { placeOf, type PagePlace } from "./measure";
 import { withSign } from "./sign";
@@ -73,7 +74,7 @@ type Options = ReaderLook & {
 };
 
 /** Dresses the page that is showing, and keeps every drawing on its part while the page changes, until `stop`. */
-export function wear(make: MakeCostume, { back, front }: Hosts, options: Options): Dressing {
+export function wear(make: MakeForPage, { back, front }: Hosts, options: Options): Dressing {
   const { admin, motion, off } = options;
   const home = off.has("home") ? null : options.home;
   const moving = motion && !admin;
@@ -331,7 +332,7 @@ export function wear(make: MakeCostume, { back, front }: Hosts, options: Options
       waited = 0;
       for (const { pen, x, w } of made) {
         pen.clearRect(x, 0, w, h);
-        costume.air(pen, t, airPlace);
+        costume.air(pen, t % costume.period, airPlace);
       }
     };
     time.add(frame);

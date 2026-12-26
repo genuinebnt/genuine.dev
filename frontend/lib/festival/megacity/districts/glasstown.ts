@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
-import { mix } from "../inks";
+import { HIGH, RIGHT } from "../../vista";
+import { mix } from "../../paint";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The dome over the town: where its middle is, how far it reaches and how high it is. */
 const DOME = { x: 26, wide: 330, high: 150 };

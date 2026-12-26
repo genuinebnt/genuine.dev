@@ -29,7 +29,9 @@ export const wholeStretch = ({ x, w, free }: NonNullable<Part["room"]>) => ({ x:
 /** The canvas of a scene beside a title that uses all of the stretch, as high as `tall`. */
 export const stretchArea = (room: NonNullable<Part["room"]>, tall: number): Area => {
   const { x, w } = wholeStretch(room);
-  return { x: x - 10, y: room.floor - tall, w: w + 20, h: tall + 4 };
+  // A strip ends where the screen does: any wider and the page could be pushed sideways.
+  const beside = room.isStrip ? 0 : 10;
+  return { x: x - beside, y: room.floor - tall, w: w + beside * 2, h: tall + 4 };
 };
 /** What is spread over the stretch left of `from`, each `off` further to the left, as far as there is room for it. */
 export const spread = <T extends { off: number }>(room: NonNullable<Part["room"]>, from: number, things: readonly T[], margin = 60): (T & { x: number })[] =>

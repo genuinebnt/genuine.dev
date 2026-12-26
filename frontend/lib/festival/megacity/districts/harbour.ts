@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, type Pen, type Rgb } from "../../look";
+import { RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The water's edge, and the mountain of a ship that lies on it: as long as four streets. */
 const WATER = -15;

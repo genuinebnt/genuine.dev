@@ -1,7 +1,8 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
-import { mix } from "../inks";
+import { HIGH, RIGHT } from "../../vista";
+import { mix } from "../../paint";
 import type { Town } from "../town";
-import { HIGH, RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 /** The station is a ring that turns, and its town lies on the inside: how far the ground is from the middle, in metres. */
 const RING = 820;

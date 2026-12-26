@@ -1,5 +1,6 @@
 import { TAU, glow, type Pen, type Rgb } from "../look";
-import { mix, type Mega } from "./inks";
+import { mix } from "../paint";
+import type { Mega } from "./inks";
 
 const FONT = "ui-sans-serif, system-ui, 'Helvetica Neue', Arial, sans-serif";
 export type Board = { x: number; y: number; says: string; size: number; ink: Rgb; isOn?: boolean; /** One letter that has gone dark. */ dead?: number };

@@ -1,6 +1,7 @@
 import { TAU, glow, seeded, smooth, type Pen, type Rgb } from "../../look";
+import { RIGHT } from "../../vista";
 import type { Town } from "../town";
-import { RIGHT, type District } from "./district";
+import type { District } from "./district";
 
 const FAT = "900 {}px ui-rounded, 'Arial Rounded MT Bold', ui-sans-serif, system-ui, 'Helvetica Neue', Arial, sans-serif";
 const SCRAWL = "italic 700 {}px 'Comic Sans MS', 'Marker Felt', cursive, sans-serif";

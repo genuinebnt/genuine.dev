@@ -1,6 +1,7 @@
 // Written by `npx vitest run lib/festival/themes.test.ts -u` from the `colours` of every theme's icon.ts.
 html[data-festival="christmas"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#b3262f, #e65b60); --area-series: light-dark(#1f7a46, #5cb880); --area-wiki: light-dark(#bf8410, #e6b85e); --area-explore: light-dark(#3a5f9c, #8ab0e6); }
 html[data-festival="christmas"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#b3262f, #e65b60); --mark-b: light-dark(#1f7a46, #5cb880); --mark-c: light-dark(#bf8410, #e6b85e); }
+html[data-festival="christmas"]:not([data-festival-off~="places"]) { --fest-strip: 92px; }
 html[data-festival="new_year"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#3a4fa0, #8098ee); --area-series: light-dark(#bf860e, #e9bf62); --area-wiki: light-dark(#c2456a, #ea8c93); --area-explore: light-dark(#1f8577, #6cccb9); }
 html[data-festival="new_year"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#3a4fa0, #8098ee); --mark-b: light-dark(#bf860e, #e9bf62); --mark-c: light-dark(#c2456a, #ea8c93); }
 html[data-festival="winter"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#2c62a8, #639fee); --area-series: light-dark(#1f8f96, #86dbe6); --area-wiki: light-dark(#8a5fb8, #c4a0ee); --area-explore: light-dark(#3f7d4f, #93d09a); }

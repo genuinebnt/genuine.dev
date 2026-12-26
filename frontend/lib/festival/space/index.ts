@@ -2,7 +2,7 @@ import { ownOf } from "../../themeOptions";
 import { adrift, fitIn } from "../adrift";
 import { HOW_MANY } from "../amount";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, cardEnd, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onBar } from "../world";
@@ -16,7 +16,7 @@ import { spaceTools } from "./tools";
 const PERIOD = 24;
 
 /** The site as the outside of a small ship and the ground it lands on. Point at a card and what is parked there wakes up. */
-export const space: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = spaceAlive(look);
   const { light, tone, ground } = look;
   const ship = craft(look);
@@ -419,3 +419,5 @@ export const space: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: NO_DAY.world, avatarMargin: "0 14px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const space: Theme = { make, pages: ONE_SCENE };

@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "../costume";
+import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
@@ -30,7 +30,7 @@ const JUMP = 2.4;
 const [FOOT, FLAKE] = [17, 4];
 
 /** A harbour town at five to twelve, and confetti on everything that has an edge. */
-export const newYear: MakeCostume = (look, moving) => {
+const make: MakeCostume = (look, moving) => {
   const alive = newYearAlive(look);
   const strip = onStrip(newYearStrip(look));
   const { light, tone, ground } = look;
@@ -271,7 +271,6 @@ export const newYear: MakeCostume = (look, moving) => {
     ring: clock,
     tools: pocketWatch,
     strip,
-    place: ONE_SCENE,
     shelf: (part) => withFallingBeside(part, besideTitle(part), moving, smaller(confetti, 9, 0.7)),
     lost: morningAfter,
     empty: morningAfter,
@@ -349,3 +348,5 @@ export const newYear: MakeCostume = (look, moving) => {
 
   return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
+
+export const newYear: Theme = { make, pages: ONE_SCENE };
