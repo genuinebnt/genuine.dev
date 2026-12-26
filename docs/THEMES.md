@@ -34,9 +34,14 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
    The large card of a series shows only the last 220 of them, and the first 50 of those are thin. A phone and a tablet show the picture as a
    strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
-   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds. `paint.ts` has its brushes, `folk.ts` its people and where their
-   hands are (`handOf`), `props.ts` what every theme needs (cords with lamps, windows, snow, a cat asleep), and a theme its own colours and
-   small things (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds, so second 0 shows it at its best.
+   **It is simple:** the page is the sky, and before it stand one thing and somebody who is with it, with one small movement and a tiny moment
+   every twenty seconds. No words, one warm light, no glow by day, one side quite empty. A page is about the same thing in every theme: five
+   in a row (Series), one step after another (a single series), a reader (Wiki), things on a line (Graph), something half hidden (Discover),
+   four places (Topics), one of them (a single topic), a small wonder (TIL), A B C in what the theme is made of (Glossary), a warm place with
+   one seat free (Guestbook), something mended (Changelog), the post (Follow), something that breathes or glows (Status). `small.ts` has what
+   all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
@@ -65,7 +70,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath with red berries
 - **Articles:** A bookshop in the snow beside the title
-- **Other pages:** Each a picture that moves: a house that is a calendar, star singers, the toy workshop, a knot of lights, under the tree, the market, a gingerbread town, a slope for beginners, a bakery of letters, the fireside, the great tree, the post at the pole, the stables
+- **Other pages:** Each a small picture that moves: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
 - **Search:** A fox asleep on its edge, a snowy field in the cards
 - **Section lines:** A toy railway that runs beside their names
@@ -90,7 +95,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
-- **Other pages:** Each a picture that moves: a party on every balcony, sparklers lit from one another, the rocket store, streamers over a lane, a boat far out, six customs, one firework cut open, writing with light, a workshop for signs, a tree of wishes, the hands of the tower clock, the last boat, the first morning
+- **Other pages:** Each a small picture that moves: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light
 - **Progress line:** A sparkler burns along it, and fireworks end it
 - **Search:** Two people on a bench; in the cards the harbour, an accordion player and a gull in a paper hat
 - **Section lines:** The minutes to midnight, up to a clock

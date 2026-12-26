@@ -1,26 +1,28 @@
 import type { MakeOwnPage } from "../../costume";
-import { glow, haze, smooth, type Pen, type Rgb } from "../../look";
+import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
 import { mix } from "../../paint";
 import { PICTURE_LOOP } from "../../stage";
-import { DAY_LAMP } from "../inks";
-import { blinks, quietSnow, type Fir } from "./quietSnow";
+import { blinks, eyes } from "../../small";
+import { quietSnow, type Fir } from "./quietSnow";
 
 /** Where the house stands: in the middle on a phone, and whole in a page's large card. */
 const HOUSE = 52;
 /** So all of it is in the strip of a phone. */
 const SIZE = 0.93;
-const WOOD: readonly Fir[] = [[HOUSE - 32, 74, 0.42], [HOUSE + 34, 62, 0.4], [HOUSE + 116, 44, 0.5], [HOUSE - 96, 46, 0.5], [HOUSE - 72, 62, 0.85], [HOUSE - 46, 40, 1], [HOUSE + 66, 80, 0.85], [HOUSE + 92, 54, 1], [HOUSE - 116, 34, 0.9]];
+const WOOD: readonly Fir[] = [[HOUSE + 116, 44, 0.5], [HOUSE - 96, 46, 0.5], [HOUSE - 72, 62, 0.85], [HOUSE - 46, 40, 1], [HOUSE + 66, 80, 0.85], [HOUSE + 92, 54, 1], [HOUSE - 116, 34, 0.9]];
 /** The four windows under the cat's: the top of each, the first one in the door. */
 const TOPS = [-15.6, -31.2, -44.6, -58] as const;
 const PANE = { w: 13, h: 10 };
 /** Seconds from one window to the next, and for how long the light goes over. */
 const [STAYS, TAKES] = [10, 1.6];
+/** How often in a minute the cat's tail goes to and fro. */
+const SWINGS = 11;
 
 /** Series: one part after the other, and somebody waits at the top. */
 export const windowHouse: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { white, drift, trees, roofSnow, eyes, warm } = quietSnow(look);
+  const { white, drift, trees, roofSnow, warm } = quietSnow(look);
   const wall = tone(light ? 0.5 : 0.34, [96, 122, 152]);
   const seam = tone(light ? 0.68 : 0.46, [84, 108, 138]);
   const trim = light ? "#fff8ee" : tone(0.66, [214, 204, 190]);
@@ -52,11 +54,11 @@ export const windowHouse: MakeOwnPage = (look) => {
     line(g, light ? "#d9a441" : "#e6bd6a", 1, "M6.4 -4.4 v1.6");
     roofSnow(g, "M-28 -59.6 C-26.4 -68 -24.4 -77 -20.4 -83 C-12 -89 -6 -96 0 -96 C6 -96 12 -89 20.4 -83 C24.4 -77 26.4 -68 28 -59.6 C25.4 -57.6 21.8 -58.6 21 -62 L16 -78.4 L0 -88 L-16 -78.4 L-21 -62 C-21.8 -58.6 -25.4 -57.6 -28 -59.6 Z", "M-28 -59.6 C-26.4 -68 -24.4 -77 -20.4 -83 C-12 -89 -6 -96 0 -96 C6 -96 12 -89 20.4 -83 C24.4 -77 26.4 -68 28 -59.6");
   };
-  /** The cat at the fifth window, its tail out over the sill. */
-  const cat = (g: Pen, on: number, open: number) => {
+  /** The cat at the fifth window, its tail out over the sill: `swings` is where that is, from -1 to 1. */
+  const cat = (g: Pen, on: number, open: number, swings: number) => {
     const window = "M-14 -62 V-74.6 Q0 -88.6 14 -74.6 V-62";
     if (!light) glow(g, 0, -71, 40, warm, 0.1 + 0.14 * on);
-    fill(g, light ? DAY_LAMP : `rgb(${mix(dim, lit, 0.62 + 0.38 * on).map(Math.round).join()})`, `${window} Z`);
+    fill(g, `rgb(${mix(dim, lit, light ? on : 0.62 + 0.38 * on).map(Math.round).join()})`, `${window} Z`);
     number(g, 5, -8.2, -68.2, 1);
     at(g, 4.2, -4.4, 0, 0.93, () => {
       fill(g, coat, "M-7 -62 C-7.4 -66 -4.6 -68 0 -68 C4.6 -68 7.4 -66 7 -62 Z M-6.8 -71 L-6.6 -79.6 L-2.4 -76.6 Q0 -77.2 2.4 -76.6 L6.6 -79.6 L6.8 -71 C6.8 -67.2 3.8 -65.2 0 -65.2 C-3.8 -65.2 -6.8 -67.2 -6.8 -71 Z");
@@ -66,7 +68,7 @@ export const windowHouse: MakeOwnPage = (look) => {
     });
     line(g, trim, 1.2, window);
     line(g, trim, 2, "M-15.6 -61.4 H15.6");
-    line(g, coat, 2.4, "M10.4 -63 C15.6 -62.4 16.4 -56.6 14.4 -51.6 C13 -48 15 -45.8 17 -46.4");
+    line(g, coat, 2.4, `M10.4 -63C15.6 -62.4 ${15.4 + swings} -56.6 ${13.6 + swings * 3.4} -51.6C${12.4 + swings * 4.4} -48 ${13.6 + swings * 6.4} -45.4 ${16 + swings * 6.4} -46.6`);
   };
 
   return {
@@ -84,7 +86,7 @@ export const windowHouse: MakeOwnPage = (look) => {
         const on = (n: number) => (n === 0 ? 1 - at0(1) * 0.8 * ends : at0(n) * (1 - at0(n + 1) * 0.8) * ends);
         at(g, HOUSE, 0, 0, SIZE, () => {
           TOPS.forEach((top, n) => pane(g, top, n + 1, on(n)));
-          cat(g, at0(4) * ends, blinks(t));
+          cat(g, at0(4) * ends, blinks(t), Math.sin((t / PICTURE_LOOP) * TAU * SWINGS));
         });
       },
     },

@@ -1,49 +1,18 @@
 import type { MakeOwnPage } from "../../costume";
-import { firs } from "../../firs";
-import { TAU, glow, haze, seeded, smooth, type Look, type Pen, type Rgb } from "../../look";
+import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
-import { snowInks } from "../../snow";
-import { warmInk } from "../inks";
-
-/** A fir of a clearing: where it stands, how tall it is and how near, from 0 to 1. */
-export type Fir = readonly [x: number, h: number, near: number];
-/** On a wide page the wood goes on to the left, thinner and lower, and then there is only snow. */
-const FAR_LEFT: readonly Fir[] = [[-190, 40, 0.5], [-224, 58, 0.8], [-262, 34, 0.6], [-318, 42, 0.6], [-352, 26, 0.5], [-436, 24, 0.4]];
-
-/** What stands round one small thing in the snow: the ground it stands on, firs and drifts. The page itself is the sky. */
-export function clearing(look: Look) {
-  const { light, tone } = look;
-  const { snow, snowEdge } = snowInks(look);
-  const { fir } = firs(look);
-  const white = light ? "#ffffff" : tone(0.86, snow);
-  const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
-  const stands = (g: Pen, near: readonly Fir[]) => {
-    const q = seeded(31);
-    for (const [x, h, k] of [...FAR_LEFT, ...near]) fir(g, q, x, 1, h, (light ? 0.66 : 0.44) * k);
-    const G = g.createLinearGradient(-520, 0, 230, 0);
-    for (const [share, k] of [[0, 0], [0.4, light ? 0.3 : 0.26], [1, light ? 0.3 : 0.26]] as const) G.addColorStop(share, `rgba(${snowEdge},${k})`);
-    g.fillStyle = G;
-    g.fillRect(-520, 0.2, 750, 0.8);
-  };
-  const drift = (g: Pen, x: number, w: number, h: number) => {
-    const top = `M${x - w / 2} 1.4 C${x - w * 0.3} ${1.4 - h} ${x + w * 0.1} ${1.4 - h * 1.2} ${x + w / 2} 1.4`;
-    fill(g, white, `${top} Z`);
-    if (light) line(g, tone(0.34, snowEdge), 0.5, top);
-  };
-  return { stands, drift, white, wood };
-}
+import { momentOf } from "../../small";
+import { quietSnow, type Fir } from "./quietSnow";
 
 const FIRS: readonly Fir[] = [[-102, 78, 0.45], [150, 66, 0.45], [204, 44, 0.5], [-134, 62, 0.85], [-114, 42, 1], [168, 82, 0.85], [190, 54, 1]];
 /** Seconds of a minute at which the hare moves an ear, and at which the fox closes its eyes for a while. */
 const [TWITCHES, DOZES] = [[9, 31, 49], [20, 41]] as const;
-/** From 0 to 1 and back within `long` seconds after one of these moments. */
-const momentOf = (t: number, moments: readonly number[], long: number) => Math.max(...moments.map((when) => smooth((t - when) / 0.3) * (1 - smooth((t - when - long) / 0.3))));
 
 /** Guestbook: a small fire in the snow. A fox and a hare warm their paws, and on the log somebody has brushed the snow off a place that is still free. */
 export const smallFire: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { stands, drift, white, wood } = clearing(look);
-  const warm = warmInk(look);
+  const { white, edge, drift, trees, warm } = quietSnow(look);
+  const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const dark = light ? "#3a2a26" : "#241c1c";
   /** A coat with the fire at its right: by night what looks away from it is nearly dark. */
   const coat = (g: Pen, ink: Rgb, from: number, to: number) => {
@@ -107,7 +76,7 @@ export const smallFire: MakeOwnPage = (look) => {
     line(g, tone(light ? 0.6 : 0.5, wood), 0.5, "M2.2 -6 a2.2 3.2 0 1 0 4.4 0 a2.2 3.2 0 1 0 -4.4 0 M0 -6 a4.4 6 0 1 0 8.8 0 a4.4 6 0 1 0 -8.8 0");
     const lies = "M1.6 -10.4 C3 -14.4 11 -15 15 -11.6 C11 -10 8 -11.4 1.6 -10.4 Z M30.6 -11.4 C31 -14.6 34 -16 40 -15.6 C48 -16.6 60 -16.4 62.6 -9 C58 -8.6 56 -11 50 -10.4 C42 -9.6 36 -10.6 30.6 -11.4 Z";
     fill(g, white, lies);
-    if (light) line(g, tone(0.34, [120, 146, 176]), 0.5, lies);
+    if (light) line(g, edge, 0.5, lies);
   };
   /** One tongue of the fire, `h` high, whose tip goes `sway` aside. */
   const flame = (g: Pen, x: number, w: number, h: number, sway: number, ink: string) =>
@@ -116,7 +85,7 @@ export const smallFire: MakeOwnPage = (look) => {
   return {
     beside: {
       view: (g) => {
-        stands(g, FIRS);
+        trees(g, FIRS);
         if (!light) {
           glow(g, 0, -18, 78, warm, 0.34);
           haze(g, 4, 1, 84, 6, 0, `rgb(${warm})`, 0.5);

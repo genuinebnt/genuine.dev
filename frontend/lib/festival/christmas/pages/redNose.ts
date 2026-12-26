@@ -3,7 +3,8 @@ import { TAU, glow, haze, type Pen } from "../../look";
 import { at, fill, line } from "../../pen";
 import { PICTURE_LOOP } from "../../stage";
 import { DAY_LAMP } from "../inks";
-import { blinks, quietSnow, type Fir } from "./quietSnow";
+import { blinks, eyes } from "../../small";
+import { quietSnow, type Fir } from "./quietSnow";
 
 const STABLE = 22;
 const WOOD: readonly Fir[] = [[STABLE - 40, 80, 0.42], [STABLE + 44, 70, 0.4], [STABLE - 112, 44, 0.5], [STABLE + 132, 40, 0.5], [STABLE - 84, 64, 0.85], [STABLE - 62, 42, 1], [STABLE + 78, 82, 0.85], [STABLE + 104, 54, 1], [STABLE + 160, 30, 0.8]];
@@ -14,13 +15,13 @@ const NOSE = { x: 0, y: -27.4 };
 /** Status: as long as the nose glows, all is well. */
 export const redNose: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { white, drift, trees, roofSnow, eyes, warm } = quietSnow(look);
+  const { white, drift, trees, roofSnow, warm } = quietSnow(look);
   const boards = tone(light ? 0.62 : 0.36, [134, 96, 70]);
   const seam = tone(light ? 0.8 : 0.24, [112, 78, 58]);
   const beam = tone(light ? 0.8 : 0.5, [122, 84, 60]);
   const fur = light ? "#a9794f" : "#8a6448";
   const pale = light ? "#ecd3b4" : "#cfae8c";
-  const horn = light ? "#8b6a4c" : "#d2b48e";
+  const horn = light ? "#ecd3b4" : "#d2b48e";
   const coal = light ? "#2c3040" : "#1a1c26";
 
   const stable = (g: Pen) => {
@@ -69,7 +70,7 @@ export const redNose: MakeOwnPage = (look) => {
       },
       moves: (g, t) => at(g, STABLE, 0, 0, 1, () => {
         const breath = 0.5 - 0.5 * Math.cos((t / PICTURE_LOOP) * TAU * BREATHS);
-        glow(g, NOSE.x, NOSE.y, 11 + 8 * breath, [255, 70, 60], (light ? 0.14 : 0.26) + 0.26 * breath);
+        if (!light) glow(g, NOSE.x, NOSE.y, 11 + 8 * breath, [255, 70, 60], 0.26 + 0.26 * breath);
         eyes(g, [[-4.6, -37], [4.6, -37]], 1.7, blinks(t), coal);
         g.fillStyle = `rgb(${[214 + 34 * breath, 48 + 30 * breath, 48 + 20 * breath].map(Math.round).join()})`;
         g.beginPath();

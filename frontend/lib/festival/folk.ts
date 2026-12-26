@@ -34,13 +34,6 @@ const armTo = (reach: number) => {
   return { elbow: [ex, ey], wrist: [ex + dx * 4.4, ey + dy * 4.4], hand: [ex + dx * 5.2, ey + dy * 5.2] } as const;
 };
 
-/** Where the hand of somebody is, counted from their feet, so that what they hold is really in it. */
-export const handOf = (s: number, reach: number, { lean = 0, sits = false }: Pick<Pose, "lean" | "sits"> = {}): readonly [x: number, y: number] => {
-  const [x, y] = armTo(reach).hand;
-  const [cos, sin] = [Math.cos(lean * TAU), Math.sin(lean * TAU)];
-  return [((x * cos - y * sin) * s) / TALL, ((x * sin + y * cos - HIPS + (sits ? SITS : 0)) * Math.abs(s)) / TALL];
-};
-
 /** The people of every picture, drawn from the side and looking to the right. They are the measure for everything else. `line` is what shoes and the dark parts of a hat are made of. */
 export function folk({ c, light, pens, shine }: Paints, { line, skin, glass }: { line: Rgb; skin: Rgb; glass: Rgb }) {
   const { form, draw, disc } = pens;

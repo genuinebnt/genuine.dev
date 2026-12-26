@@ -1,30 +1,35 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, haze, smooth, type Pen, type Rgb } from "../../look";
+import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
-import { yard } from "../yard";
-import { blinks, quietSnow, type Fir } from "./quietSnow";
+import { streetLamp } from "../../streetLamp";
+import { blinks, eyes } from "../../small";
+import { PICTURE_LOOP } from "../../stage";
+import { quietSnow, type Fir } from "./quietSnow";
 
 const FIRS: readonly Fir[] = [[-120, 60, 0.45], [140, 66, 0.5], [-170, 42, 0.8], [-142, 72, 0.9], [-104, 38, 1], [164, 46, 1], [118, 34, 0.8]];
-const LAMP = -72;
+/** The lamp stands behind the baker, and lights the hand and the face. */
+const LAMP = 104;
 /** How wide the bars of a letter are. */
 const BAR = 10.4;
 /** The letters lean on each other: where each has its foot, how far it leans, and the line down the middle of its bars. */
 const LETTERS = [
-  { x: -39, turn: 0.03, way: "M-17 -5.2L0 -46L17 -5.2M-11.4 -17H11.4" },
+  { x: -42.4, turn: 0.03, way: "M-17 -5.2L0 -46L17 -5.2M-11.4 -17H11.4" },
   { x: -1, turn: -0.13, way: "M-10 -5.2V-46H0.6A9.8 9.8 0 0 1 0.6 -26.4H-10M0.6 -26.4H2A10.6 10.6 0 0 1 2 -5.2H-10" },
-  { x: 39, turn: -0.12, way: "M11.4 -38.8A16.2 20.4 0 1 0 11.4 -12.4" },
+  { x: 44, turn: -0.12, way: "M11.4 -38.8A16.2 20.4 0 1 0 11.4 -12.4" },
 ] as const;
 /** The last sweets on the C: the baker sets one after the other, along the bow to its upper end. */
 const LAST = [-142, -126, -110, -94, -78].map((degrees) => (degrees / 180) * Math.PI);
 const FIRST = [58, 74, 90, 106, 122, 138, 154, 170, 186, 202].map((degrees) => (degrees / 180) * Math.PI);
 const onBow = (angle: number) => [16.2 * Math.cos(angle) + 1.6, -25.6 + 20.4 * Math.sin(angle)] as const;
-const BAKER = 73;
+const BAKER = 71;
+/** How often in a minute the hand presses the bag. */
+const PRESSES = 18;
 
 /** Glossary: three letters of gingerbread, and a baker who is not quite done with the last one. */
 export const threeLetters: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { white, edge, drift, trees, eyes, warm } = quietSnow(look);
-  const { lamp } = yard(look);
+  const { white, edge, drift, trees, warm } = quietSnow(look);
+  const lamp = streetLamp(look, warm);
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const dough = ink(0.84, 0.72, [190, 122, 72]);
   const crust = ink(0.9, 0.62, [142, 88, 52]);
@@ -76,7 +81,9 @@ export const threeLetters: MakeOwnPage = (look) => {
     line(g, edge, 0.5, "M-7.4 -39.6L-7 -43.4C-12.6 -45 -9.6 -51.4 -5 -50C-3.4 -54.6 4.6 -54.6 6 -50.2C11.4 -51.4 13 -44.6 8.4 -43L8.6 -39.6Q0.6 -41.6 -7.4 -39.6ZM-7 -43.4Q0.6 -45 8.4 -43");
   };
   const armAndBag = (g: Pen, t: number) => {
-    const [tx, ty] = spotAt(t);
+    const [x, y] = spotAt(t);
+    const back = 0.5 - 0.5 * Math.cos((t / PICTURE_LOOP) * TAU * PRESSES);
+    const [tx, ty] = [x + 2.2 * back, y - 1.2 * back];
     const [hx, hy] = [tx + 12, ty - 4];
     line(g, ink(0.9, 0.52, [62, 98, 142]), 5.4, `M${BAKER + 2} -21.6Q${BAKER - 12} -17 ${hx + 2.4} ${hy + 3.4}`);
     at(g, tx + 1.2, ty - 1.6, -0.34, 1, () => {
@@ -91,11 +98,13 @@ export const threeLetters: MakeOwnPage = (look) => {
     beside: {
       view: (g) => {
         trees(g, FIRS);
-        if (!light) haze(g, LAMP + 14, 1, 66, 5, 0, `rgb(${warm})`, 0.4);
-        lamp(g, LAMP, 0.5);
+        if (!light) haze(g, LAMP - 14, 1, 66, 5, 0, `rgb(${warm})`, 0.4);
+        at(g, LAMP, 0, 0, 1, () => lamp(g));
+        drift(g, LAMP, 12, 3);
         for (const own of LETTERS) letter(g, own);
         onC(g, () => FIRST.forEach((angle, i) => sweet(g, ...onBow(angle), 1.3, i)));
         at(g, BAKER, 0, 0, 1, () => baker(g));
+        if (!light) glow(g, LAMP - 20, -45, 49, warm, 0.24);
         for (const [x, w, h] of [[-58, 22, 5], [-20, 18, 4], [20, 20, 4.4], [58, 20, 4], [BAKER + 10, 18, 4]] as const) drift(g, x, w, h);
       },
       moves: (g, t) => {

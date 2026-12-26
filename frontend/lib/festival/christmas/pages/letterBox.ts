@@ -1,10 +1,10 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
-import { warmInk } from "../inks";
+import { PICTURE_LOOP } from "../../stage";
 import { RED } from "../trims";
 import { yard } from "../yard";
-import { clearing, type Fir } from "./smallFire";
+import { quietSnow, type Fir } from "./quietSnow";
 
 const FIRS: readonly Fir[] = [[-104, 72, 0.45], [96, 74, 0.45], [176, 40, 0.5], [-130, 60, 0.85], [-86, 44, 1], [120, 84, 0.85], [144, 56, 1]];
 /** Where the lamp stands, and the top of the snow the robin sits on. */
@@ -15,14 +15,15 @@ const LOOKS = [[0, 0], [7, -0.9], [11, 0], [21, 0.9], [25.4, 0], [33, -0.8], [36
 /** When it hops. The second time the letter falls in, but the box is full, and soon it looks out again. */
 const HOPS = [16, 42] as const;
 const OUT_AGAIN = 48;
+/** How often in a minute the robin breathes, which makes it rounder and lower, then slim and tall. */
+const BREATHS = 15;
 
 /** Follow: a red letter box in the snow, a letter half in it, and a robin on top that waits for the next one. */
 export const letterBox: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { stands, drift, white, wood } = clearing(look);
+  const { white, edge, drift, trees, warm } = quietSnow(look);
   const { lamp } = yard(look);
-  const warm = warmInk(look);
-  const edge = tone(light ? 0.42 : 0.5, [120, 146, 176]);
+  const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   /** Something round with the lamp at its left. */
   const round = (g: Pen, ink: Rgb, wide: number, least = 0.42) => {
     const G = g.createLinearGradient(-wide, 0, wide, 0);
@@ -84,7 +85,7 @@ export const letterBox: MakeOwnPage = (look) => {
           fill(g, "#fff", `M${x - 0.7} -.5 a.4 .4 0 1 0 .8 0 a.4 .4 0 1 0 -.8 0`);
         }
       }
-      fill(g, light ? "#6d5236" : "#5a4430", `M${looks * 1.6 - 1.5} 1.4 L${looks * 3.4} .5 L${looks * 1.6 + 1.5} 1.4 L${looks * 3.4} 3.9 Z`);
+      fill(g, light ? "#6d5236" : "#5a4430", `M${looks * 1.6 - 1.5} 1.4 L${looks * 1.6} .5 L${looks * 1.6 + 1.5} 1.4 L${looks * 5.4} 3.9 Z`);
     });
     g.restore();
     line(g, tone(light ? 1 : 0.5, brown.map((v) => v * 0.8)), 0.8, "M-10 -13.4 C-11.6 -8 -9 -4 -6.4 -2.8 M10 -13.4 C11.6 -8 9 -4 6.4 -2.8");
@@ -93,9 +94,10 @@ export const letterBox: MakeOwnPage = (look) => {
   return {
     beside: {
       view: (g) => {
-        stands(g, FIRS);
+        trees(g, FIRS);
         if (!light) haze(g, POST + 22, 1, 74, 5, 0, `rgb(${warm})`, 0.44);
-        lamp(g, POST, 1.5);
+        // A little smaller than in the yard, so that its light ends inside the picture.
+        at(g, POST, 1.5, 0, 0.92, () => lamp(g, 0, 0));
         if (!light) glow(g, 0, -44, 46, warm, 0.1);
         box(g);
         cap(g);
@@ -105,8 +107,12 @@ export const letterBox: MakeOwnPage = (look) => {
         const looks = LOOKS.reduce((is: number, [when, to]) => is + (to - is) * smooth((t - when) / 0.5), 0);
         const hops = Math.max(...HOPS.map((when) => (t > when && t < when + 0.9 ? Math.abs(Math.sin(((t - when) / 0.9) * TAU)) : 0)));
         const falls = smooth((t - HOPS[1] - 0.45) / 0.5) * (1 - smooth((t - OUT_AGAIN) / 2.4));
+        const breath = Math.sin((t / PICTURE_LOOP) * TAU * BREATHS);
         letter(g, falls);
-        at(g, 1, TOP - hops * 3.6, 0, 1.12, () => robin(g, looks, Number([4, 14, 28.6, 46, 57].some((when) => t > when && t < when + 0.16))));
+        at(g, 1, TOP - hops * 3.6, 0, 1.12, () => {
+          g.scale(1 + 0.05 * breath, 1 - 0.05 * breath);
+          robin(g, looks, Number([4, 14, 28.6, 46, 57].some((when) => t > when && t < when + 0.16)));
+        });
       },
     },
   };

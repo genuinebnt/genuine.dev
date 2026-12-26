@@ -2,11 +2,12 @@ import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
 import { at, fill, line } from "../../pen";
 import { DAY_LAMP } from "../inks";
-import { blinks, quietSnow, type Fir } from "./quietSnow";
+import { blinks, eyes } from "../../small";
+import { quietSnow, type Fir } from "./quietSnow";
 
 const FIRS: readonly Fir[] = [[-92, 62, 0.45], [128, 70, 0.5], [-148, 44, 0.8], [-116, 74, 0.9], [-74, 40, 1], [152, 50, 1], [180, 36, 0.8]];
-/** The floors of the pyramid from below: how high each lies, and how far it reaches to each side. */
-const FLOORS = [[-15, 24], [-34, 18.6], [-50, 14], [-64, 10]] as const;
+/** The floors of the pyramid from below: how high each lies, how far it reaches to each side, and how far out and how low its figure stands. */
+const FLOORS = [[-15, 24, 10.9, 1.6], [-34, 18.6, 11.5, -0.4], [-50, 14, 8.7, -0.4], [-64, 10, 6.2, -0.4]] as const;
 const HUB = -79;
 /** Its warm air turns the wings this often in a minute, and the floors with them. */
 const ROUNDS = 3;
@@ -15,7 +16,7 @@ const CHILD = 56;
 /** Topics: a Christmas pyramid. It has a figure on every floor, all of them turn, and a child cannot stop looking. */
 export const pyramid: MakeOwnPage = (look) => {
   const { light, tone } = look;
-  const { white, edge, drift, trees, eyes, warm } = quietSnow(look);
+  const { white, edge, drift, trees, warm } = quietSnow(look);
   const flame = light ? DAY_LAMP : `rgb(${warm})`;
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const wood = ink(0.7, 0.6, [150, 104, 68]);
@@ -31,8 +32,8 @@ export const pyramid: MakeOwnPage = (look) => {
   // ── One figure for each floor, about 12 high, cut from wood ──
   const FIGURES: readonly ((g: Pen) => void)[] = [
     (g) => {
-      fill(g, ink(0.86, 0.8, [170, 112, 70]), "M-6.4 0L-5.8 -5.4Q-7.4 -8.4 -4 -8.8L2.4 -8.6L4.4 -13L8.4 -12.2L8 -10.4L5.6 -9.8L4.6 -5.4L5 0H3.4L2.6 -4.4H-3.2L-4.6 0Z");
-      line(g, ink(0.8, 0.7, [120, 84, 58]), 0.8, "M5 -13C3.4 -15.4 4 -17 3 -18.4M4 -15.8L1.8 -16.6M5.6 -13C6.4 -15 7.4 -15.8 7.2 -17.6");
+      pale(g, "M-6.4 0L-5.8 -5.4Q-7.4 -8.4 -4 -8.8L2.4 -8.6L4.4 -13L8.4 -12.2L8 -10.4L5.6 -9.8L4.6 -5.4L5 0H3.4L2.6 -4.4H-3.2L-4.6 0Z", 0.4);
+      line(g, light ? edge : white, 0.8, "M5 -13C3.4 -15.4 4 -17 3 -18.4M4 -15.8L1.8 -16.6M5.6 -13C6.4 -15 7.4 -15.8 7.2 -17.6");
     },
     (g) => {
       fill(g, wood, "M-0.9 0H0.9V-3H-0.9Z");
@@ -45,7 +46,7 @@ export const pyramid: MakeOwnPage = (look) => {
     },
     (g) => fill(g, ink(0.92, 0.88, [226, 178, 84]), "M0 -10L1.7 -6.5L5.4 -6L2.7 -3.4L3.4 0L0 -1.8L-3.4 0L-2.7 -3.4L-5.4 -6L-1.7 -6.5Z"),
   ];
-  const floor = (g: Pen, [y, half]: readonly [number, number]) => {
+  const floor = (g: Pen, y: number, half: number) => {
     g.fillStyle = plank;
     g.beginPath();
     g.ellipse(0, y, half, half * 0.13, 0, 0, TAU);
@@ -60,13 +61,12 @@ export const pyramid: MakeOwnPage = (look) => {
 
   const turning = (g: Pen, t: number) => {
     const turn = (t / 60) * ROUNDS * TAU;
-    if (!light) glow(g, 0, -34, 70, warm, 0.24 + 0.02 * Math.sin((t / 60) * TAU * 20));
-    FLOORS.forEach((own, i) => {
-      const [y, half] = own;
+    if (!light) glow(g, 0, -34, 60, warm, 0.27 + 0.02 * Math.sin((t / 60) * TAU * 20));
+    FLOORS.forEach(([y, half, out, low], i) => {
       const angle = turn + i * 1.9 + 0.6;
       const near = Math.sin(angle);
-      const figure = () => at(g, Math.cos(angle) * half * 0.62, y - 0.4 + near * half * 0.06, 0, 0.94 + near * 0.08, () => FIGURES[i](g));
-      floor(g, own);
+      const figure = () => at(g, Math.cos(angle) * out, y + low + near * half * 0.06, 0, 0.94 + near * 0.08, () => FIGURES[i](g));
+      floor(g, y, half);
       if (near < 0) figure();
       line(g, plank, 2.2, `M0 ${y}V${(FLOORS[i + 1]?.[0] ?? HUB) + 2}`);
       if (near >= 0) figure();
