@@ -5,7 +5,7 @@ import { TAU, seeded, smooth, type Look, type Pen, type Rgb } from "./look";
 export const mix = (a: Rgb, b: Rgb, share: number): Rgb => a.map((v, i) => v + (b[i] - v) * share);
 
 /** How far left a picture beside a title can go. What is counted from there stands where it stands, however much of the picture is seen. */
-export const FARTHEST = -900;
+const FARTHEST = -900;
 /** Up to here a picture is painted: it fades out just under it (`vista.ts`). */
 const TOP = -126;
 

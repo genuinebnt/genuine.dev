@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, smooth, type Box, type Pen, type Rgb } from "../look";
 import { onFacts } from "../onTools";
@@ -18,6 +18,7 @@ import { partyInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { minutesLine } from "./minutes";
 import { partyPaper } from "./paper";
+import { newYearPages } from "./pages";
 import { people } from "./people";
 import { quay } from "./quay";
 import { newYearStrip } from "./strip";
@@ -129,8 +130,8 @@ const make: MakeCostume = (look, moving) => {
           at(g, 10, 0, 0, 0.94, () => out.lampPost(g));
           at(g, -10, 1, 0, 1.05, () => out.child(g, 0));
         },
-        (g) => at(g, 0, 1, 0, 1.2, () => out.rockets(g)),
-        (g) => at(g, 0, 0, 0, 1.1, () => out.pair(g)),
+        (g) => at(g, 0, 0, 0, 1.04, () => out.player(g)),
+        (g) => at(g, 0, 0, 0, 1.1, () => out.gull(g)),
       ],
     });
 
@@ -306,7 +307,7 @@ const make: MakeCostume = (look, moving) => {
           scatter(g, { x: 0, y: 0, w, h: 200, r: 0 }, 44, 93, onlyBits, { pile: 0.2, run: 300 });
           // Those who watch from this side of the water.
           at(g, fromRight(1236), 0, 0, isLow ? 0.74 : 0.86, () => out.lampPost(g));
-          at(g, fromRight(1272), 0, 0, 0.86, () => out.pair(g));
+          at(g, fromRight(1300), 0, 0, 0.86, () => out.telescope(g));
           at(g, fromRight(1190), 0, 0, 0.8, () => out.rockets(g));
           if (field) {
             scatter(g, field, 9, 94, onlyBits, { clearOf: field.w - 26 });
@@ -349,4 +350,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
 };
 
-export const newYear: Theme = { make, pages: ONE_SCENE };
+export const newYear: Theme = { make, pages: newYearPages };

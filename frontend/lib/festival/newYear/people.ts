@@ -1,4 +1,6 @@
-import { glow, seeded, type Look, type Pen } from "../look";
+import { folk } from "../folk";
+import { glow, seeded, type Look, type Pen, type Rgb } from "../look";
+import { paints } from "../paint";
 import { at, dayOrNight, fill, line } from "../pen";
 import { streetLamp } from "../streetLamp";
 import { partyInks } from "./inks";
@@ -183,5 +185,45 @@ export function people(look: Look) {
     }
   };
 
-  return { sparks, pair, child, lampPost, bunting, rockets, popper, hat, iron, wood, woodDark, table, clock };
+  const [outline, skin, trousers]: Rgb[] = [light ? [54, 58, 82] : [34, 38, 70], light ? [226, 174, 142] : [206, 160, 134], [70, 78, 116]];
+  const { somebody } = folk(paints(look, outline), { line: outline, skin, glass: lamp });
+  /** A telescope for a coin. A child on a box has it, somebody shows them where to look, and somebody waits for their turn. */
+  const telescope = (g: Pen) => {
+    line(g, iron, 1.8, "M0 0 V-19");
+    fill(g, iron, "M-4 1 Q-3 -2.6 -1 -3 h2 Q3 -2.6 4 1 z M-2.6 -19 h5.2 v-3 h-5.2 z");
+    at(g, 0, -24.4, -0.26, 1, () => {
+      fill(g, tone(light ? 0.86 : 0.78, gold), "M-8.6 -1.9 H6 V1.9 H-8.6 z M6 -2.8 H12.4 V2.8 H6 z");
+      line(g, pick("rgba(90,60,20,.5)", "rgba(40,30,20,.6)"), 0.7, "M-4 -1.9 V1.9 M2 -1.9 V1.9 M6 -2.8 V2.8");
+    });
+    fill(g, wood, "M-19 -7.4 h11.6 V1 h-11.6 z");
+    line(g, woodDark, 0.7, "M-19 -7.4 h11.6 M-19 -3.4 h11.6");
+    somebody(g, -13, -7.4, 19, { coat: rose, legs: trousers, hat: "bobble", hatInk: gold, scarf: blue }, { near: 0.92, far: 0.9, lean: 0.02 });
+    somebody(g, -29, 0, 30, { coat: blue, legs: trousers, hat: "top", hatInk: [72, 78, 108], scarf: gold }, { near: 1.34, far: 1.34 });
+    somebody(g, -46, 0, 28, { coat: gold, hair: [120, 74, 44], hat: "bun", skirt: true, scarf: rose }, { near: 0.2, far: 0.1 });
+  };
+  /** A gull on a bollard that has found a paper hat. */
+  const gull = (g: Pen) => {
+    fill(g, iron, "M-3.2 1 V-8 h6.4 V1 z M-4.8 -7.6 q0 -4 4.8 -4 q4.8 0 4.8 4 z");
+    line(g, pick("#b79a72", "#9a8468"), 1.2, "M-3.6 -4.8 h7.2 M-3.6 -3.2 h7.2");
+    line(g, pick("#d98a3a", "#e6a458"), 0.7, "M-.8 -11.4 V-14 M1 -11.4 V-14");
+    const [white, wing] = [pick("#fbfaf6", "#d5dbe8"), pick("#8f9cb4", "#7f8cab")];
+    fill(g, white, "M7.6 -17.4 C4 -13.2 -3.6 -12.6 -5.2 -16.4 C-6 -18.4 -5.6 -20 -5.4 -21.6 C-5.2 -25.6 .4 -25.8 .4 -21.8 C.6 -19.8 4 -19 7.6 -17.4 Z");
+    fill(g, wing, "M10.4 -16.8 C5 -14.2 .4 -14.6 -1.2 -17.4 C.6 -19.8 6 -18.8 10.4 -16.8 Z");
+    fill(g, pick("#e0a040", "#ecb45c"), "M-5 -22.6 L-9 -21.4 L-5 -20.8 Z");
+    line(g, "#2c3044", 0.9, "M-3.6 -22.6 h.1");
+    at(g, -2.4, -24.6, -0.14, 1, () => hat(g, 7.4));
+  };
+  /** Somebody plays the accordion on a crate, and it is not quite the right tune. */
+  const player = (g: Pen) => {
+    fill(g, wood, "M-9 -9 h12 V1 h-12 z");
+    line(g, woodDark, 0.7, "M-9 -9 h12 M-9 -4 h12");
+    somebody(g, -2, 0, 30, { coat: [88, 128, 118], legs: trousers, hat: "cap", hatInk: rose, scarf: gold }, { sits: true, near: 0.72, far: 0.62 });
+    at(g, 5.6, -16.6, 0.12, 1, () => {
+      fill(g, tone(light ? 0.88 : 0.8, rose), "M-3.6 -4.6 h3 v9 h-3 z M5 -4.6 h3 v9 h-3 z");
+      fill(g, pick("#f3ead8", "#d8d2c4"), "M-.6 -4 L.4 -3.4 L1.4 -4 L2.4 -3.4 L3.4 -4 L5 -3.6 V3.6 L3.4 4 L2.4 3.4 L1.4 4 L.4 3.4 L-.6 4 Z");
+      line(g, "rgba(60,40,50,.6)", 0.5, "M.4 -3.4 V3.4 M1.4 -4 V4 M2.4 -3.4 V3.4 M3.4 -4 V4");
+    });
+  };
+
+  return { sparks, telescope, gull, player, pair, child, lampPost, bunting, rockets, popper, hat, iron, wood, woodDark, table, clock };
 }

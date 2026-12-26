@@ -34,9 +34,13 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
    The large card of a series shows only the last 220 of them, and the first 50 of those are thin. A phone and a tablet show the picture as a
    strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
-   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds. `paint.ts` has its brushes, `folk.ts` its people and where their
-   hands are (`handOf`), `props.ts` what every theme needs (cords with lamps, windows, snow, a cat asleep), and a theme its own colours and
-   small things (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds, so second 0 shows it at its best.
+   **It is simple:** the page is the sky, and before it stand one thing and somebody who is with it, with one small movement and a tiny moment
+   every twenty seconds. No words, one warm light, no glow by day, one side quite empty. It says what its page is
+   for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
+   five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
+   all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with

@@ -34,9 +34,13 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    (`vista.ts`): it runs on to the left as far as there is room, what matters is on its last 280 px, the ground is at y 0 and it is 122 high.
    The large card of a series shows only the last 220 of them, and the first 50 of those are thin. A phone and a tablet show the picture as a
    strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
-   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds. `paint.ts` has its brushes, `folk.ts` its people and where their
-   hands are (`handOf`), `props.ts` what every theme needs (cords with lamps, windows, snow, a cat asleep), and a theme its own colours and
-   small things (`christmas/pages/brush.ts`). No two pages show the same thing, and somebody is always doing something. A theme that has them is in
+   minute (`PICTURE_LOOP`), and most readers see only the first ten seconds, so second 0 shows it at its best.
+   **It is simple:** the page is the sky, and before it stand one thing and somebody who is with it, with one small movement and a tiny moment
+   every twenty seconds. No words, one warm light, no glow by day, one side quite empty. It says what its page is
+   for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
+   five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
+   all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
@@ -65,7 +69,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath with red berries
 - **Articles:** A bookshop in the snow beside the title
-- **Other pages:** Each a picture that moves: a house that is a calendar, star singers, the toy workshop, a knot of lights, under the tree, the market, a gingerbread town, a slope for beginners, a bakery of letters, the fireside, the great tree, the post at the pole, the stables
+- **Other pages:** Each a small picture that moves: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
 - **Search:** A fox asleep on its edge, a snowy field in the cards
 - **Section lines:** A toy railway that runs beside their names
@@ -90,13 +94,14 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
+- **Other pages:** Each a small picture that moves: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light
 - **Progress line:** A sparkler burns along it, and fireworks end it
-- **Search:** Two people on a bench, the harbour in the cards
+- **Search:** Two people on a bench; in the cards the harbour, an accordion player and a gull in a paper hat
 - **Section lines:** The minutes to midnight, up to a clock
 - **Line beside a series:** A paper ribbon, with a rosette at each part read
 - **Finished post:** A paper rosette that gets its ribbons
 - **Error pages:** The quay on the morning after, and a board with bulbs round it
-- **Footer:** Lit houses, a couple on a bench, and the odd rocket
+- **Footer:** Lit houses, a telescope with a child at it, and the odd rocket
 - **In the margins:** Confetti comes down
 - **Logo and tab:** A party hat on your picture, fireworks on the tab and on the logo, which is blue, gold and rose
 - **Menu colours:** Articles in midnight blue, Series in gold, Wiki in rose, Explore in teal
@@ -616,9 +621,9 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 
 - `corner`: Only what grows in from the edge of a page or spins a web there has a place over the headline. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
-- `place`: It has one scene for a title, beside that of Articles. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
+- `place`: It has one scene for a title, beside that of Articles. (Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
