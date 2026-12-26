@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asItComes, isOn, layoutOff, placesOf, placesOff, switchPart } from "./themeChoices";
+import { asItComes, isIdle, isOn, layoutOff, placesOf, placesOff, switchPart } from "./themeChoices";
 import { ownOf, setOption } from "./themeOptions";
 
 describe("the switches of a theme's parts", () => {
@@ -24,6 +24,13 @@ describe("the switches of a theme's parts", () => {
     expect(off).toEqual({ christmas: { parts: { footer: false }, own: {} } });
     expect(isOn(off, "winter", "footer")).toBe(true);
     expect(switchPart(off, "christmas", "footer", true)).toEqual({});
+  });
+
+  it("do nothing once all they are part of is off: dawn and dusk are on Home and in the pictures of the other pages", () => {
+    const withoutHome = switchPart({}, "winter", "home", false);
+    expect([isIdle({}, "winter", "dusk"), isIdle(withoutHome, "winter", "hidden"), isIdle(withoutHome, "winter", "dusk")]).toEqual([false, true, false]);
+    expect(isIdle(switchPart(withoutHome, "winter", "places", false), "winter", "dusk")).toBe(true);
+    expect(isIdle(switchPart({}, "autumn", "home", false), "autumn", "dusk")).toBe(true);
   });
 
   it("name to the stylesheet only what the page itself makes ready for", () => {

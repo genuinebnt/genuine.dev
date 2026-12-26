@@ -68,9 +68,10 @@ check("two small controls claiming the same touch area", seen("hit-area-overlap"
 check("text touching the edge of its box", seen("tight-padding", "card"));
 check("blocks almost on one left edge", seen("misaligned", "stack"));
 check("one gap far bigger than the rest", layoutBugs.some((finding) => finding.detector === "loose-gap" && finding.evidence.gap >= 60), JSON.stringify(layoutBugs.filter((f) => f.detector === "loose-gap").map((f) => f.message)));
+check("the same drawing of a theme twice at one place", seen("drawn-twice", "fest-piece", "error"));
 check("a tall box with a short content", layoutBugs.some((finding) => finding.detector === "empty-band" && finding.selector.includes("hollow")));
 const layoutClean = await runTouch(fixture("layout-clean.html"), 390);
-const layoutKinds = ["overlap", "hit-area-overlap", "tight-padding", "misaligned", "loose-gap", "empty-band"];
+const layoutKinds = ["overlap", "hit-area-overlap", "tight-padding", "misaligned", "loose-gap", "empty-band", "drawn-twice"];
 check("a well laid out page raises no layout finding", !layoutClean.some((finding) => layoutKinds.includes(finding.detector)), JSON.stringify(layoutClean.filter((finding) => layoutKinds.includes(finding.detector)).map((f) => `${f.detector}: ${f.selector}`)));
 // The shapes reported from screenshots (docs/UI-GUIDELINES.md): each must be caught again, on a desktop window.
 const reported = await run(fixture("reported-bugs.html"), 1440);

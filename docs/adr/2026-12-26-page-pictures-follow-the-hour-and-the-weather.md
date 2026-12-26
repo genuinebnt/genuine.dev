@@ -14,7 +14,7 @@ Only Home had a dawn and a dusk, and only the scene over All articles had snow o
 - A picture can keep it out: `nothingFalls` is `true` inside a house, or a path round what is under a roof. `hasNoSky` is for places under the ground and behind the screens, and they have neither.
 - What falls lies in the picture's own coordinates. So it thins out at the ends with the ground, takes the colour of the evening, is as large as the picture is, and is back where it began when the picture's minute is over. It begins at the top of a large card, and elsewhere no higher than the title's own row. Snow has depth: what is far away is small, slow and pale.
 - At noon in the light look and at midnight in the dark one the low sky is not drawn at all, and the pictures are what they were.
-- For now a page shows its picture at noon or at midnight, as before (`plainHour` in `Festival.tsx`): the owner has seen dawn and dusk on a sample page and has not decided. With a yes the page follows the clock like Home, and the same switch, "Dawn and dusk", turns it off.
+- The page follows the clock like Home, and the same switch, "Dawn and dusk", turns it off. It works as long as Home's scene or the pictures of the other pages are on.
 
 ## Why
 Drawing a dawn and the snow into every picture was rejected: it is the same work three hundred times, each a little different, and a lamp forgotten in one of them would burn at noon. `withFalling`, which the scenes use, was not taken for the pictures: it lays its flakes over the finished drawing, so they would end in a hard edge beside the words, stay white in the evening and lie on every face.

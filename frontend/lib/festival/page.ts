@@ -246,8 +246,8 @@ function find(all: [PartKind, string | HTMLElement[]][], off: ReadonlySet<Place>
       const room = rooms.get(element)?.room ?? null;
       const row = kind === "lead" ? rowOf(element, place) : null;
       return { kind, element, page, index, share, fresh, rows, room, row, place, over: kind === "card" ? overCard(element) : "", isBlock: kind === "card" && element.closest(READ) !== null, isCalm: kind === "card" && !off.has("calm") && element.closest(CALM) !== null, margin: kind === "bar" && main && element.matches(AT_FOOT) ? marginsOf(main).right : null, roomOver: () => roomOver(element), isEmpty: emptiness(element, CONTROLS), isClearOver: (area: Area) => !taken.has(element) && !element.matches(TAKEN) && isClearOver(element, area), isBare: emptiness(element, `${CONTROLS}, ${DRAWN}`), box: { x: 0, y: 0, w: Math.round(w), h: Math.round(h), r } };
-    // A card that is a phone page's title has the strip on its edge.
-    }).filter(({ element, box }) => !(kind === "card" && rooms.get(element)?.room.isStrip) && !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
+    // A card with the picture in it, or with a phone's strip on its edge, has nothing else on that edge. No part is there twice, as a card and as a place.
+    }).filter(({ element, box }) => !(kind === "card" && rooms.get(element)) && !(onPhone && element.matches(UNDER_TABS)) && (box.w > 20 || kind === "mark" || kind === "key") && (box.h > 3 || kind === "rule" || kind === "strip") && element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && (!LAIN_ON.has(kind) || hasEdge(getComputedStyle(element)))),
   );
 }
 

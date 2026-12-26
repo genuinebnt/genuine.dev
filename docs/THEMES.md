@@ -40,8 +40,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
    five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
    all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
-   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It can have a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
-   behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. For now every page shows it at noon or at midnight. A place without a sky says `hasNoSky`. **What
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It has a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
+   behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. A place without a sky says `hasNoSky`. **What
    comes down in a theme comes down in it too**: snow, petals, leaves (`falls` of the theme, `comingDown.ts`). A picture inside a house says
    `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
@@ -66,7 +66,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Snowy village, a window lit for each post read
 - **Over the days:** One more ball on the big tree every day, and parcels at the end
 - **Hidden on Home:** A snowman somebody has only begun
-- **Dawn and dusk:** The windows come on one by one, and the tree last
+- **Dawn and dusk:** The windows come on one by one, and the tree last. On other pages the sky and the lamps change too
 - **Cards and buttons:** Snow that slides off when you point at it, and a parcel, a robin or a lantern on top
 - **Blocks in articles:** Snow on code, charts and callouts, with a lantern, a small fir or a nutcracker
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
@@ -92,7 +92,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A harbour with fireworks, a lit boat for each post read
 - **Over the days:** The new year goes up on a hotel’s roof, one figure a day, and gets its colours when it begins
 - **Hidden on Home:** A bottle with a letter in it
-- **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats
+- **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats. On other pages the sky and the lamps change too
 - **Cards and buttons:** Confetti that jumps when you point at it, and a calendar, a clock or rockets on top
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
 - **Progress ring:** A clock; its marks light up as you read
@@ -117,7 +117,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A frozen lake; posts read light a way onto the ice, then the rink
 - **Over the days:** Somebody builds an igloo, one row of blocks at a time
 - **Hidden on Home:** Something small asleep in the snow
-- **Dawn and dusk:** The ice lanterns come on one by one along the way, and the igloo lights up
+- **Dawn and dusk:** The ice lanterns come on one by one along the way, and the igloo lights up. On other pages the sky and the lamps change too
 - **Cards and buttons:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Blocks in articles:** Ice along the top, with a lantern, a hare or a sledge on it
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
@@ -601,7 +601,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Streets to the horizon and a cat of light as high as forty floors; each post read lights more homes
 - **Over the days:** Somebody builds a rocket on the roof, a piece a week, until it flies
 - **Hidden on Home:** A dark window with a cursor blinking in it
-- **Dawn and dusk:** The towers light up floor by floor, then the streets between them
+- **Dawn and dusk:** The towers light up floor by floor, then the streets between them. On other pages the sky and the lamps change too
 - **Cards and buttons:** Every page has its own: a cat on the cooling fans, a rocket, lanterns, a netrunner, a hen, a frog; they wake when you point
 - **Blocks in articles:** A pipe round the corner of code and callouts, with something that belongs to the page on top
 - **Progress ring:** The ring of a space station; its windows light up as you read

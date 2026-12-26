@@ -523,6 +523,14 @@ export function detectInPage({ tapTargetPx, touchMaxWidth }) {
     }
   }
 
+  // A theme's drawings: the same one twice at one place looks right, but each more takes its share of every frame, and its faint edges add up.
+  const pieces = all.filter((element) => element.matches(".fest-piece"));
+  const pictureOf = kept((piece) => [...piece.querySelectorAll("canvas")].map((canvas) => canvas.toDataURL()).join());
+  pieces.forEach((piece, at) => {
+    const isOver = (other) => other.parentElement === piece.parentElement && other.style.cssText === piece.style.cssText;
+    if (pieces.slice(0, at).some((other) => isOver(other) && pictureOf(piece) && pictureOf(other) === pictureOf(piece))) add("drawn-twice", "error", piece, "The same drawing is at this place already");
+  });
+
   // Sticky columns: content in a neighbouring column that reaches into a sticky rail will slide under or over it.
   for (const rail of drawn) {
     // A toolbar that follows its own block is meant to lie over that block's corner, and what only stays put in a strip that

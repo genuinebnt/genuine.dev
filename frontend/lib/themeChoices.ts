@@ -37,8 +37,8 @@ export const placesOf = (outfit: Outfit) => PLACE_NAMES.filter((place) => (place
 /** Taken out by the owner (24 Dec 2026), and kept as a drawing to switch on. */
 const OFF_AT_FIRST: readonly Place[] = ["beside"];
 const comesOn = (place: Place) => !OFF_AT_FIRST.includes(place);
-/** What is part of Home's scene and goes with it. */
-export const IN_SCENE: readonly Place[] = ["story", "hidden", "dusk"];
+/** What has no place of its own but is part of others. */
+const PART_OF: Partial<Record<Place, readonly Place[]>> = { story: ["home"], hidden: ["home"], dusk: ["home", "places"] };
 
 /** What the owner set differently from how a theme comes. */
 export type ThemeChoices = { parts: Partial<Record<Place, boolean>>; own: OwnChoices };
@@ -49,6 +49,8 @@ const NOTHING_SET: ThemeChoices = { parts: {}, own: {} };
 export const choicesOf = (themes: Themes, outfit: Outfit): ThemeChoices => themes[outfit] ?? NOTHING_SET;
 /** Whether the switch of a part is on. */
 export const isOn = (themes: Themes, outfit: Outfit, place: Place) => placesOf(outfit).includes(place) && (choicesOf(themes, outfit).parts[place] ?? comesOn(place));
+/** Whether a switch does nothing, because all that it would be part of is off. */
+export const isIdle = (themes: Themes, outfit: Outfit, place: Place) => PART_OF[place]?.every((whole) => !isOn(themes, outfit, whole)) ?? false;
 /** The parts a page has to do without. */
 export const placesOff = (themes: Themes, outfit: Outfit): ReadonlySet<Place> => new Set(PLACE_NAMES.filter((place) => !isOn(themes, outfit, place)));
 

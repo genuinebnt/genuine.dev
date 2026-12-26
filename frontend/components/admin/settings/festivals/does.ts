@@ -515,5 +515,9 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
   },
 };
 
-/** What a theme does at a place. How calm it is is a rule about where, and so the same for all that have the switch. */
-export const doesAt = (outfit: Outfit, place: Place) => (place === "calm" ? "Series list: only the first part. Articles: some blocks. Off: all" : (DOES[outfit][place] ?? ""));
+/** What a theme does at a place. How calm it is is a rule about where, and so the same for all that have the switch. The pictures of the other pages have their dusk all in the same way too. */
+export const doesAt = (outfit: Outfit, place: Place) => {
+  if (place === "calm") return "Series list: only the first part. Articles: some blocks. Off: all";
+  const does = DOES[outfit][place] ?? "";
+  return place === "dusk" && DOES[outfit].places ? `${does}. On other pages the sky and the lamps change too` : does;
+};
