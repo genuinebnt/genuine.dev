@@ -36,10 +36,9 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    strip over the title, a phone only the lower 96 of it; the stylesheet keeps the room (`--fest-strip`). What moves in it is even after a
    minute (`PICTURE_LOOP`), and most readers see only the first ten seconds, so second 0 shows it at its best.
    **It is simple:** the page is the sky, and before it stand one thing and somebody who is with it, with one small movement and a tiny moment
-   every twenty seconds. No words, one warm light, no glow by day, one side quite empty. A page is about the same thing in every theme: five
-   in a row (Series), one step after another (a single series), a reader (Wiki), things on a line (Graph), something half hidden (Discover),
-   four places (Topics), one of them (a single topic), a small wonder (TIL), A B C in what the theme is made of (Glossary), a warm place with
-   one seat free (Guestbook), something mended (Changelog), the post (Follow), something that breathes or glows (Status). `small.ts` has what
+   every twenty seconds. No words, one warm light, no glow by day, one side quite empty. It says what its page is
+   for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
+   five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
    all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
    (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
