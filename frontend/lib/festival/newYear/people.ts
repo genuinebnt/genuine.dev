@@ -198,7 +198,7 @@ export function people(look: Look) {
     fill(g, wood, "M-19 -7.4 h11.6 V1 h-11.6 z");
     line(g, woodDark, 0.7, "M-19 -7.4 h11.6 M-19 -3.4 h11.6");
     somebody(g, -13, -7.4, 19, { coat: rose, legs: trousers, hat: "bobble", hatInk: gold, scarf: blue }, { near: 0.92, far: 0.9, lean: 0.02 });
-    somebody(g, -29, 0, 30, { coat: blue, legs: trousers, hat: "top", hatInk: [72, 78, 108], scarf: gold }, { near: 1.34, far: 0.1 });
+    somebody(g, -29, 0, 30, { coat: blue, legs: trousers, hat: "top", hatInk: [72, 78, 108], scarf: gold }, { near: 1.34, far: 1.34 });
     somebody(g, -46, 0, 28, { coat: gold, hair: [120, 74, 44], hat: "bun", skirt: true, scarf: rose }, { near: 0.2, far: 0.1 });
   };
   /** A gull on a bollard that has found a paper hat. */
