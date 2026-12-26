@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -14,6 +14,7 @@ import { birds } from "./birds";
 import { valentineInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { lights } from "./lights";
+import { valentinePages } from "./pages";
 import { park } from "./park";
 import { roses } from "./roses";
 import { valentineStrip } from "./strip";
@@ -408,4 +409,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: "02-14", avatarMargin: "0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
-export const valentine: Theme = { make, pages: ONE_SCENE };
+export const valentine: Theme = { make, pages: valentinePages };

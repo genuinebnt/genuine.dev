@@ -143,11 +143,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A dragon over a palace by a lake; a lantern for each post read
 - **Over the days:** One more lantern a day between the roofs, until the Lantern Festival
 - **Hidden on Home:** Something golden in the lake
-- **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water
+- **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water. On other pages the sky and the lamps change too
 - **Cards and buttons:** Gilt corners and petals, and a lion’s head, a rabbit lantern or dumplings on top
 - **Blocks in articles:** Gilt corners and petals, with a drum, red envelopes or a lion’s head
 - **Progress ring:** Red lacquer and gilt, with a plum twig
 - **Articles:** A dragon dance in front of an old town
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and plum petals in the air: firecrackers and a child behind its mother’s coat, dumplings and a crooked one, the goat, the monkey and the rooster on a raft, a bowl that gets fuller and fuller, the lion dance, a box of sweets without the good ones, the fish that is not eaten up, a shadow theatre, a cat and the wet ink, an envelope that goes to and fro, a couplet a little higher on the left, the train home, the shoes at the door
 - **Progress line:** A small dragon flies along a red cord to a lantern
 - **Search:** A dragon over its edge, the old town in the cards
 - **Section lines:** A red cord with knots
@@ -167,11 +168,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Two swans; a water lily opens for each post read
 - **Over the days:** The swans have a nest, and then cygnets
 - **Hidden on Home:** One bud on the bough that is still closed
-- **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily
+- **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily. On other pages the sky and the lamps change too
 - **Cards and buttons:** Petals, and a rose, two cups or a pair of birds on top; a letter looks out
 - **Blocks in articles:** Rose petals, with a box of chocolates, two birds or a jar of hearts
 - **Progress ring:** A wreath of roses
 - **Articles:** A flower cart and a letter box beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and petals in the air: the same roses twice at the bus stop, a penguin with the finest pebble, old letters, a bridge full of locks, a card from nobody knows whom, a dachshund that buys the last rose, one umbrella for two, otters paw in paw, a woodpecker with a heart in the moss, a paper heart with too much glue, three pictures of the same two, tulips at the door, a tired dance
 - **Progress line:** A paper plane flies to a heart
 - **Search:** Birds by the letter box, a garden in the cards
 - **Section lines:** A sewn thread
@@ -627,7 +629,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
-- `place`: It has one scene for a title, beside that of Articles. (Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `place`: It has one scene for a title, beside that of Articles. (Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
 - `falls`: Nothing comes down in all of its places. Where something does, it belongs to that one picture. (Easter, Night sky, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)

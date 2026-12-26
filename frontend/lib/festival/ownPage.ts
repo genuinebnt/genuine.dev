@@ -11,11 +11,11 @@ import { vistaIn, type Frame, type Vista } from "./vista";
 export type MakeForPage = (look: Look, moving: boolean) => Costume;
 
 /** A page's own picture beside its title, for the place it has there: at the reader's hour, and with what comes down in this theme. */
-const pictureOf = (look: Look, moving: boolean, { beside, nothingFalls, hasNoSky }: OwnPage, falls: Falling | null, frame: Frame): Vista => {
+const pictureOf = (look: Look, moving: boolean, { beside, nothingFalls, isInside, hasNoSky }: OwnPage, falls: Falling | null, frame: Frame): Vista => {
   if (hasNoSky) return beside;
   // Without motion nothing may hang in the air.
-  const isDry = !moving || !falls || nothingFalls === true;
-  return inLowSun(look, isDry ? beside : withWhatFalls(beside, falls, frame, nothingFalls), frame);
+  const isDry = !moving || !falls || isInside || nothingFalls === true;
+  return inLowSun(look, isDry ? beside : withWhatFalls(beside, falls, frame, nothingFalls), frame, isInside);
 };
 
 /**

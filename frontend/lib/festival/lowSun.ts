@@ -1,12 +1,14 @@
 import { glow, type Look, type Pen, type Rgb } from "./look";
 import { mix } from "./paint";
 import { EVENING_LAMP, airOf } from "./twilight";
-import { AIR, RIGHT, type Frame, type Vista } from "./vista";
+import { RIGHT, type Frame, type Vista } from "./vista";
 
 /** How high the low sky reaches. */
 const REACHES = 98;
 /** Over how much of it it thins out at its right end, where what lies far away does too, and at the left of a narrow place: so much, or that share of a narrow one. */
 const END = { wide: 170, share: 0.34 };
+/** Beside a title on a wide page it begins no sooner than what lies far away, or an orange patch would stand there alone. */
+const BEGINS = { from: -345, thins: 215 };
 /** How it thins out, from its end inwards: slowly at first, or it looks like a box. */
 const THINNING = [[0, 0], [0.3, 0.12], [0.65, 0.62], [1, 1]] as const;
 /** How strong the low sky is, and how much whatever stands before it takes of the shade or of the sky's own colour: as much whether it moves or not, for one animal may be both. */
@@ -15,6 +17,8 @@ const STRENGTH = { day: { sky: 0.66, shade: 0.12 }, night: { sky: 0.72, shade: 0
 const SHADE: Rgb = [92, 84, 140];
 /** What lies far away takes this colour before a low sky, by day and by night. */
 const BEFORE_IT: { day: Rgb; night: Rgb } = { day: [150, 92, 120], night: [74, 66, 118] };
+/** The same sky in a small window, where all of it has to be seen. */
+const IN_A_WINDOW = [[0, 0.5, "top"], [0.45, 0.8, "middle"], [0.86, 1, "low"], [1, 1, "low"]] as const;
 /** Higher than any picture is painted. */
 const HEADROOM = 140;
 /** In the light look a lamp sheds no further than this: a larger spot of light would be taken for a sun. */
@@ -39,9 +43,10 @@ const underPen = (g: Pen, lamps: readonly Lamp[]): Lamp[] => {
 
 /**
  * A picture beside a title at dawn or at dusk: a low sky behind all of it, thinner and thinner upwards and towards the words, and everything
- * that stands before it a little in its shade, but for what a lamp shines on. The sun itself is never seen. At any other hour it is the picture as it is.
+ * that stands before it a little in its shade, but for what a lamp shines on. The sun itself is never seen. A room has the shade and no sky, for that is in its
+ * window. At any other hour it is the picture as it is.
  */
-export function inLowSun(look: Look, { view, moves }: Vista, { isStrip }: Frame): Vista {
+export function inLowSun(look: Look, { view, moves }: Vista, { isStrip }: Frame, isInside = false): Vista {
   const { hour, light } = look;
   if (!hour.warm) return { view, moves };
   const { top, middle, low } = airOf(look);
@@ -74,7 +79,7 @@ export function inLowSun(look: Look, { view, moves }: Vista, { isStrip }: Frame)
     g.fillRect(0, 0, wide, REACHES);
     if (isStrip) return sheet;
     const end = Math.min(END.wide, wide * END.share) / wide;
-    const begin = from > AIR.from ? end : AIR.thins / wide;
+    const begin = from > BEGINS.from ? end : BEGINS.thins / wide;
     const along = g.createLinearGradient(0, 0, wide, 0);
     for (const [at, alpha] of THINNING) for (const place of [begin * at, 1 - end * at]) along.addColorStop(place, `rgba(0,0,0,${alpha})`);
     g.globalCompositeOperation = "destination-in";
@@ -87,14 +92,26 @@ export function inLowSun(look: Look, { view, moves }: Vista, { isStrip }: Frame)
   return {
     view: (g, from) => {
       standing = shaded(g, from, [], () => view(g, from));
+      if (isInside) return;
       g.save();
       g.globalCompositeOperation = "destination-over";
-      const begins = isStrip ? from : Math.max(AIR.from, from);
+      const begins = isStrip ? from : Math.max(BEGINS.from, from);
       g.drawImage(lowSky(begins), begins, 1 - REACHES);
       g.restore();
     },
     moves: moves && ((g, t, from) => void shaded(g, from, standing, () => moves(g, t, from))),
   };
+}
+
+/** At dawn and at dusk the low sky in the window of a room: over its glass, from the upper edge of the window down to its sill. */
+export function skyInWindow(look: Look, g: Pen, glass: string, [upper, sill]: readonly [number, number]) {
+  const { hour, light } = look;
+  if (!hour.warm) return;
+  const air = airOf(look);
+  const down = g.createLinearGradient(0, upper, 0, sill);
+  for (const [at, alpha, ink] of IN_A_WINDOW) down.addColorStop(at, `rgba(${air[ink]},${alpha * STRENGTH[light ? "day" : "night"].sky * hour.warm})`);
+  g.fillStyle = down;
+  g.fill(new Path2D(glass));
 }
 
 /** What lies far away is darker before a low sky than under a high one, and takes its colour. */

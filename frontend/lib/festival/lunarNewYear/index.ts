@@ -1,4 +1,4 @@
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, type Costume, type Drawing, type Footer, type MakeCostume, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
@@ -10,6 +10,7 @@ import { lunarNewYearAlive } from "./alive";
 import { court } from "./court";
 import { courtyard } from "./courtyard";
 import { lanterns } from "./lantern";
+import { lunarNewYearPages } from "./pages";
 import { pieces } from "./pieces";
 import { plum } from "./plum";
 import { tools } from "./tools";
@@ -121,4 +122,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.moon, avatarMargin: "0 4px 0 12px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
-export const lunarNewYear: Theme = { make, pages: ONE_SCENE };
+export const lunarNewYear: Theme = { make, pages: lunarNewYearPages };

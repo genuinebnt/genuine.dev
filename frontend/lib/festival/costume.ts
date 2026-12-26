@@ -235,6 +235,8 @@ export type OwnPage = {
   beside: Vista;
   /** What comes down in the theme's other pictures stays out of this one, for it is inside a house or about one single flake; or only out of a part of it, a path round what is under a roof. */
   nothingFalls?: true | string;
+  /** It is inside a house. Nothing comes down in it, and the low sky of dawn and dusk is in its window and nowhere else (`skyInWindow`). */
+  isInside?: true;
   /** It is under the ground or behind the screens. There is no sky at dawn and at dusk, and only its lamps tell the hour. */
   hasNoSky?: true;
   onPage?: OnPage;

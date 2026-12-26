@@ -10,8 +10,10 @@ html[data-festival="winter"]:not([data-festival-off~="logo"]) { --mark-a: light-
 html[data-festival="winter"]:not([data-festival-off~="places"]) { --fest-strip: 92px; }
 html[data-festival="lunar_new_year"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#c0272d, #ec5a52); --area-series: light-dark(#c08600, #ecc05e); --area-wiki: light-dark(#1f7a63, #58b596); --area-explore: light-dark(#7a4a8c, #c39ad6); }
 html[data-festival="lunar_new_year"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#c0272d, #ec5a52); --mark-b: light-dark(#c08600, #ecc05e); --mark-c: light-dark(#1f7a63, #58b596); }
+html[data-festival="lunar_new_year"]:not([data-festival-off~="places"]) { --fest-strip: 92px; }
 html[data-festival="valentine"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#b9253c, #ec6579); --area-series: light-dark(#d65f88, #f7a8bc); --area-wiki: light-dark(#7a4492, #b68ade); --area-explore: light-dark(#b0703a, #e3b873); }
 html[data-festival="valentine"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#b9253c, #ec6579); --mark-b: light-dark(#d65f88, #f7a8bc); --mark-c: light-dark(#7a4492, #b68ade); }
+html[data-festival="valentine"]:not([data-festival-off~="places"]) { --fest-strip: 92px; }
 html[data-festival="spring"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#cf4f80, #f59cbc); --area-series: light-dark(#578538, #9cc877); --area-wiki: light-dark(#8558b8, #bd98f0); --area-explore: light-dark(#2a86b4, #7cc8ec); }
 html[data-festival="spring"]:not([data-festival-off~="logo"]) { --mark-a: light-dark(#cf4f80, #f59cbc); --mark-b: light-dark(#578538, #9cc877); --mark-c: light-dark(#8558b8, #bd98f0); }
 html[data-festival="easter"]:not([data-festival-off~="menu"]) { --area-writing: light-dark(#3f78b8, #8fbbeb); --area-series: light-dark(#b78a00, #f4d65e); --area-wiki: light-dark(#c65b8c, #f0a0c2); --area-explore: light-dark(#4f8a34, #8fce86); }

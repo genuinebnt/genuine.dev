@@ -27,6 +27,8 @@ const OTHER_THINGS_ON_EVERY_PAGE: readonly Outfit[] = ["megacity"];
 const FRONTEND = path.resolve(__dirname, "../..");
 /** Under the ground and behind the screens there is no sky. */
 const WITHOUT_A_SKY: Partial<Record<Outfit, SitePage[]>> = { megacity: ["graph", "til"] };
+/** Rooms without a window: at dusk they are darker and their lamps burn, but dawn is no different. */
+const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"] };
 /** The room beside a title on a wide page. */
 const BESIDE_TITLE = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
 /** What a phone shows of the scene's sheet begins here. */
@@ -184,7 +186,11 @@ describe.each(THEMES)("the theme %s", (theme) => {
     const make = await loadCostume(theme, page);
     for (const light of [true, false]) {
       const picture = (now: Date) => drawnFor(make(wornAt(light, hourAt(now, light)), false).parts.place)!({ ...partOf("place", 0), page, room: BESIDE_TITLE })!;
-      if (!WITHOUT_A_SKY[theme]?.includes(page)) expect(allDiffer([DUSK, DAWN, light ? NOON : MIDNIGHT].map((now) => notesFrom((g) => picture(now).still!(g))))).toBe(true);
+      const hours = [DUSK, ...(WITHOUT_A_WINDOW[theme]?.includes(page) ? [] : [DAWN]), light ? NOON : MIDNIGHT];
+      if (!WITHOUT_A_SKY[theme]?.includes(page)) expect(allDiffer(hours.map((now) => {
+        const { still, move } = picture(now);
+        return notesFrom((g) => { still!(g); move?.(g, 0); });
+      }))).toBe(true);
       const { move, loop } = picture(light ? NOON : MIDNIGHT);
       expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * loop!))))).toBe(true);
     }
