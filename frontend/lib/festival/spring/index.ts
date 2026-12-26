@@ -1,6 +1,6 @@
 import { ownOf } from "../../themeOptions";
 import { HOW_MANY } from "../amount";
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { cherry } from "../cherry";
@@ -16,6 +16,7 @@ import { garden } from "./garden";
 import { flowerLine } from "./flowerLine";
 import { springInks } from "./inks";
 import { keepsakes } from "./keepsakes";
+import { springPages } from "./pages";
 import { stream } from "./stream";
 import { springStrip } from "./strip";
 import { tools } from "./tools";
@@ -308,4 +309,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.season, avatarMargin: "0 4px 0 10px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
-export const spring: Theme = { make, pages: ONE_SCENE };
+export const spring: Theme = { make, pages: springPages };

@@ -1,0 +1,3 @@
+## A picture of its own beside every title in Spring, at Easter, under the Night sky, in Autumn and at Halloween
+- Five more themes have thirteen small moving pictures now, one for each page that has a title, drawn like those of Chinese New Year and Valentine: people, animals, things and places mixed, one small story each, and a quiet place far away behind it. Spring stays all in Japan, and at Halloween there are bats and no cats. The scenes over All articles, on Home and everything small stay as they were.
+- Blossoms, leaves and stars belong to the pictures that are outdoors; a room keeps the weather out and shows the evening only in its window. All of them have a dawn and a dusk.

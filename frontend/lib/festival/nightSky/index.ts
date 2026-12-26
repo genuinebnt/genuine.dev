@@ -1,5 +1,5 @@
 import { ownOf } from "../../themeOptions";
-import { CLEAR_CORNER, NO_DAY, NOTHING_FALLS, ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, NOTHING_FALLS, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { SCENE } from "../backdrop";
 import { TAU, seeded, type Pen } from "../look";
@@ -13,6 +13,7 @@ import { camp } from "./camp";
 import { standing } from "./hilltop";
 import { nightInks } from "./inks";
 import { keepsakes } from "./keepsakes";
+import { nightSkyPages } from "./pages";
 import { nightScene } from "./sky";
 import { FIGURES, stars } from "./stars";
 import { nightSkyStrip } from "./strip";
@@ -443,4 +444,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: NO_DAY.stars, avatarMargin: "0 15px 0 9px", scene, corner: CLEAR_CORNER, parts, footer, air, falls: NOTHING_FALLS, ...alive };
 };
 
-export const nightSky: Theme = { make, pages: ONE_SCENE };
+export const nightSky: Theme = { make, pages: nightSkyPages };

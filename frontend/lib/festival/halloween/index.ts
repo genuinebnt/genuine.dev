@@ -1,4 +1,4 @@
-import { ONE_SCENE, PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { PLAIN_NUMBERS, around, edge, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { ownOf } from "../../themeOptions";
 import { SCENE } from "../backdrop";
@@ -15,6 +15,7 @@ import { bats } from "./bats";
 import { halloweenInks } from "./inks";
 import { keepsakes } from "./keepsakes";
 import { moonrise } from "./moonrise";
+import { halloweenPages } from "./pages";
 import { patch as pumpkinPatch } from "./patch";
 import { pumpkins } from "./pumpkin";
 import { railings } from "./railings";
@@ -373,4 +374,4 @@ const make: MakeCostume = (look, moving) => {
   return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, falls, ...alive };
 };
 
-export const halloween: Theme = { make, pages: ONE_SCENE };
+export const halloween: Theme = { make, pages: halloweenPages };
