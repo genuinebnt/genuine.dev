@@ -12,7 +12,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Snow on code, charts and callouts, with a lantern, a small fir or a nutcracker",
     ring: "A wreath with red berries",
     articles: "A bookshop in the snow beside the title",
-    places: "Each a small picture that moves: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable",
+    places: "Each a small picture that moves, in falling snow: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable",
     line: "A sleigh goes along it, past firs and houses, to a small fir",
     search: "A fox asleep on its edge, a snowy field in the cards",
     series: "A toy railway that runs beside their names",
@@ -35,7 +35,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Confetti and streamers, with a party hat, sparklers or a cooler on top",
     ring: "A clock; its marks light up as you read",
     articles: "New Year’s Eve on the quay beside the title",
-    places: "Each a small picture that moves: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light",
+    places: "Each a small picture that moves, in a little confetti: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light",
     line: "A sparkler burns along it, and fireworks end it",
     search: "Two people on a bench; in the cards the harbour, an accordion player and a gull in a paper hat",
     series: "The minutes to midnight, up to a clock",
@@ -58,7 +58,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Ice along the top, with a lantern, a hare or a sledge on it",
     ring: "Ice, with ferns of frost",
     articles: "A fisher and skaters on a frozen lake beside the title",
-    places: "Each a small picture that moves: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den",
+    places: "Each a small picture that moves, in falling snow: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den",
     line: "A skater, with frost growing behind",
     search: "A fox by the birches, the frozen lake in the cards",
     series: "Footprints of whoever went through the snow",
@@ -81,6 +81,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Gilt corners and petals, with a drum, red envelopes or a lion’s head",
     ring: "Red lacquer and gilt, with a plum twig",
     articles: "A dragon dance in front of an old town",
+    places: "Each a small picture that moves, with a quiet place behind it and plum petals in the air: firecrackers and a child behind its mother’s coat, dumplings and a crooked one, the goat, the monkey and the rooster on a raft, a bowl that gets fuller and fuller, the lion dance, a box of sweets without the good ones, the fish that is not eaten up, a shadow theatre, a cat and the wet ink, an envelope that goes to and fro, a couplet a little higher on the left, the train home, the shoes at the door",
     line: "A small dragon flies along a red cord to a lantern",
     search: "A dragon over its edge, the old town in the cards",
     series: "A red cord with knots",
@@ -103,6 +104,7 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
     blocks: "Rose petals, with a box of chocolates, two birds or a jar of hearts",
     ring: "A wreath of roses",
     articles: "A flower cart and a letter box beside the title",
+    places: "Each a small picture that moves, with a quiet place behind it and petals in the air: the same roses twice at the bus stop, a penguin with the finest pebble, old letters, a bridge full of locks, a card from nobody knows whom, a dachshund that buys the last rose, one umbrella for two, otters paw in paw, a woodpecker with a heart in the moss, a paper heart with too much glue, three pictures of the same two, tulips at the door, a tired dance",
     line: "A paper plane flies to a heart",
     search: "Birds by the letter box, a garden in the cards",
     series: "A sewn thread",
@@ -515,5 +517,9 @@ const DOES: Record<Outfit, Record<Exclude<Place, "calm" | "places">, string> & {
   },
 };
 
-/** What a theme does at a place. How calm it is is a rule about where, and so the same for all that have the switch. */
-export const doesAt = (outfit: Outfit, place: Place) => (place === "calm" ? "Series list: only the first part. Articles: some blocks. Off: all" : (DOES[outfit][place] ?? ""));
+/** What a theme does at a place. How calm it is is a rule about where, and so the same for all that have the switch. The pictures of the other pages have their dusk all in the same way too. */
+export const doesAt = (outfit: Outfit, place: Place) => {
+  if (place === "calm") return "Series list: only the first part. Articles: some blocks. Off: all";
+  const does = DOES[outfit][place] ?? "";
+  return place === "dusk" && DOES[outfit].places ? `${does}. On other pages the sky and the lamps change too` : does;
+};

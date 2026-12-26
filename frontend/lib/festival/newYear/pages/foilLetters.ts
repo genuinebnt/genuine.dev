@@ -6,6 +6,8 @@ import { quietQuay } from "./quietQuay";
 
 /** The line down the middle of every letter, whose foot is at 0, 0. */
 const [A, B, C] = ["M-12.6 0 L0 -32 L12.6 0 M-8 -11 H8", "M-9 0 V-32 H1 A7.9 7.9 0 0 1 1 -16.2 H-9 M1 -16.2 H2.6 A8.1 8.1 0 0 1 2.6 0 H-9", "M12.6 -26.4 A14.4 16.4 0 1 0 12.6 -5.8"];
+/** A streamer in the gap of the C would make another letter of it. */
+const IN_THE_C = "M16 -48 H46 V-4 H16 Z";
 const FULL = 11;
 /** The bear blows so often in a minute, and while it takes a breath the C loses a little of it. */
 const BREATHS = 8;
@@ -57,6 +59,7 @@ export const foilLetters: MakeOwnPage = (look) => {
   };
 
   return {
+    nothingFalls: IN_THE_C,
     beside: {
       view: (g) => {
         quay(g, [], [], { lit: [132, 1], end: 1 });

@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, haze, type Pen, type Rgb } from "../../look";
+import { TAU, haze, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { momentOf } from "../../small";
 import { quietSnow, type Fir } from "./quietSnow";
@@ -12,6 +13,7 @@ const [TWITCHES, DOZES] = [[9, 31, 49], [20, 41]] as const;
 export const smallFire: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { white, edge, drift, trees, warm } = quietSnow(look);
+  const { shed } = lamplight(look, warm);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const dark = light ? "#3a2a26" : "#241c1c";
   /** A coat with the fire at its right: by night what looks away from it is nearly dark. */
@@ -86,10 +88,8 @@ export const smallFire: MakeOwnPage = (look) => {
     beside: {
       view: (g) => {
         trees(g, FIRS);
-        if (!light) {
-          glow(g, 0, -18, 78, warm, 0.34);
-          haze(g, 4, 1, 84, 6, 0, `rgb(${warm})`, 0.5);
-        }
+        shed(g, 0, -18, 78, 0.34);
+        if (!light) haze(g, 4, 1, 84, 6, 0, `rgb(${warm})`, 0.5);
         at(g, 36, 1, 0, 1, () => log(g));
         for (const [x, w, h] of [[-66, 26, 5], [104, 26, 6], [-112, 22, 5], [178, 24, 5]] as const) drift(g, x, w, h);
       },

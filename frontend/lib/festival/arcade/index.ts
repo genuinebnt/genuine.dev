@@ -1,6 +1,6 @@
 import { fitIn } from "../adrift";
 import { SCENE } from "../backdrop";
-import { CLEAR_CORNER, NO_DAY, ONE_SCENE, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
+import { CLEAR_CORNER, NO_DAY, NOTHING_FALLS, ONE_SCENE, PLAIN_NUMBERS, around, edge, isTooClose, standingRoom, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts, type Theme } from "../costume";
 import { iconOnMark } from "../icon";
 import { TAU, seeded, type Box, type Pen } from "../look";
 import { worldTools } from "../worldTools";
@@ -290,7 +290,7 @@ const make: MakeCostume = (look, moving) => {
     }
   };
 
-  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  return { period: PERIOD, day: NO_DAY.world, avatarMargin: "4px 0 0", scene: [{ still: far, movesIn: { x: 880, y: 0, w: 560, h: 182 }, move: (g, t) => near(g, t, moving) }], corner: CLEAR_CORNER, parts, footer, air, falls: NOTHING_FALLS, ...alive };
 };
 
 export const arcade: Theme = { make, pages: ONE_SCENE };

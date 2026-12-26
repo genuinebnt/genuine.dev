@@ -25,6 +25,12 @@ const THEMES: readonly Outfit[] = [...FESTIVALS, ...WORLDS];
 /** The others keep the small things they are known by, and have only another picture on each page. */
 const OTHER_THINGS_ON_EVERY_PAGE: readonly Outfit[] = ["megacity"];
 const FRONTEND = path.resolve(__dirname, "../..");
+/** Under the ground and behind the screens there is no sky. */
+const WITHOUT_A_SKY: Partial<Record<Outfit, SitePage[]>> = { megacity: ["graph", "til"] };
+/** Rooms without a window: at dusk they are darker and their lamps burn, but dawn is no different. */
+const WITHOUT_A_WINDOW: Partial<Record<Outfit, SitePage[]>> = { lunar_new_year: ["topics", "status"], valentine: ["guestbook"] };
+/** The room beside a title on a wide page. */
+const BESIDE_TITLE = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
 /** What a phone shows of the scene's sheet begins here. */
 const PHONE_FROM = 840;
 /** Where the three boxes with numbers stand in front of the scene on a wide screen. */
@@ -161,11 +167,10 @@ describe.each(THEMES)("the theme %s", (theme) => {
   });
 
   it.runIf(ONE_FOR_EVERY_PAGE.includes(theme))("has another picture beside every title, and each of them moves", async () => {
-    const wide = { x: 500, w: 540, free: 860, floor: 110, tall: 100 };
     const strip = { x: -16, w: 390, free: 390, floor: 0, tall: 92, isStrip: true } as const;
     const pages: SitePage[] = ["articles", ...TITLED];
     const makes = await Promise.all(pages.map((page) => loadCostume(theme, page)));
-    for (const light of [true, false]) for (const room of [wide, strip]) {
+    for (const light of [true, false]) for (const room of [BESIDE_TITLE, strip]) {
       const beside = pages.map((page, i) => {
         const { parts, period } = makes[i](wornAt(light, hourAt(NOON, light)), true);
         return { period, ...drawnFor(parts.place)!({ ...partOf("place", 0), page, room })! };
@@ -174,6 +179,20 @@ describe.each(THEMES)("the theme %s", (theme) => {
       // Any wider than the screen and the page can be pushed sideways.
       if (room === strip) for (const [i, { area }] of beside.entries()) expect([area.x >= room.x, area.x + area.w <= room.x + room.w], pages[i]).toEqual([true, true]);
       for (const [i, { move, period, loop = period }] of beside.entries()) expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * loop)))), pages[i]).toBe(true);
+    }
+  });
+
+  it.runIf(ONE_FOR_EVERY_PAGE.includes(theme)).each(TITLED)("has a picture for %s with a dawn and a dusk, in which more moves than what comes down", async (page) => {
+    const make = await loadCostume(theme, page);
+    for (const light of [true, false]) {
+      const picture = (now: Date) => drawnFor(make(wornAt(light, hourAt(now, light)), false).parts.place)!({ ...partOf("place", 0), page, room: BESIDE_TITLE })!;
+      const hours = [DUSK, ...(WITHOUT_A_WINDOW[theme]?.includes(page) ? [] : [DAWN]), light ? NOON : MIDNIGHT];
+      if (!WITHOUT_A_SKY[theme]?.includes(page)) expect(allDiffer(hours.map((now) => {
+        const { still, move } = picture(now);
+        return notesFrom((g) => { still!(g); move?.(g, 0); });
+      }))).toBe(true);
+      const { move, loop } = picture(light ? NOON : MIDNIGHT);
+      expect(allDiffer([0, 0.13, 0.31].map((share) => notesFrom((g) => move?.(g, share * loop!))))).toBe(true);
     }
   });
 
@@ -187,8 +206,9 @@ describe.each(THEMES)("the theme %s", (theme) => {
     }
   });
 
-  it("says why for every part of a page it leaves out", () => {
-    for (const part of Object.values(costumes.get(theme)!(true).parts)) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
+  it("says why for every part of a page it leaves out, and where nothing comes down", () => {
+    const { parts, falls } = costumes.get(theme)!(true);
+    for (const part of [...Object.values(parts), falls]) if (isLeftOut(part)) expect(part.leftOut).toMatch(/\w.*\.$/);
   });
 
   it("puts something on every block of an article and every card at the side, next to another and under words too", () => {

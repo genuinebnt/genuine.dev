@@ -1,5 +1,5 @@
 import type { Outfit } from "../../../../lib/festivals";
-import { IN_SCENE, PLACES, isOn, placesOf, switchPart, type Place, type Themes } from "../../../../lib/themeChoices";
+import { PLACES, isIdle, isOn, placesOf, switchPart, type Place, type Themes } from "../../../../lib/themeChoices";
 import { Switch } from "../controls";
 import { doesAt } from "./does";
 
@@ -18,13 +18,12 @@ export function ThemeParts({ outfit, themes, seen, onChange }: { outfit: Outfit;
       <ul>
         {places.map((place) => {
           const on = isOn(themes, outfit, place);
-          // Without Home's scene there is nothing for these to be in.
-          const isIdle = IN_SCENE.includes(place) && !isOn(themes, outfit, "home");
+          const idle = isIdle(themes, outfit, place);
           return (
-            <li key={place} className={[seen.includes(place) && "seen", (!on || isIdle) && "off"].filter(Boolean).join(" ")}>
+            <li key={place} className={[seen.includes(place) && "seen", (!on || idle) && "off"].filter(Boolean).join(" ")}>
               <b>{PLACES[place]}</b>
               <small>{doesAt(outfit, place)}</small>
-              <Switch on={on} disabled={isIdle} label={PLACES[place]} onChange={(next) => onChange(switchPart(themes, outfit, place, next), place)} />
+              <Switch on={on} disabled={idle} label={PLACES[place]} onChange={(next) => onChange(switchPart(themes, outfit, place, next), place)} />
             </li>
           );
         })}

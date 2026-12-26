@@ -12,6 +12,8 @@ export type Vista = {
   /** What moves in it: `t` goes from 0 to `PICTURE_LOOP` seconds, and then everything is back where it began. */
   moves?: (g: Pen, t: number, from: number) => void;
 };
+/** The kind of place a picture is in: the large card of a page, whose whole height it fills, or the strip of a phone, which goes from edge to edge. */
+export type Frame = Pick<Room, "isDeep" | "isStrip">;
 
 export const TALLEST = 124;
 /** How high up the last of a wide place is, and how much of that may reach over the top of the title's row. */
@@ -24,6 +26,8 @@ export const LONGEST = 1120;
 /** Where a picture ends at the right, and how far up it may be painted. */
 export const RIGHT = WIDE_PLACE / 2;
 export const HIGH = 122;
+/** Beside a title on a wide page the ground runs out towards the words, and so does the air over it: nothing of it is further left than this, and it is whole so much further right. */
+export const AIR = { from: -430, thins: 260 };
 /** Narrower than this no picture fits, and smaller than this nobody can see what is on it: it loses its far end first. */
 const NARROWEST = 150;
 const SMALLEST = 0.65;

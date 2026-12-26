@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, type Pen, type Rgb } from "../../look";
+import { TAU, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { mix } from "../../paint";
 import { blinks, eyes, momentOf } from "../../small";
@@ -37,7 +38,7 @@ export const stringOfLights: MakeOwnPage = (look) => {
 
   /** A lamp hanging from the string, `on` from 0 to 1. */
   const lamp = (g: Pen, { x, y, colour }: { x: number; y: number; colour: Rgb }, on: number) => {
-    if (!light && on > 0) glow(g, x, y + 5, 17, colour, 0.7 * on);
+    lamplight(look, colour).shed(g, x, y + 5, 17, 0.7 * on, on);
     fill(g, `rgb(${mix(mix(colour, light ? [250, 251, 252] : [11, 13, 18], light ? 0.46 : 0.5), light ? colour : mix(colour, [255, 240, 210], 0.5), on).map(Math.round).join()})`, `M${x} ${y + 9.6}C${x - 3.6} ${y + 7} ${x - 3} ${y + 3} ${x - 1.4} ${y + 2}H${x + 1.4}C${x + 3} ${y + 3} ${x + 3.6} ${y + 7} ${x} ${y + 9.6}Z`);
     fill(g, cord, `M${x - 1.5} ${y - 0.6}h3v3h-3Z`);
   };

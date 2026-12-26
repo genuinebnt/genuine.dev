@@ -11,7 +11,7 @@ import { readSlugs } from "../lib/readHistory";
 import type { Dressing, SceneStory } from "../lib/festival/wear";
 import { foundOn, markFound } from "../lib/festival/found";
 import { keepFestivals } from "../lib/festival/kept";
-import { sitePageAt } from "../lib/festival/sitePage";
+import { isTitled, sitePageAt } from "../lib/festival/sitePage";
 import { oncePageSettled } from "../lib/pageSettled";
 import { clockNow, countVisit, onSceneryPick, readSceneryPick } from "../lib/scenery";
 import { choicesOf, isOn, layoutOff, placesOff } from "../lib/themeChoices";
@@ -70,6 +70,8 @@ export default function Festival({ settings: saved }: { settings: FestivalSettin
     else delete root.dataset.festivalOff;
 
     const home = path === "/";
+    /** Where a scene or a picture goes with the reader's hour. */
+    const hasHours = home || isTitled(sitePageAt(path));
     const days = !isWorld(outfit) && isMoving(outfit) ? daysOf(settings.seasons, outfit) : undefined;
     // Only the space scene goes by whole series, and which posts those have is the server's to say.
     let site: NavSummary | null = null;
@@ -78,7 +80,7 @@ export default function Festival({ settings: saved }: { settings: FestivalSettin
       const read = readSlugs();
       const series = site ? finishedSeries(site, read) : [];
       const day = today(readerNow());
-      return { along: storyOn(settings, outfit, day), found: foundOn(outfit, day), own, hour: home && !off.has("dusk") ? hourAt(readerNow(), isLightTheme()) : plainHour(isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
+      return { along: storyOn(settings, outfit, day), found: foundOn(outfit, day), own, hour: hasHours && !off.has("dusk") ? hourAt(readerNow(), isLightTheme()) : plainHour(isLightTheme()), finished: read.size, series: { finished: series.length, posts: series.reduce((sum, { slugs }) => sum + slugs.length, 0) } };
     };
     let shown: ReturnType<typeof readerAt> | null = null;
     let dressing: Dressing | null = null;
@@ -119,10 +121,10 @@ export default function Festival({ settings: saved }: { settings: FestivalSettin
     let timer = 0;
     const followReader = () => {
       window.clearTimeout(timer);
-      if (!home) return;
+      if (!hasHours) return;
       const reader = readerAt();
-      if (shown && reader.finished !== shown.finished) void dress();
-      else if (shown && !(isSameHour(reader.hour, shown.hour) && isSameStory(reader, shown))) redrawScene();
+      if (shown && home && reader.finished !== shown.finished) void dress();
+      else if (shown && !(isSameHour(reader.hour, shown.hour) && isSameStory(reader, shown))) (home ? redrawScene : dress)();
       timer = window.setTimeout(followReader, untilNextStep(new Date()) + 1000);
     };
     // The drawings go up after the page has come in: measuring it for them would hold up the change.

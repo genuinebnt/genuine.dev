@@ -1,6 +1,6 @@
 import { inMargins, type Adrift } from "./adrift";
 import { SCENE } from "./backdrop";
-import { AIR, CLEAR_CORNER, NO_DAY, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "./costume";
+import { AIR, CLEAR_CORNER, NO_DAY, NOTHING_FALLS, PLAIN_NUMBERS, LOW, around, edge, standingRoom, cardEnd, isTooClose, type Costume, type Drawing, type Footer, type MakeCostume, type Part, type Parts } from "./costume";
 import { iconOnMark } from "./icon";
 import { seeded, smooth, type Box, type Look, type Pen, type Rand } from "./look";
 import type { SitePage } from "./sitePage";
@@ -197,7 +197,7 @@ export function worldCostume({ ground }: Look, parts: WorldParts): ReturnType<Ma
 
   const { period, avatarMargin, icon, sign, tale, secret } = parts;
   const air: Costume["air"] = (g, t, at) => inMargins(period, { ...parts.air, one: parts.onPage?.(at.page).drifts ?? parts.air.one })(g, t, at);
-  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, icon, sign, tale, secret };
+  return { period, day: NO_DAY.world, avatarMargin, scene: [parts.scene], corner: CLEAR_CORNER, parts: dressed, footer, air, falls: NOTHING_FALLS, icon, sign, tale, secret };
 }
 
 /** A scene fades out under the tiles and towards the headline. */

@@ -346,8 +346,9 @@ const make: MakeCostume = (look, moving) => {
 
   const confetti: Falling = { count: 12, seconds: PERIOD, half: 3.7, place: (g, x, y, q, i, p) => bit(g, x, y, q, p * 9 + i, Math.cos(p * 22 + i)) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, confetti);
+  const falls = { ...confetti, count: 18 };
 
-  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, ...alive };
+  return { period: PERIOD, day: "01-01", avatarMargin: "0 14px 0 6px", scene, corner: CLEAR_CORNER, parts, footer, air, falls, ...alive };
 };
 
 export const newYear: Theme = { make, pages: newYearPages };

@@ -328,6 +328,7 @@ export function cyberspaceDistrict(town: Town): District {
   ];
   return {
     beside,
+    hasNoSky: true,
     onPage: {
       things: [empty, vault, stair],
       edge: (g, x, i, aside) => {

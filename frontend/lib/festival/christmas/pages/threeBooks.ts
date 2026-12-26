@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
 import { TAU, glow, haze, smooth, type Pen, type Rgb } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes } from "../../small";
 import { quietSnow, type Fir } from "./quietSnow";
@@ -19,6 +20,7 @@ const LINES = 15;
 export const threeBooks: MakeOwnPage = (look) => {
   const { light, tone } = look;
   const { drift, trees, warm } = quietSnow(look);
+  const { burns, glass, shed } = lamplight(look, warm);
   const ink = (day: number, night: number, colour: Rgb) => tone(light ? day : night, colour);
   const paper = light ? "#fffaf0" : "#e6dac2";
   const print = light ? "rgba(120,96,76,.5)" : "rgba(80,62,50,.6)";
@@ -65,8 +67,8 @@ export const threeBooks: MakeOwnPage = (look) => {
     const iron = ink(0.8, 0.6, light ? [70, 78, 100] : [120, 130, 156]);
     line(g, iron, 1, "M-3 -18.6C-3 -24 3 -24 3 -18.6");
     // By day it is out: one sees the glass, and the candle in it.
-    fill(g, light ? "#e6edf5" : `rgb(${warm})`, "M-4.6 -3V-14.6H4.6V-3Z");
-    if (light) fill(g, "#fffaf0", "M-1.6 -3V-8.4H1.6V-3Z");
+    fill(g, glass("#e6edf5", `rgb(${warm})`), "M-4.6 -3V-14.6H4.6V-3Z");
+    if (!burns) fill(g, "#fffaf0", "M-1.6 -3V-8.4H1.6V-3Z");
     else fill(g, "#fff6dc", "M0 -4C-2.4 -4 -2.2 -7.4 0 -11C2.2 -7.4 2.4 -4 0 -4Z");
     line(g, iron, 1.2, "M-4.8 -3V-14.6M4.8 -3V-14.6");
     fill(g, iron, "M-6.6 0V-3H6.6V0ZM-6.4 -14.4L-3 -18.8H3L6.4 -14.4Z");
@@ -104,7 +106,7 @@ export const threeBooks: MakeOwnPage = (look) => {
         /** Slowly along a line, and quickly back to the start of the next. */
         const read = ((t / 60) * LINES) % 1;
         const looks = -1.5 + 3 * (read < 0.86 ? read / 0.86 : 1 - smooth((read - 0.86) / 0.14));
-        if (!light) glow(g, PILE + LANTERN, -34, 15, warm, 0.16 + 0.05 * Math.sin((t / 60) * TAU * 13));
+        shed(g, PILE + LANTERN, -34, 15, 0.16 + 0.05 * Math.sin((t / 60) * TAU * 13));
         at(g, PILE + OPEN, 0, 0, 1, () => {
           eyes(g, [[-7 + looks, -61.6], [7 + looks, -61.6]], 2.5, blinks(t, 7), dark);
           at(g, 0, -36, 0, 1, () => spectacles(g));

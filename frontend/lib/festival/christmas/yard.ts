@@ -1,6 +1,7 @@
 import type { Drawing, Part } from "../costume";
 import { firs } from "../firs";
 import { TAU, glow, haze, seeded, type Look, type Pen, type Rgb } from "../look";
+import { lamplight } from "../lowSun";
 import { at, fill, line } from "../pen";
 import { shelfBeside } from "../shelf";
 import { snowInks } from "../snow";
@@ -25,6 +26,7 @@ export function yard(look: Look) {
   const { ball, starOn, parcel } = trims(look);
   const beyond = farVillage(look, { fir });
   const warm = warmInk(look);
+  const { glass, shed } = lamplight(look, warm);
   const wood: Rgb = light ? [118, 84, 58] : [158, 122, 96];
   const iron = light ? tone(0.76, [58, 66, 84]) : tone(0.46, [150, 160, 184]);
 
@@ -144,11 +146,11 @@ export function yard(look: Look) {
     snowLies(g, 0, -19.2, 36, 3);
   }, 1.1);
   const lamp = standing((g) => {
-    if (!light) glow(g, 0, -34, 56, warm, 0.26);
+    shed(g, 0, -34, 56, 0.26);
     g.fillStyle = iron;
     g.fillRect(-0.9, -29, 1.8, 30);
     fill(g, iron, "M-3 1 h6 l-1 -3 h-4 Z M-2.8 -29 h5.6 l-1.2 -1.8 h-3.2 Z");
-    fill(g, light ? "#eaf1f9" : `rgb(${warm})`, "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z");
+    fill(g, glass("#eaf1f9", `rgb(${warm})`), "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z");
     line(g, iron, 0.7, "M-3.2 -39.4 h6.4 l-1.5 8.8 h-3.4 Z M0 -39.4 V-30.6");
     fill(g, iron, "M-4.6 -39 L0 -44 L4.6 -39 Z");
     snowLies(g, 0, -41, 7.4, 3.4);

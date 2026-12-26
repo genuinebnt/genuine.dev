@@ -40,7 +40,10 @@ Every theme has some. The settings list them from there, and the drawing asks `o
    for (an order for Series, a reader for the Wiki, letters for the Glossary), but **an idea stands once in all themes**: where Christmas has
    five windows that light up one after the other, no other theme has five of anything in a row. `small.ts` has what
    all of them need (a blink, a moment, eyes), `paint.ts` brushes, and a theme its ground, its plants and its lamp
-   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. A theme that has them is in
+   (`christmas/pages/quietSnow.ts`). Only Megacity is full on purpose. **It has a dawn and a dusk** by itself: `ownPage.ts` puts a low sky
+   behind it (`lowSun.ts`), and what gives light in it goes by `lamplight`, never by `!light`. A place without a sky says `hasNoSky`. **What
+   comes down in a theme comes down in it too**: snow, petals, leaves (`falls` of the theme, `comingDown.ts`). A picture inside a house says
+   `nothingFalls: true`, and one with a roof in it gives the path of what stays dry. A theme that has them is in
    `ONE_FOR_EVERY_PAGE` (`themeChoices.ts`), which gives it the switch "Other pages"; the others say `ONE_SCENE` until they have theirs. A world
    made of many places can also have small things for the cards, the header and the margins of each page (`onPage`; Megacity does).
 4. Take its pictures with `node scripts/festival-pictures.mjs <theme>`, and draw the one for shared links with
@@ -53,7 +56,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 
 ## What every theme fills in
 
-- The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `icon`, `sign`, `tale`, `secret`.
+- The theme as a whole: `period`, `day`, `avatarMargin`, `scene`, `corner`, `footer`, `air`, `falls`, `icon`, `sign`, `tale`, `secret`.
 - The parts of a page (`parts`): `card`, `tile`, `numeral`, `button`, `bar`, `avatar`, `mark`, `rule`, `ring`, `medal`, `parts`, `heading`, `calendar`, `day`, `tools`, `lost`, `empty`, `shelf`, `search`, `lead`, `key`, `panel`, `welcome`, `thinking`, `date`, `strip`, `place`.
 
 ## Festivals
@@ -63,13 +66,13 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Snowy village, a window lit for each post read
 - **Over the days:** One more ball on the big tree every day, and parcels at the end
 - **Hidden on Home:** A snowman somebody has only begun
-- **Dawn and dusk:** The windows come on one by one, and the tree last
+- **Dawn and dusk:** The windows come on one by one, and the tree last. On other pages the sky and the lamps change too
 - **Cards and buttons:** Snow that slides off when you point at it, and a parcel, a robin or a lantern on top
 - **Blocks in articles:** Snow on code, charts and callouts, with a lantern, a small fir or a nutcracker
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** A wreath with red berries
 - **Articles:** A bookshop in the snow beside the title
-- **Other pages:** Each a small picture that moves: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable
+- **Other pages:** Each a small picture that moves, in falling snow: a house with five windows, an Advent wreath, an owl on three books, a string of lights, a puppy in a parcel, a wooden pyramid, a gingerbread house, a snow globe, gingerbread letters, a fire with a free place, a small fir, a letter box with a robin, a stable
 - **Progress line:** A sleigh goes along it, past firs and houses, to a small fir
 - **Search:** A fox asleep on its edge, a snowy field in the cards
 - **Section lines:** A toy railway that runs beside their names
@@ -89,12 +92,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A harbour with fireworks, a lit boat for each post read
 - **Over the days:** The new year goes up on a hotel’s roof, one figure a day, and gets its colours when it begins
 - **Hidden on Home:** A bottle with a letter in it
-- **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats
+- **Dawn and dusk:** The clock lights up first, then the houses, the quay and the boats. On other pages the sky and the lamps change too
 - **Cards and buttons:** Confetti that jumps when you point at it, and a calendar, a clock or rockets on top
 - **Blocks in articles:** Confetti and streamers, with a party hat, sparklers or a cooler on top
 - **Progress ring:** A clock; its marks light up as you read
 - **Articles:** New Year’s Eve on the quay beside the title
-- **Other pages:** Each a small picture that moves: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light
+- **Other pages:** Each a small picture that moves, in a little confetti: five rockets in bottles, a long sparkler, a calendar with one day left, a paper chain, a hedgehog under a hat, four balloons, one balloon, a fortune cookie, letters of foil, warm punch, a clock with fresh paint, a gull with the post, a harbour light
 - **Progress line:** A sparkler burns along it, and fireworks end it
 - **Search:** Two people on a bench; in the cards the harbour, an accordion player and a gull in a paper hat
 - **Section lines:** The minutes to midnight, up to a clock
@@ -114,13 +117,13 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A frozen lake; posts read light a way onto the ice, then the rink
 - **Over the days:** Somebody builds an igloo, one row of blocks at a time
 - **Hidden on Home:** Something small asleep in the snow
-- **Dawn and dusk:** The ice lanterns come on one by one along the way, and the igloo lights up
+- **Dawn and dusk:** The ice lanterns come on one by one along the way, and the igloo lights up. On other pages the sky and the lamps change too
 - **Cards and buttons:** Clear ice, and a snowman, a pair of skates or a bird feeder on top
 - **Blocks in articles:** Ice along the top, with a lantern, a hare or a sledge on it
 - **Calmer:** Series list: only the first part. Articles: some blocks. Off: all
 - **Progress ring:** Ice, with ferns of frost
 - **Articles:** A fisher and skaters on a frozen lake beside the title
-- **Other pages:** Each a small picture that moves: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den
+- **Other pages:** Each a small picture that moves, in falling snow: ducklings on the ice, a snowball taller than an otter, a moose with books in its antlers, a spider in a frosty web, an ermine in three holes, a bird house with four doors, a blue tit at its lunch, one snowflake, a wolf pup and the moon, monkeys in a hot spring, a scarf that never ends, a husky with a sledge, a bear asleep in its den
 - **Progress line:** A skater, with frost growing behind
 - **Search:** A fox by the birches, the frozen lake in the cards
 - **Section lines:** Footprints of whoever went through the snow
@@ -140,11 +143,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** A dragon over a palace by a lake; a lantern for each post read
 - **Over the days:** One more lantern a day between the roofs, until the Lantern Festival
 - **Hidden on Home:** Something golden in the lake
-- **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water
+- **Dawn and dusk:** The lanterns come on one by one, with the palace, the pagoda and the lotus lights on the water. On other pages the sky and the lamps change too
 - **Cards and buttons:** Gilt corners and petals, and a lion’s head, a rabbit lantern or dumplings on top
 - **Blocks in articles:** Gilt corners and petals, with a drum, red envelopes or a lion’s head
 - **Progress ring:** Red lacquer and gilt, with a plum twig
 - **Articles:** A dragon dance in front of an old town
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and plum petals in the air: firecrackers and a child behind its mother’s coat, dumplings and a crooked one, the goat, the monkey and the rooster on a raft, a bowl that gets fuller and fuller, the lion dance, a box of sweets without the good ones, the fish that is not eaten up, a shadow theatre, a cat and the wet ink, an envelope that goes to and fro, a couplet a little higher on the left, the train home, the shoes at the door
 - **Progress line:** A small dragon flies along a red cord to a lantern
 - **Search:** A dragon over its edge, the old town in the cards
 - **Section lines:** A red cord with knots
@@ -164,11 +168,12 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Two swans; a water lily opens for each post read
 - **Over the days:** The swans have a nest, and then cygnets
 - **Hidden on Home:** One bud on the bough that is still closed
-- **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily
+- **Dawn and dusk:** The little temple lights up first, then a candle in each open water lily. On other pages the sky and the lamps change too
 - **Cards and buttons:** Petals, and a rose, two cups or a pair of birds on top; a letter looks out
 - **Blocks in articles:** Rose petals, with a box of chocolates, two birds or a jar of hearts
 - **Progress ring:** A wreath of roses
 - **Articles:** A flower cart and a letter box beside the title
+- **Other pages:** Each a small picture that moves, with a quiet place behind it and petals in the air: the same roses twice at the bus stop, a penguin with the finest pebble, old letters, a bridge full of locks, a card from nobody knows whom, a dachshund that buys the last rose, one umbrella for two, otters paw in paw, a woodpecker with a heart in the moss, a paper heart with too much glue, three pictures of the same two, tulips at the door, a tired dance
 - **Progress line:** A paper plane flies to a heart
 - **Search:** Birds by the letter box, a garden in the cards
 - **Section lines:** A sewn thread
@@ -598,7 +603,7 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - **Home:** Streets to the horizon and a cat of light as high as forty floors; each post read lights more homes
 - **Over the days:** Somebody builds a rocket on the roof, a piece a week, until it flies
 - **Hidden on Home:** A dark window with a cursor blinking in it
-- **Dawn and dusk:** The towers light up floor by floor, then the streets between them
+- **Dawn and dusk:** The towers light up floor by floor, then the streets between them. On other pages the sky and the lamps change too
 - **Cards and buttons:** Every page has its own: a cat on the cooling fans, a rocket, lanterns, a netrunner, a hen, a frog; they wake when you point
 - **Blocks in articles:** A pipe round the corner of code and callouts, with something that belongs to the page on top
 - **Progress ring:** The ring of a space station; its windows light up as you read
@@ -624,7 +629,8 @@ Every theme has some. The settings list them from there, and the drawing asks `o
 - `numeral`: A number has to stay easy to read, and only snow is thin enough to lie on one. (New Year, Winter, Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: A season is not about one day. (Winter, Spring, Autumn)
 - `date`: A season is not about one day. (Winter, Spring, Autumn)
-- `place`: It has one scene for a title, beside that of Articles. (Chinese New Year, Valentine’s, Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `place`: It has one scene for a title, beside that of Articles. (Spring, Easter, Night sky, Autumn, Halloween, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city)
+- `falls`: Nothing comes down in all of its places. Where something does, it belongs to that one picture. (Easter, Night sky, Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)
 - `day`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `date`: Meteors come on several nights of the year, and the calendar has no one day for them. (Night sky)
 - `day`: A world lasts all year and has no day of its own. (Fantasy quest, Space opera, Retro arcade, Neon city, Sky city, Underwater city, Ninja village, Slice of life, Tiny world, Clockwork city, Endless library, Overgrown city, Megacity)

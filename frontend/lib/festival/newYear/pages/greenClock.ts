@@ -1,5 +1,6 @@
 import type { MakeOwnPage } from "../../costume";
-import { TAU, glow, type Pen } from "../../look";
+import { TAU, type Pen } from "../../look";
+import { lamplight } from "../../lowSun";
 import { at, fill, line } from "../../pen";
 import { blinks, eyes, momentOf } from "../../small";
 import { quietQuay } from "./quietQuay";
@@ -13,8 +14,8 @@ const LOOKS = [12, 32, 52] as const;
 
 /** Changelog: the street clock gets a new coat for the new year. The upper half is done. */
 export const greenClock: MakeOwnPage = (look) => {
-  const { light } = look;
   const { quay, litter, pick, lamp } = quietQuay(look);
+  const { burns, shed } = lamplight(look, lamp);
   const dark = pick("#33405a", "#2a3048");
   const [green, shadow] = [pick("#4f9a7f", "#4c8d76"), pick("#3a7f68", "#37705e")];
 
@@ -25,12 +26,12 @@ export const greenClock: MakeOwnPage = (look) => {
     fill(g, green, `M-3.6 -52 H3.6 V${PAINTED} q-1 3.4 -1.9 .4 q-1 -1 -1.6 1.6 q-.8 3.4 -1.8 -.6 q-1.2 -1.6 -1.9 -.8 Z`);
     fill(g, green, "M-6.4 -51 H6.4 L4 -46.6 H-4 Z");
     line(g, shadow, 1.5, `M2.4 -46 V${PAINTED - 1}`);
-    if (!light) glow(g, 0, CLOCK.face, 27, lamp, 0.5);
+    shed(g, 0, CLOCK.face, 27, 0.5);
     const round = (r: number) => `M${-r} ${CLOCK.face} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0`;
     fill(g, green, round(CLOCK.r + 3));
     fill(g, green, "M-3 -86 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0");
     fill(g, shadow, round(CLOCK.r + 0.8));
-    fill(g, pick("#fffdf6", "#ffeec6"), round(CLOCK.r));
+    fill(g, burns ? "#ffeec6" : "#fffdf6", round(CLOCK.r));
     at(g, 0, CLOCK.face, 0, 1, () => {
       for (let i = 0; i < 12; i++) {
         const [c, s] = [Math.cos((i / 12) * TAU), Math.sin((i / 12) * TAU)];

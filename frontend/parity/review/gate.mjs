@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { causeSelector } from "./findings.mjs";
 import { cropWithBox } from "./crop.mjs";
 import { SCREENS, WIDTHS } from "./layout-screens.mjs";
@@ -40,6 +41,9 @@ const browser = await chromium.launch({
   args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
 });
 
+/** An error with what it waited for and what was in the way: its first line alone says neither. */
+const whatStopped = (error) => stripVTControlCharacters(error.message).split("\n").filter((line) => line.trim()).slice(0, 14).join("\n    ");
+
 async function check({ screen, width }) {
   const { context, page, blocked, wrongMode } = await openPage(browser, screen, width, screen.auth ? owner : null);
   const label = `${screen.name} at ${width}px`;
@@ -63,7 +67,9 @@ async function check({ screen, width }) {
       fresh.push(`${label}: ${finding.detector}: ${finding.selector}\n    ${finding.message}\n    ${crop}`);
     }
   } catch (error) {
-    broken.push(`${label}: ${String(error.message).split("\n")[0]}`);
+    const shot = join(outDir, `${screen.name}-${width}-could-not-check.png`);
+    await page.screenshot({ path: shot }).catch(() => {});
+    broken.push(`${label}: ${whatStopped(error)}\n    ${shot}`);
   } finally {
     await context.close();
   }

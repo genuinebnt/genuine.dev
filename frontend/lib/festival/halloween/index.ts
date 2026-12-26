@@ -286,7 +286,7 @@ const make: MakeCostume = (look, moving) => {
     ring: readingMoon,
     tools: pumpkinButton,
     strip,
-    shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, smaller(falling, 5, 0.7)),
+    shelf: (part) => withFallingBeside(part, site.besideTitle(part), moving, falls),
     lost: site.nobodyHome,
     empty: site.nobodyHome,
     search: onTools.fenceSearch,
@@ -368,8 +368,9 @@ const make: MakeCostume = (look, moving) => {
 
   const falling: Falling = { count: 7, seconds: PERIOD, half: 5.2, place: (g, x, y, _, i, p) => ivy(g, x, y, p * 9 + i, 4.4, tone(0.8, fallen[i % 4])) };
   const air: Costume["air"] = (g, t, page) => driftDown(g, t, page, falling);
+  const falls = smaller(falling, 5, 0.7);
 
-  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, ...alive };
+  return { period: PERIOD, day: "10-31", avatarMargin: "0 10px 0 20px", scene, corner, parts, footer, air, falls, ...alive };
 };
 
 export const halloween: Theme = { make, pages: ONE_SCENE };
