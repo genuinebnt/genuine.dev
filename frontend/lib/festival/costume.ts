@@ -164,8 +164,6 @@ export const NO_DAY = {
   moon: leftOut("Its day goes by the moon, so it is kept in the settings (`MOVING`)."),
   stars: leftOut("Meteors come on several nights of the year, and the calendar has no one day for them."),
 };
-/** Until every theme has a picture for each page, one stands beside the title of Articles. */
-export const ONE_SCENE = leftOut("It has one scene for a title, beside that of Articles.");
 /** A theme that is not about one thing coming down everywhere. */
 export const NOTHING_FALLS = leftOut("Nothing comes down in all of its places. Where something does, it belongs to that one picture.");
 /** Home's words begin right under its other corner. */
@@ -173,7 +171,7 @@ export const CLEAR_CORNER = leftOut("Only what grows in from the edge of a page 
 export type Dress = (part: Part) => Drawing | null;
 /** What a theme draws for every part a page can have. A part is never simply missing: it is drawn, or it is left out for a reason. The picture beside a title is not in here: each comes with its page (`Theme.pages`). */
 export type Parts = Record<Exclude<PartKind, "place">, Dress | LeftOut>;
-export type AllParts = Parts & { place: Dress | LeftOut };
+export type AllParts = Parts & { place: Dress };
 
 /** What a theme draws on a part. A card where its own things have no room wears what a bar does: all of them wear something, or a reader sees some dressed and some not. */
 export function dressed(parts: AllParts, part: Part): Drawing | null {
@@ -246,7 +244,7 @@ export type MakeOwnPage = (look: Look) => OwnPage;
 export type OwnPages = Record<TitledPage, () => Promise<MakeOwnPage>>;
 /** `here` is what the theme has on the page that is showing, and nowhere else. */
 export type MakeCostume = (look: Look, moving: boolean, here: OwnPage | null) => Omit<Costume, "parts"> & { parts: Parts };
-export type Theme = { make: MakeCostume; pages: OwnPages | LeftOut };
+export type Theme = { make: MakeCostume; pages: OwnPages };
 
 /** How much of a thing may stand before the foot of the card above it. Never where it is calm: between two blocks of an article it looks like a mistake. */
 const OVERLAP = 0.35;

@@ -1,10 +1,11 @@
 import { ownOf } from "../../themeOptions";
 import { SCENE, backdrop } from "../backdrop";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen } from "../look";
 import { twilight } from "../twilight";
 import { banks, fadeScene, worldCostume } from "../world";
 import { ninjaAlive } from "./alive";
+import { ninjaPages } from "./pages";
 import { ninjaThings } from "./things";
 import { ninjaTools } from "./tools";
 
@@ -427,4 +428,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const ninja: Theme = { make, pages: ONE_SCENE };
+export const ninja: Theme = { make, pages: ninjaPages };

@@ -71,10 +71,12 @@ export const overTheMoon: MakeOwnPage = (look) => {
       oval(g, pick("#f3d9a6", "#ffd48a"), 4.6, -4.4, 0.95);
     });
   };
-  /** The fist that has the goat on its rods, from below, as dark as the hill; between the fingers there is light. */
+  /** The open hand that lifts the goat from below, as dark as the hill: four fingers with light between them, the thumb, and the end of a sleeve. */
   const hand = (g: Pen) => {
-    fill(g, shade, "M-5.4 -6.4 C-7.8 -6.6 -8.2 -3.6 -6.8 -3 C-8.4 -2.4 -8.4 0 -7 .6 C-8.4 1.2 -8 3.6 -6.6 4 C-7.4 5 -6.6 7.4 -4.8 7.6 L-4 11 V40 H5.4 V10 C7.6 7 8.4 3 7.8 -1 C7.4 -4.4 6 -6.8 3.4 -7.4 C1.6 -10.4 -2.4 -10.6 -3.6 -8.8 C-4.2 -7.8 -4 -6.8 -3 -6.4 Z");
-    line(g, pick("#efdfbf", "#f4b765"), 0.9, "M-7 -3 H-.6 M-7.2 .6 H-.4 M-6.8 4 H-1");
+    line(g, shade, 2.7, "M-3.8 -2.4 L-6.6 -10.2 M-1.2 -3 L-1.8 -12 M1.6 -3 L3 -11.4 M4 -1.6 L7.4 -8.4");
+    line(g, shade, 3.1, "M-3.4 3.4 L-10.4 -1.8");
+    fill(g, shade, "M-5.2 -2.6 Q0 -4.6 5.4 -2 C6.2 1 5 3.6 3.2 5.4 V9 H-3 V5.4 C-5 3.6 -6 1 -5.2 -2.6 Z M-6.2 7.4 H6.4 L9.4 40 H-9.4 Z");
+    line(g, pick("#efdfbf", "#f4b765"), 0.9, "M-5.6 10.4 H5.8");
   };
   const cloth = (g: Pen, s: number, beat: number) => {
     const { x, y, w, h } = CLOTH;
@@ -105,14 +107,16 @@ export const overTheMoon: MakeOwnPage = (look) => {
     const goes = ay === by && ax !== bx && to - from > 0.5 ? smooth((s - from) / 0.3) * smooth((to - s) / 0.3) : 0;
     const crouches = between(s, 16.6, 17.4, 0.3);
     const shies = between(s, 9, 11.6, 0.4);
-    // It does not dare. Then somebody has to help, and it kicks.
+    // It does not dare. Then somebody has to help, and it kicks, with its legs away from the hand.
     const helps = between(s, 11, 14, 0.8);
-    const shoved = 15 * helps + 0.7 * helps * Math.sin(s * 9);
+    const shoved = 21 * helps + 0.7 * helps * Math.sin(s * 9);
     at(g, gx, GROUND + 0.4 - 19 * up + 1.4 * crouches - shoved, leaps * (by > ay ? -0.36 * (1 - k) : 0.36 * k) + 0.05 * shies * Math.sin(s * 9), 0.94, () => {
+      g.globalAlpha = 1 - helps;
       line(g, shade, 0.7, `M-4 -9 L${-7 + 1.4 * Math.sin(beat * 20)} 34 M4 -9 L${-1 + 1.4 * Math.sin(beat * 20)} 34`);
-      puppet(g, goes * Math.sin(gx * 0.42) + helps * 0.8 * Math.sin(s * 16), leaps, 0.9 * between(s, 8.6, 14, 0.5));
+      g.globalAlpha = 1;
+      puppet(g, goes * Math.sin(gx * 0.42), Math.max(leaps, helps * (0.84 + 0.16 * Math.sin(s * 16))), 0.9 * between(s, 8.6, 14, 0.5));
     });
-    if (helps > 0) at(g, gx - 1, GROUND + 16 - 9 * helps - shoved, 0.05 * Math.sin(s * 5) * helps, 0.94, () => hand(g));
+    if (helps > 0) at(g, gx - 1, GROUND + 16 - 8.3 * helps - shoved, 0.05 * Math.sin(s * 5) * helps, 0.95, () => hand(g));
     g.restore();
   };
   const booth = (g: Pen) => {

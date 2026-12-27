@@ -1,11 +1,12 @@
 import { adrift } from "../adrift";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { TAU, type Look, type Pen } from "../look";
 import { fadingEnds, strongEnds } from "../kit";
 import { worldCostume } from "../world";
 import { libraryAlive } from "./alive";
 import { canyon } from "./canyon";
 import { hall } from "./hall";
+import { libraryPages } from "./pages";
 import { libraryStacks, type Reach } from "./stacks";
 import { libraryThings, type Volume } from "./things";
 import { libraryTools } from "./tools";
@@ -183,4 +184,4 @@ const make: MakeCostume = (look: Look, moving) => {
   });
 };
 
-export const library: Theme = { make, pages: ONE_SCENE };
+export const library: Theme = { make, pages: libraryPages };

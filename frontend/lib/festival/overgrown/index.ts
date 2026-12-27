@@ -1,12 +1,13 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { fadingEnds, strongEnds } from "../kit";
 import { TAU, glow, seeded, type Pen } from "../look";
 import { banks, worldCostume } from "../world";
 import { overgrownAlive } from "./alive";
 import { overgrownCity } from "./city";
 import { POUR, overgrownGarden } from "./garden";
+import { overgrownPages } from "./pages";
 import { overgrownPlants } from "./plants";
 import { overgrownStreet } from "./street";
 import { overgrownTools } from "./tools";
@@ -247,4 +248,4 @@ const make: MakeCostume = (look) => {
   });
 };
 
-export const overgrown: Theme = { make, pages: ONE_SCENE };
+export const overgrown: Theme = { make, pages: overgrownPages };

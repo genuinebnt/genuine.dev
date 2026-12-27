@@ -1,5 +1,6 @@
-import { glow, type Look, type Pen, type Rgb } from "./look";
+import { glow, haze, type Look, type Pen, type Rgb } from "./look";
 import { mix } from "./paint";
+import { fill } from "./pen";
 import { EVENING_LAMP, airOf } from "./twilight";
 import { RIGHT, type Frame, type Vista } from "./vista";
 
@@ -23,10 +24,15 @@ const IN_A_WINDOW = [[0, 0.5, "top"], [0.45, 0.8, "middle"], [0.86, 1, "low"], [
 const HEADROOM = 140;
 /** In the light look a lamp sheds no further than this: a larger spot of light would be taken for a sun. */
 const SHEDS = 17;
+/** How strong the light of a lamp with a shade is on its way down, in the light look, and how much wider it gets on it: a narrower cone in a wider one, so that its edges are soft. */
+const FALLS = { much: [[0, 0.3], [0.5, 0.17], [1, 0]], spreads: [0.34, 0.5] } as const;
 /** Lit glass in the light look, once the evening has come. */
 const GLASS_AT_DUSK = "#ffcf74";
 /** How much of a lamp's light lies on what is near it, over the shade. */
 const OUT_OF_SHADE = 0.45;
+
+/** Where the light comes out of a lamp with a shade: at that height, and so wide to each side. */
+export type Mouth = readonly [from: number, half: number];
 
 /** Lamps that are on while a picture is being drawn, `on` so much, in the canvas's own coordinates. */
 type Lamp = { x: number; y: number; R: number; on: number };
@@ -120,20 +126,40 @@ export const beforeLowSky = ({ hour, light }: Look, ink: Rgb): Rgb => (hour.warm
 /**
  * What gives light in a picture beside a title. In the dark look it always burns; in the light one it comes on at dusk and goes out after dawn. `burns` says whether it
  * does. `glass` is the colour of its glass or of a lit window, from what it is unlit and what it is by night. `shed` paints what falls from it on the air around, as
- * strong as `alpha` by night; one that is brighter at times is `on` so much, from 0 to 1.
+ * strong as `alpha` by night; one that is brighter at times is `on` so much, from 0 to 1. In the light look that is a small round spot, and before a pale wall or sky it
+ * can still be taken for a sun. So in the light look use `falls` for a lamp with a shade, and for an open light (a lantern, a candle, a screen) nothing but its own `glass`.
  */
 export function lamplight(look: Look, lamp: Rgb) {
   const { light } = look;
   const burns = !light || look.isLit(0);
+  const shed = (g: Pen, x: number, y: number, R: number, alpha: number, on = 1) => {
+    if (!light) glow(g, x, y, R, lamp, alpha);
+    else if (burns && on > 0) {
+      glow(g, x, y, Math.min(SHEDS, R), EVENING_LAMP, 0.9 * on);
+      lampsOf.get(look)?.push(onCanvas(g, x, y, Math.min(SHEDS, R), on));
+    }
+  };
+  /** For the light look: the faint wide cone under a lamp with a shade, from its mouth down to the `floor`, where it is lost. By night there is none, for there `shed` does it. */
+  const falls = (g: Pen, x: number, [from, half]: Mouth, floor: number, on = 1) => {
+    if (!light || !burns || on <= 0) return;
+    const down = g.createLinearGradient(0, from, 0, floor);
+    for (const [share, much] of FALLS.much) down.addColorStop(share, `rgba(${EVENING_LAMP},${much * on})`);
+    for (const spread of FALLS.spreads) {
+      const wide = half + spread * (floor - from);
+      fill(g, down, `M${x - half} ${from}H${x + half}L${x + wide} ${floor}H${x - wide}Z`);
+    }
+  };
   return {
     burns,
     glass: (unlit: string, night: string) => (!burns ? unlit : light ? GLASS_AT_DUSK : night),
-    shed: (g: Pen, x: number, y: number, R: number, alpha: number, on = 1) => {
-      if (!light) glow(g, x, y, R, lamp, alpha);
-      else if (burns && on > 0) {
-        glow(g, x, y, Math.min(SHEDS, R), EVENING_LAMP, 0.9 * on);
-        lampsOf.get(look)?.push(onCanvas(g, x, y, Math.min(SHEDS, R), on));
-      }
+    shed,
+    falls,
+    /** The one light of a picture, from dusk to dawn: by night round the lamp and on the `ground` under it, in the light look only what falls out of its `mouth`, if it has a shade. */
+    shine: (g: Pen, x: number, y: number, R: number, on = 1, ground: number | null = null, mouth?: Mouth) => {
+      if (on <= 0) return;
+      if (light) return void (mouth && falls(g, x, mouth, ground ?? 0, on));
+      shed(g, x, y, R, 0.4 * on, on);
+      if (ground !== null) haze(g, x, ground, R * 0.9, 4, 0, `rgb(${lamp})`, 0.24 * on);
     },
   };
 }

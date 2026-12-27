@@ -18,7 +18,7 @@ const HOLDS = 21;
 /** Where the tips of his chopsticks are, second for second, and how steeply he holds them: twice in a round they come near the fish, and twice there is a tap. The hand is always lower than the tips, so that nothing points at his face. */
 const CREEPS = [[0, 80, -60.4, -0.5], [2.4, 75, -56.4, -0.42], [2.75, 77.4, -53.4, -0.5], [3.7, 87, -66, -0.9], [7.6, 87, -65, -0.9], [8.8, 83, -62, -0.64], [12.4, 76, -56.6, -0.44], [12.75, 78, -53.4, -0.52], [13.8, 87, -66, -0.9], [16.4, 87, -65, -0.9], [20, 80, -60.4, -0.5]] as const;
 /** And those of her pair: they wait in the air, and come down on his. */
-const GUARDS = [[0, 60, -64, -0.8], [2, 61, -68, -0.7], [2.5, 80, -56.8, -0.32], [2.8, 78.6, -61, -0.4], [4.4, 58, -62.6, -0.9], [11.5, 59, -63, -0.9], [12, 61, -68, -0.7], [12.5, 80.6, -56.8, -0.32], [12.8, 78.6, -61, -0.4], [14.6, 58, -62.6, -0.9], [20, 60, -64, -0.8]] as const;
+const GUARDS = [[0, 60, -64, -0.8], [2, 61, -68, -0.7], [2.5, 77, -57, -0.4], [2.8, 75.6, -60, -0.46], [4.4, 58, -62.6, -0.9], [11.5, 59, -63, -0.9], [12, 61, -68, -0.7], [12.5, 77.6, -57, -0.4], [12.8, 75.6, -60, -0.46], [14.6, 58, -62.6, -0.9], [20, 60, -64, -0.8]] as const;
 type Way = readonly (readonly [when: number, x: number, y: number, slope: number])[];
 const ROUND = 20;
 const wayOf = (way: Way, s: number): readonly [tip: Place, slope: number] => {
@@ -86,8 +86,8 @@ export const notTheLastBite: MakeOwnPage = (look) => {
     line(g, cloth, 7.8, `M${UNCLE.x + 3} -19.4 L${UNCLE.x - 9} -18.6 L${UNCLE.x - 5} -4`);
     for (const x of [-16, -10]) fill(g, pick("#3f3a46", "#38343f"), `M${UNCLE.x + x + 8} 0 v-4.6 h-7 q-5.4 .6 -5.8 4.6 Z`);
   };
-  /** A shoulder of somebody who leans over the table by `lean`. */
-  const shoulderOf = ({ x, hip, shoulder: [dx, dy] }: typeof GIRL | typeof UNCLE, lean: number, aside = 0): Place => [x + (dx + aside) * Math.cos(lean) - dy * Math.sin(lean), hip + (dx + aside) * Math.sin(lean) + dy * Math.cos(lean)];
+  /** A shoulder of somebody who leans over the table by `lean`; it can be a little `aside` on the body, and `lower`. */
+  const shoulderOf = ({ x, hip, shoulder: [dx, dy] }: typeof GIRL | typeof UNCLE, lean: number, aside = 0, lower = 0): Place => [x + (dx + aside) * Math.cos(lean) - (dy + lower) * Math.sin(lean), hip + (dx + aside) * Math.sin(lean) + (dy + lower) * Math.cos(lean)];
   /** A sleeve from a shoulder to a hand, over an elbow. */
   const sleeve = (g: Pen, ink: string, wide: number, from: Place, hand: Place, half: number, to: Place) => {
     const [ex, ey] = elbow(from, hand, half, to);
@@ -116,13 +116,13 @@ export const notTheLastBite: MakeOwnPage = (look) => {
       line(g, pick("#f2efe6", "#dcd8ce"), 1, "M-2.8 17.2 H7.2");
     });
   };
-  /** The niece in her quilted waistcoat, from her hip up. */
-  const girl = (g: Pen, lean: number, breath: number, mood: Mood) => at(g, GIRL.x, GIRL.hip, lean, 1, () => {
-    fill(g, pick("#fbeed8", "#d9cbb6"), "M-4 -18 h8 v-4 h-8 Z");
+  /** The niece in her quilted waistcoat, from her hip up. When she `reaches` over the table, she holds her head up. */
+  const girl = (g: Pen, lean: number, reaches: number, breath: number, mood: Mood) => at(g, GIRL.x, GIRL.hip, lean, 1, () => {
+    fill(g, pick("#fbeed8", "#d9cbb6"), `M-4 -18 h8 v${-4 - 2 * reaches} h-8 Z`);
     fill(g, plum, `M-9.6 2 C${-11 - breath * 0.4} -8 -9.4 -16.6 -4 -18.6 Q0 -19.8 4 -18.6 C9 -16.6 ${10.6 + breath * 0.4} -8 9.4 2 Q0 4.4 -9.6 2 Z`);
     line(g, plumDark, 0.8, "M-9.8 -9.6 Q0 -7.4 9.6 -9.6 M-10 -3.6 Q0 -1.4 9.8 -3.6");
     line(g, dye(gold), 1.6, "M5 -14 h.1 M5.6 -8 h.1 M5.6 -2.4 h.1");
-    at(g, 1, -19.4, -lean * 0.7, 1.1, () => {
+    at(g, 1, -19.4 - 2.2 * reaches, -lean * 0.7, 1.1, () => {
       head(g, { skin: skins.fair, hair: "bob", ink: pick("#3a3038", "#4a4250") }, mood);
       line(g, dye(red), 2.2, "M5.6 -16.4 l2.6 2.6");
     });
@@ -213,7 +213,7 @@ export const notTheLastBite: MakeOwnPage = (look) => {
         oval(g, skins.fair.skin, FISH - 32.4, TABLE - 1.4, 3, 2);
         leg(g, clothDark, dye(deep), [GIRL.x + 2, -24], [GIRL.x + 14.6, -23.4], -0.2 + 0.13 * Math.sin(beat * 24 + 1.4));
         fill(g, cloth, `M${GIRL.x - 9} -27 h16 v6 h-14 q-3 -1 -2 -6 Z`);
-        girl(g, herLean, breath, {
+        girl(g, herLean, taps, breath, {
           gaze: mix([0.9 - 1.9 * looksAway, 0.35 - 0.5 * looksAway], [0.1, 0], hers),
           open: Math.min(blinks(t, 7), 1 - 0.36 * creeps * (1 - looksAway)),
           laughs: 0.8 * hers,
@@ -237,11 +237,13 @@ export const notTheLastBite: MakeOwnPage = (look) => {
         sleeve(g, woolDark, 9.4, shoulderOf(UNCLE, hisLean, 13), [UNCLE.x - 5, -23.4], UNCLE.half, [1, 0.3]);
         sleeve(g, wool, 7.8, shoulderOf(UNCLE, hisLean, 13), [UNCLE.x - 5, -23.4], UNCLE.half, [1, 0.3]);
         oval(g, skins.tan.skin, UNCLE.x - 6, -23, 3.8, 3.2, 0.2);
-        sleeve(g, plumDark, 7.4, shoulderOf(GIRL, herLean, -4), herHand, GIRL.half, [-0.3, 1]);
-        sleeve(g, plum, 6, shoulderOf(GIRL, herLean, -4), herHand, GIRL.half, [-0.3, 1]);
+        // While she leans over, this arm is under her chin and not before it.
+        const herShoulder = shoulderOf(GIRL, herLean, -4, 3 * taps);
+        sleeve(g, plumDark, 7.4, herShoulder, herHand, GIRL.half, [-0.3, 1]);
+        sleeve(g, plum, 6, herShoulder, herHand, GIRL.half, [-0.3, 1]);
         pair(g, herTip, -1, herSlope, { skin: skins.fair.skin, sticks: pick("#7a4a35", "#7d5545"), end: pick("#c9ccd4", "#b4b8c4") }, 0.92);
         // Tap!
-        for (const [when, x, y] of [[2.5, 81, -58.8], [12.5, 82, -58.8]] as const) {
+        for (const [when, x, y] of [[2.5, 78, -59], [12.5, 78.6, -59]] as const) {
           const rings = (s - when) / 0.7;
           if (rings > 0 && rings < 1) line(g, pick("#c8963c", "#ffd894"), 1.3 * (1 - rings) + 0.3, [-0.9, 0, 0.9].map((a) => `M${x + Math.sin(a) * (3 + 3 * rings)} ${y - Math.cos(a) * (3 + 3 * rings)} L${x + Math.sin(a) * (6 + 5 * rings)} ${y - Math.cos(a) * (6 + 5 * rings)}`).join(" "));
         }

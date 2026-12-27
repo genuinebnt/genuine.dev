@@ -69,10 +69,10 @@ export function things(look: Look, { ink, line, wash, stroke, shape, shade, pain
       g.fillStyle = line;
       g.fillRect(-0.3, -6.4, 0.6, 1.3);
     });
-  /** `lit` from 0 to 1. By day it burns only when somebody comes near. */
-  const lantern = (g: Pen, x: number, y: number, s = 1, lit = light ? 0 : 1) =>
+  /** `lit` from 0 to 1. By day it burns only when somebody comes near. Without `isRound` only its glass is lit. */
+  const lantern = (g: Pen, x: number, y: number, s = 1, lit = light ? 0 : 1, isRound = true) =>
     at(g, x, y, s, () => {
-      if (lit) glow(g, 0, -5.4, 17, light ? ink.gold : ink.lamp, 0.36 * lit);
+      if (lit && isRound) glow(g, 0, -5.4, 17, light ? ink.gold : ink.lamp, 0.36 * lit);
       g.beginPath();
       g.roundRect(-3, -8.6, 6, 6.8, 1.2);
       g.fillStyle = lit ? `rgba(${ink.lamp},${0.3 + lit * 0.65})` : wash([238, 230, 208], light ? 0.8 : 0.3);

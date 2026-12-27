@@ -1,16 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { asItComes, isIdle, isOn, layoutOff, placesOf, placesOff, switchPart } from "./themeChoices";
+import { asItComes, isIdle, isOn, layoutOff, placesOf, switchPart } from "./themeChoices";
 import { ownOf, setOption } from "./themeOptions";
 
 describe("the switches of a theme's parts", () => {
   it("come on, but for the line beside a series", () => {
     expect(placesOf("christmas").filter((place) => !isOn({}, "christmas", place))).toEqual(["beside"]);
-  });
-
-  it("have none for other pages where a theme has one scene, and the page keeps no room for more", () => {
-    expect(placesOf("megacity")).toContain("places");
-    expect(placesOf("quest")).not.toContain("places");
-    expect([...placesOff({}, "quest")]).toEqual(["calm", "places", "beside"]);
   });
 
   it("have none for being calmer where that looks the same: there every card is dressed", () => {
@@ -30,7 +24,6 @@ describe("the switches of a theme's parts", () => {
     const withoutHome = switchPart({}, "winter", "home", false);
     expect([isIdle({}, "winter", "dusk"), isIdle(withoutHome, "winter", "hidden"), isIdle(withoutHome, "winter", "dusk")]).toEqual([false, true, false]);
     expect(isIdle(switchPart(withoutHome, "winter", "places", false), "winter", "dusk")).toBe(true);
-    expect(isIdle(switchPart({}, "quest", "home", false), "quest", "dusk")).toBe(true);
   });
 
   it("name to the stylesheet only what the page itself makes ready for", () => {

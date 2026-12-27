@@ -1,11 +1,12 @@
 import { ownOf } from "../../themeOptions";
 import { adrift } from "../adrift";
 import { SCENE, backdrop } from "../backdrop";
-import { ONE_SCENE, type MakeCostume, type Theme } from "../costume";
+import { type MakeCostume, type Theme } from "../costume";
 import { TAU, glow, haze, seeded, type Pen, type Rgb } from "../look";
 import { twilight } from "../twilight";
 import { fadeScene, worldCostume } from "../world";
 import { skyAlive } from "./alive";
+import { skyPages } from "./pages";
 import { skyThings } from "./things";
 import { skyTools } from "./tools";
 
@@ -349,4 +350,4 @@ const make: MakeCostume = (look, moving) => {
   });
 };
 
-export const sky: Theme = { make, pages: ONE_SCENE };
+export const sky: Theme = { make, pages: skyPages };
