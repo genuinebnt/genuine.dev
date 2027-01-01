@@ -21,7 +21,7 @@ comrak = { version = "1", default-features = false }
 syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig"], optional = true }
 two-face = { version = "0.5.2", default-features = false, features = ["syntect-onig"], optional = true }
 # Compact SVG with plain `<text>` labels; `parity-svg` draws the few charts the compact writer does not (loops, crossed arrows).
-merman = { version = "0.13", default-features = false, features = [
+merman = { version = "0.14", default-features = false, features = [
     "svg",
     "layout-shoal",
     "native-compact",
